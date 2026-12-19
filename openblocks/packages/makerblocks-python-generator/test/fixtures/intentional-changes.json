@@ -1,0 +1,22 @@
+{
+  "changesVersion": 1,
+  "description": "Opcodes whose Python deliberately differs from the hand-written C3 handlers (src/blocks/makerblocks.ts, src/blocks/event.ts), which keep the output of the 2025 OpenBlock generator (TODO 37: the C3 runs the board's own API, makerblocks.py, instead of micro:bit names). test/board-blocks.test.js leaves them out of its board data = hand-written handlers comparison and gives each a golden string of its own; a workspace fixture (test/fixtures/workspaces) that uses one is compared with its expected Python only.",
+  "changes": [
+    { "opcode": "makerblocks_pin_setDigitalOutput", "reason": "pin0.write_digital(level) -> set_pin(pin, level); the pin is a numeric input listing the manifest's pins" },
+    { "opcode": "makerblocks_pin_setPwmOutput", "reason": "pin0.write_analog(duty) -> set_pwm(pin, duty)" },
+    { "opcode": "makerblocks_pin_readDigitalPin", "reason": "pin0.read_digital() -> read_pin(pin)" },
+    { "opcode": "makerblocks_pin_readAnalogPin", "reason": "new block, read_analog(pin); the OLD generator has no equivalent" },
+    { "opcode": "makerblocks_pin_pinTouched", "reason": "pin0.is_touched() -> pin_touched(pin)" },
+    { "opcode": "makerblocks_sensor_buttonIsPressed", "reason": "button_a.is_pressed() -> get_button(1, 'pressed'); the menu keeps a/b, the item maps to the button number; the EVENT dropdown (pressed | released) is a debounced change of state, API 1.7.0" },
+    { "opcode": "event_whenmakerblocksbuttonpressed", "reason": "the poll condition button_a.is_pressed() -> get_button(1) (A+B: get_button(1) and get_button(2)); function names on_button_a stay" },
+    { "opcode": "makerblocks_wireless_openWirelessCommunication", "reason": "import radio; radio.on() -> radio_on() (ESP-NOW in makerblocks.py, no import)" },
+    { "opcode": "makerblocks_wireless_closeWirelessCommunication", "reason": "radio.off() -> radio_off()" },
+    { "opcode": "makerblocks_wireless_resetWirelessCommunication", "reason": "radio.reset() -> radio_off() then radio_on()" },
+    { "opcode": "makerblocks_wireless_sendWirelessMessage", "reason": "radio.send(str(x)) -> radio_send(str(x))" },
+    { "opcode": "makerblocks_wireless_receiveWirelessMessage", "reason": "radio.receive() -> radio_receive()" },
+    { "opcode": "makerblocks_wireless_setWirelessCommunicationChannel", "reason": "radio.config(channel = n) -> radio_set_channel(n)" },
+    { "opcode": "procedures_definition", "reason": "the custom block's body is indented under its def (TODO 100); the OLD generator appended it at column 0, so the function did nothing and the body ran once at import" },
+    { "opcode": "makerblocks_timer_setTimer", "reason": "on_timer_trigger_timerN = None is defined before the hats, so set_timer works without a 'when timer expires' hat (TODO 101, a NameError before); a hat's def replaces the default" },
+    { "opcode": "makerblocks_display_show", "reason": "the SIZE dropdown is generated (${SIZE:field=14}); the OLD generator read SIZE as a value input, which does not exist, so its output was always 14" }
+  ]
+}

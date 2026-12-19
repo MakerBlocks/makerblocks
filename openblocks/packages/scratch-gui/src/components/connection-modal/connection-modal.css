@@ -1,0 +1,887 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.modal-content {
+    width: 480px;
+    line-height: 1.75;
+}
+
+.header {
+    background-color: $pen-tertiary;
+}
+
+.body {
+    background: $ui-white;
+}
+
+.label {
+    font-weight: 500;
+    margin: 0 0 0.75rem;
+}
+
+.centered-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.peripheral-tile-pane {
+    overflow-y: auto;
+    width: 100%;
+    height: 100%;
+}
+
+.peripheral-tile {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+
+    background-color: $ui-white;
+    border-radius: 0.25rem;
+    padding: 10px;
+    width: 100%;
+    height: 55px;
+    margin-bottom: 0.5rem;
+}
+
+.peripheral-tile-name {
+    display: flex;
+    align-items: center;
+}
+
+[dir="ltr"] .peripheral-tile-image {
+    margin-right: 0.5rem;
+}
+
+[dir="rtl"] .peripheral-tile-image {
+    margin-left: 0.5rem;
+}
+
+.peripheral-tile-name-wrapper {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.peripheral-tile-name-label {
+    font-weight: bold;
+    font-size: 0.625rem;
+}
+
+.peripheral-tile-name-text {
+    font-size: 0.875rem;
+}
+
+.peripheral-tile button {
+    padding: 0.6rem 0.75rem;
+    border: none;
+    border-radius: 0.25rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: $looks-secondary;
+    border: $looks-secondary;
+    color: white;
+    cursor: pointer;
+}
+
+.signal-strength-meter {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 22px;
+    height: 16px;
+}
+
+[dir="ltr"] .signal-strength-meter {
+    margin-right: 1rem;
+}
+
+[dir="rtl"] .signal-strength-meter {
+    margin-left: 1rem;
+}
+
+.signal-bar {
+    width: 4px;
+    border-radius: 4px;
+    background-color: #DBDBDB;
+}
+
+.signal-bar:nth-of-type(1) { height: 25%; }
+.signal-bar:nth-of-type(2) { height: 50%; }
+.signal-bar:nth-of-type(3) { height: 75%; }
+.signal-bar:nth-of-type(4) { height: 100%; }
+
+.green-bar {
+    background-color: $pen-primary;
+}
+
+.radar-small {
+    width: 40px;
+    height: 40px;
+}
+
+[dir="ltr"] .radar-small {
+    margin-right: 0.5rem;
+}
+
+[dir="rtl"] .radar-small {
+    margin-left: 0.5rem;
+}
+
+.radar-big {
+    width: 120px;
+    height: 120px;
+}
+
+.radar-spin {
+    animation: spin 4s linear infinite;
+}
+
+[dir="ltr"] .radar {
+    margin-right: .5rem;
+}
+
+[dir="rtl"] .radar {
+    margin-left: .5rem;
+}
+
+@keyframes spin {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.peripheral-activity {
+    position: relative;
+}
+
+.peripheral-activity-icon {
+    /* OpenBlock / MakerBlocks: board illustrations come from the board folder; keep them inside the activity area */
+    max-height: 140px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.connection-tip-icon {
+    position: absolute;
+}
+
+.bluetooth-connecting-icon {
+    position: absolute;
+    top: -5px;
+    right: -15px;
+    left: -15px;
+    padding: 5px 5px;
+    background-color: $looks-secondary;
+    border-radius: 100%;
+    box-shadow: 0px 0px 0px 4px $looks-transparent;
+    /* animation: pulse-blue-ring 1s infinite ease-in-out alternate; */
+    animation: wiggle 0.5s infinite ease-in-out alternate;
+
+}
+
+@keyframes pulse-blue-ring {
+    100% {
+        box-shadow: 0px 0px 0px 8px $looks-light-transparent;
+    }
+}
+
+.bluetooth-connected-icon {
+    position: absolute;
+    top: -5px;
+    right: -15px;
+    left: -15px;
+    padding: 5px 5px;
+    background-color: $pen-primary;
+    border-radius: 100%;
+    box-shadow: 0px 0px 0px 4px $pen-transparent;
+}
+
+@keyframes wiggle {
+    0% {transform: rotate(3deg) scale(1.05);}
+    25% {transform: rotate(-3deg) scale(1.05);}
+    50% {transform: rotate(5deg) scale(1.05);}
+    75% {transform: rotate(-2deg) scale(1.05);}
+    100% {transform: rotate(0deg) scale(1.05);}
+}
+
+.bluetooth-centered-icon {
+    position: absolute;
+    padding: 5px 5px;
+    background-color: $looks-secondary;
+    border-radius: 100%;
+    box-shadow: 0px 0px 0px 2px $looks-transparent;
+}
+
+.peripheral-tile-widgets {
+    display: flex;
+    align-items: center;
+}
+
+.activityArea {
+    height: 165px;
+    background-color: $looks-light-transparent;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: .5rem;
+}
+
+.scratch-link-help {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+}
+
+.scratch-link-help-step {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+[dir="ltr"] .scratch-link-help-step {
+    margin-left: 2.5rem;
+}
+
+[dir="rtl"] .scratch-link-help-step {
+    margin-right: 2.5rem;
+}
+
+.scratch-link-icon {
+    max-width: 50px;
+}
+
+.help-step-image {
+    max-width: 40px;
+}
+
+[dir="ltr"] .help-step-image {
+    margin-right: 0.5rem;
+}
+
+[dir="rtl"] .help-step-image {
+    margin-left: 0.5rem;
+}
+
+.help-step-number {
+    background: $pen-tertiary;
+    border-radius: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: $ui-white;
+    font-weight: bold;
+    min-width: 2rem;
+    height: 2rem;
+}
+
+[dir="ltr"] .help-step-number {
+    margin-right: 0.5rem;
+}
+
+[dir="rtl"] .help-step-number {
+    margin-left: 0.5rem;
+}
+
+.button-row {
+    font-weight: bolder;
+    text-align: center;
+    display: flex;
+}
+
+.abort-connecting-icon {
+    width: 10px;
+    transform: rotate(45deg);
+}
+
+.connection-button {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    background: $looks-secondary;
+    color: white;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin: 0.25rem;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.connection-button:disabled {
+    background: $looks-transparent;
+}
+
+.segmented-button {
+    display: flex;
+}
+
+.segmented-button .connection-button:first-of-type {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    margin-right: 0;
+}
+
+.segmented-button .connection-button:last-of-type {
+    margin-left: 1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+[dir="ltr"] .button-icon-right {
+    margin-left: 0.5rem;
+}
+[dir="rtl"] .button-icon-right {
+    margin-right: 0.5rem;
+}
+
+[dir="ltr"] .button-icon-left {
+    margin-right: 0.5rem;
+}
+
+[dir="rtl"] .button-icon-left {
+    margin-left: 0.5rem;
+}
+
+/* reverse back arrow icon for RTL, don't reverse other connection icons */
+[dir="rtl"] .button-icon-back {
+    transform: scaleX(-1);
+}
+
+.red-button {
+    background: $red-primary;
+}
+
+.corner-buttons {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 1rem;
+}
+
+.bottom-area {
+    background-color: $ui-white;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1rem;
+    padding-bottom: .75rem;
+    padding-left: .75rem;
+    padding-right: .75rem;
+}
+
+.bottom-area .bottom-area-item+.bottom-area-item {
+    margin-top: 1rem;
+}
+
+.instructions {
+    text-align: center;
+}
+
+.dots-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.dots-holder {
+    display: flex;
+    padding: 0.25rem 0.1rem;
+    border-radius: 1rem;
+    background: $looks-light-transparent;
+}
+
+.dots-holder-success {
+    background: $pen-transparent;
+}
+
+.dots-holder-error {
+    background: $error-transparent;
+}
+
+.dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: 0 0.3rem;
+    border-radius: 100%;
+}
+
+.inactive-step-dot {
+    background: $looks-transparent;
+}
+
+.active-step-dot {
+    background: $looks-secondary;
+}
+
+.success-dot {
+    background: $pen-primary;
+}
+
+.error-dot {
+    background: $error-primary;
+}
+
+.scratch-link-error {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+    width: 90%;
+}
+
+.scratch-link-error-details {
+    display: flex;
+    resize: none;
+    height: 60%;
+    width: inherit;
+}
+
+/* ---- OpenBlock / MakerBlocks: "show all serial ports" header in the scanning step ---- */
+.body-head-area {
+    background-color: $ui-white;
+    padding: 0.5rem 1rem;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.list-all {
+    margin: auto 0;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.75rem;
+    font-weight: normal;
+    color: $text-primary;
+}
+
+.check-box input {
+    cursor: pointer;
+    width: 1rem;
+    height: 1rem;
+    margin: auto 0;
+}
+
+/* OpenBlock / MakerBlocks: the board steps of the connection dialog (board-steps.jsx) */
+.board-step {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 1rem 1.25rem;
+    text-align: left;
+    overflow: auto;
+    max-height: 22rem;
+}
+
+.board-step-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.board-step-text {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    margin-top: 0.5rem;
+}
+
+.board-step-detail {
+    font-size: 0.75rem;
+    color: hsla(225, 15%, 40%, 1);
+    margin-top: 0.5rem;
+}
+
+.board-step-warning {
+    color: hsla(30, 100%, 35%, 1);
+}
+
+/* The switch-board step's numbered ways out (docs/design-connect-flow.md decision 8). */
+.board-step-options {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.board-step-option {
+    margin-bottom: 0.75rem;
+}
+
+
+.version-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+.version-table th,
+.version-table td {
+    text-align: left;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid hsla(0, 0%, 0%, 0.1);
+    font-family: monospace;
+}
+
+.version-table th {
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.version-table td:first-child {
+    font-family: inherit;
+    color: hsla(225, 15%, 40%, 1);
+}
+
+.flash-bar {
+    height: 0.75rem;
+    border-radius: 0.375rem;
+    background: hsla(0, 0%, 0%, 0.1);
+    overflow: hidden;
+    margin: 0.5rem 0;
+}
+
+.flash-bar-fill {
+    height: 100%;
+    background: $looks-secondary;
+    transition: width 0.2s;
+}
+
+.flash-log {
+    font-size: 0.7rem;
+    max-height: 8rem;
+    overflow: auto;
+    background: hsla(0, 0%, 0%, 0.04);
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    white-space: pre-wrap;
+    margin: 0;
+}
+
+.button-row .connection-button + .connection-button {
+    margin-left: 0.5rem;
+}
+
+/* The flash fallback (docs/design-repo-migration.md decision 7): choose downloaded firmware files. Taller than
+   Scratch's fixed activity area so the release link and the file chooser show without scrolling. */
+.board-step-tall {
+    height: auto;
+    min-height: 165px;
+    max-height: 20rem;
+}
+
+.fallback-heading {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.file-button {
+    display: inline-flex;
+    cursor: pointer;
+}
+
+.file-rows {
+    list-style: none;
+    margin: 0.25rem 0;
+    padding: 0;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.file-row {
+    padding: 0.2rem 0;
+}
+
+.file-row-mark {
+    display: inline-block;
+    width: 1.25rem;
+    color: hsla(163, 85%, 35%, 1);
+}
+
+.file-row-bad .file-row-mark,
+.file-row-bad {
+    color: hsla(0, 70%, 45%, 1);
+}
+
+/* ---- OpenBlock / MakerBlocks: the redesigned board steps (docs/design-connect-flow.md decisions 9-22) ---------------
+   A wider dialog whose board steps grow with their content; the verdict first, versions at a glance, one primary
+   button. Colours: the verdict tones pass 4.5:1 on their tints and on white. */
+.modal-content-board {
+    width: 560px;
+    line-height: 1.5;
+}
+.board-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem 2rem 1.25rem;
+    text-align: left;
+    color: $text-primary;
+}
+.board-footer {
+    display: flex;
+    gap: 0.625rem;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid hsla(260, 45%, 90%, 1);
+}
+.verdict {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+.verdict-icon {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.verdict-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+.verdict-title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: bold;
+    line-height: 1.25;
+}
+.verdict-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.tone-ok .verdict-icon { background: hsla(157, 47%, 93%, 1); }
+.tone-ok .verdict-title { color: #0B7A57; }
+.tone-update .verdict-icon { background: hsla(39, 100%, 92%, 1); }
+.tone-update .verdict-title { color: #8A5300; }
+.tone-blocked .verdict-icon { background: hsla(5, 86%, 94%, 1); }
+.tone-blocked .verdict-title { color: #B3261E; }
+.tone-newer .verdict-icon { background: hsla(216, 78%, 94%, 1); }
+.tone-newer .verdict-title { color: #1F5FBF; }
+.tone-plain .verdict-icon { background: hsla(260, 45%, 94%, 1); }
+.tone-plain .verdict-title { color: hsla(232, 15%, 28%, 1); }
+.versions-line {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: hsla(260, 45%, 96%, 1);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+.versions-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+}
+.versions-label {
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.versions-value {
+    font-size: 1rem;
+    font-weight: bold;
+    color: hsla(232, 15%, 28%, 1);
+}
+.versions-meta {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+}
+.link-button {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0;
+    min-height: 2rem;
+    font: bold 0.875rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #6B45BF;
+    cursor: pointer;
+}
+.btn {
+    font: bold 0.9375rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    border: 2px solid $looks-secondary;
+}
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.btn-primary {
+    background: $looks-secondary;
+    color: $ui-white;
+}
+.btn-secondary {
+    background: $ui-white;
+    color: #6B45BF;
+}
+.btn-quiet {
+    background: transparent;
+    color: $text-primary;
+    border-color: transparent;
+}
+.btn-left {
+    margin-right: auto;
+}
+.stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: bold;
+}
+.stage {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: hsla(228, 10%, 45%, 1);
+}
+.stage-done { color: #0B7A57; }
+.stage-current { color: #6B45BF; }
+.stage-failed { color: #B3261E; }
+.progress {
+    height: 0.875rem;
+    border-radius: 0.4375rem;
+    background: hsla(260, 45%, 90%, 1);
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: $looks-secondary;
+    border-radius: 0.4375rem;
+    transition: width 0.2s;
+}
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+.spinner-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: hsla(260, 45%, 96%, 1);
+    border-radius: 0.5rem;
+    padding: 0.875rem 1rem;
+    font-size: 0.9375rem;
+}
+.spinner {
+    animation: makerblocks-spin 1s linear infinite;
+}
+@keyframes makerblocks-spin {
+    to { transform: rotate(360deg); }
+}
+.steps-list {
+    margin: 0;
+    padding-left: 1.375rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+}
+.board-frame .version-table td,
+.board-frame .version-table th {
+    padding: 0.4375rem 0.625rem;
+}
+.board-frame .flash-log {
+    max-height: 9rem;
+}
+
+/* OpenBlock / MakerBlocks: how the board is connected, by USB cable or Bluetooth (docs/design-connect-flow.md 23-27) */
+.transport-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+.transport-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    padding: 1rem;
+    border: 2px solid hsla(260, 45%, 90%, 1);
+    border-radius: 0.75rem;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.transport-tile:hover {
+    border-color: hsla(260, 60%, 75%, 1);
+}
+.transport-tile-selected,
+.transport-tile-selected:hover {
+    border-color: $looks-secondary;
+    background: hsla(260, 45%, 97%, 1);
+}
+.transport-tile-name {
+    font-size: 1rem;
+    font-weight: bold;
+}
+.transport-tile-text {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+.transport-tile-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: auto;
+}
+.transport-chip {
+    font-size: 0.6875rem;
+    font-weight: bold;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    background: hsla(260, 45%, 94%, 1);
+    color: #6B45BF;
+}
+.transport-chip-last {
+    background: hsla(157, 47%, 93%, 1);
+    color: #0B7A57;
+}
+.transport-remember {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+.transport-tips {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+}
+.cable-note {
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    background: hsla(39, 100%, 92%, 1);
+    color: #8A5300;
+    font-size: 0.8125rem;
+}

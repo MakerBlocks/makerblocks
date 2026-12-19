@@ -1,0 +1,159 @@
+/**
+ * OpenBlock / MakerBlocks: the About box (the mock-up approved on 2026-12-13), mounted once in the menu bar and opened
+ * from the Settings menu (`MakerBlocksAboutMenuItem`).
+ */
+import PropTypes from 'prop-types';
+import React, {useCallback, useEffect, useState} from 'react';
+import {FormattedMessage, defineMessage, useIntl} from 'react-intl';
+
+import Modal from '../../containers/modal.jsx';
+import {MenuItem} from '../menu/menu.jsx';
+import {
+    MAKERBLOCKS_BLOCKS_VERSION,
+    aboutLinks,
+    boardSoftware,
+    onOpenAbout,
+    openAbout
+} from '../../lib/makerblocks-about';
+import characterIcon from '../../../static/favicon.svg';
+
+import styles from './makerblocks-about.css';
+
+const titleMessage = defineMessage({
+    id: 'gui.makerblocksAbout.title',
+    defaultMessage: 'About',
+    description: 'Title of the About box'
+});
+
+const MakerBlocksAbout = ({vm}) => {
+    const intl = useIntl();
+    const [open, setOpen] = useState(false);
+    useEffect(() => onOpenAbout(() => setOpen(true)), []);
+    const handleClose = useCallback(() => setOpen(false), []);
+    if (!open) return null;
+    const links = aboutLinks(MAKERBLOCKS_BLOCKS_VERSION);
+    const boards = boardSoftware(vm);
+    return (
+        <Modal
+            className={styles.modalContent}
+            contentLabel={intl.formatMessage(titleMessage)}
+            id="makerblocksAbout"
+            onRequestClose={handleClose}
+        >
+            <div
+                className={styles.body}
+                data-testid="makerblocks-about"
+            >
+                <div className={styles.heading}>
+                    <img
+                        alt=""
+                        className={styles.character}
+                        src={characterIcon}
+                    />
+                    <div>
+                        <div className={styles.name}>{'MakerBlocks'}</div>
+                        <div className={styles.subtitle}>
+                            <FormattedMessage
+                                defaultMessage="Version {version} · a block editor for maker boards, based on Scratch" // eslint-disable-line @stylistic/max-len
+                                description="The About box: the editor's version and what it is"
+                                id="gui.makerblocksAbout.version"
+                                values={{version: MAKERBLOCKS_BLOCKS_VERSION}}
+                            />
+                        </div>
+                    </div>
+                </div>
+                {boards.length > 0 && (
+                    <div className={styles.boards}>
+                        <div className={styles.boardsTitle}>
+                            <FormattedMessage
+                                defaultMessage="Board software in this version"
+                                description="The About box: heading of the list of firmware images"
+                                id="gui.makerblocksAbout.boards"
+                            />
+                        </div>
+                        {boards.map(board => (
+                            <div key={board.name}>
+                                {`${board.name} · image ${board.version}${
+                                    board.apiVersion ? ` · board API ${board.apiVersion}` : ''}`}
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <div className={styles.links}>
+                    <a
+                        href={links.source}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <FormattedMessage
+                            defaultMessage="Source code (AGPL-3.0)"
+                            description="The About box: link to the source code"
+                            id="gui.makerblocksAbout.source"
+                        />
+                    </a>
+                    <a
+                        href={links.releaseNotes}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <FormattedMessage
+                            defaultMessage="What's new in {version}"
+                            description="The About box: link to the release notes"
+                            id="gui.makerblocksAbout.releaseNotes"
+                            values={{version: MAKERBLOCKS_BLOCKS_VERSION}}
+                        />
+                    </a>
+                    <a
+                        href={links.guide}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <FormattedMessage
+                            defaultMessage="User guide"
+                            description="The About box: link to the user guide"
+                            id="gui.makerblocksAbout.guide"
+                        />
+                    </a>
+                    <a
+                        href={links.issues}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                    >
+                        <FormattedMessage
+                            defaultMessage="Report a problem"
+                            description="The About box: link to report an issue"
+                            id="gui.makerblocksAbout.issues"
+                        />
+                    </a>
+                </div>
+                <div className={styles.note}>
+                    <FormattedMessage
+                        defaultMessage="Not affiliated with the Scratch Foundation or with the makers of the boards. Scratch is a project of the Scratch Foundation." // eslint-disable-line @stylistic/max-len
+                        description="The About box: the trademark note"
+                        id="gui.makerblocksAbout.note"
+                    />
+                </div>
+            </div>
+        </Modal>
+    );
+};
+
+MakerBlocksAbout.propTypes = {
+    vm: PropTypes.shape({runtime: PropTypes.object})
+};
+
+/** The Settings menu's "About MakerBlocks" item. */
+export const MakerBlocksAboutMenuItem = () => (
+    <MenuItem
+        data-testid="makerblocks-about-item"
+        onClick={openAbout}
+    >
+        <FormattedMessage
+            defaultMessage="About MakerBlocks"
+            description="Settings menu item opening the About box"
+            id="gui.makerblocksAbout.menuItem"
+        />
+    </MenuItem>
+);
+
+export default MakerBlocksAbout;

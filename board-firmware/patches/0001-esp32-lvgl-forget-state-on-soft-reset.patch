@@ -1,0 +1,42 @@
+LVGL state on a soft reset (MicroPython 1.24.1 set: 0001). LVGL allocates on the MicroPython heap, so
+ports/esp32/main.c forgets its globals before gc_sweep_all() instead of keeping pointers into the swept heap.
+
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+index 697f4ef..56ac5ed 100644
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -47,6 +47,14 @@
+ #include "py/nlr.h"
+ #include "py/compile.h"
+ #include "py/runtime.h"
++#if __has_include("lvgl/lvgl.h")
++#include <string.h>
++#include "lvgl/lvgl.h"
++#include "lvgl/src/core/lv_global.h"
++#define MAKERBLOCKS_LV_SOFT_RESET_DEINIT 1
++#else
++#define MAKERBLOCKS_LV_SOFT_RESET_DEINIT 0
++#endif
+ #include "py/persistentcode.h"
+ #include "py/repl.h"
+ #include "py/gc.h"
+@@ -213,6 +221,19 @@ soft_reset_exit:
+     mp_usbd_deinit();
+     #endif
+ 
++    // MakerBlocks: LVGL allocates on the MicroPython heap (LV_STDLIB_MICROPYTHON), so its displays,
++    // screens and callbacks die with the heap below while lv_is_initialized() stays true; the next
++    // display driver then walks garbage and the chip faults. Forget that state instead of running
++    // lv_deinit(): the teardown would call back into Python objects that are about to be swept and
++    // can leave the display bus mid-transaction with the panel selected, which wedges the panel
++    // until the board loses power. Everything LVGL owns lives in the heap that is swept below, so
++    // dropping the globals leaks nothing.
++    #if MAKERBLOCKS_LV_SOFT_RESET_DEINIT
++    if (lv_is_initialized()) {
++        memset(LV_GLOBAL_DEFAULT(), 0, sizeof(lv_global_t));
++    }
++    #endif
++
+     gc_sweep_all();
+ 
+     // Free any native code pointers that point to iRAM.
