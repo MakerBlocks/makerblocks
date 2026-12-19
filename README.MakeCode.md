@@ -906,7 +906,7 @@ The C++ route in the browser, micro:bit V2 only (the ESP32 boards have no CODAL)
   `@makerblocks/native-build` tests. It downloads what
   [`toolchain/native-build-tests.json`](toolchain/native-build-tests.json) pins: the three compilers
   (from the `toolchain/clang-wasm*.json` pins), the micro:bit header bundle (from
-  `fw-bbc-microbit-2.1.2_spotpear3`), the Pybit's `IR.cpp` (at a commit), and, from the release
+  `fw-bbc-microbit-2.1.2_makerblocks1`), the Pybit's `IR.cpp` (at a commit), and, from the release
   `toolchain-native-build-tests-1`, the inputs no other release carries: the two ESP32 natmod
   header bundles of section 6.4 and `esp-chips.tar.gz` (each chip's JSON and header bundle, for
   `NATIVE_BUILD_ESP_CHIPS`). It sets the `NATIVE_BUILD_*` variables, so `build.test.ts`,

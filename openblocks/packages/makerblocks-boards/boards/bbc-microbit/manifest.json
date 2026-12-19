@@ -65,16 +65,16 @@
         "id": "makerblocks",
         "name": "MakerBlocks micro:bit firmware",
         "description": "MicroPython 2.1.2 for the micro:bit V2 with MakerBlocks' additions: it loads C++ extension modules built in the editor. Installing it replaces the files on the board.",
-        "version": "2.1.2_spotpear3",
-        "release": "fw-bbc-microbit-2.1.2_spotpear3",
+        "version": "2.1.2_makerblocks1",
+        "release": "fw-bbc-microbit-2.1.2_makerblocks1",
         "abi": 1,
         "requires": ["v2"],
         "images": [
           {
             "name": "v2",
-            "url": "firmware/2.1.2_spotpear3/micropython-microbit-v2.1.2-makerblocks3.hex",
-            "size": 1283682,
-            "sha256": "a6fc097d12189f86b627616a56a06dedd6de89b6fecf5d43cfbf8d02686b2217",
+            "url": "firmware/2.1.2_makerblocks1/micropython-microbit-v2.1.2-makerblocks1.hex",
+            "size": 1283762,
+            "sha256": "c16c547a0594ff72be410a334ee6c590346da8d670c0332e23d0195016ccf128",
             "usbBoardIds": ["9903", "9904", "9905", "9906"]
           }
         ]

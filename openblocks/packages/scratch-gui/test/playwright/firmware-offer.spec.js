@@ -98,7 +98,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
         await openBoardInfo(page);
         await expect(firmwareLine(page)).toHaveAttribute('data-makerblocks-firmware', 'offer');
-        await expect(firmwareLine(page)).toContainText('2.1.2_spotpear3');
+        await expect(firmwareLine(page)).toContainText('2.1.2_makerblocks1');
         await expect(page.getByTestId('install-makerblocks-firmware-erases')).toBeVisible();
         await expect(page.getByTestId('install-makerblocks-firmware')).toBeEnabled();
 
@@ -217,7 +217,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
             {timeout: 30000});
         await expect(page.getByTestId('connect-flash')).toBeVisible();
         await expect(page.getByTestId('connect-flash-makerblocks')).toBeVisible();
-        await expect(page.getByTestId('connect-makerblocks-firmware-hint')).toContainText('2.1.2_spotpear3');
+        await expect(page.getByTestId('connect-makerblocks-firmware-hint')).toContainText('2.1.2_makerblocks1');
         await expect(page.getByTestId('connect-erase-warning')).toBeVisible();
         expect(pageErrors).toEqual([]);
     });

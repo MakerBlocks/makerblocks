@@ -163,6 +163,9 @@ drawings are plain shapes; there is no photograph and no logo in the tree.
     (`registerWithDal`) call a Python function through MicroPython's scheduler (README.MakeCode.md, 6.3).
     A module that uses one of the new entries is refused by `2.1.2_spotpear1` with an ImportError asking for
     an update; modules built for `2.1.2_spotpear1` load unchanged.
+    2026-12-20: MakerBlocks' first release of it is `2.1.2_makerblocks1` (ABI 1, 394 entries, the function table's
+    magic `MBFT`): SpotPear's `2.1.2_spotpear3` renamed. Modules built for the SpotPear firmware are refused by it,
+    and a board running the SpotPear firmware has "other software".
 
 ## Run on a real board (2026-12-15)
 
@@ -203,13 +206,12 @@ port; the browser tests use device-link's fake board in its `flat` mode, as a V1
 
 ### The rest
 
-- **The MakerBlocks firmware's release is not published either.** `fw-bbc-microbit-2.1.2_spotpear2` (the .hex,
-  `firmware.json`, README, licences and `makerblocks-microbit-abi1.headers.tar.gz`) is staged in
-  `firmware/2.1.2_spotpear2/`. `board-firmware/tools/release.py --alternative makerblocks` publishes it (its
-  `--dry-run` lists the files); `2.1.2_spotpear1` was never published and is replaced by it.
-- **The release is not published.** `fw-bbc-microbit-1.1.1_2.1.2` is staged on the machine that built this
-  and exists nowhere else. It has to be published (`make release-microbit`) before this branch reaches `main`:
-  the site's deploy copies every release a manifest names and fails when one is missing.
+- **The releases.** `fw-bbc-microbit-2.1.2_makerblocks1` (the .hex, `firmware.json`, README, licences and
+  `makerblocks-microbit-abi1.headers.tar.gz`) is staged in `firmware/2.1.2_makerblocks1/` and published by
+  `board-firmware/tools/release.py --alternative makerblocks` (its `--dry-run` lists the files). The official
+  firmware's `fw-bbc-microbit-1.1.1_2.1.2` is staged by `make stage-microbit` and published by
+  `make release-microbit`. Both must exist before a manifest names them: the site's deploy copies every release a
+  manifest names and fails when one is missing.
 - The install has not been clicked through in a real browser (WebUSB's own list of devices, on Chrome or
   Edge); the browser tests use device-link's `fakeDaplink()`. A browser without WebUSB gets the file to copy.
 - Nothing has been run on a V1: not the install of v1.1.1, not an upload. Its `os` has no `stat` (the upload's check uses `os.size`, which it has) and
