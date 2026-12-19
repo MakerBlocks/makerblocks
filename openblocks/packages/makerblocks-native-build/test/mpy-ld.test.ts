@@ -63,8 +63,9 @@ describe('linkMpy with externs (the proof-of-concept firmware)', () => {
 })
 
 describe('linkMpy on clang objects', () => {
-  // Built by clang.wasm from fixtures/clang-pins/pins.cpp. clang's -mlong-calls loads callees from
-  // literal pools (R_ARM_ABS32 in the text) and reaches data through R_ARM_GOT_PREL.
+  // Built by build-module.ts from fixtures/clang-pins/pins.cpp against poc-firmware.json and the proof-of-concept
+  // firmware's header bundle. clang's -mlong-calls loads callees from literal pools (R_ARM_ABS32 in the text) and
+  // reaches data through R_ARM_GOT_PREL.
   const pins = [
     { name: 'module.o', data: fixture('clang-pins/module.o') },
     { name: 'bridge.o', data: fixture('clang-pins/bridge.o') },
@@ -76,7 +77,7 @@ describe('linkMpy on clang objects', () => {
     externs: pocFirmware.externs,
   })
 
-  test('gives the module that ran on the micro:bit', () => {
+  test('gives the module build-module.ts made', () => {
     expect(r.mpy).toEqual(fixture('clang-pins/pins.mpy'))
     expect(r.externsUsed).toEqual([
       '_ZN5codal28system_timer_current_time_usEv',
@@ -160,7 +161,7 @@ describe('linkMpy with the function table', () => {
     expect(words(r.mpy, r.textSize).filter((w) => w >= 0x1c000 && addresses.has(w))).toEqual([])
   })
 
-  test('gives the module that ran on the micro:bit', () => {
+  test('gives the module build-module.ts made', () => {
     // Built by build-module.ts from fixtures/clang-pins/pins.cpp against the ABI 1 description.
     const r = linkMpy(
       [
