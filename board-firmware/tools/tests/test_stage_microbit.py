@@ -73,6 +73,17 @@ def test_stages_the_official_files_with_where_they_came_from(tmp_path):
     assert (board / "manifest.json").read_text() == before
 
 
+def test_the_alternatives_of_the_manifest_are_kept(tmp_path):
+    board, argv, fetch, universal, made = setup(tmp_path)
+    alternative = {"id": "makerblocks", "version": "2.1.2_makerblocks1", "release": "fw-bbc-microbit-2.1.2_makerblocks1",
+                   "abi": 1, "requires": ["v2"], "images": []}
+    manifest = json.loads((board / "manifest.json").read_text())
+    manifest["firmware"] = {"version": "old", "images": [], "alternatives": [alternative]}
+    (board / "manifest.json").write_text(json.dumps(manifest))
+    assert stage_microbit.main(argv, fetch=fetch, universal_maker=universal) == 0
+    firmware = json.loads((board / "manifest.json").read_text())["firmware"]
+    assert firmware["version"] == "1.1.1_2.1.2" and firmware["alternatives"] == [alternative]
+
 def test_a_file_that_is_not_the_named_one_is_refused(tmp_path, capsys):
     board, argv, fetch, universal, made = setup(tmp_path, v2_sha="0" * 64)
     assert stage_microbit.main(argv, fetch=fetch, universal_maker=universal) == 1

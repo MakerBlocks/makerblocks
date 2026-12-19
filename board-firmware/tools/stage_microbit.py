@@ -169,6 +169,10 @@ def main(argv=None, fetch=download, universal_maker=node_universal) -> int:
     manifest_path = os.path.join(a.board_dir, "manifest.json")
     with open(manifest_path) as f:
         manifest = json.load(f)
+    # Other firmware the editor can install (firmware.alternatives, staged and released on their own) stays listed
+    alternatives = (manifest.get("firmware") or {}).get("alternatives")
+    if alternatives:
+        firmware["alternatives"] = alternatives
     if manifest.get("firmware") != firmware:
         # `firmware` sits after `connection`, as in the other boards' manifests
         rebuilt = {}
