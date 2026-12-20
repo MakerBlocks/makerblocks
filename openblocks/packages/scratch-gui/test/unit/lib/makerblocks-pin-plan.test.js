@@ -155,7 +155,9 @@ describe('a wired project', () => {
         expect(wiringForGenerator(workspace, fakeVm(null))).toBeNull();
     });
 
-    test('a dropdown that holds a part is shown by the part\'s name again after the diagram changed', () => {
+    test('every dropdown filled when it opens is read again after the diagram changed', () => {
+        // A block that holds a part shows the part's new name; one that holds a pin shows what is wired to it now
+        // ("IO6 (Servo 1)"); another version of the board names its pins differently.
         const calls = [];
         const dropdown = value => ({
             isOptionListDynamic: () => true,
@@ -164,13 +166,10 @@ describe('a wired project', () => {
             doValueUpdate_: v => calls.push(`update ${v}`),
             forceRerender: () => calls.push(`render ${value}`)
         });
-        const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), {getValue: () => 'text'}]}]};
+        const fixed = {isOptionListDynamic: () => false, getValue: () => 'a'};
+        const text = {getValue: () => 'text'};
+        const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), fixed, text]}]};
         refreshDropdownTexts({getAllBlocks: () => [block]});
-        expect(calls).toEqual(['options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG']);
-
-        // another version of the board names its pins differently: every dropdown is read again
-        calls.length = 0;
-        refreshDropdownTexts({getAllBlocks: () => [block]}, true);
         expect(calls).toEqual([
             'options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG',
             'options 2 false', 'update 2', 'render 2'

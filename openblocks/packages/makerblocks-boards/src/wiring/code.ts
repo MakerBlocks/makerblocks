@@ -151,8 +151,9 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
 
 /**
  * The items of a pin menu with the diagram taken into account: the placed parts by name (in a pack's menu the
- * parts that ask for that pack, in the board's the parts that ask for none), then the board's pins without those
- * that are spoken for by something this menu's blocks do not do.
+ * parts that ask for that pack, in the board's the parts that ask for none), each with the board pin it is wired
+ * to, then the board's pins without those that are spoken for by something this menu's blocks do not do, each
+ * with the parts wired to it.
  * @param code - the diagram as the Code tab reads it
  * @param manifest - the board's manifest
  * @param menu - the menu as declared (`source: pins` or `pins:<capability>`)
@@ -186,12 +187,29 @@ export function wiringMenuItems(
     const kept = code.reserved[value]
     return capability === '' ? !BUS_CAPABILITIES.includes(kept) : kept === capability
   }
-  const boardItems = resolveMenuItems(manifest, menu).filter((item) => item.value === '' || fits(item.value))
-  // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins.
+  // What is wired to each board pin, by menu value: the parts on a signal pin and the parts on a bus.
+  const users = new Map<string, string[]>()
+  const use = (value: string, name: string): void => {
+    const names = users.get(value) ?? []
+    if (!names.includes(name)) names.push(name)
+    users.set(value, names)
+  }
+  for (const p of code.pins) if (p.boardPin !== null) use(p.boardPin, p.name)
+  for (const bus of code.buses) for (const value of Object.values(bus.pins)) bus.names.forEach((n) => use(value, n))
+  const pinName = (value: string): string => manifest.pins?.find((p) => String(p.id) === value)?.name ?? value
+  // A pin says what is wired to it: "IO7 (NeoPixel 1)".
+  const boardItems = resolveMenuItems(manifest, menu)
+    .filter((item) => item.value === '' || fits(item.value))
+    .map((item) => {
+      const names = users.get(item.value)
+      return names ? { ...item, text: `${item.text} (${names.join(', ')})` } : item
+    })
+  // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins. A wired part says
+  // its pin: "NeoPixel 1 (IO7)".
   const partItems = menu.acceptReporters
     ? code.pins
         .filter((p) => p.pack === pack && (capability === '' || p.capabilities.includes(capability)))
-        .map((p) => ({ text: p.name, value: p.ref }))
+        .map((p) => ({ text: p.boardPin === null ? p.name : `${p.name} (${pinName(p.boardPin)})`, value: p.ref }))
     : []
   const all = partItems.concat(boardItems.filter((item) => item.value !== '' || partItems.length === 0))
   return all.length ? all : [{ text: 'none', value: '' }]
