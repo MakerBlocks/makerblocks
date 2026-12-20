@@ -954,6 +954,7 @@ class Blocks extends React.Component {
             anyModalVisible,
             canUseCloud,
             customProceduresVisible,
+            extensionLibraryImport,
             extensionLibraryVisible,
             options,
             stageSize,
@@ -1018,11 +1019,11 @@ class Blocks extends React.Component {
                 ) : null}
                 {extensionLibraryVisible ? (
                     // OpenBlock / MakerBlocks: upload mode opens the block pack library instead of Scratch's
-                    React.createElement(isRealtimeMode ? ExtensionLibrary : PackLibrary, {
+                    React.createElement(isRealtimeMode ? ExtensionLibrary : PackLibrary, Object.assign({
                         vm,
                         onCategorySelected: this.handleCategorySelected,
                         onRequestClose: onRequestCloseExtensionLibrary
-                    })
+                    }, isRealtimeMode ? {} : {importRequest: extensionLibraryImport}))
                 ) : null}
                 {customProceduresVisible ? (
                     <CustomProcedures
@@ -1055,6 +1056,7 @@ Blocks.propTypes = {
     onToolboxDidUpdate: PropTypes.func,
     onToolboxWillUpdate: PropTypes.func,
     customProceduresVisible: PropTypes.bool,
+    extensionLibraryImport: PropTypes.object, // OpenBlock / MakerBlocks: a MakeCode extension to import
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
     isVisible: PropTypes.bool,
@@ -1124,6 +1126,7 @@ const mapStateToProps = state => ({
         Object.keys(state.scratchGui.modals).some(key => state.scratchGui.modals[key]) ||
         state.scratchGui.mode.isFullScreen
     ),
+    extensionLibraryImport: state.scratchGui.modals.extensionLibraryImport ?? null, // OpenBlock / MakerBlocks
     extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,
     isRtl: state.locales.isRtl,
     locale: state.locales.locale,

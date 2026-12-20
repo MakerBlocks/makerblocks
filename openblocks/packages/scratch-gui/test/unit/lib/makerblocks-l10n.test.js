@@ -188,8 +188,8 @@ describe('the language packs', () => {
             sentences: Object.fromEntries(Object.keys(reference.sentences).map(key => [key, `«${key}»`])),
             texts: Object.fromEntries(Object.keys(reference.texts).map(key => [key, `«${key}»`]))
         });
-        // A text without words (a part number such as "DS18B20") is said as it is in every language and is not
-        // in the reference.
+        // A text without words (a chip's name such as "BME280", a pack named after it) is said as it is, as the
+        // reference leaves it out.
         const unknown = texts => texts.filter(text => hasWords(text) && !marked(text).startsWith('«'));
 
         test('the pin plan', () => {

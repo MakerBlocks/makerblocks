@@ -26,6 +26,7 @@
     "packages/makerblocks-makecode-import",
     "packages/makerblocks-native-build",
     "packages/makerblocks-mpy-cross",
+    "packages/makerblocks-driver-import",
     "packages/scratch-gui",
     "packages/scratch-media-lib-scripts"
   ],
