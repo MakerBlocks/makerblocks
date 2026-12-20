@@ -158,8 +158,18 @@ export interface BoardPin {
   /** Free-form capabilities, e.g. `digital`, `pwm`, `adc`, `i2c`, `uart`, `spi`. */
   capabilities?: string[]
   description?: string
-  /** A caveat shown with the pin (`console at boot`). */
+  /** A caveat shown with the pin (`console at boot`); pin menus mark the pin with ⚠ and blocks that use it warn. */
   note?: string
+  /**
+   * How strongly the note warns a block that uses the pin: `warning` (the default; the upload goes ahead) or
+   * `error` (the block is marked ✗ and the upload is refused).
+   */
+  noteLevel?: 'warning' | 'error'
+  /**
+   * A use the note does not apply to (`i2c` on the pins of a board's own I2C bus): a menu of that capability
+   * shows the pin unmarked, and a block that uses the pin for it is not warned.
+   */
+  noteUnless?: string
   /**
    * What the board itself does with the pin (`LED Col 1`, `BUTTON A`), as its pinout prints it; pin menus show it
    * after the name: `P3 (LED Col 1)`.

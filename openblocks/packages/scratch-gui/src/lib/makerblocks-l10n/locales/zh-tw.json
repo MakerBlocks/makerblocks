@@ -676,7 +676,9 @@
         "gui.wiring.partStatus.pins": "腳位",
         "gui.wiring.partStatusNote.pins": "現在就能用腳位積木（設定腳位／讀取腳位）使用；接線分頁裡還沒有可放置的元件。",
         "gui.wiring.partPinLevel": "不需要驅動程式：使用腳位積木。",
-        "gui.wiring.libraryUsePins": "使用腳位積木"
+        "gui.wiring.libraryUsePins": "使用腳位積木",
+        "gui.makerblocksToast.pinError": "這個腳位不能用在這裡",
+        "gui.makerblocksToast.pinWarning": "使用這個腳位要小心"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",
@@ -829,7 +831,11 @@
         "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "這塊開發板的回應不像是裝了 MicroPython 的開發板（{error}）。這個編輯器目前還沒有這塊開發板的韌體。",
         "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting} 沒有在開發板上設定：需要帶有 {module} 模組的更新韌體。",
         "{setting} was not set on the board: {error}": "{setting} 沒有在開發板上設定：{error}",
-        "{setting}: the firmware has no {module} module": "{setting}：韌體中沒有 {module} 模組"
+        "{setting}: the firmware has no {module} module": "{setting}：韌體中沒有 {module} 模組",
+        "{pin} ⚠": "{pin} ⚠",
+        "{pin} ⚠ {note}": "{pin} ⚠ {note}",
+        "{pin} cannot do {use}: choose another pin": "{pin} 不支援 {use}：請選擇其他腳位",
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "在「接線」頁籤裡，{pin} 接著 {parts}：請確認這個積木是給它用的"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的電腦，有 25 顆 LED、兩個按鈕和一排腳位，分 V1 和 V2 兩個版本。",
@@ -1341,6 +1347,11 @@
         "VL53L0X on I2C [ENGINE] distance (cm)": "I2C [ENGINE] 上 VL53L0X 的距離 (cm)",
         "VL53L0X on I2C [ENGINE] start measuring all the time": "I2C [ENGINE] 上的 VL53L0X 開始連續測量",
         "VL53L0X on I2C [ENGINE] stop measuring all the time": "I2C [ENGINE] 上的 VL53L0X 停止連續測量",
-        "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms": "將 I2C [ENGINE] 上 VL53L0X 每次測量的時間設為 [MS] ms"
+        "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms": "將 I2C [ENGINE] 上 VL53L0X 每次測量的時間設為 [MS] ms",
+        "⚠ Check the pins:": "⚠ 請檢查腳位：",
+        "power hold": "電源保持",
+        "Button A pulls this pin low while it is pressed.": "按下按鈕 A 時，這個腳位會被拉低。",
+        "Button B pulls this pin low while it is pressed.": "按下按鈕 B 時，這個腳位會被拉低。",
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 自己的 I2C 匯流排（動作感測器和指南針在上面）：只用來接 I2C 元件"
     }
 }

@@ -7,7 +7,7 @@
  * from the workspace's create events, so a block never shows a stale badge.
  */
 import {BADGE_FIELD, BADGE_TEXT, badgeDataUrl, describeState, worstState} from '@makerblocks/boards';
-import {installPinPlan, pinPlanIssues} from './makerblocks-pin-plan';
+import {installPinPlan, pinPlanIssues, pinPlanWarnings} from './makerblocks-pin-plan';
 import '../css/makerblocks-badges.raw.css';
 
 const CATEGORY_BADGE_CLASS = 'makerblocks-category-badge';
@@ -60,8 +60,12 @@ const stateOf = (report, opcode) => {
 const updateBlockBadge = (block, report) => {
     const field = block.getField && block.getField(BADGE_FIELD);
     if (!field) return false;
-    // A block the pin plan flags (a pin owned by another engine, an engine nobody enabled) cannot run either.
-    const state = pinPlanIssues(block.id).length ? 'missing' : (stateOf(report, block.type) || 'unknown');
+    // A block the pin plan flags (a pin owned by another engine, an engine nobody enabled) cannot run either; one
+    // that uses a pin the board has a note on can, with care (⚠, the note in its tooltip).
+    const reported = stateOf(report, block.type) || 'unknown';
+    let state = reported;
+    if (pinPlanIssues(block.id).length) state = 'missing';
+    else if (pinPlanWarnings(block.id).length && reported !== 'missing') state = 'warning';
     const src = badgeDataUrl(state);
     if (field.getValue() !== src) field.setValue(src);
     return true;

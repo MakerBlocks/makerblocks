@@ -35,6 +35,7 @@
     },
     {
       "name": "P9",
+      "function": "power hold",
       "id": 2,
       "gpio": 3,
       "capabilities": ["digital", "pwm", "adc"],
@@ -56,6 +57,7 @@
     },
     {
       "name": "P13",
+      "function": "BOOT",
       "id": 5,
       "gpio": 0,
       "capabilities": ["digital"],
@@ -63,6 +65,7 @@
     },
     {
       "name": "P11",
+      "function": "U0TXD",
       "id": 6,
       "gpio": 43,
       "capabilities": ["digital", "uart"],
@@ -70,6 +73,7 @@
     },
     {
       "name": "P10",
+      "function": "U0RXD",
       "id": 7,
       "gpio": 44,
       "capabilities": ["digital", "uart"],

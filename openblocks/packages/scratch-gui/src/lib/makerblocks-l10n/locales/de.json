@@ -676,7 +676,9 @@
         "gui.wiring.partStatus.pins": "Pins",
         "gui.wiring.partStatusNote.pins": "Funktioniert schon jetzt mit den Pin-Blöcken (Pin setzen / Pin lesen); im Verdrahtungs-Tab gibt es noch kein Bauteil zum Platzieren.",
         "gui.wiring.partPinLevel": "Braucht keinen Treiber: nutzt die Pin-Blöcke.",
-        "gui.wiring.libraryUsePins": "Pin-Blöcke verwenden"
+        "gui.wiring.libraryUsePins": "Pin-Blöcke verwenden",
+        "gui.makerblocksToast.pinError": "Dieser Pin kann hier nicht verwendet werden",
+        "gui.makerblocksToast.pinWarning": "Vorsicht mit diesem Pin"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
@@ -829,7 +831,11 @@
         "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "Dieses Board antwortet nicht wie ein Board, auf dem MicroPython installiert ist ({error}). Dieser Editor hat noch keine Firmware für dieses Board.",
         "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting} wurde nicht auf dem Board gesetzt: Dafür ist eine neuere Firmware mit dem Modul {module} nötig.",
         "{setting} was not set on the board: {error}": "{setting} wurde nicht auf dem Board gesetzt: {error}",
-        "{setting}: the firmware has no {module} module": "{setting}: Die Firmware hat kein Modul {module}"
+        "{setting}: the firmware has no {module} module": "{setting}: Die Firmware hat kein Modul {module}",
+        "{pin} ⚠": "{pin} ⚠",
+        "{pin} ⚠ {note}": "{pin} ⚠ {note}",
+        "{pin} cannot do {use}: choose another pin": "{pin} kann kein {use}: wähle einen anderen Pin",
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} ist im Tab „Verkabelung“ mit {parts} verbunden: prüfe, ob dieser Block dafür gedacht ist"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",
@@ -1341,6 +1347,11 @@
         "VL53L0X on I2C [ENGINE] distance (cm)": "VL53L0X an I2C [ENGINE] Entfernung (cm)",
         "VL53L0X on I2C [ENGINE] start measuring all the time": "VL53L0X an I2C [ENGINE] starte Dauermessung",
         "VL53L0X on I2C [ENGINE] stop measuring all the time": "VL53L0X an I2C [ENGINE] beende Dauermessung",
-        "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms": "setze Messzeit des VL53L0X an I2C [ENGINE] auf [MS] ms"
+        "set VL53L0X on I2C [ENGINE] time per measurement to [MS] ms": "setze Messzeit des VL53L0X an I2C [ENGINE] auf [MS] ms",
+        "⚠ Check the pins:": "⚠ Prüfe die Pins:",
+        "power hold": "Selbsthaltung",
+        "Button A pulls this pin low while it is pressed.": "Knopf A zieht diesen Pin auf Low, solange er gedrückt ist.",
+        "Button B pulls this pin low while it is pressed.": "Knopf B zieht diesen Pin auf Low, solange er gedrückt ist.",
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "Der eigene I2C-Bus des micro:bit (Bewegungssensor und Kompass): nur für I2C-Bauteile verwenden"
     }
 }

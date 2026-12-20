@@ -313,7 +313,7 @@ test('a board with variants: the micro:bit starts as V2 and can be made a V1', a
     await vm.extensionManager.loadDeviceURL('bbcmicrobit');
     const device = vm.extensionManager.loadedDeviceObject();
     const pinTexts = () => device.wiringPinsMenu_board_pin_pins().map(item => item.text);
-    t.ok(pinTexts().includes('P3 (LED Col 3)'));
+    t.ok(pinTexts().includes('P3 (LED Col 3) ⚠'));
     t.ok(pinTexts().includes('P9'));
     const report = await vm.checkCapabilities();
     t.equal(report.blocks.bbcmicrobit_sensor_logoTouched.state, 'ok');
@@ -329,8 +329,8 @@ test('a board with variants: the micro:bit starts as V2 and can be made a V1', a
     t.equal(functionOf('P3'), 'LED Col 1');
     t.equal(functionOf('P9'), 'LED Col 7');
     t.notOk(entry.api.modules.microphone, 'V1 has no microphone');
-    t.ok(pinTexts().includes('P3 (LED Col 1)'), 'the pin menu of the loaded device follows');
-    t.ok(pinTexts().includes('P9 (LED Col 7)'));
+    t.ok(pinTexts().includes('P3 (LED Col 1) ⚠'), 'the pin menu of the loaded device follows');
+    t.ok(pinTexts().includes('P9 (LED Col 7) ⚠'));
     t.ok(refreshed.includes('bbcmicrobit_pin'), 'the blocks are built again');
     t.equal(vm.runtime.capabilities.report.blocks.bbcmicrobit_sensor_logoTouched.state, 'missing');
     t.same(vm.runtime.capabilities.report.blocks.bbcmicrobit_sensor_logoTouched.reasons[0], {
@@ -354,7 +354,7 @@ test('a variant chosen before the board is loaded is the one it loads as', async
     t.equal(await vm.setBoardVariant('bbcmicrobit', 'v1'), true);
     await vm.extensionManager.loadDeviceURL('bbcmicrobit');
     const device = vm.extensionManager.loadedDeviceObject();
-    t.ok(device.wiringPinsMenu_board_pin_pins().some(item => item.text === 'P9 (LED Col 7)'));
+    t.ok(device.wiringPinsMenu_board_pin_pins().some(item => item.text === 'P9 (LED Col 7) ⚠'));
 });
 
 test('the connected micro:bit says which version it is, and that version comes into force', async t => {

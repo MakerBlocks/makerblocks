@@ -149,7 +149,7 @@ test('a pin menu of the servo pack names the placed servo; the board\'s own menu
         const category = device.getInfo().find(c => c.id === categoryId);
         return device[category.menus[name].items]();
     };
-    t.same(menuOf('servo', 'pins').map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21']);
+    t.same(menuOf('servo', 'pins').map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
     const changes = [];
     vm.on(Runtime.WIRING_CHANGED, diagram => changes.push(diagram));
     vm.setWiring(POWERED);
@@ -158,8 +158,9 @@ test('a pin menu of the servo pack names the placed servo; the board\'s own menu
     const said = items => items.map(item => (typeof item === 'string' ? item : item.text));
     t.same(menuOf('servo', 'pins')[0], {text: 'Servo 1 (IO6)', value: '@servo1:SIG'});
     t.same(said(menuOf('servo', 'pins')),
-        ['Servo 1 (IO6)', 'separator', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21']);
-    t.same(said(menuOf('pin', 'pins')), ['IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21'], 'no parts: no line');
+        ['Servo 1 (IO6)', 'separator', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
+    t.same(said(menuOf('pin', 'pins')), ['IO1', 'IO6 (Servo 1)', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'],
+        'no parts: no line');
     t.same(vm.wiringCode().packs, ['c3-header-servo']);
     t.same(vm.wiringBlockers(), []);
     t.end();

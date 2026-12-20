@@ -77,8 +77,8 @@ const bundledTexts = () => {
         add(board.manifest.description);
         boards.settingTexts(board.manifest).forEach(add); // the Board settings dialog
         // A board with versions (the micro:bit V1 and V2) is read once per version: what a pin is used for
-        // differs. A pin menu says it with the sentence "{pin} ({function})" of english.json, so the pack has
-        // the function alone.
+        // differs. A pin menu says it with the sentences "{pin} ({function})" and "{pin} ⚠" of english.json, so
+        // the pack has the function alone.
         const versions = boards.boardVariants(board.manifest);
         const manifests = versions.length ?
             versions.map(version => boards.withVariant(board.manifest, version.id)) : [board.manifest];
@@ -87,10 +87,15 @@ const bundledTexts = () => {
             add(version.looks); // under the version's picture in the comparison of versions (docs/design-kits.md)
             (version.lacks || []).forEach(lack => add(lack.label));
         });
+        // A pin's note is said in the pin's warning, "{pin} ⚠ {note}"; a pin menu marks the pin "IO9 (BOOT) ⚠".
         manifests.forEach(manifest => (manifest.pins || []).forEach(pin => {
             add(pin.function);
             add(pin.remedy);
-            if (pin.function) composed.add(boards.pinMenuText(pin));
+            add(pin.note);
+            ['', ...(pin.capabilities || [])].forEach(use => {
+                const text = boards.pinMenuText(pin, use);
+                if (text !== pin.name) composed.add(text);
+            });
         }));
         manifests.forEach(manifest => boards.deviceInfoTexts(boards.toDeviceInfo(manifest, board.blocks))
             .filter(text => !composed.has(text))

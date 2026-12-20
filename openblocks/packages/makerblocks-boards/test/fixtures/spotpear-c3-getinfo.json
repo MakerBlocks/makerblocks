@@ -52,8 +52,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "level": {
@@ -285,8 +285,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "anyPinsOrNone": {
@@ -294,8 +294,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" },
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" },
           { "text": "none", "value": "None" }
         ]
       },
@@ -304,8 +304,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "uartPins": {
@@ -313,8 +313,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "spiPins": {
@@ -322,8 +322,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "spiPinsOrNone": {
@@ -331,8 +331,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" },
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" },
           { "text": "none", "value": "None" }
         ]
       },
@@ -341,8 +341,8 @@
           { "text": "IO1", "value": "1" },
           { "text": "IO6", "value": "2" },
           { "text": "IO7", "value": "5" },
-          { "text": "IO20", "value": "4" },
-          { "text": "IO21", "value": "3" }
+          { "text": "IO20 (RX) ⚠", "value": "4" },
+          { "text": "IO21 (TX) ⚠", "value": "3" }
         ]
       },
       "kinds": {

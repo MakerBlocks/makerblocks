@@ -55,6 +55,7 @@ export {
   partReference,
   wiringMenuDefault,
   wiringMenuItems,
+  wiredPartNames,
   type CodeBus,
   type CodePartPin,
   type CodeWiring,
