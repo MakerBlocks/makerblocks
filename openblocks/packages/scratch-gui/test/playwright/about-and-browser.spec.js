@@ -17,7 +17,8 @@ test.describe('About MakerBlocks', () => {
         const about = page.getByTestId('makerblocks-about');
         await expect(about).toBeVisible();
         await expect(about).toContainText('MakerBlocks');
-        await expect(about).toContainText(/Version \d+\.\d+\.\d+/);
+        // the version from git: a release tag (v2.0.0), the changes after one (v2.0.0 + 3 · 5e1f0aa), or the commit
+        await expect(about).toContainText(/Version v\d+\.\d+\.\d+|Development build [0-9a-f]{7}/);
         await expect(about).toContainText(/not affiliated/i);
         await expect(about.locator('a[href^="https://github.com/MakerBlocks/makerblocks"]').first())
             .toBeVisible();

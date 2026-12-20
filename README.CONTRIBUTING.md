@@ -48,7 +48,7 @@ The kinds of release:
 | `fw-bbc-microbit-2.1.2_makerblocks<N>` | our micro:bit firmware, which loads C++ extension modules | `board-firmware/tools/release.py --alternative makerblocks` |
 | `toolchain-clang-wasm*-<LLVM version>-<n>` | clang compiled to WebAssembly, for compiling extension C++ in the browser | the `toolchain-clang-wasm` workflow |
 | `toolchain-native-build-tests-<n>` | inputs for the compiler tests in CI; not for users | by hand (`toolchain/native-build-tests.json` pins its files) |
-| `vX.Y.Z` | an editor release: runs every check, then publishes the site | pushing the tag (`.github/workflows/release.yml`) |
+| `vX.Y.Z` | an editor release: runs every check, then publishes the site; the editor's About box shows this tag | pushing the tag (`.github/workflows/release.yml`) |
 
 ## How the pieces connect
 
@@ -82,6 +82,10 @@ The kinds of release:
   MakerBlocks firmware.
 - **Merge commits only, never squash or rebase.** A firmware image is labelled with the short hash of the commit
   it was built from, so that commit has to stay on `main` exactly as it was.
+- **The editor's version is its git tag.** The build reads it from git (`git describe`), so the About box shows
+  which build is which: a release shows its tag (`v2.0.0`), a test-site build the release it follows, how many
+  changes came after it and its commit (`v2.0.0 + 3 · 5e1f0aa`), and a build before the first release
+  "Development build" and its commit. No file holds the version, so a release needs no version-bump commit.
 - **Append-only function tables.** Our firmware exposes a table of functions (magic `MBFT`) that compiled
   extension modules call by position. New firmware only appends to it; removing or reordering an entry makes a
   new ABI. Modules built for an older firmware of the same ABI keep working.
@@ -147,5 +151,7 @@ support package for Scratch", walks through one. A change that saved projects wo
 
 ### An editor release
 
-Follow `docs/release-checklist.md`, then push a `vX.Y.Z` tag on `main`. The release workflow checks everything
-again, publishes the public site and updates the wiki.
+Follow `docs/release-checklist.md`, then push a `vX.Y.Z` tag on `main` (`git tag -a v2.0.0 -m "MakerBlocks
+v2.0.0"` on the commit to release, then `git push origin v2.0.0`). The release workflow checks everything again,
+builds the site at the tag (so its About box shows `v2.0.0`), publishes the public site and updates the wiki. The
+tag cannot be moved or deleted afterwards: if the release fails, fix it and release the next version.

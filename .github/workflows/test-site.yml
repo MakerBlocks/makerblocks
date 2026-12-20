@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # the tags and history, for the version the editor shows
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Build the editor (production, the playground page is the site)

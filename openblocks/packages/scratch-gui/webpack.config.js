@@ -9,6 +9,9 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 
 const ScratchWebpackConfigBuilder = require('scratch-webpack-configuration');
 
+// OpenBlock / MakerBlocks: the editor's version, from git (the About box shows it)
+const {buildVersion} = require('./scripts/makerblocks-build-version');
+
 // const STATIC_PATH = process.env.STATIC_PATH || '/static';
 
 const commonHtmlWebpackPluginOptions = {
@@ -105,6 +108,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.GA_ID': `"${process.env.GA_ID || 'UA-000000-01'}"`,
         'process.env.GTM_ENV_AUTH': `"${process.env.GTM_ENV_AUTH || ''}"`,
         'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null,
+        'process.env.MAKERBLOCKS_BUILD': JSON.stringify(buildVersion()),
         'process.env.MAKERBLOCKS_CLANG_PIN': JSON.stringify(Object.assign({}, clangPin, {dev: devToolchain})),
         'process.env.MAKERBLOCKS_CLANG_PINS': JSON.stringify(Object.fromEntries(espToolchains.map(
             ({backend, pin, dev}) => [backend, Object.assign({}, pin, {dev})])))

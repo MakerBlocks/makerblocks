@@ -3,22 +3,45 @@
  * 2026-12-13): the editor's version, the board software it carries, the links (the source, which the AGPL asks the
  * site to offer, the release notes, the guide, issues). The Settings menu opens it through `openAbout()`.
  */
-import makerblocksVersion from './makerblocks-version.json'; // the default export: webpack warns on a named JSON import
-
 const REPO = 'https://github.com/MakerBlocks/makerblocks';
 const OPEN_EVENT = 'makerblocks-open-about';
 
-/** The editor's version (`makerblocks-version.json`; the release workflow checks the tag against it). */
-export const MAKERBLOCKS_BLOCKS_VERSION = makerblocksVersion.version;
+/**
+ * What this editor was built from, read from git by the build (scripts/makerblocks-build-version.js, through
+ * webpack's DefinePlugin): the newest `vX.Y.Z` tag, the commits since it and the short commit. Outside a build
+ * (unit tests) nothing is known.
+ */
+export const EDITOR_BUILD = process.env.MAKERBLOCKS_BUILD || {tag: null, ahead: 0, commit: null};
 
 /**
- * The About box's links for a version.
- * @param {string} forVersion - the editor version
+ * The editor's version as the About box shows it, matching the release tags on GitHub.
+ * @param {{tag: ?string, ahead: number, commit: ?string}} build - what the editor was built from
+ * @returns {{kind: string, version: string, notes: string}} `release` (built at a tag: the tag), `after` (commits
+ *     after a release: the tag, how many and the commit) or `development` (before the first release: the commit),
+ *     with the page saying what is in it
+ */
+export const editorVersion = build => {
+    if (build.tag && build.ahead === 0) {
+        return {kind: 'release', version: build.tag, notes: `${REPO}/releases/tag/${build.tag}`};
+    }
+    if (build.tag) {
+        return {
+            kind: 'after',
+            version: `${build.tag} + ${build.ahead} · ${build.commit}`,
+            notes: `${REPO}/compare/${build.tag}...${build.commit}`
+        };
+    }
+    return {kind: 'development', version: build.commit || '?', notes: `${REPO}/commits/${build.commit || 'main'}`};
+};
+
+/**
+ * The About box's links for a build of the editor.
+ * @param {{tag: ?string, ahead: number, commit: ?string}} build - what the editor was built from
  * @returns {{source: string, releaseNotes: string, guide: string, issues: string}} the URLs
  */
-export const aboutLinks = forVersion => ({
+export const aboutLinks = build => ({
     source: REPO,
-    releaseNotes: `${REPO}/releases/tag/v${forVersion}`,
+    releaseNotes: editorVersion(build).notes,
     guide: 'https://github.com/MakerBlocks/makerblocks.github.io/wiki',
     issues: `${REPO}/issues/new/choose`
 });
