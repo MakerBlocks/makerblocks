@@ -28,13 +28,25 @@ Session 16 (2026-09-13), the user's clean-up of the palette around the bar; deci
    the column and the flyout start 2.25 rem lower, the workspace keeps its whole height and the watermark
    (the sprite's thumbnail at the code area's top right) its corner.
 
+Session of 2026-12-21, the user's request: a search result should show where its block lives.
+
+9. **Each run of results from one category starts with that category's name**, as a flyout button
+   ("Display ›"); clicking it clears the search and selects the category in the full palette, so the block is
+   shown among its neighbours. A category without a toolbox id (none today) gets a plain label instead.
+   The snapshot now takes each block's category from the flyout itself (every category starts with a label of
+   its name), which also covers Variables and My Blocks; the toolbox XML route stays as the fallback and parses
+   with `Blockly.utils.xml.textToDom` (Blockly 12 has no `Xml.textToDom`, so until now no block had a category
+   and decision 2's match on the category name never worked).
+
 ## As implemented
 
 `lib/makerblocks-palette-search.js` (pure: `queryWords`, `blockText`, `entryMatches`, `matchEntries`,
-`searchToolboxXML`, `toolboxBlockCategories`; `snapshotPalette` reads the live flyout),
+`searchToolboxXML`, `searchGotoKey`, `toolboxBlockCategories`, `flyoutBlockCategories`; `snapshotPalette` and
+`toolboxCategories` read the live flyout and toolbox),
 `components/makerblocks-palette-search/` (the bar, `data-testid` `palette-search`, `palette-search-count`,
 `palette-search-clear`), `containers/blocks.jsx` (`handlePaletteSearch`, `clearPaletteSearch`,
-`applyPaletteSearch`, re-applied after `updateToolbox`), `components/blocks/blocks.css` (the injection
+`applyPaletteSearch`, re-applied after `updateToolbox`; decision 9: `applyPaletteSearch` registers a button
+callback per heading, `handlePaletteSearchGoto` clears the search and selects the category), `components/blocks/blocks.css` (the injection
 div's top offset). Tests: `test/unit/lib/makerblocks-palette-search.test.js`, Playwright
 `palette-search.spec.js`.
 Decisions 6–8: `lib/makerblocks-palette-layout.js` (pure `categoryColumnWidth`, `paletteBarWidth`,
