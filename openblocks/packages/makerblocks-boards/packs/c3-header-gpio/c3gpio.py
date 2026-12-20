@@ -1,4 +1,4 @@
-# GPIO helpers for the SpotPear C3 MiniTV header (pack c3-header-gpio). Pins are the header's logical ids
+# GPIO helpers for the header pins of the ESP32-C3 boards (pack c3-header-gpio). Pins are the header's logical ids
 # or silk names (makerblocks.pin_gpio); uploaded to /lib/c3gpio.py with the program.
 import machine
 import time

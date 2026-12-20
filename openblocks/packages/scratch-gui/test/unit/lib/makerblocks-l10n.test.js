@@ -8,6 +8,7 @@ import {
     engineItems,
     findingSentences,
     getBundledBoard,
+    hasWords,
     loadBundledPacks,
     makeTranslator,
     planMeta,
@@ -187,7 +188,9 @@ describe('the language packs', () => {
             sentences: Object.fromEntries(Object.keys(reference.sentences).map(key => [key, `«${key}»`])),
             texts: Object.fromEntries(Object.keys(reference.texts).map(key => [key, `«${key}»`]))
         });
-        const unknown = texts => texts.filter(text => !marked(text).startsWith('«'));
+        // A text without words (a part number such as "DS18B20") is said as it is in every language and is not
+        // in the reference.
+        const unknown = texts => texts.filter(text => hasWords(text) && !marked(text).startsWith('«'));
 
         test('the pin plan', () => {
             const c3 = getBundledBoard('spotpear-c3-minitv-144');
