@@ -88,7 +88,19 @@ const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
 const PYTHON_KEYS = ['module', 'imports', 'setup']
-const PIN_KEYS = ['name', 'id', 'gpio', 'note', 'function', 'usedByBoard', 'remedy', 'capabilities', 'description']
+const PIN_KEYS = [
+  'name',
+  'id',
+  'gpio',
+  'note',
+  'noteLevel',
+  'noteUnless',
+  'function',
+  'usedByBoard',
+  'remedy',
+  'capabilities',
+  'description',
+]
 const ENGINE_KEYS = ['count', 'audio', 'sampled', 'builtin', 'implicit', 'soft']
 const BUSES_KEYS = ['i2c', 'onewire']
 const I2C_BUS_KEYS = ['bus', 'sda', 'scl', 'freq', 'soft', 'internal', 'name', 'devices']
@@ -367,6 +379,10 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.number(`${path}.id`, p.id, false, { integer: true, min: 0 })
     c.number(`${path}.gpio`, p.gpio, false, { integer: true, min: 0 })
     c.string(`${path}.note`, p.note, false)
+    if (p.noteLevel !== undefined && p.noteLevel !== 'warning' && p.noteLevel !== 'error') {
+      c.fail(`${path}.noteLevel`, 'must be "warning" or "error"')
+    }
+    c.string(`${path}.noteUnless`, p.noteUnless, false)
     c.string(`${path}.function`, p.function, false)
     if (c.boolean(`${path}.usedByBoard`, p.usedByBoard, false) && typeof p.function !== 'string') {
       c.fail(`${path}.usedByBoard`, 'say in "function" what the board uses the pin for')

@@ -6,6 +6,7 @@
  * blocks that would use it for something else.
  */
 import { resolveMenuItems } from '../device-info'
+import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
 import type { BoardManifest, BoardMenu, BoardMenuItem } from '../types'
 import { resolveBindings } from './bindings'
@@ -150,9 +151,27 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
 }
 
 /**
+ * What is wired to each board pin, by menu value: the parts on a signal pin and the parts on a bus.
+ * @param code - the diagram as the Code tab reads it
+ * @returns menu value -> the names of the parts wired to the pin
+ */
+export function wiredPartNames(code: CodeWiring): Map<string, string[]> {
+  const users = new Map<string, string[]>()
+  const use = (value: string, name: string): void => {
+    const names = users.get(value) ?? []
+    if (!names.includes(name)) names.push(name)
+    users.set(value, names)
+  }
+  for (const p of code.pins) if (p.boardPin !== null) use(p.boardPin, p.name)
+  for (const bus of code.buses) for (const value of Object.values(bus.pins)) bus.names.forEach((n) => use(value, n))
+  return users
+}
+
+/**
  * The items of a pin menu with the diagram taken into account: the placed parts by name (in a pack's menu the
- * parts that ask for that pack, in the board's the parts that ask for none), then the board's pins without those
- * that are spoken for by something this menu's blocks do not do.
+ * parts that ask for that pack, in the board's the parts that ask for none), each with the board pin it is wired
+ * to, then the board's pins without those that are spoken for by something this menu's blocks do not do, each
+ * with the parts wired to it.
  * @param code - the diagram as the Code tab reads it
  * @param manifest - the board's manifest
  * @param menu - the menu as declared (`source: pins` or `pins:<capability>`)
@@ -186,12 +205,21 @@ export function wiringMenuItems(
     const kept = code.reserved[value]
     return capability === '' ? !BUS_CAPABILITIES.includes(kept) : kept === capability
   }
-  const boardItems = resolveMenuItems(manifest, menu).filter((item) => item.value === '' || fits(item.value))
-  // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins.
+  const users = wiredPartNames(code)
+  const pinName = (value: string): string => manifest.pins?.find((p) => String(p.id) === value)?.name ?? value
+  // A pin says what is wired to it: "IO7 (NeoPixel 1)".
+  const boardItems = resolveMenuItems(manifest, menu)
+    .filter((item) => item.value === '' || fits(item.value))
+    .map((item) => {
+      const names = users.get(item.value)
+      return names ? { ...item, text: `${item.text} (${names.join(', ')})` } : item
+    })
+  // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins. A wired part says
+  // its pin: "NeoPixel 1 (IO7)".
   const partItems = menu.acceptReporters
     ? code.pins
         .filter((p) => p.pack === pack && (capability === '' || p.capabilities.includes(capability)))
-        .map((p) => ({ text: p.name, value: p.ref }))
+        .map((p) => ({ text: p.boardPin === null ? p.name : `${p.name} (${pinName(p.boardPin)})`, value: p.ref }))
     : []
   const all = partItems.concat(boardItems.filter((item) => item.value !== '' || partItems.length === 0))
   return all.length ? all : [{ text: 'none', value: '' }]
@@ -233,13 +261,26 @@ export function computeWiredPinPlan(
   const problem = (id: string, text: string): void => {
     ;(extra[id] ??= []).push(text)
   }
+  const warnings: Record<string, string[]> = {}
   const byRef = new Map(code.pins.map((p) => [p.ref, p]))
+  const wiredTo = wiredPartNames(code)
   const mapped = blocks.map((block) => {
     const pinArgs = Object.hasOwn(meta, block.type) ? Object.keys(meta[block.type].pins) : []
     const fields = { ...block.fields }
     for (const arg of pinArgs) {
       const reference = parsePartReference(fields[arg])
-      if (!reference) continue
+      if (!reference) {
+        // A block that names a board pin a part is wired to, not the part: said, as the block may be for the part.
+        // An enable block on the pins of a wired bus is what the bus needs.
+        const value = fields[arg]
+        const parts = value ? (wiredTo.get(value) ?? []) : []
+        const advice =
+          value && !meta[block.type].provides
+            ? wiredPinAdvice(pinOfValue(manifest, value)?.name ?? value, parts)
+            : null
+        if (advice) (warnings[block.id] ??= []).push(advice.text)
+        continue
+      }
       const pin = byRef.get(fields[arg] ?? '')
       if (!pin) {
         problem(block.id, `the part "${reference.instance}" is not on the wiring diagram: choose from the menu`)
@@ -326,6 +367,9 @@ export function computeWiredPinPlan(
   const plan = computePinPlan(mapped.concat(implied), meta, manifest)
   for (const [id, list] of Object.entries(extra)) {
     plan.issues[id] = (Object.hasOwn(plan.issues, id) ? plan.issues[id] : []).concat(list)
+  }
+  for (const [id, list] of Object.entries(warnings)) {
+    plan.warnings[id] = (Object.hasOwn(plan.warnings, id) ? plan.warnings[id] : []).concat(list)
   }
   return { ...plan, wired }
 }

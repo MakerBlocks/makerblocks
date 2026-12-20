@@ -16,7 +16,7 @@ import PackLibrary from './pack-library.jsx'; // OpenBlock / MakerBlocks: the Ex
 import {installCapabilityBadges} from '../lib/makerblocks-badges'; // OpenBlock / MakerBlocks: ✓ / ? / ✗ badges
 // OpenBlock / MakerBlocks: the palette search (docs/design-palette-search.md)
 import MakerBlocksPaletteSearch from '../components/makerblocks-palette-search/makerblocks-palette-search.jsx';
-import {searchToolboxXML, snapshotPalette} from '../lib/makerblocks-palette-search';
+import {searchGotoKey, searchToolboxXML, snapshotPalette} from '../lib/makerblocks-palette-search';
 // OpenBlock / MakerBlocks: the block palette's drag handle
 import {loadPaletteWidth, setPaletteMinWidth} from '../lib/makerblocks-palette-width';
 // OpenBlock / MakerBlocks: the column fits its names, the palette starts under the search bar
@@ -85,6 +85,7 @@ class Blocks extends React.Component {
             'getWorkspace', // OpenBlock / MakerBlocks
             'handlePaletteSearch', // OpenBlock / MakerBlocks: the palette search
             'handlePaletteSearchClear', // OpenBlock / MakerBlocks
+            'handlePaletteSearchGoto', // OpenBlock / MakerBlocks: a search result's category heading
             'attachVM',
             'detachVM',
             'getToolboxXML',
@@ -857,6 +858,20 @@ class Blocks extends React.Component {
         this.handlePaletteSearch('');
     }
     /**
+     * A search result's category heading was clicked: clear the search and show that category in the full palette.
+     * @param {string} categoryId - the category's toolbox item id
+     */
+    handlePaletteSearchGoto (categoryId) {
+        this.setState({paletteSearch: ''}, () => {
+            this.applyPaletteSearch(false);
+            this.withToolboxUpdates(() => {
+                const toolbox = this.workspace && this.workspace.getToolbox();
+                const item = toolbox && toolbox.getToolboxItemById(categoryId);
+                if (item) toolbox.setSelectedItem(item);
+            });
+        });
+    }
+    /**
      * Show the blocks matching the query in place of the full palette, or the full palette when it is empty.
      * @param {boolean} resnapshot - read the palette again (the full toolbox was just rebuilt)
      */
@@ -880,7 +895,15 @@ class Blocks extends React.Component {
             }
             this.paletteEntries = snapshotPalette(this.ScratchBlocks, this.workspace, this.props.toolboxXML);
         }
-        const {xml, count} = searchToolboxXML(this.paletteEntries, query);
+        const {xml, count, categories} = searchToolboxXML(this.paletteEntries, query);
+        // Each heading of the results is a flyout button: it goes back to its category in the full palette.
+        // Buttons look their callback up on the flyout's target workspace; the flyout's own is set too.
+        const flyoutWorkspace = this.workspace.getFlyout() && this.workspace.getFlyout().getWorkspace();
+        categories.forEach(({id}) => {
+            const goto = () => this.handlePaletteSearchGoto(id);
+            this.workspace.registerButtonCallback(searchGotoKey(id), goto);
+            if (flyoutWorkspace) flyoutWorkspace.registerButtonCallback(searchGotoKey(id), goto);
+        });
         this.workspace.updateToolbox(xml);
         this.workspace.getToolbox().forceRerender();
         if (this.state.paletteMatches !== count) this.setState({paletteMatches: count});
@@ -954,6 +977,7 @@ class Blocks extends React.Component {
             anyModalVisible,
             canUseCloud,
             customProceduresVisible,
+            extensionLibraryImport,
             extensionLibraryVisible,
             options,
             stageSize,
@@ -1018,11 +1042,11 @@ class Blocks extends React.Component {
                 ) : null}
                 {extensionLibraryVisible ? (
                     // OpenBlock / MakerBlocks: upload mode opens the block pack library instead of Scratch's
-                    React.createElement(isRealtimeMode ? ExtensionLibrary : PackLibrary, {
+                    React.createElement(isRealtimeMode ? ExtensionLibrary : PackLibrary, Object.assign({
                         vm,
                         onCategorySelected: this.handleCategorySelected,
                         onRequestClose: onRequestCloseExtensionLibrary
-                    })
+                    }, isRealtimeMode ? {} : {importRequest: extensionLibraryImport}))
                 ) : null}
                 {customProceduresVisible ? (
                     <CustomProcedures
@@ -1055,6 +1079,7 @@ Blocks.propTypes = {
     onToolboxDidUpdate: PropTypes.func,
     onToolboxWillUpdate: PropTypes.func,
     customProceduresVisible: PropTypes.bool,
+    extensionLibraryImport: PropTypes.object, // OpenBlock / MakerBlocks: a MakeCode extension to import
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
     isVisible: PropTypes.bool,
@@ -1124,6 +1149,7 @@ const mapStateToProps = state => ({
         Object.keys(state.scratchGui.modals).some(key => state.scratchGui.modals[key]) ||
         state.scratchGui.mode.isFullScreen
     ),
+    extensionLibraryImport: state.scratchGui.modals.extensionLibraryImport ?? null, // OpenBlock / MakerBlocks
     extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,
     isRtl: state.locales.isRtl,
     locale: state.locales.locale,

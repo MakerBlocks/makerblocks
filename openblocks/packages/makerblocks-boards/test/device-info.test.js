@@ -47,8 +47,8 @@ describe('toDeviceInfo', () => {
         { text: 'IO1', value: '1' },
         { text: 'IO6', value: '2' },
         { text: 'IO7', value: '5' },
-        { text: 'IO20', value: '4' },
-        { text: 'IO21', value: '3' },
+        { text: 'IO20 (RX) ⚠', value: '4' },
+        { text: 'IO21 (TX) ⚠', value: '3' },
       ],
     })
     // The C3 has no touch pads: the source yields nothing and the menu offers "none" (a dropdown cannot be empty).
@@ -68,7 +68,13 @@ describe('toDeviceInfo', () => {
       { text: '#3', value: '3' },
     ])
     expect(engines.menus.uartEngines.items.map((i) => i.value)).toEqual(['1', '2'])
-    expect(engines.menus.pwmPins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20', 'IO21'])
+    expect(engines.menus.pwmPins.items.map((i) => i.text)).toEqual([
+      'IO1',
+      'IO6',
+      'IO7',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
+    ])
     expect(engines.menus.spiPinsOrNone.items.at(-1)).toEqual({ text: 'none', value: 'None' })
     // `engines:audio:enabled`: statically only the outputs that exist without an enable block (the C3 has none).
     const sound = categories.find((c) => c.id === 'sound')

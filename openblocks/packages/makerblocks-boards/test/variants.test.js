@@ -104,23 +104,32 @@ describe('board variants', () => {
     ])
   })
 
-  test('a pin menu names the pin and what the board does with it', () => {
+  test('a pin menu names the pin and what the board does with it, and marks a pin with a note with ⚠', () => {
     const texts = (id, source) =>
       resolveMenuItems(withVariant(microbit.manifest, id), { source }).map((item) => `${item.value}=${item.text}`)
     expect(texts('v1', 'pins:adc')).toEqual([
       '0=P0',
       '1=P1',
       '2=P2',
-      '3=P3 (LED Col 1)',
-      '4=P4 (LED Col 2)',
-      '10=P10 (LED Col 3)',
+      '3=P3 (LED Col 1) ⚠',
+      '4=P4 (LED Col 2) ⚠',
+      '10=P10 (LED Col 3) ⚠',
     ])
-    expect(texts('v2', 'pins:adc').slice(3)).toEqual(['3=P3 (LED Col 3)', '4=P4 (LED Col 1)', '10=P10 (LED Col 5)'])
-    expect(texts('v1', 'pins')).toContain('9=P9 (LED Col 7)')
+    expect(texts('v2', 'pins:adc').slice(3)).toEqual([
+      '3=P3 (LED Col 3) ⚠',
+      '4=P4 (LED Col 1) ⚠',
+      '10=P10 (LED Col 5) ⚠',
+    ])
+    expect(texts('v1', 'pins')).toContain('9=P9 (LED Col 7) ⚠')
     expect(texts('v2', 'pins')).toContain('9=P9')
+    expect(texts('v2', 'pins')).toContain('5=P5 (BUTTON A) ⚠')
     expect(texts('v2', 'pins:touch')).toEqual(['0=P0', '1=P1', '2=P2'])
+    // the board's own I2C bus is marked in every menu but the I2C ones
+    expect(texts('v2', 'pins')).toContain('19=P19 (I2C SCL) ⚠')
+    expect(texts('v2', 'pins:i2c')).toEqual(['19=P19 (I2C SCL)', '20=P20 (I2C SDA)'])
     // a board that says nothing about a pin lists its name alone
-    expect(resolveMenuItems(c3Manifest(), { source: 'pins' }).map((item) => item.text)).toContain('IO20')
+    expect(resolveMenuItems(c3Manifest(), { source: 'pins' }).map((item) => item.text)).toContain('IO1')
+    expect(resolveMenuItems(c3Manifest(), { source: 'pins' }).map((item) => item.text)).toContain('IO20 (RX) ⚠')
   })
 
   test('the banner tells the versions apart', () => {
@@ -315,7 +324,7 @@ describe('a board on stock MicroPython with a flat filesystem', () => {
       modules: ['makerblocks_settings'],
     })
     const { settings, ...noSettings } = c3Manifest()
-    expect(settings).toHaveLength(2)
+    expect(settings).toHaveLength(3)
     expect(toLinkDescriptor(noSettings)).toBe(null)
   })
 
@@ -605,14 +614,21 @@ describe('validateManifest: variants and pin functions', () => {
     ])
     expect(both((m) => (m.variants[0].looks = 3))).toEqual([['manifest.variants[0].looks: expected a string'], false])
   })
-  test('every LED column says how to free it, on both versions', () => {
+  test('every LED column says how to free it, and each button what it does to its pin, on both versions', () => {
     const remedy = 'Turn the LED display off with display.off() to use this pin.'
     for (const id of ['v1', 'v2']) {
       const pins = withVariant(microbit.manifest, id).pins
       const columns = pins.filter((pin) => pin.function?.startsWith('LED Col'))
       expect(columns.length, id).toBe(id === 'v1' ? 6 : 5)
-      for (const pin of pins)
-        expect([id, pin.name, pin.remedy]).toEqual([id, pin.name, columns.includes(pin) ? remedy : undefined])
+      // the buttons say what a press does to their pins
+      const buttons = {
+        P5: 'Button A pulls this pin low while it is pressed.',
+        P11: 'Button B pulls this pin low while it is pressed.',
+      }
+      for (const pin of pins) {
+        const expected = columns.includes(pin) ? remedy : buttons[pin.name]
+        expect([id, pin.name, pin.remedy]).toEqual([id, pin.name, expected])
+      }
     }
     expect(both((m) => (m.pins[0].remedy = 'Unplug it.'))).toEqual([[], true])
     expect(both((m) => (m.pins[0].remedy = 1))).toEqual([['manifest.pins[0].remedy: expected a string'], false])

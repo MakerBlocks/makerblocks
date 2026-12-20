@@ -429,7 +429,7 @@
           },
           "builtin": {
             "type": "boolean",
-            "description": "Built into the board: no pins, no enable block."
+            "description": "Built into the board: no enable block (the AMOLED codec; the micro:bit's one I2C bus on P19/P20)."
           },
           "implicit": {
             "type": "array",
@@ -470,7 +470,16 @@
           },
           "note": {
             "type": "string",
-            "description": "A caveat shown with the pin (console at boot)."
+            "description": "A caveat shown with the pin (console at boot): pin menus mark the pin with a warning sign and blocks that use it warn."
+          },
+          "noteLevel": {
+            "enum": ["warning", "error"],
+            "description": "How strongly the note warns a block that uses the pin: warning (the default; the upload goes ahead) or error (the upload is refused)."
+          },
+          "noteUnless": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A use the note does not apply to (i2c on the pins of the board's own I2C bus)."
           },
           "function": {
             "type": "string",

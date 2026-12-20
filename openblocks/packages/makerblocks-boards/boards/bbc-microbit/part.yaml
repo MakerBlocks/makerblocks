@@ -77,8 +77,8 @@ pins:
   P14: { type: io, silk: '14' }
   P15: { type: io, silk: '15' }
   P16: { type: io, silk: '16' }
-  P19: { type: io, silk: '19' }
-  P20: { type: io, silk: '20' }
+  P19: { type: io, silk: '19', note: 'I2C SCL' }
+  P20: { type: io, silk: '20', note: 'I2C SDA' }
   # How much current the 3V pad may supply differs between the versions and depends on what the board itself
   # draws, so no `current` is stated.
   3V: { type: power-out, volts: 3.3 }

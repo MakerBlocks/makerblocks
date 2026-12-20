@@ -12,10 +12,19 @@ export type CapabilityState = 'ok' | 'unknown' | 'missing'
 
 export const CAPABILITY_STATES: readonly CapabilityState[] = Object.freeze(['ok', 'unknown', 'missing'])
 
+/**
+ * What a block's badge shows: its capability state, or `warning` for a block that can run but uses a pin with a
+ * note (the pin plan's warnings), between `unknown` and `missing`.
+ */
+export type BadgeState = CapabilityState | 'warning'
+
+export const BADGE_STATES: readonly BadgeState[] = Object.freeze(['ok', 'unknown', 'warning', 'missing'])
+
 /** The text form of each badge. */
-export const BADGE_TEXT: Readonly<Record<CapabilityState, string>> = Object.freeze({
+export const BADGE_TEXT: Readonly<Record<BadgeState, string>> = Object.freeze({
   ok: '✓',
   unknown: '?',
+  warning: '⚠',
   missing: '✗',
 })
 
@@ -26,40 +35,52 @@ export const GLYPH_FIELD_PREFIX = 'MAKERBLOCKS_REQ_'
 /** Badge and glyph size on a block, in px. */
 export const BADGE_SIZE = 14
 
-const BADGE_COLOURS: Record<CapabilityState, string> = {
+const BADGE_COLOURS: Record<BadgeState, string> = {
   ok: '#2fbf5a',
   unknown: '#f2b600',
+  warning: '#ff7a00',
   missing: '#e64c3c',
 }
 
-const BADGE_MARKS: Record<CapabilityState, string> = {
+/** The badge's shape: a disc, or a triangle for a warning, so it does not read as the amber `?`. */
+const BADGE_SHAPES: Record<BadgeState, string> = {
+  ok: '<circle cx="8" cy="8" r="7.5" fill="{colour}"/>',
+  unknown: '<circle cx="8" cy="8" r="7.5" fill="{colour}"/>',
+  warning: '<path d="M8 .9l7.4 13.2a1 1 0 0 1-.9 1.4H1.5a1 1 0 0 1-.9-1.4z" fill="{colour}"/>',
+  missing: '<circle cx="8" cy="8" r="7.5" fill="{colour}"/>',
+}
+
+const BADGE_MARKS: Record<BadgeState, string> = {
   ok: '<path d="M4.5 8.5l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   unknown:
     '<path d="M5.8 6.3a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="12" r="1" fill="#fff"/>',
+  warning:
+    '<path d="M8 5.6v4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="12.7" r="1.1" fill="#fff"/>',
   missing:
     '<path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
 }
 
 /**
- * The badge as an SVG document: a coloured disc with a white mark.
- * @param state - ok, unknown or missing
+ * The badge as an SVG document: a coloured disc (a triangle for a warning) with a white mark.
+ * @param state - ok, unknown, warning or missing
  * @returns the SVG text
  */
-export function badgeSvg(state: CapabilityState): string {
+export function badgeSvg(state: BadgeState): string {
+  const shape = BADGE_SHAPES[state].replace('{colour}', BADGE_COLOURS[state])
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">` +
-    `<title>${BADGE_TEXT[state]}</title><circle cx="8" cy="8" r="7.5" fill="${BADGE_COLOURS[state]}"/>${BADGE_MARKS[state]}</svg>`
+    `<title>${BADGE_TEXT[state]}</title>${shape}${BADGE_MARKS[state]}</svg>`
   )
 }
 
-const dataUrls: Partial<Record<CapabilityState, string>> = {}
+const dataUrls: Partial<Record<BadgeState, string>> = {}
 
 /**
  * The badge as an `<img src>` / `field_image` source.
- * @param state - ok, unknown or missing
+ * @param state - ok, unknown, warning or missing
  * @returns a data URL
  */
-export function badgeDataUrl(state: CapabilityState): string {
+export function badgeDataUrl(state: BadgeState): string {
   return (dataUrls[state] ??= svgDataUrl(badgeSvg(state)))
 }
 
@@ -68,8 +89,8 @@ export function badgeDataUrl(state: CapabilityState): string {
  * @param src - a field_image source
  * @returns the state, or null for an unrelated image
  */
-export function badgeStateOf(src: string): CapabilityState | null {
-  for (const state of CAPABILITY_STATES) if (badgeDataUrl(state) === src) return state
+export function badgeStateOf(src: string): BadgeState | null {
+  for (const state of BADGE_STATES) if (badgeDataUrl(state) === src) return state
   return null
 }
 

@@ -75,6 +75,7 @@ packages/
 ├── task-herder/            Async task scheduler with rate limiting
 ├── scratch-media-lib-scripts/  Build scripts for media library assets
 ├── makerblocks-boards/        SpotPear board manifests (boards/*), validators and converters
+├── makerblocks-driver-import/  MicroPython / CircuitPython driver (fetched, pinned by sha256) → draft block pack and part
 ├── makerblocks-makecode-import/  MakeCode extension (GitHub) → draft block pack: blocks, MicroPython driver, report
 ├── makerblocks-mpy-cross/     MicroPython's mpy-cross as WebAssembly (1.18 micro:bit, 1.24 and 1.29 ESP32): Python → .mpy
 ├── makerblocks-native-build/  MakeCode extension C++ → MicroPython native module (.mpy): glue, clang.wasm, mpy_ld in TypeScript
@@ -93,6 +94,7 @@ scripts/                    Monorepo-level utility scripts
 | `task-herder` | TypeScript | Vite | Vitest |
 | `scratch-media-lib-scripts` | JavaScript | — | Jest |
 | `makerblocks-boards` | TypeScript | Vite | Vitest |
+| `makerblocks-driver-import` | TypeScript | Vite | Vitest |
 | `makerblocks-makecode-import` | TypeScript | Vite | Vitest |
 | `makerblocks-mpy-cross` | TypeScript (C → WebAssembly via Emscripten) | Vite | Vitest |
 | `makerblocks-native-build` | TypeScript | Vite | Vitest |

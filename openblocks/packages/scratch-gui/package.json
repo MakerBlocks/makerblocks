@@ -78,6 +78,7 @@
     "moduleNameMapper": {
       "^@makerblocks/device-link$": "<rootDir>/../../../device-link/dist/index.cjs",
       "^@makerblocks/web-serial-ble$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
+      "^makerblocks-parts-listing$": "<rootDir>/test/fixtures/parts-listing.json",
       "^web-serial-polyfill$": "<rootDir>/test/__mocks__/web-serial-ble-mock.js",
       "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)\\??$": "<rootDir>/test/__mocks__/fileMock.js",
       "\\.(css|less)$": "<rootDir>/test/__mocks__/styleMock.js",
@@ -101,6 +102,20 @@
     ],
     "transform": {
       "^.+[\\\\/]makerblocks-makecode-import[\\\\/]dist[\\\\/].+\\.cjs$": [
+        "babel-jest",
+        {
+          "configFile": false,
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "modules": "commonjs"
+              }
+            ]
+          ]
+        }
+      ],
+      "^.+[\\\\/]makerblocks-driver-import[\\\\/]dist[\\\\/].+\\.cjs$": [
         "babel-jest",
         {
           "configFile": false,
@@ -168,6 +183,7 @@
     "@scratch/scratch-svg-renderer": "15.1.1",
     "@scratch/scratch-vm": "15.1.1",
     "@makerblocks/boards": "0.1.0",
+    "@makerblocks/driver-import": "0.1.0",
     "@makerblocks/makecode-import": "0.1.0",
     "@makerblocks/mpy-cross": "0.1.0",
     "@makerblocks/native-build": "0.1.0",

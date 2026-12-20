@@ -227,10 +227,11 @@ test.describe('BBC micro:bit', () => {
                 '</value></block></next></block></xml>';
             ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ws);
             const menu = ws.getBlockById('led').getInput('PIN').connection.targetBlock();
+            // A line divides the parts from the pins: scratch-blocks' 'separator' item.
             return menu.getField('pins').getOptions(false)
-                .map(option => option.join('='));
+                .map(option => (Array.isArray(option) ? option.join('=') : String(option)));
         });
-        expect(choices.slice(0, 3)).toEqual(['LED 1=@led-1:A', 'P0=0', 'P1=1']);
+        expect(choices.slice(0, 4)).toEqual(['LED 1 (P1)=@led-1:A', 'separator', 'P0=0', 'P1 (LED 1)=1']);
         await expect(page.locator('.cm-content').first()).toContainText('_pin(1).write_digital(');
         expect(pageErrors).toEqual([]);
     });

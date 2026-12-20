@@ -1,11 +1,11 @@
 {
   "packVersion": 2,
   "id": "c3-header-servo",
-  "name": "C3 header: servo",
+  "name": "Servo",
   "description": "Hobby servos (SG90 and friends) on a header pin: angle 0..180, pulse width, release.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini", "spotpear-s3-lcd-128-box"],
   "requires": {
     "api": ">=1.5",
     "features": ["gpio", "pwm"]

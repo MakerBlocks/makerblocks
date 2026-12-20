@@ -38,6 +38,7 @@ const UploadProgressComponent = props => (
                 abortEnabled={props.abortEnabled}
                 autoCloseCount={props.autoCloseCount}
                 cause={props.cause}
+                causeValues={props.causeValues}
                 log={props.text}
                 phase={props.phase}
                 result={props.result}
@@ -69,6 +70,7 @@ UploadProgressComponent.propTypes = {
     scrollableRef: PropTypes.shape({current: PropTypes.instanceOf(Object)}),
     // OpenBlock / MakerBlocks: the stages and the bar
     cause: PropTypes.string,
+    causeValues: PropTypes.shape({board: PropTypes.string, firmware: PropTypes.string}),
     result: PropTypes.shape({bytes: PropTypes.number, seconds: PropTypes.number}),
     sending: PropTypes.shape({path: PropTypes.string, written: PropTypes.number, total: PropTypes.number}),
     stage: PropTypes.string,

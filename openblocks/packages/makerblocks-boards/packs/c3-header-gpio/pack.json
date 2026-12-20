@@ -1,11 +1,11 @@
 {
   "packVersion": 2,
   "id": "c3-header-gpio",
-  "name": "C3 header: GPIO",
-  "description": "Extra pin blocks for the MiniTV's 6-pin header: toggle, pulse, read with a pull-up (a button to GND), measure a pulse.",
-  "version": "1.0.0",
+  "name": "GPIO",
+  "description": "Extra pin blocks: toggle, pulse, read with a pull-up (a button to GND), measure a pulse.",
+  "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini", "spotpear-s3-lcd-128-box"],
   "requires": {
     "api": ">=1.5",
     "features": ["gpio"]

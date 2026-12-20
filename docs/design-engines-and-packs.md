@@ -237,3 +237,24 @@ TODO 68 follow. Build note: a new user C module whose qstrs collide with frozen 
 ("redeclaration of enumerator MP_QSTR_port") needs `build-<BOARD>/genhdr`, `frozen_content.c`,
 `lv_mp.c` and `lv_mp.c.pp` deleted before the rebuild; deleting only part of `genhdr` loses the
 binding's names (`MP_QSTR_lvgl undeclared`).
+
+## Pin warnings in blocks (decided 2026-12-21)
+
+What the Wiring tab knows about a board's pins is said where a pin is chosen in a block too.
+
+19. **One source: the manifest's pins.** A pin's `note` (the BOOT button, the bootloader's UART,
+    a strapping pin, the LCD BOX's battery power hold on P9), else for a pin the board uses itself
+    (`usedByBoard`) its `remedy` (the micro:bit's LED columns and buttons). `noteLevel` makes a
+    note an error (default `warning`); `noteUnless` names a use the note does not apply to (`i2c`
+    on the micro:bit's own I2C bus, P19/P20). `pinAdvice` (`@makerblocks/boards`) turns these,
+    and a pin that cannot do what the block's menu asks (`pins:<capability>`), into advice; the
+    wiring diagram adds "IO21 is wired to Servo 1" for a block that names the board pin rather
+    than the part (`wiredPinAdvice`; not for enable blocks, which is what a wired bus needs).
+20. **Where it shows.** A pin menu marks such a pin `IO9 (BOOT) ⚠`, with the pin's pinout label
+    (`function`) when the board prints one. The pin plan gives each block its advice: warnings in
+    `warnings` (the block shows an orange ⚠ triangle badge and the texts in its tooltip under
+    "⚠ Check the pins:", the upload goes ahead), errors in `issues` (✗, the upload is refused).
+    The pin's dropdown turns orange for a warning, red for an error. Choosing such a pin shows a
+    toast with the advice, every time it is chosen (the user's choice for now).
+21. **P9 on the LCD BOX is a warning, not an error**: it is the header's only ADC pin, and the
+    power hold only matters on battery. One word (`"noteLevel": "error"`) changes that.

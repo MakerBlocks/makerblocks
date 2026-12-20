@@ -60,6 +60,9 @@ jobs:
       # against boards/<id>/api.json, TODO 36) are part of the boards package's tests.
       - run: npm test && npm run lint
         working-directory: openblocks/packages/makerblocks-boards
+      # the driver importer (fetched CircuitPython drivers): the VM and the GUI import it
+      - run: npm --workspace @makerblocks/driver-import run build
+        working-directory: openblocks
       - run: npm --workspace @scratch/scratch-vm run build
         working-directory: openblocks
       - run: npm --workspace @makerblocks/python-generator run build
@@ -73,6 +76,8 @@ jobs:
         working-directory: openblocks/packages/makerblocks-python-generator
       - run: npm test && npm run lint
         working-directory: openblocks/packages/makerblocks-makecode-import
+      - run: npm test && npm run lint
+        working-directory: openblocks/packages/makerblocks-driver-import
       # mpy-cross as WebAssembly: the committed builds match their checksums and the native mpy-cross byte for byte
       - run: npm run check:wasm && npm test && npm run lint
         working-directory: openblocks/packages/makerblocks-mpy-cross
@@ -113,7 +118,7 @@ jobs:
         working-directory: openblocks
       - run: for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
         working-directory: openblocks
-      - run: npm --workspace @makerblocks/boards run build && npm --workspace @scratch/scratch-vm run build && npm --workspace @makerblocks/python-generator run build
+      - run: npm --workspace @makerblocks/boards run build && npm --workspace @makerblocks/driver-import run build && npm --workspace @scratch/scratch-vm run build && npm --workspace @makerblocks/python-generator run build
         working-directory: openblocks
       - run: npm --workspace @makerblocks/mpy-cross run build && npm --workspace @makerblocks/makecode-import run build && npm --workspace @makerblocks/native-build run build
         working-directory: openblocks

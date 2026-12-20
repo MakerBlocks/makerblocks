@@ -8,18 +8,23 @@ import {
     loadBundledParts
 } from '@makerblocks/boards';
 import {
+    announceChosenPin,
+    argumentAdvice,
     argumentText,
+    colourPinDropdowns,
     computeWorkspacePlan,
     currentPinPlan,
     installPinPlan,
     pinPlanIssues,
     pinPlanReasons,
+    pinPlanWarnings,
     planBlocksOf,
     refreshDropdownTexts,
     resetPinPlan,
     wiringForGenerator
 } from '../../../src/lib/makerblocks-pin-plan';
 import {updateBlockBadge} from '../../../src/lib/makerblocks-badges';
+import {PIN_ADVICE_TOAST_EVENT} from '../../../src/lib/makerblocks-toast';
 
 const c3 = getBundledBoard('spotpear-c3-minitv-144');
 const DEVICE = c3.manifest.deviceId;
@@ -155,7 +160,9 @@ describe('a wired project', () => {
         expect(wiringForGenerator(workspace, fakeVm(null))).toBeNull();
     });
 
-    test('a dropdown that holds a part is shown by the part\'s name again after the diagram changed', () => {
+    test('every dropdown filled when it opens is read again after the diagram changed', () => {
+        // A block that holds a part shows the part's new name; one that holds a pin shows what is wired to it now
+        // ("IO6 (Servo 1)"); another version of the board names its pins differently.
         const calls = [];
         const dropdown = value => ({
             isOptionListDynamic: () => true,
@@ -164,13 +171,10 @@ describe('a wired project', () => {
             doValueUpdate_: v => calls.push(`update ${v}`),
             forceRerender: () => calls.push(`render ${value}`)
         });
-        const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), {getValue: () => 'text'}]}]};
+        const fixed = {isOptionListDynamic: () => false, getValue: () => 'a'};
+        const text = {getValue: () => 'text'};
+        const block = {inputList: [{fieldRow: [dropdown('@servo-1:SIG'), dropdown('2'), fixed, text]}]};
         refreshDropdownTexts({getAllBlocks: () => [block]});
-        expect(calls).toEqual(['options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG']);
-
-        // another version of the board names its pins differently: every dropdown is read again
-        calls.length = 0;
-        refreshDropdownTexts({getAllBlocks: () => [block]}, true);
         expect(calls).toEqual([
             'options @servo-1:SIG false', 'update @servo-1:SIG', 'render @servo-1:SIG',
             'options 2 false', 'update 2', 'render 2'
@@ -196,5 +200,144 @@ describe('installPinPlan', () => {
         expect(enable.tooltip).toBe('original');
         detach();
         expect(currentPinPlan()).toBeNull();
+    });
+});
+
+describe('what the board says about a pin', () => {
+    const IO21 = 'IO21 ⚠ UART0 TX: the ROM bootloader prints its banner here at every reset';
+    const badgeOf = block => {
+        const badge = {value: badgeDataUrl('ok'),
+            getValue () {
+                return this.value;
+            },
+            setValue (v) {
+                this.value = v;
+            }};
+        block.getField = name => (name === BADGE_FIELD ? badge : null);
+        return badge;
+    };
+
+    test('a pin with a note: ⚠ badge, the note in the tooltip, the upload goes ahead', async () => {
+        const write = fakeBlock('w', op('pin', 'setDigitalOutput'), {}, {PIN: {shadow: '3'}, LEVEL: {shadow: '1'}});
+        const plain = fakeBlock('p', op('pin', 'setDigitalOutput'), {}, {PIN: {shadow: '1'}, LEVEL: {shadow: '1'}});
+        const workspace = fakeWorkspace([write, plain]);
+        const detach = installPinPlan({Events: {UI: 'ui'}}, workspace, fakeVm(c3), () => {});
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(pinPlanWarnings('w')).toEqual([IO21]);
+        expect(pinPlanWarnings('p')).toEqual([]);
+        expect(pinPlanReasons()).toEqual([]);
+        expect(write.tooltip).toBe(`⚠ Check the pins:\n${IO21}`);
+        expect(plain.tooltip).toBe('original');
+        const badge = badgeOf(write);
+        updateBlockBadge(write, {blocks: {[write.type]: {state: 'ok'}}});
+        expect(badgeStateOf(badge.value)).toBe('warning');
+        // a block the board cannot run stays ✗
+        updateBlockBadge(write, {blocks: {[write.type]: {state: 'missing'}}});
+        expect(badgeStateOf(badge.value)).toBe('missing');
+        detach();
+        expect(pinPlanWarnings('w')).toEqual([]);
+    });
+
+    test('a block with a problem and a warning shows both in its tooltip', async () => {
+        const enable = fakeBlock('e', op('engines', 'enableUart'), {N: '3', TX: '3', RX: '4'});
+        const workspace = fakeWorkspace([enable]);
+        const detach = installPinPlan({Events: {UI: 'ui'}}, workspace, fakeVm(c3), () => {});
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(enable.tooltip).toBe('✗ Cannot upload:\nthis board only has UART #1..2\n\n⚠ Check the pins:\n' +
+            `${IO21}\nIO20 ⚠ UART0 RX: the ROM bootloader listens here for a download request at boot`);
+        detach();
+    });
+
+    describe('a wired project', () => {
+        const wired = {
+            version: 1,
+            parts: [
+                {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+                {id: 'servo-1', part: 'servo', name: 'Servo 1', x: 30, y: 0}
+            ],
+            wires: [['servo-1:SIG', 'board:IO21'], ['servo-1:GND', 'board:GND'], ['servo-1:V+', 'board:5V']]
+                .map(([from, to], i) => ({id: `w${i}`, from, to}))
+        };
+        const vm = () => fakeVm(c3, wired, [getBundledPack('c3-header-servo')]);
+        const meta = {pins: {PIN: ''}, engines: {}, provides: null, needs: null};
+
+        test("argumentAdvice: a part names its pin's note; a board pin also what is wired to it", () => {
+            const code = vm().wiringCode();
+            expect(argumentAdvice(c3.manifest, code, meta, 'PIN', '@servo-1:SIG')).toEqual([
+                {level: 'warning', text: IO21}
+            ]);
+            expect(argumentAdvice(c3.manifest, code, meta, 'PIN', '3').map(a => a.text)).toEqual([
+                IO21,
+                'IO21 is wired to Servo 1 on the Wiring tab: check this block is meant for it'
+            ]);
+            expect(argumentAdvice(c3.manifest, code, meta, 'PIN', '1')).toEqual([]);
+            expect(argumentAdvice(c3.manifest, code, meta, 'PIN', null)).toEqual([]);
+            expect(argumentAdvice(c3.manifest, code, meta, 'PIN', 'None')).toEqual([]);
+            // an enable block on a wired bus is what the bus needs: only the note
+            const enable = {...meta, provides: {protocol: 'uart', number: 'N'}};
+            expect(argumentAdvice(c3.manifest, code, enable, 'PIN', '3')).toEqual([{level: 'warning', text: IO21}]);
+        });
+    });
+
+    test('colourPinDropdowns: orange for a pin with a note, red for an error, plain otherwise', () => {
+        const classes = () => {
+            const set = new Set();
+            return {classList: {toggle: (name, on) => (on ? set.add(name) : set.delete(name)), set}};
+        };
+        const shadowOf = (value, root) => ({
+            isShadow: () => true,
+            getSvgRoot: () => root,
+            inputList: [{fieldRow: [field('pins', value)]}]
+        });
+        const withShadow = (id, value, root) => {
+            const block = fakeBlock(id, op('pin', 'setDigitalOutput'));
+            const shadow = shadowOf(value, root);
+            block.getInput = name => (name === 'PIN' ? {connection: {targetBlock: () => shadow}} : null);
+            return block;
+        };
+        const risky = classes();
+        const plain = classes();
+        const blocks = [withShadow('a', '3', risky), withShadow('b', '1', plain)];
+        colourPinDropdowns(fakeWorkspace(blocks), fakeVm(c3));
+        expect([...risky.classList.set]).toEqual(['makerblocks-pin-warning']);
+        expect([...plain.classList.set]).toEqual([]);
+        // an error-level note
+        const strict = Object.assign({}, c3, {manifest: JSON.parse(JSON.stringify(c3.manifest))});
+        strict.manifest.pins.find(p => p.name === 'IO21').noteLevel = 'error';
+        colourPinDropdowns(fakeWorkspace(blocks), fakeVm(strict));
+        expect([...risky.classList.set]).toEqual(['makerblocks-pin-error']);
+        // the pin changed to one with nothing to say
+        colourPinDropdowns(fakeWorkspace([withShadow('a', '1', risky)]), fakeVm(c3));
+        expect([...risky.classList.set]).toEqual([]);
+    });
+
+    test('announceChosenPin: a pin with a note says why, every time; other pins and fields say nothing', () => {
+        const toasts = [];
+        const listener = event => toasts.push(event.detail);
+        window.addEventListener(PIN_ADVICE_TOAST_EVENT, listener);
+        const parent = fakeBlock('w', op('pin', 'setDigitalOutput'));
+        const shadow = {id: 's', isShadow: () => true, getParent: () => parent};
+        parent.inputList = [
+            {name: 'LEVEL', connection: {targetBlock: () => null}},
+            {name: 'PIN', connection: {targetBlock: () => shadow}}
+        ];
+        const workspace = {getBlockById: id => ({s: shadow, w: parent})[id] || null};
+        const vm = fakeVm(c3);
+        vm.runtime.sayText = text => `«${text}»`;
+        const choose = (value, old = '1', blockId = 's', name = 'pins') =>
+            announceChosenPin(workspace, vm, {blockId, name, oldValue: old, newValue: value});
+        expect(choose('3')).toBe(true);
+        expect(choose('3')).toBe(true);
+        expect(toasts).toEqual([
+            {level: 'warning', texts: [`«${IO21}»`]},
+            {level: 'warning', texts: [`«${IO21}»`]}
+        ]);
+        expect(choose('1', '3')).toBe(false);
+        expect(choose('3', '3')).toBe(false);
+        expect(choose('3', '1', 'gone')).toBe(false);
+        // a field of the block itself that is no pin argument
+        expect(choose('3', '1', 'w', 'LEVEL')).toBe(false);
+        expect(toasts).toHaveLength(2);
+        window.removeEventListener(PIN_ADVICE_TOAST_EVENT, listener);
     });
 });

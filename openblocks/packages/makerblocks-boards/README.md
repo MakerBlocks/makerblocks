@@ -467,7 +467,7 @@ Legs are numbered 1 front left, 2 front right, 3 back left, 4 back right. Its ma
 A **pack** is a `blocks.json` category set that attaches to one or more boards (TODO 39): a folder with a
 `pack.json`, a `blocks.json` (the same shape as a board's, `include` references allowed), an optional icon and
 an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`example-led-strip` is the proof that a
-folder shows up: a WS2812 strip over the `neopixel` module); the editor's Extensions button in upload mode opens
+folder shows up: a WS2812 strip over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
 the pack library, and "Add from URL" takes a `pack.json` or an **index** that lists packs.
 
 ```jsonc
@@ -515,7 +515,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
 }
 ```
 
-An index: `{ "packsVersion": 1, "name": "C3 header packs", "packs": [{ "id": "...", "url": "bmp280/pack.json" }] }`
+An index: `{ "packsVersion": 1, "name": "Header packs", "packs": [{ "id": "...", "url": "bmp280/pack.json" }] }`
 (URLs relative to the index unless absolute).
 
 Pack categories are appended to the selected board's categories, so their opcodes are
@@ -532,11 +532,19 @@ opens. The audit (below) runs for packs too, with the driver's functions describ
 `clashingCategoryIds`, `driverModuleName`, `loadBundledPacks`, `getBundledPack`; schemas in
 `schema/pack.schema.json` and `schema/pack-index.schema.json`.
 
-### The C3 header packs (design section 6)
+### The header packs (design section 6)
 
-Six bundled packs (format 2) for the MiniTV's header (IO1, IO6, IO7, IO20, IO21 and GND; the pin packs translate a
-pad through `makerblocks.pin_gpio`, the I2C pack takes the engine object of `enable I2C #n`), each with a pure-MicroPython driver on the frozen `machine`,
-`onewire`, `ds18x20`, `neopixel`, `time` and `struct` modules:
+Six bundled packs (format 2) for the pins of a board, first made for the MiniTV's header (hence the `c3-header-` ids,
+kept so saved projects still find them). The pin packs translate a pin through `makerblocks.pin_gpio`, the I2C pack
+takes the engine object of `enable I2C #n`; each driver is pure MicroPython on the frozen `machine`, `onewire`,
+`ds18x20`, `neopixel`, `time` and `struct` modules. A pack goes to the boards that have what it needs:
+
+- **NeoPixel** (`c3-header-neopixel`): any board with pins (`"*"`, feature `gpio`). Its driver also runs on the
+  micro:bit, where a pin is `microbit.pinN` and the chain is sent with `show()` instead of `write()`.
+- **GPIO**, **Servo** and **Buzzer**: the ESP32 boards with header pins and PWM (C3 MiniTV, ESP32-C3 SuperMini,
+  S3 LCD BOX).
+- **DS18B20** and **BMP280 / AHT20**: the boards with OneWire and an I2C engine on the header (C3 MiniTV,
+  ESP32-C3 SuperMini).
 
 | pack                     | driver                                                                                                                                            | peripherals (probe outcome)                                                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -547,7 +555,7 @@ pad through `makerblocks.pin_gpio`, the I2C pack takes the engine object of `ena
 | `c3-header-neopixel`     | `pixels.py`: init, pixel, fill, show, clear, brightness, rainbow, shift, wheel, count                                                             | NeoPixel chain: GPIO, `?`                                                                                                                      |
 | `c3-header-buzzer`       | `buzzer.py`: tone, note, melody (`C4:1 E4:1 R:2`), start / stop, note frequency (PWM square wave)                                                 | passive buzzer: GPIO, `?`                                                                                                                      |
 
-`test/boards-audit.test.js` audits every one of them against the C3's `api.json`; the generator's
+`test/boards-audit.test.js` audits every one of them against the `api.json` of each board it applies to; the generator's
 `test/packs.test.js` keeps a golden program per pack (`test/fixtures/packs/`).
 
 ### The Pybit pack (docs/design-kits.md)
@@ -595,6 +603,25 @@ the same bytes (one read per driver; no hash sidecar). A board without folders (
 `main.py` as `<module>.py`. Generated programs open with
 `require_api("<major.minor>")` of the manifest's `firmware.apiVersion` only when the board's `api.json` lists
 `require_api` in its main module (`requireApiVersion` in the generator); a board API without it gets no such line.
+
+### Fetched drivers (`fetch`) and the compatibility layer
+
+A format-2 pack may name a driver that lives in its own repository instead of shipping one
+(docs/design-driver-import.md): `fetch: {module, sources: [{name, repo, version, licence, files: [{url, sha256,
+as}]}], compat}`. The editor fetches every file when the pack is added, refuses one whose sha256 differs, and the
+VM uploads them to `/lib/<as>` (folders made as needed) when the program imports `module` (or another of the
+fetched top-level modules), together with the named modules of the compatibility layer. `version` is a tag or a
+commit and a `raw.githubusercontent.com` URL must be at it; `as` paths are unique. None of the fetched code is in
+this package. `fetchedModuleNames(pack)` lists the top-level modules a fetch list provides.
+
+The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULES`): `busio` (I2C and SPI over
+`machine.I2C` / `machine.SPI`), `digitalio` (over `machine.Pin`), `board` (engine #1 buses, pin names),
+`makerblocks_time` (`time` plus `monotonic()`) and `makerblocks_parts` (installs `makerblocks_time` as `time` when the
+built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`), and
+`makerblocks_screens` (an attached display as an LVGL screen of its own, for the drawing blocks or beside the board's
+screen). A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `makerblocks_parts` needs
+`makerblocks_time` and `busio`). Its host tests are `board-firmware/tests/compat_layer.py` and `compat_screens.py`;
+`tools/driver-import/boardcheck` runs the curated packs on a board against fake devices.
 
 ### Engines: how a pack borrows a bus, and how it adds a sound output (format 2)
 
@@ -931,7 +958,8 @@ i18n:
 - `element` (`resistor`, `capacitor`, `diode`, `switch`) and `polarity` (`plus`, `minus`, optional `when` and
   `seriesResistor`) say what a two-pin part is where a check depends on it.
 - `i2c` lists the addresses of an I2C part (`addresses`, the first is the default, and `fixed`); `onboard` says
-  what a module carries (`i2c-pullups`).
+  what a module carries (`i2c-pullups`; `pullup` on its open-drain pins; `supply-level`: its `out` pins that
+  state no `volts` follow its supply, as a sensor module's analog output does).
 - `controls` lists keys and lamps that cannot be wired (`kind`: `button`, `switch`, `led`, `knob`; `at`;
   optional `label`, `gpio`, `note`).
 - `profiles` names bundled rule sets the part asks for besides the default one.
@@ -1147,6 +1175,25 @@ descriptions as hover text.
   offers (`partReference` / `parsePartReference`: a block stores `@<instance>:<pin>`), the buses, the pins that
   are spoken for and the packs. `wiringMenuItems` and `computeWiredPinPlan` build the menus and the pin plan
   from it.
+
+### The parts listing (`parts/listing.json`)
+
+Every part found in the driver and extension ecosystems (the Adafruit CircuitPython bundle, micropython-lib,
+MakeCode extensions) besides our own, with its status (`ready`, `driver`, `makecode`, `unsupported`), its
+support per target and where it comes from (docs/design-parts-catalogue.md; the working list is
+docs/parts-catalogue.md). `tools/parts-survey/survey.py` writes the file from pinned inputs; it is never edited
+by hand (corrections go in `tools/parts-survey/overrides.json`) and is not formatted by Prettier.
+
+- `loadPartsListing()` loads and checks it on demand. The file is a dynamic import, so the build puts it in a
+  chunk of its own that a bundler fetches only when the function is called: the editor does not carry it until
+  the parts library opens. The raw file is also exported as `@makerblocks/boards/parts-listing.json`.
+- `validatePartsListing` / `assertPartsListing` check a listing the way `schema/parts-listing.schema.json`
+  describes it, and what the schema cannot say: ids are unique, `part` is given only with status `ready`, every
+  source's kind is declared in `sources`, and a description says where it came from.
+- Titles and keywords are the survey's own words. A `description` is extracted text; its `descriptionFrom`
+  names the source it came from (an index into `sources`), the field (`pyproject.description`, `docstring`,
+  `manifest.description`, `pxt.description`, `readme`, `part.yaml`, or `ours`) and the raw file at the source's
+  pinned version, so the editor can fetch it from there instead.
 
 ## API
 

@@ -62,7 +62,7 @@ describe('syncWiringPacks', () => {
 
     test('nothing is loaded without a board, for another board, or for a pack that is not bundled', async () => {
         expect(await syncWiringPacks(fakeVm({board: null, wanted: ['c3-header-servo']}))).toEqual([]);
-        const other = fakeVm({board: 'spotpear-s3-lcd-128-box', wanted: ['c3-header-servo']});
+        const other = fakeVm({board: 'spotpear-s3-amoled-143', wanted: ['c3-header-servo']});
         expect(await syncWiringPacks(other)).toEqual([]);
         expect([...other.registered]).toEqual([]);
         const unknown = fakeVm({board: C3, wanted: ['no-such-pack']});

@@ -54,3 +54,28 @@ test('the palette search filters the flyout and the clear button restores it', a
     await expect(search).toHaveValue('');
     await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Sound'})).toBeVisible();
 });
+
+test('a search result names its category, and clicking the name goes back to that category', async ({page}) => {
+    await page.goto('index.html');
+    await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
+    await page.getByText('No device selected').click();
+    await page.locator('button#makerblocks').first()
+        .click();
+    await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Display'})).toBeVisible();
+
+    const search = page.getByTestId('palette-search');
+    await search.fill('draw pixel');
+    await expect(page.getByTestId('palette-search-count')).toBeVisible();
+    const heading = page.locator('.blocklyFlyoutButton', {hasText: 'Display ›'});
+    await expect(heading).toHaveCount(1);
+
+    await heading.click();
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Display'})).toBeVisible();
+    const selected = await page.evaluate(() => {
+        const toolbox = window.__makerblocksTestHooks.ScratchBlocks.getMainWorkspace().getToolbox();
+        const item = toolbox.getSelectedItem();
+        return item && item.getName();
+    });
+    expect(selected).toBe('Display');
+});

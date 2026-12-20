@@ -6,11 +6,21 @@
  * The result feeds the badge machinery (a conflicting block shows ✗ with the reason as its tooltip) and the upload
  * gate (`pinPlanReasons`).
  *
+ * What the board says about a pin (its note: the BOOT button, the bootloader's serial port, the battery's power
+ * hold; `pinAdvice`) and what the wiring diagram has on it are warnings: the block shows ⚠ with them in its
+ * tooltip, the pin's dropdown turns orange (red for an error), and choosing such a pin in a dropdown says why in a
+ * toast (`announcePinAdvice`). Errors among them stop the upload like any other problem of the plan.
+ *
  * The project's wiring diagram is part of the plan (docs/design-wiring.md decision 36, `computeWiredPinPlan`): a
  * block that names a placed part claims the pin the part is wired to, and a bus the wires imply is an engine
  * without an enable block. `wiringForGenerator` hands the same reading to the Python generator.
  */
-import {computeWiredPinPlan, planMeta} from '@makerblocks/boards';
+import {
+    adviceLevel, computeWiredPinPlan, parsePartReference, pinAdvice, pinOfValue, planMeta, wiredPartNames,
+    wiredPinAdvice
+} from '@makerblocks/boards';
+
+import {announcePinAdvice} from './makerblocks-toast';
 
 let currentPlan = null;
 let currentMeta = null;
@@ -131,23 +141,29 @@ const wiringForGenerator = (workspace, vm) => {
 
 /**
  * Show what the dropdowns of a workspace hold as the menus name it now: a block that names a placed part reads
- * "Servo 1" once the diagram is there, and the part's new name after it was renamed. A dropdown keeps the list
- * it was built with until it is opened, so the lists are made again here. Another version of the board
- * (micro:bit V1 or V2) says other things about its pins, so then every dropdown is read again.
+ * "Servo 1 (IO6)" once the diagram is there, and the part's new name after it was renamed; a block that holds a
+ * pin reads what is wired to it ("IO6 (Servo 1)"); another version of the board (micro:bit V1 or V2) says other
+ * things about its pins. A dropdown keeps the list it was built with until it is opened, so the lists of every
+ * dropdown that is filled when it opens are made again here.
  * @param {object} workspace - the main workspace
- * @param {boolean} [every] - read every dropdown again, not only those that hold a placed part
  */
-const refreshDropdownTexts = (workspace, every = false) => {
+const refreshDropdownTexts = workspace => {
     workspace.getAllBlocks(false).forEach(block => {
         block.inputList.forEach(input => input.fieldRow.forEach(field => {
             if (typeof field.isOptionListDynamic !== 'function' || !field.isOptionListDynamic()) return;
-            if (!every && !String(field.getValue()).startsWith('@')) return;
             field.getOptions(false);
             field.doValueUpdate_(field.getValue());
             field.forceRerender();
         }));
     });
 };
+
+/**
+ * The warnings of a block in the current plan: what the board says about its pins, and what is wired to them.
+ * @param {string} blockId - a block id
+ * @returns {Array<string>} warnings (empty when none)
+ */
+const pinPlanWarnings = blockId => (currentPlan && currentPlan.warnings && currentPlan.warnings[blockId]) || [];
 
 /**
  * The problems of a block in the current plan.
@@ -184,20 +200,131 @@ const resetPinPlan = () => {
 const originalTooltips = new WeakMap();
 
 /**
- * Show a block's plan problems as its tooltip, or restore its own tooltip when it has none.
+ * Show a block's plan problems and warnings as its tooltip, or restore its own tooltip when it has none.
  * @param {object} block - a Blockly block
  * @param {Array<string>} issues - its problems
  * @param {function(string): string} say - a text in the app's language (the VM's language pack)
+ * @param {Array<string>} [warnings] - its warnings
  */
-const applyIssueTooltip = (block, issues, say) => {
+const applyIssueTooltip = (block, issues, say, warnings = []) => {
     if (typeof block.setTooltip !== 'function') return;
-    if (issues.length) {
+    if (issues.length || warnings.length) {
         if (!originalTooltips.has(block)) originalTooltips.set(block, block.tooltip);
-        block.setTooltip(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
+        const parts = [];
+        if (issues.length) parts.push(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
+        if (warnings.length) parts.push(`${say('⚠ Check the pins:')}\n${warnings.map(say).join('\n')}`);
+        block.setTooltip(parts.join('\n\n'));
     } else if (originalTooltips.has(block)) {
         block.setTooltip(originalTooltips.get(block));
         originalTooltips.delete(block);
     }
+};
+
+/**
+ * What a pin argument of a block is told about the pin it holds now: the board's note on the pin, whether the pin
+ * can do what the block's menu asks, and (for a board pin rather than a part) the parts wired to it.
+ * @param {object} manifest - the board's manifest
+ * @param {object} code - the wiring diagram as the Code tab reads it (`vm.wiringCode()`)
+ * @param {object} meta - the block's PlanBlockMeta
+ * @param {string} name - the argument
+ * @param {?string} value - the value it holds (a pin's menu value or a part reference)
+ * @returns {Array<{level: string, text: string}>} the advice, empty for none
+ */
+const argumentAdvice = (manifest, code, meta, name, value) => {
+    if (value === null || value === '' || value === 'None') return [];
+    const use = meta.pins[name];
+    if (parsePartReference(value)) {
+        const part = code.pins.find(p => p.ref === value);
+        return part && part.boardPin !== null ? pinAdvice(manifest, part.boardPin, use) : [];
+    }
+    const advice = pinAdvice(manifest, value, use);
+    if (meta.provides) return advice;
+    const pin = pinOfValue(manifest, value);
+    const wired = wiredPinAdvice(pin ? pin.name : value, wiredPartNames(code).get(value) || []);
+    return wired ? advice.concat([wired]) : advice;
+};
+
+/** The class a pin dropdown takes for each level of advice (css/makerblocks-badges.raw.css). */
+const DROPDOWN_CLASSES = {
+    warning: 'makerblocks-pin-warning',
+    error: 'makerblocks-pin-error'
+};
+
+/**
+ * The SVG of the dropdown that holds an argument: the menu's shadow block in the argument's input, or the field
+ * on the block itself.
+ * @param {object} block - a Blockly block
+ * @param {string} name - the argument
+ * @returns {?Element} the element to colour
+ */
+const dropdownElement = (block, name) => {
+    const fieldOf = typeof block.getField === 'function' ? block.getField(name) : null;
+    if (fieldOf && typeof fieldOf.getSvgRoot === 'function') return fieldOf.getSvgRoot();
+    const input = typeof block.getInput === 'function' ? block.getInput(name) : null;
+    const target = input && input.connection && input.connection.targetBlock();
+    return target && target.isShadow() && typeof target.getSvgRoot === 'function' ? target.getSvgRoot() : null;
+};
+
+/**
+ * Colour the pin dropdowns of a workspace by the advice for the pin each holds: orange for a warning, red for an
+ * error, as before for a pin with nothing to say.
+ * @param {object} workspace - the main workspace
+ * @param {object} vm - the VM
+ */
+const colourPinDropdowns = (workspace, vm) => {
+    const board = boardOf(vm);
+    if (!board || !workspace || typeof workspace.getAllBlocks !== 'function') return;
+    const meta = metaFor(vm, board);
+    const code = vm.wiringCode();
+    workspace.getAllBlocks(false).forEach(block => {
+        if (block.isShadow() || !meta[block.type]) return;
+        Object.keys(meta[block.type].pins).forEach(name => {
+            const element = dropdownElement(block, name);
+            if (!element || !element.classList) return;
+            const level = adviceLevel(argumentAdvice(board.manifest, code, meta[block.type], name,
+                argumentText(block, name)));
+            Object.keys(DROPDOWN_CLASSES).forEach(key => {
+                element.classList.toggle(DROPDOWN_CLASSES[key], key === level);
+            });
+        });
+    });
+};
+
+/**
+ * The block and argument a field change is about: a dropdown in a menu's shadow block belongs to the argument of
+ * the block that holds the shadow; a dropdown on a block is the argument of its name.
+ * @param {object} workspace - the main workspace
+ * @param {object} event - a Blockly change event
+ * @returns {?{block: object, name: string}} the block and the argument, or null
+ */
+const changedArgument = (workspace, event) => {
+    const block = workspace.getBlockById(event.blockId);
+    if (!block) return null;
+    if (!block.isShadow()) return {block, name: event.name};
+    const parent = block.getParent();
+    if (!parent) return null;
+    const input = parent.inputList.find(i => i.connection && i.connection.targetBlock() === block);
+    return input ? {block: parent, name: input.name} : null;
+};
+
+/**
+ * Say why a pin just chosen in a dropdown needs care: a toast with the advice, every time such a pin is chosen.
+ * @param {object} workspace - the main workspace
+ * @param {object} vm - the VM
+ * @param {object} event - the change event of the dropdown
+ * @returns {boolean} whether a toast was announced
+ */
+const announceChosenPin = (workspace, vm, event) => {
+    const board = boardOf(vm);
+    if (!board || event.oldValue === event.newValue) return false;
+    const found = changedArgument(workspace, event);
+    const meta = found && metaFor(vm, board)[found.block.type];
+    if (!meta || !Object.prototype.hasOwnProperty.call(meta.pins, found.name)) return false;
+    const advice = argumentAdvice(board.manifest, vm.wiringCode(), meta, found.name, String(event.newValue));
+    if (!advice.length) return false;
+    const say = vm.runtime.sayText || (text => text);
+    announcePinAdvice({level: adviceLevel(advice), texts: advice.map(a => say(a.text))});
+    return true;
 };
 
 /**
@@ -217,7 +344,9 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
         const plan = computeWorkspacePlan(workspace, vm);
         if (plan) {
             const say = vm.runtime.sayText || (text => text);
-            workspace.getAllBlocks(false).forEach(block => applyIssueTooltip(block, pinPlanIssues(block.id), say));
+            workspace.getAllBlocks(false).forEach(block =>
+                applyIssueTooltip(block, pinPlanIssues(block.id), say, pinPlanWarnings(block.id)));
+            colourPinDropdowns(workspace, vm);
         }
         onPlan(plan);
     };
@@ -227,33 +356,39 @@ const installPinPlan = (ScratchBlocks, workspace, vm, onPlan) => {
     };
     const listener = event => {
         if (event.type === ScratchBlocks.Events.UI) return;
+        if (event.type === ScratchBlocks.Events.BLOCK_CHANGE && event.element === 'field') {
+            announceChosenPin(workspace, vm, event);
+        }
         schedule();
     };
     workspace.addChangeListener(listener);
     const events = ['CAPABILITY_UPDATE', 'PACK_ADDED', 'PACK_REMOVED', 'PERIPHERAL_CONNECTED', 'WIRING_CHANGED'];
     events.forEach(name => vm.on(name, schedule));
-    const onWiring = () => refreshDropdownTexts(workspace);
-    vm.on('WIRING_CHANGED', onWiring);
-    const onVariant = () => refreshDropdownTexts(workspace, true);
-    vm.on('BOARD_VARIANT_CHANGED', onVariant);
+    const rereadDropdowns = () => refreshDropdownTexts(workspace);
+    vm.on('WIRING_CHANGED', rereadDropdowns);
+    vm.on('BOARD_VARIANT_CHANGED', rereadDropdowns);
     schedule();
     return () => {
         workspace.removeChangeListener(listener);
         events.forEach(name => vm.removeListener(name, schedule));
-        vm.removeListener('WIRING_CHANGED', onWiring);
-        vm.removeListener('BOARD_VARIANT_CHANGED', onVariant);
+        vm.removeListener('WIRING_CHANGED', rereadDropdowns);
+        vm.removeListener('BOARD_VARIANT_CHANGED', rereadDropdowns);
         if (scheduled) clearTimeout(scheduled);
         resetPinPlan();
     };
 };
 
 export {
+    announceChosenPin,
+    argumentAdvice,
     argumentText,
+    colourPinDropdowns,
     computeWorkspacePlan,
     currentPinPlan,
     installPinPlan,
     pinPlanIssues,
     pinPlanReasons,
+    pinPlanWarnings,
     planBlocksOf,
     refreshDropdownTexts,
     resetPinPlan,

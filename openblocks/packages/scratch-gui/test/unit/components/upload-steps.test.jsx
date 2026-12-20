@@ -120,6 +120,12 @@ describe('upload step', () => {
         expect(screen.getByText(/needs a newer firmware than the board has, so nothing was sent/)).toBeTruthy();
     });
 
+    test('a pack driver that cannot go to the board says nothing was sent and opens the log, which says why', () => {
+        step({cause: 'driver', phase: 'error', stage: 'send'});
+        expect(screen.getByText(/A pack's driver cannot go to this board as it is, so nothing was sent/)).toBeTruthy();
+        expect(screen.getByTestId('upload-log')).toBeTruthy();
+    });
+
     test('an unknown failure says something went wrong and opens the log by itself', () => {
         step({cause: 'other', phase: 'error', stage: 'send'});
         expect(screen.getByText(/Something went wrong/)).toBeTruthy();
@@ -136,6 +142,7 @@ describe('upload step', () => {
     test('uploadCause reads the link\'s error into a known cause', () => {
         expect(uploadCause({kind: 'check', message: 'main.py on the board has 1 bytes'})).toBe('check');
         expect(uploadCause({kind: 'firmware', message: 'x.mpy needs a newer firmware'})).toBe('firmware');
+        expect(uploadCause({kind: 'driver', message: 'x.py has to go to this board compiled'})).toBe('driver');
         expect(uploadCause({message: 'timeout waiting for the raw REPL prompt'})).toBe('noAnswer');
         expect(uploadCause({message: 'the board did not answer (no reply in 5 s)'})).toBe('noAnswer');
         expect(uploadCause({message: 'The device has been lost.'})).toBe('portLost');
@@ -227,12 +234,29 @@ describe('upload step, firmware mode (an install from Board information, the ban
         expect(screen.getByTestId('version-verdict').textContent).toMatch(/stopped answering during the install/);
     });
 
+    test('a refused install says what the board has and what the firmware needs', () => {
+        let view = install({phase: 'error', cause: 'flashTooSmall', causeValues: {board: '4 MB', firmware: '16 MB'}});
+        expect(screen.getByTestId('version-verdict').textContent).toBe('This board has 4 MB of flash memory, but ' +
+            'this firmware needs 16 MB. Nothing was written, so the board still runs its previous firmware. Check ' +
+            'that the board you chose is the one on the cable.');
+        view.unmount();
+        view = install({phase: 'error', cause: 'wrongChip', causeValues: {board: 'ESP32-C3', firmware: 'ESP32-S3'}});
+        expect(screen.getByTestId('version-verdict').textContent)
+            .toMatch(/has an ESP32-C3 chip, but this firmware is for an ESP32-S3\./);
+        view.unmount();
+        // without its values (an older link) it reads as the generic failure
+        install({phase: 'error', cause: 'flashTooSmall'});
+        expect(screen.getByTestId('version-verdict').textContent).toMatch(/did not finish/);
+    });
+
     test('firmwareCause reads the flash failure', () => {
         expect(firmwareCause({kind: 'download', message: 'HTTP 404'})).toBe('notWritten');
         expect(firmwareCause({kind: 'integrity'})).toBe('notWritten');
         expect(firmwareCause({kind: 'usb', touched: false})).toBe('notWritten');
         expect(firmwareCause({kind: 'usb', touched: true})).toBe('partial');
         expect(firmwareCause({kind: 'other', message: 'Failed to connect'})).toBe('other');
+        expect(firmwareCause({kind: 'chip', board: 'ESP32-C3', firmware: 'ESP32-S3'})).toBe('wrongChip');
+        expect(firmwareCause({kind: 'flashSize', board: '4 MB', firmware: '16 MB'})).toBe('flashTooSmall');
         expect(firmwareCause(null)).toBe('other');
     });
 });

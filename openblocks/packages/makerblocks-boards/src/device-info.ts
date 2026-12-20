@@ -1,5 +1,6 @@
 import { boundedNumberType } from './argument-types'
 import { settingModules } from './board-settings'
+import { PIN_ADVICE_MARK, pinNote } from './pin-advice'
 import { engineLabel } from './pin-plan'
 import { resolveUrl } from './resolve-urls'
 import type {
@@ -129,12 +130,16 @@ function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinI
 }
 
 /**
- * A pin as a pin menu names it: its name, followed by what the board itself does with it when the manifest says.
+ * A pin as a pin menu names it: its name, followed by what the board itself does with it when the manifest says,
+ * and ⚠ when the pin has a note for the menu's use (`pinNote`).
  * @param pin - a pin of the manifest
- * @returns `P0`, or `P3 (LED Col 1)`
+ * @param use - the capability the menu lists pins for (`''` for any)
+ * @returns `P0`, `P3 (LED Col 1) ⚠` or `IO2 ⚠`
  */
-export const pinMenuText = (pin: BoardPin): string =>
-  pin.function === undefined ? pin.name : `${pin.name} (${pin.function})`
+export const pinMenuText = (pin: BoardPin, use = ''): string => {
+  const text = pin.function === undefined ? pin.name : `${pin.name} (${pin.function})`
+  return pinNote(pin, use) ? `${text} ${PIN_ADVICE_MARK}` : text
+}
 
 /**
  * The items of a menu as the editor shows them: a `source` menu lists the manifest's pins (value = index),
@@ -153,7 +158,7 @@ export function resolveMenuItems(manifest: BoardManifest, menu: BoardMenu): Boar
   if (kind === 'pins') {
     ;(manifest.pins ?? []).forEach((pin, index) => {
       if (qualifier !== null && !(pin.capabilities ?? []).includes(qualifier)) return
-      items.push({ text: pinMenuText(pin), value: String(pin.id ?? index) })
+      items.push({ text: pinMenuText(pin, qualifier ?? ''), value: String(pin.id ?? index) })
     })
   } else if (kind === 'engines' && qualifier !== null) {
     const [protocol, mode] = qualifier.split(':')

@@ -35,6 +35,7 @@
     },
     {
       "name": "P9",
+      "function": "power hold",
       "id": 2,
       "gpio": 3,
       "capabilities": ["digital", "pwm", "adc"],
@@ -56,6 +57,7 @@
     },
     {
       "name": "P13",
+      "function": "BOOT",
       "id": 5,
       "gpio": 0,
       "capabilities": ["digital"],
@@ -63,6 +65,7 @@
     },
     {
       "name": "P11",
+      "function": "U0TXD",
       "id": 6,
       "gpio": 43,
       "capabilities": ["digital", "uart"],
@@ -70,6 +73,7 @@
     },
     {
       "name": "P10",
+      "function": "U0RXD",
       "id": 7,
       "gpio": 44,
       "capabilities": ["digital", "uart"],
@@ -267,6 +271,30 @@
           "label": "No button B",
           "description": "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.",
           "python": "import makerblocks_settings\nmakerblocks_settings.set(\"button-b\", \"none\")"
+        }
+      ]
+    },
+    {
+      "id": "primary-display",
+      "type": "choice",
+      "label": "Primary display",
+      "description": "The screen the drawing, sprite and say blocks use when the program starts. The blocks that switch screens still change it while the program runs.",
+      "default": "board",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "board",
+          "label": "The board's screen",
+          "description": "The drawing blocks draw on the board's own screen. An attached display shows only what its own blocks draw.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"primary-display\")"
+        },
+        {
+          "value": "attached",
+          "label": "An attached display",
+          "description": "The first attached display the program sets up, such as an OLED, becomes the screen of the drawing blocks. Without one, they use the board's screen.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"primary-display\", \"attached\")"
         }
       ]
     }

@@ -89,6 +89,12 @@
     ],
     "setup": "import random\nimport math\n\n"
   },
+  "engines": {
+    "i2c": {
+      "count": 1,
+      "builtin": true
+    }
+  },
   "pins": [
     {
       "name": "P0",
@@ -140,6 +146,7 @@
     },
     {
       "name": "P5",
+      "remedy": "Button A pulls this pin low while it is pressed.",
       "id": 5,
       "capabilities": [
         "digital",
@@ -191,6 +198,7 @@
     },
     {
       "name": "P11",
+      "remedy": "Button B pulls this pin low while it is pressed.",
       "id": 11,
       "capabilities": [
         "digital",
@@ -248,6 +256,8 @@
     },
     {
       "name": "P19",
+      "note": "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only",
+      "noteUnless": "i2c",
       "id": 19,
       "capabilities": [
         "digital",
@@ -258,6 +268,8 @@
     },
     {
       "name": "P20",
+      "note": "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only",
+      "noteUnless": "i2c",
       "id": 20,
       "capabilities": [
         "digital",
