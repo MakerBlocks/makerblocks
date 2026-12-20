@@ -2,17 +2,17 @@
 # The MakerGO ESP32-C3 SuperMini as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads
 # come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
 #
-# Seen from the component side with the USB-C socket on top: two rows of eight pads on the long edges. The order is
-# the commonly published SuperMini pinout; it was NOT checked against a board (layoutVerified: false, the drawing
-# says so): the silk prints the GPIO numbers next to the pads, and the first board that is looked at settles it.
+# Seen from the component side with the USB-C socket on top: two rows of eight pads on the long edges. The pin order
+# was checked on a real board (2026-12-21); BOOT, RST and the IO8 LED are placed as on the board's top-side layout.
 #
 #   +-----------[ USB-C ]-----------+
-#   | IO5                         5V |  (IO8: the blue LED, IO9: BOOT)
-#   | IO6   BOOT        RST      GND |
+#   | IO5                         5V |
+#   | IO6                        GND |
 #   | IO7                        3V3 |
-#   | IO8        [ESP32-C3]      IO4 |
+#   |        BOOT     RST            |  (BOOT is IO9)
+#   | IO8                  LED   IO4 |  (LED: the blue LED on IO8)
 #   | IO9                        IO3 |
-#   | IO10                       IO2 |
+#   | IO10       [ESP32-C3]      IO2 |
 #   | IO20                       IO1 |
 #   | IO21                       IO0 |
 #   +------------[antenna]-----------+
@@ -24,7 +24,7 @@ name: MakerGO ESP32-C3 SuperMini
 kind: board
 category: controllers
 art: art.svg
-layoutVerified: false
+layoutVerified: true
 outline: { shape: rect, width: 10, height: 18 }
 pinDefaults:
   # ESP32-C3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
@@ -51,6 +51,6 @@ pins:
   3V3: { type: power-out, volts: 3.3 }
   5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
 controls:
-  BOOT: { kind: button, at: [3, 3.2], gpio: 9, note: 'Held while the board starts: firmware download mode.' }
-  RESET: { kind: button, at: [7, 3.2], note: 'Restarts the board.' }
-  LED: { kind: led, at: [5, 5.4], gpio: 8, note: 'The blue LED: lit while IO8 is low.' }
+  BOOT: { kind: button, at: [3.7, 7.7], gpio: 9, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [6.3, 7.7], note: 'Restarts the board.' }
+  LED: { kind: led, at: [6.9, 9.4], gpio: 8, note: 'The blue LED: lit while IO8 is low.' }
