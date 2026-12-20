@@ -1,12 +1,14 @@
 # MakerBlocks
 
-A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from MakerBlocks, the BBC
-micro:bit and the kits built on them, with more boards to come. It continues MakerBlocks Blocks
+A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from SpotPear, the BBC
+micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
 (`docs/HISTORY.md`) and is meant for a wider range of boards.
 
 - The editor: https://makerblocks.github.io/ (changes with each release)
 - The test site: https://makerblocks.github.io/makerblocks/ (every merge to `main`)
 - The user guide: https://github.com/MakerBlocks/makerblocks.github.io/wiki (made from `docs/guide`)
+- How the repositories, releases, sites and guide fit together, and how to change them:
+  [`README.CONTRIBUTING.md`](README.CONTRIBUTING.md)
 
 ## The four workstreams
 

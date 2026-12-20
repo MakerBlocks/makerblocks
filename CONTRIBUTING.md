@@ -3,6 +3,8 @@
 Thank you for helping. MakerBlocks is a block editor based on Scratch for maker boards (SpotPear's ESP32 boards
 and the BBC micro:bit); this repository holds the editor, the board definitions, the board firmware and the BLE bridge
 (`README.md` has the map). It is not affiliated with the Scratch Foundation or with Spotpear.
+[`README.CONTRIBUTING.md`](README.CONTRIBUTING.md) explains where everything lives (code, releases, sites,
+guide), the decisions behind it, and how to make each kind of change.
 
 ## How changes come in
 
