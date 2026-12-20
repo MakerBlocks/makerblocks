@@ -42,6 +42,7 @@ jobs:
           npm ci
           for p in task-herder scratch-storage scratch-svg-renderer scratch-paint scratch-render; do npm --workspace @scratch/$p run build || exit 1; done
           npm --workspace @makerblocks/boards run build
+          npm --workspace @makerblocks/driver-import run build
           npm --workspace @scratch/scratch-vm run build
           npm --workspace @makerblocks/python-generator run build
           npm --workspace @makerblocks/mpy-cross run build
