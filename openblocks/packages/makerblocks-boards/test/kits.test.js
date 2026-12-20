@@ -286,9 +286,9 @@ describe('the bundled kits', () => {
         id,
         '# yaml-language-server: $schema=../../schema/kit.schema.json',
       ])
-      // drawn on the canvas of the boards' icons, small
+      // on the canvas of the boards' icons: a drawing, or a photo embedded as the boards' photos are
       expect(icon).toMatch(/<svg [^>]*width="300" height="186" viewBox="0 0 300 186"/)
-      expect(icon.length).toBeLessThan(2048)
+      expect(icon.length).toBeLessThan(64 * 1024)
     }
   })
 
