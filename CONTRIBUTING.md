@@ -34,8 +34,9 @@ guide), the decisions behind it, and how to make each kind of change.
 ## The user guide
 
 The guide's source is `docs/guide/`; each release publishes it into the
-[wiki](https://github.com/MakerBlocks/makerblocks.github.io/wiki). Edit the files here (every wiki page
-links to its file), not the wiki itself: the next release would overwrite it.
+[wiki](https://github.com/MakerBlocks/makerblocks.github.io/wiki). Edit the files here by pull request (every
+wiki page links to its file), not the wiki itself: the next release would overwrite it. `README.CONTRIBUTING.md`,
+"The guide (the wiki)", walks through it.
 
 ## Reporting a problem
 
