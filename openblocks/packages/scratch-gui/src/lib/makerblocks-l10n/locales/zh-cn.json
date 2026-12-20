@@ -281,6 +281,8 @@
         "gui.paletteSearch.matches": "{count, plural, =0 {没有积木} one {1 个积木} other {{count} 个积木}}",
         "gui.paletteSearch.placeholder": "搜索积木",
         "gui.makerblocksAbout.boards": "这个版本里的开发板软件",
+        "gui.makerblocksAbout.changes": "此版本的更改",
+        "gui.makerblocksAbout.development": "开发版 {commit} · 基于 Scratch、给创客开发板用的积木编辑器",
         "gui.makerblocksAbout.guide": "用户指南",
         "gui.makerblocksAbout.issues": "报告问题",
         "gui.makerblocksAbout.menuItem": "关于 MakerBlocks",

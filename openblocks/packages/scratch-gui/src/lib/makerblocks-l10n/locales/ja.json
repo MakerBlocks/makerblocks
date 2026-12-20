@@ -281,6 +281,8 @@
         "gui.paletteSearch.matches": "{count, plural, =0 {ブロックなし} one {1個のブロック} other {{count}個のブロック}}",
         "gui.paletteSearch.placeholder": "ブロックを検索",
         "gui.makerblocksAbout.boards": "このバージョンのボード用ソフトウェア",
+        "gui.makerblocksAbout.changes": "この版の変更点",
+        "gui.makerblocksAbout.development": "開発版 {commit} · Scratch をもとにした、マイコンボード用のブロックエディター",
         "gui.makerblocksAbout.guide": "ユーザーガイド",
         "gui.makerblocksAbout.issues": "問題を報告",
         "gui.makerblocksAbout.menuItem": "MakerBlocks について",

@@ -100,6 +100,9 @@ ESP32 boards, device-link, the BLE bridge and the board firmware.
     - **About box**: *Settings → About SpotPear Blocks*: the pear, the version (`lib/makerblocks-version.json`, which
       the release workflow compares with the tag), each board's software, the Source / release notes / guide /
       report-a-problem links and the two "not affiliated" lines;
+      2026-12-20 (MakerBlocks): the version now comes from git when the editor is built
+      (`scripts/makerblocks-build-version.js`): the `vX.Y.Z` tag, the changes after it and the commit; the JSON file
+      is gone and `release.yml` checks the tag's form.
     - **a browser that cannot reach boards** (TODO 24: no Web Serial, WebUSB or Web Bluetooth, i.e. Firefox and
       Safari): the connect dialog says so with *Copy the editor's address* and *Keep working without a board*; the
       hardware header shows "Upload needs Chrome, Edge or Opera" and its buttons say the same;

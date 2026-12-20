@@ -25,13 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # the tags and history, for the version the editor shows
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - name: The tag names the editor's version (openblocks/packages/scratch-gui/src/lib/makerblocks-version.json)
+      - name: The tag is an editor version (vX.Y.Z), and the version the editor will show
         env: { TAG: '${{ github.ref_name }}' }
         run: |
-          want="v$(node -p "require('./openblocks/packages/scratch-gui/src/lib/makerblocks-version.json').version")"
-          test "$TAG" = "$want" || { echo "tag $TAG but the editor says $want"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag $TAG is not vX.Y.Z"; exit 1; }
+          shown="$(git describe --tags --exact-match --match 'v[0-9]*.[0-9]*.[0-9]*')"
+          test "$shown" = "$TAG" || { echo "tag $TAG but the editor would show $shown"; exit 1; }
       - name: Build the site
         run: |
           (cd web-serial-ble && npm ci && npm run build)

@@ -281,6 +281,8 @@
         "gui.paletteSearch.matches": "{count, plural, =0 {ningún bloque} one {1 bloque} other {{count} bloques}}",
         "gui.paletteSearch.placeholder": "Buscar bloques",
         "gui.makerblocksAbout.boards": "Software de las placas en esta versión",
+        "gui.makerblocksAbout.changes": "Cambios en esta versión",
+        "gui.makerblocksAbout.development": "Versión de desarrollo {commit} · un editor de bloques para placas maker, basado en Scratch",
         "gui.makerblocksAbout.guide": "Guía de uso",
         "gui.makerblocksAbout.issues": "Informar de un problema",
         "gui.makerblocksAbout.menuItem": "Acerca de MakerBlocks",
