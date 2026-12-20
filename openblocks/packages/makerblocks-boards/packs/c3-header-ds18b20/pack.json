@@ -1,11 +1,11 @@
 {
   "packVersion": 2,
   "id": "c3-header-ds18b20",
-  "name": "C3 header: DS18B20",
+  "name": "DS18B20",
   "description": "DS18B20 temperature sensors on one header pin (OneWire): count them, read one in °C or °F.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini"],
   "requires": {
     "api": ">=1.5",
     "features": ["gpio", "onewire"]

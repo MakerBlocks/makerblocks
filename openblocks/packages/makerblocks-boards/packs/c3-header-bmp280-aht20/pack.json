@@ -1,11 +1,11 @@
 {
   "packVersion": 2,
   "id": "c3-header-bmp280-aht20",
-  "name": "C3 header: BMP280 / AHT20",
+  "name": "BMP280 / AHT20",
   "description": "The common BMP280 + AHT20 environment module on an I2C engine of the board (I2C #1 is the header bus, SDA IO6 / SCL IO7, unless an enable block moves it): temperature, pressure, altitude, humidity.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini"],
   "requires": {
     "api": ">=1.5",
     "features": ["i2c"]

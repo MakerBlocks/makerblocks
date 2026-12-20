@@ -1,13 +1,12 @@
 {
   "packVersion": 2,
   "id": "c3-header-neopixel",
-  "name": "C3 header: NeoPixel",
-  "description": "WS2812 / NeoPixel rings and strips on a header pin: pixels, fill, brightness, rainbow, shift.",
-  "version": "1.0.0",
+  "name": "NeoPixel",
+  "description": "WS2812 / NeoPixel rings and strips on a pin: pixels, fill, brightness, rainbow, shift.",
+  "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144"],
+  "boards": ["*"],
   "requires": {
-    "api": ">=1.5",
     "features": ["gpio"]
   },
   "peripherals": [{ "id": "neopixel", "name": "NeoPixel strip or ring", "bus": "gpio" }],

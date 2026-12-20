@@ -467,7 +467,7 @@ Legs are numbered 1 front left, 2 front right, 3 back left, 4 back right. Its ma
 A **pack** is a `blocks.json` category set that attaches to one or more boards (TODO 39): a folder with a
 `pack.json`, a `blocks.json` (the same shape as a board's, `include` references allowed), an optional icon and
 an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`example-led-strip` is the proof that a
-folder shows up: a WS2812 strip over the `neopixel` module); the editor's Extensions button in upload mode opens
+folder shows up: a WS2812 strip over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
 the pack library, and "Add from URL" takes a `pack.json` or an **index** that lists packs.
 
 ```jsonc
@@ -515,7 +515,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
 }
 ```
 
-An index: `{ "packsVersion": 1, "name": "C3 header packs", "packs": [{ "id": "...", "url": "bmp280/pack.json" }] }`
+An index: `{ "packsVersion": 1, "name": "Header packs", "packs": [{ "id": "...", "url": "bmp280/pack.json" }] }`
 (URLs relative to the index unless absolute).
 
 Pack categories are appended to the selected board's categories, so their opcodes are
@@ -532,11 +532,19 @@ opens. The audit (below) runs for packs too, with the driver's functions describ
 `clashingCategoryIds`, `driverModuleName`, `loadBundledPacks`, `getBundledPack`; schemas in
 `schema/pack.schema.json` and `schema/pack-index.schema.json`.
 
-### The C3 header packs (design section 6)
+### The header packs (design section 6)
 
-Six bundled packs (format 2) for the MiniTV's header (IO1, IO6, IO7, IO20, IO21 and GND; the pin packs translate a
-pad through `makerblocks.pin_gpio`, the I2C pack takes the engine object of `enable I2C #n`), each with a pure-MicroPython driver on the frozen `machine`,
-`onewire`, `ds18x20`, `neopixel`, `time` and `struct` modules:
+Six bundled packs (format 2) for the pins of a board, first made for the MiniTV's header (hence the `c3-header-` ids,
+kept so saved projects still find them). The pin packs translate a pin through `makerblocks.pin_gpio`, the I2C pack
+takes the engine object of `enable I2C #n`; each driver is pure MicroPython on the frozen `machine`, `onewire`,
+`ds18x20`, `neopixel`, `time` and `struct` modules. A pack goes to the boards that have what it needs:
+
+- **NeoPixel** (`c3-header-neopixel`): any board with pins (`"*"`, feature `gpio`). Its driver also runs on the
+  micro:bit, where a pin is `microbit.pinN` and the chain is sent with `show()` instead of `write()`.
+- **GPIO**, **Servo** and **Buzzer**: the ESP32 boards with header pins and PWM (C3 MiniTV, ESP32-C3 SuperMini,
+  S3 LCD BOX).
+- **DS18B20** and **BMP280 / AHT20**: the boards with OneWire and an I2C engine on the header (C3 MiniTV,
+  ESP32-C3 SuperMini).
 
 | pack                     | driver                                                                                                                                            | peripherals (probe outcome)                                                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -547,7 +555,7 @@ pad through `makerblocks.pin_gpio`, the I2C pack takes the engine object of `ena
 | `c3-header-neopixel`     | `pixels.py`: init, pixel, fill, show, clear, brightness, rainbow, shift, wheel, count                                                             | NeoPixel chain: GPIO, `?`                                                                                                                      |
 | `c3-header-buzzer`       | `buzzer.py`: tone, note, melody (`C4:1 E4:1 R:2`), start / stop, note frequency (PWM square wave)                                                 | passive buzzer: GPIO, `?`                                                                                                                      |
 
-`test/boards-audit.test.js` audits every one of them against the C3's `api.json`; the generator's
+`test/boards-audit.test.js` audits every one of them against the `api.json` of each board it applies to; the generator's
 `test/packs.test.js` keeps a golden program per pack (`test/fixtures/packs/`).
 
 ### The Pybit pack (docs/design-kits.md)
