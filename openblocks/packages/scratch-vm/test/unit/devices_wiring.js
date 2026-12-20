@@ -154,8 +154,12 @@ test('a pin menu of the servo pack names the placed servo; the board\'s own menu
     vm.on(Runtime.WIRING_CHANGED, diagram => changes.push(diagram));
     vm.setWiring(POWERED);
     t.same(changes, [POWERED]);
-    t.same(menuOf('servo', 'pins')[0], {text: 'Servo 1', value: '@servo1:SIG'});
-    t.same(menuOf('pin', 'pins').map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21']);
+    // The placed parts with their pins, a dividing line, then the pins with what is wired to them.
+    const said = items => items.map(item => (typeof item === 'string' ? item : item.text));
+    t.same(menuOf('servo', 'pins')[0], {text: 'Servo 1 (IO6)', value: '@servo1:SIG'});
+    t.same(said(menuOf('servo', 'pins')),
+        ['Servo 1 (IO6)', 'separator', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21']);
+    t.same(said(menuOf('pin', 'pins')), ['IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21'], 'no parts: no line');
     t.same(vm.wiringCode().packs, ['c3-header-servo']);
     t.same(vm.wiringBlockers(), []);
     t.end();
@@ -271,9 +275,10 @@ test('a block goes on naming a part that left the diagram, by the name the part 
     t.equal(menu.fields.pins.value, '@servo1:SIG', 'the block is not rewritten');
     t.same(servoMenu().find(item => item.value === '@servo1:SIG'),
         {text: 'Servo 1 (not on the diagram)', value: '@servo1:SIG'});
-    // Redo: the servo is back, and so is its plain name.
+    t.equal(servoMenu()[1], 'separator', 'a part that left the diagram is listed with the parts');
+    // Redo: the servo is back, and so is its name with its pin.
     vm.setWiring(POWERED);
-    t.same(servoMenu().filter(item => item.value === '@servo1:SIG'), [{text: 'Servo 1', value: '@servo1:SIG'}]);
+    t.same(servoMenu().filter(item => item.value === '@servo1:SIG'), [{text: 'Servo 1 (IO6)', value: '@servo1:SIG'}]);
     // A part no diagram of this session ever had is shown by its id.
     menu.fields.pins.value = '@ghost:SIG';
     t.same(servoMenu().find(item => item.value === '@ghost:SIG'),
@@ -308,7 +313,8 @@ test('a text pack says the board\'s blocks, categories and menus in another lang
     const servo = device.getInfo().find(c => c.id === 'servo');
     const items = vm.extensionManager._getExtensionMenuItems(device, servo.menus.pins.items);
     t.same(items.find(item => item[1] === '@servo1:SIG'), ['Servo 1 (no está en el diagrama)', '@servo1:SIG']);
-    t.same(items[0], ['IO1', '1'], 'a pin keeps its name');
+    t.same(items.find(item => item[1] === '1'), ['IO1', '1'], 'a pin keeps its name');
+    t.ok(items.includes('separator'), 'the dividing line reaches the dropdown as a separator');
 
     vm.setTextPack(null);
     t.equal(pins().name, 'Pins');

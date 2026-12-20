@@ -1,8 +1,8 @@
 const Buffer = require('buffer').Buffer;
 const formatMessage = require('format-message');
 const {
-    toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo, wiringMenuDefault,
-    wiringMenuItems
+    parsePartReference, toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo,
+    wiringMenuDefault, wiringMenuItems
 } = require('@makerblocks/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
@@ -14,6 +14,23 @@ const {projectSprites, projectCostumes, projectBackdrops, projectSounds} = requi
 const {enabledEngineItems} = require('./workspace-engines');
 const {missingPartItems, wiringCode} = require('./wiring');
 const {settingsForUpload} = require('./board-settings');
+
+/** What a dropdown draws as a dividing line instead of an item (Blockly's `FieldDropdown.SEPARATOR`). */
+const MENU_SEPARATOR = 'separator';
+
+/**
+ * A pin menu as the dropdown shows it: the parts first (those on the diagram, then those a block still names after
+ * they left it), a dividing line, then the board's pins. Without parts, or without pins, there is no line.
+ * @param {Array.<{text: string, value: string}>} items - the menu with the diagram taken into account
+ *   (`wiringMenuItems`)
+ * @param {Array.<{text: string, value: string}>} missing - the parts that left the diagram (`missingPartItems`)
+ * @returns {Array.<({text: string, value: string}|string)>} the items, with the line between parts and pins
+ */
+const partsThenPins = function (items, missing) {
+    const parts = items.filter(item => parsePartReference(item.value)).concat(missing);
+    const pins = items.filter(item => !parsePartReference(item.value));
+    return parts.length && pins.length ? parts.concat([MENU_SEPARATOR], pins) : parts.concat(pins);
+};
 
 /**
  * Menus that list the board's flash asset store (goal 5). A category menu becomes dynamic when its
@@ -334,9 +351,10 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
                         dynamic.fn = `${dynamic.fn}_${category.id}_${name}`;
                         // A menu that names parts also names those a block still refers to after they left
                         // the diagram.
-                        this[dynamic.fn] = () => wiringMenuItems(
-                            wiringCode(this.runtime, manifest.id), manifest, menu, pack
-                        ).concat(menu.acceptReporters ? missingPartItems(this.runtime, manifest.id) : []);
+                        this[dynamic.fn] = () => partsThenPins(
+                            wiringMenuItems(wiringCode(this.runtime, manifest.id), manifest, menu, pack),
+                            menu.acceptReporters ? missingPartItems(this.runtime, manifest.id) : []
+                        );
                         this.startOnWiredPins(target, name, wiringMenuItems(
                             wiringCode(this.runtime, manifest.id), manifest, menu, pack));
                     } else if (dynamic.protocol !== null && typeof this[dynamic.fn] !== 'function') {

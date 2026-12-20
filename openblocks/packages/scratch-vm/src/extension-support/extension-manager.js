@@ -578,6 +578,9 @@ class ExtensionManager {
                         item.value
                     ];
                 case 'string':
+                    // OpenBlock / MakerBlocks: a board's menu may divide its items with a line (a pin menu
+                    // between the parts and the pins), which scratch-blocks draws for 'separator'.
+                    if (item === 'separator' && extensionObject === this.loadedDeviceObject()) return item;
                     return [item, item];
                 default:
                     return item;

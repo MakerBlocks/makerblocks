@@ -105,13 +105,16 @@ describe('part references', () => {
   test("the servo pack's menu lists the servo first; the board's own menus do not list it", () => {
     const code = codeWiring(servoOn('IO6'), parts, rules)
     const inPack = wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo')
-    expect(inPack[0]).toEqual({ text: 'Servo 1', value: '@servo-1:SIG' })
-    expect(inPack.map((i) => i.text)).toEqual(['Servo 1', 'IO1', 'IO6', 'IO7', 'IO20', 'IO21'])
-    expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)).not.toContain('Servo 1')
-    // An enable block's menu sets up the board's pins: no part names.
+    // A part says the pin it is wired to, and the pin says the part on it.
+    expect(inPack[0]).toEqual({ text: 'Servo 1 (IO6)', value: '@servo-1:SIG' })
+    expect(inPack.map((i) => i.text)).toEqual(['Servo 1 (IO6)', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21'])
+    const inBoard = wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)
+    expect(inBoard).not.toContain('Servo 1 (IO6)')
+    expect(inBoard).toContain('IO6 (Servo 1)')
+    // An enable block's menu sets up the board's pins: no part names, but the pins still say what is on them.
     expect(wiringMenuItems(code, manifest, { source: 'pins' }, 'c3-header-servo').map((i) => i.text)).toEqual([
       'IO1',
-      'IO6',
+      'IO6 (Servo 1)',
       'IO7',
       'IO20',
       'IO21',
@@ -120,7 +123,12 @@ describe('part references', () => {
   test('a part without a pack is offered in the menus of the board', () => {
     const diagram = diagramOf([{ id: 'led-1', part: 'led-module', name: 'LED 1' }], [['led-1:SIG', 'board:IO7']])
     const code = codeWiring(diagram, parts, rules)
-    expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1', value: '@led-1:SIG' })
+    expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1 (IO7)', value: '@led-1:SIG' })
+  })
+  test('a placed part that is not wired yet is offered by its name alone, and no pin names it', () => {
+    const code = codeWiring(diagramOf([{ id: 'servo-1', part: 'servo', name: 'Servo 1' }], []), parts, rules)
+    const items = wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo').map((i) => i.text)
+    expect(items).toEqual(['Servo 1', 'IO1', 'IO6', 'IO7', 'IO20', 'IO21'])
   })
   test('a bare LED is offered by name, on the pin that drives it through its resistor', () => {
     const LED = { id: 'led-1', part: 'led', name: 'LED 1' }
@@ -144,7 +152,7 @@ describe('part references', () => {
     ]
     expect(pinOf([LED, R], usual)).toEqual([io7])
     const code = codeWiring(diagramOf([LED, R], usual), parts, rules)
-    expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1', value: '@led-1:A' })
+    expect(wiringMenuItems(code, manifest, PINS_MENU, null)[0]).toEqual({ text: 'LED 1 (IO7)', value: '@led-1:A' })
     expect(code.reserved).toEqual({ 5: 'digital' })
     // the resistor on the ground side, and no resistor at all (which the checker warns about)
     const groundSide = [
@@ -430,16 +438,16 @@ pins:
       ['Screen 1 DC', null],
     ])
     expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)).toEqual([
-      'Card 1',
-      'Screen 1 CS',
+      'Card 1 (IO21)',
+      'Screen 1 CS (IO1)',
       'Screen 1 DC',
-      'IO1',
-      'IO21',
+      'IO1 (Screen 1 CS)',
+      'IO21 (Card 1)',
     ])
     expect(wiringMenuItems(code, manifest, { source: 'pins:spi' }, null).map((i) => i.text)).toEqual([
-      'IO6',
-      'IO7',
-      'IO20',
+      'IO6 (Card 1, Screen 1)',
+      'IO7 (Card 1, Screen 1)',
+      'IO20 (Card 1, Screen 1)',
     ])
   })
   test('the bus is SPI #1 with no enable block in the program', () => {
