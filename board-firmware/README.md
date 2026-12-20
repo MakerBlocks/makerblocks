@@ -10,6 +10,7 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 | `SPOTPEARC3` | `boards/SPOTPEARC3/` | ESP32-C3, 16 MB flash | ST7735 128×128 (`st77xx.py`) | rebuild of the shipped MiniTV image with the bootloader hook and pinned deps |
 | `SPOTPEARS3AMOLED143` | `boards/SPOTPEARS3AMOLED143/` | ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM) | CO5300 466×466 AMOLED over QSPI (`cmodules/co5300` + `amoled.py`) | new port: display, touch, audio, battery, BLE direct mode, OTA — build-verified only |
 | `SPOTPEARS3AIDOG` | `boards/SPOTPEARS3AIDOG/` | ESP32-S3 (16 MB flash, 8 MB octal PSRAM assumed, to verify) | SSD1306 or SH1106 128×64 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | **work in progress**: written before the dog arrived, build-verified and host-tested only; `make stage-`/`release-SPOTPEARS3AIDOG` refuse it (`WIP_BOARDS`). `../README.ESP32-S3-AI-Dog.md` |
+| `MAKERGOC3SUPERMINI` | `boards/MAKERGOC3SUPERMINI/` | ESP32-C3FN4 (4 MB flash in the package) | none (blue LED on GPIO8, BOOT button on GPIO9) | the C3 MiniTV's C build with its own Python modules (no display; one button; 13 header pads); host-tested, and the image ran the `supermini` hardware suites on a C3 MiniTV; **not yet run on a SuperMini** |
 
 Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.MakerBlocksPlan.md`
 §2.4 (4–6), §3.5, §4.4, §6 (6–8).
@@ -35,6 +36,10 @@ board-firmware/
                             files, _boot.py (no power hold, no SD), modules/{makerblocks.py, oled.py (SSD1306/SH1106,
                             LVGL RGB565 thresholded to the OLED's pages), dog.py (four leg servos, poses, gait),
                             battery.py, power.py, button.py, makerblocks_board.py, ble_serial.py, ota.py, ...}
+  boards/MAKERGOC3SUPERMINI/ the MakerGO ESP32-C3 SuperMini (no display): the C3 MiniTV's build files with sdkconfig.board
+                            (4 MB flash) and its partition table, _boot.py (mount only: BOOT held at reset is the chip's
+                            download mode), modules/{makerblocks.py (no display; LED GPIO8, BOOT GPIO9, pins IO0..IO21),
+                            makerblocks_microbit.py (MakeCode: button A = BOOT, no matrix, the tick from a timer), ...}
   modules-common/           Python shared by the boards, symlinked into each modules/ and frozen by every
                             manifests: makerblocks_draw.py (the canvas every drawing block paints into)
   cmodules/co5300/          user C module: esp_lcd_panel_io_spi in quad mode for the AMOLED
@@ -328,6 +333,7 @@ make check-api                    # committed api.json == fresh generation, appe
 make build-SPOTPEARC3             # -> .tools/micropython/ports/esp32/build-SPOTPEARC3/
 make build-SPOTPEARS3AMOLED143
 make build-SPOTPEARS3AIDOG        # the AI Dog (work in progress): builds; stage-/release-SPOTPEARS3AIDOG refuse it
+make build-MAKERGOC3SUPERMINI     # the MakerGO ESP32-C3 SuperMini
 make deploy-<BOARD> PORT=/dev/ttyACM0
 make monitor-<BOARD> PORT=/dev/ttyACM0
 make erase-<BOARD>  PORT=...
@@ -746,6 +752,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `ota_chunks` | block packing, padding, size/sha errors, boot slot |
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
+| `supermini_board_info`, `supermini_pins`, `supermini_microbit`, `supermini_api_json` | the SuperMini (`# board: MAKERGOC3SUPERMINI`): `info()` and features; the pin map by GPIO number, ADC on IO0..IO4, the LED lit when GPIO8 is low, BOOT as button 1 (press, release, bounce, callback; no button 2), I2C #1 on IO6/IO7, SPI #1 hardware and #2 software; MakeCode's buttons (A = GPIO9) and the tick timer; the API table without drawing |
 | `dog_board_info`, `dog_oled`, `dog_legs`, `dog_makerblocks_api` | the AI Dog (work in progress; `# board: SPOTPEARS3AIDOG`): `info()` and features; the SSD1306 init stream, the SH1106 column offset, the 1-bit threshold of the flush (which colours light), clipping, page writes, `flush_ready` after an error; leg pulse widths, mirroring, duty, poses, walking, relax; the grid on 128x64, battery, the NS4168 I2S pins and tone levels |
 
 The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;

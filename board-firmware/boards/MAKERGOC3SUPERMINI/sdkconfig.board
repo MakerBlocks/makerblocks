@@ -1,0 +1,31 @@
+CONFIG_ESP32C3_REV_MIN_3=y
+
+# Workaround for https://github.com/espressif/esp-idf/issues/14456
+CONFIG_ESP_SYSTEM_HW_STACK_GUARD=n
+
+# 4 MB flash in the package (ESP32-C3FN4), DIO 80 MHz as in the board's CircuitPython definition
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# The C3 MiniTV's partition table: it ends at exactly 4 MB (a 3 MB app, a 960 KB filesystem)
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/MAKERGOC3SUPERMINI/partitions.csv"
+
+# No build time in the images (the app's and the bootloader's description structures): a published image must not
+# carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
+
+# ESP-IDF 6 places FreeRTOS in flash by default (CONFIG_FREERTOS_IN_IRAM=n); on the C3 that makes the
+# 24-widget LVGL redraw ~7% slower (113.8 -> 106.0 ms with it back in IRAM, against 104.7 ms on IDF 5.5.7),
+# for 6.8 KB of IRAM. IDF 5.5 already has it on by default, so the line changes nothing there.
+CONFIG_FREERTOS_IN_IRAM=y
+
+# Newlib, not picolibc (ESP-IDF 6's default): the MakerBlocks ESP ABI's function table hands newlib's functions
+# (__errno, rand, strtok, the printf family, ...) to native modules, which the editor compiles against newlib's
+# headers (the header bundle); picolibc's stdio.h also defines putc() as a macro, which breaks the runtime's
+# MicroBit.h. MicroPython's sdkconfig.base adds the nano printf format, as on IDF 5.5. A no-op on IDF 5.5.
+CONFIG_LIBC_NEWLIB=y

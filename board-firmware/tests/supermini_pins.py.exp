@@ -1,0 +1,28 @@
+API_VERSION 1.9.0 require_api 1.9 True
+no display []
+PIN_MAP [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (10, 10), (20, 20), (21, 21)] invert False adc (0, 1, 2, 3, 4)
+PIN_NAMES [(0, 'IO0'), (1, 'IO1'), (2, 'IO2'), (3, 'IO3'), (4, 'IO4'), (5, 'IO5'), (6, 'IO6'), (7, 'IO7'), (8, 'IO8'), (9, 'IO9'), (10, 'IO10'), (20, 'IO20'), (21, 'IO21')]
+set_pin 0 levels 1 0
+set_pin 4 levels 1 0
+set_pin 10 levels 1 0
+set_pin 20 levels 1 0
+set_pin 21 levels 1 0
+set_pin(11) RuntimeError: pin 11: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+set_pin(18) RuntimeError: pin 18: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+set_pin(19) RuntimeError: pin 19: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+read_analog(3) full 4095
+read_analog(5) RuntimeError: pin 5 (GPIO5) has no ADC on this board; analog pins: [0, 1, 2, 3, 4]
+set_led(1) -> GPIO8 0
+set_led(0) -> GPIO8 1
+board_setup leaves the LED off 1
+irq pins before []
+get_button idle 0 0
+irq pins after [9] edges True
+press: pressed 1 0 released 0 button 2 0
+release: pressed 0 released 1 0
+bounce ignored: pressed 1 released 0
+callback ['pressed'] flag left clear 0
+unknown event 0
+i2c(1) I2C 0 Pin(6) Pin(7)
+spi #1 SPI 1 Pin(4) Pin(10) Pin(5)
+spi #2 SoftSPI

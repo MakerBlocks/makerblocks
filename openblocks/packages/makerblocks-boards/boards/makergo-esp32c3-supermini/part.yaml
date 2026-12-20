@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The MakerGO ESP32-C3 SuperMini as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads
+# come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from the component side with the USB-C socket on top: two rows of eight pads on the long edges. The order is
+# the commonly published SuperMini pinout; it was NOT checked against a board (layoutVerified: false, the drawing
+# says so): the silk prints the GPIO numbers next to the pads, and the first board that is looked at settles it.
+#
+#   +-----------[ USB-C ]-----------+
+#   | 5V                         IO5 |
+#   | GND   BOOT        RST      IO6 |
+#   | 3V3                        IO7 |
+#   | IO4        [ESP32-C3]      IO8 |  (IO8: the blue LED)
+#   | IO3                        IO9 |  (IO9: BOOT)
+#   | IO2                       IO10 |
+#   | IO1                       IO20 |
+#   | IO0                       IO21 |
+#   +------------[antenna]-----------+
+#
+# The drawing is not to scale: the pads are two pitches apart so their names fit.
+part: 1
+id: makergo-esp32c3-supermini
+name: MakerGO ESP32-C3 SuperMini
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: false
+outline: { shape: rect, width: 10, height: 18 }
+pinDefaults:
+  # ESP32-C3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: left, side: left, offset: 2, step: 2, inset: 1, pins: [5V, GND, 3V3, IO4, IO3, IO2, IO1, IO0] }
+  - { id: right, side: right, offset: 2, step: 2, inset: 1, pins: [IO5, IO6, IO7, IO8, IO9, IO10, IO20, IO21] }
+pins:
+  IO0: { type: io, silk: '0' }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2', tags: [strapping] }
+  IO3: { type: io, silk: '3' }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8', tags: [strapping] }
+  IO9: { type: io, silk: '9', tags: [strapping] }
+  IO10: { type: io, silk: '10' }
+  IO20: { type: io, silk: '20', tags: [console] }
+  IO21: { type: io, silk: '21', tags: [console] }
+  GND: { type: ground }
+  # The regulator's current rating is not stated by the seller, so no `current` is given.
+  3V3: { type: power-out, volts: 3.3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+controls:
+  BOOT: { kind: button, at: [3, 3.2], gpio: 9, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [7, 3.2], note: 'Restarts the board.' }
+  LED: { kind: led, at: [5, 5.4], gpio: 8, note: 'The blue LED: lit while IO8 is low.' }

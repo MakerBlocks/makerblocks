@@ -30,6 +30,7 @@ describe('bundled parts', () => {
       'junction',
       'led',
       'led-module',
+      'makergo-esp32c3-supermini',
       'neopixel',
       'potentiometer',
       'power-supply',

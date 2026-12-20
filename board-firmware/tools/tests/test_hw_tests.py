@@ -215,6 +215,9 @@ def test_check_identity():
     assert "not a S3 LCD BOX" in hwtest.check_identity("box", c3)
     assert hwtest.check_identity("c3", None) == "no answer from the board"
     assert hwtest.check_identity("microbit", "micro:bit with nRF52833 (MakerBlocks ABI 1)") is None
+    supermini = "MakerGO ESP32-C3 SuperMini (version c65a092c3f) with ESP32C3 (MakerBlocks ESP ABI 1)"
+    assert hwtest.check_identity("supermini", supermini) is None
+    assert "not a C3 MiniTV" in hwtest.check_identity("c3", supermini)
 
 
 def test_port_users(tmp_path):
@@ -280,9 +283,12 @@ C3_LISTING = "machine %s\nfile /boot.py 139 16f5\nfile /main.py 359 f1e2\nEND\n"
 class FakeBoard:
     """Answers like a C3 with the ABI 1 firmware; records what was asked of it."""
 
-    def __init__(self, machine=C3_MACHINE, listings=None, info_raises=None):
+    def __init__(self, machine=C3_MACHINE, listings=None, info_raises=None, board="spotpear-c3-minitv-144",
+                 features=("display-128x128",)):
         self.port = "/dev/ttyFAKE"
         self.machine = machine
+        self.board = board
+        self.features = list(features)
         self.listings = list(listings or [C3_LISTING, C3_LISTING])
         self.info_raises = info_raises
         self.calls = []
@@ -298,8 +304,8 @@ class FakeBoard:
         if name == "info.py":
             if self.info_raises:
                 raise self.info_raises
-            info = {"board": "spotpear-c3-minitv-144", "machine": self.machine, "micropython": "1.29.0",
-                    "features": ["display-128x128"], "version": "c65a092c3f", "api": "1.9.0", "built": "2026-12-17"}
+            info = {"board": self.board, "machine": self.machine, "micropython": "1.29.0",
+                    "features": self.features, "version": "c65a092c3f", "api": "1.9.0", "built": "2026-12-17"}
             lines = [("machine", self.machine), ("release", "1.29.0"), ("info", json.dumps(info)),
                      ("running", ["factory", 65536, 3145728]),
                      ("timer_periodic_repr", "Timer(-1, mode=PERIODIC, period=50)"), ("timer_periodic_fired", 6),
@@ -333,6 +339,18 @@ def test_session_info_passes_and_resets_at_the_end(capsys):
     assert "FAIL" not in out
     assert dev.calls[-1] == "exec import machine; machine.reset()"
     assert "fs mkdir" not in dev.calls  # info uploads nothing
+
+
+def test_session_info_on_a_board_without_a_display(capsys):
+    machine = "MakerGO ESP32-C3 SuperMini (version c65a092c3f) with ESP32C3 (MakerBlocks ESP ABI 1)"
+    dev = FakeBoard(machine=machine, board="makergo-esp32c3-supermini", features=("buttons-1", "led"))
+    assert session("supermini", dev).run(["info"]) == 0
+    out = capsys.readouterr().out
+    assert "PASS info.no_display_feature" in out
+    assert "FAIL" not in out
+    dev = FakeBoard(machine=machine, board="makergo-esp32c3-supermini", features=("display-128x128",))
+    assert session("supermini", dev).run(["info"]) == 1
+    assert "FAIL info.no_display_feature: display-128x128" in capsys.readouterr().out
 
 
 def test_session_refuses_another_board_before_doing_anything():
@@ -377,7 +395,7 @@ def test_parse_size():
 
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("factory", 0x300000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
-            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000)}
+            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000)}
     for board, slot in want.items():
         with open(os.path.join(sizes.BOARDS_DIR, board, "partitions.csv")) as f:
             assert sizes.app_slot(sizes.parse_partitions(f.read())) == slot
