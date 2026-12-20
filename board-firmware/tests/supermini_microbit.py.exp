@@ -1,0 +1,5 @@
+buttons (9, -1, -1)
+touched False
+timers started 1 periodic True period 40
+ticks [1, 1]
+draw_matrix None show_matrix None None

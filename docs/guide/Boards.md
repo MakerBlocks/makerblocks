@@ -3,8 +3,8 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 
 # Boards
 
-The SpotPear boards run the MakerBlocks firmware, a MicroPython made for them; the editor installs and updates it
-from the connect dialog.
+The ESP32 boards (the SpotPear boards and the ESP32-C3 SuperMini) run the MakerBlocks firmware, a MicroPython made
+for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 ## C3 MiniTV (SpotPear C3-1.44)
@@ -50,6 +50,21 @@ device library labels it "Work in progress", and there is no firmware for it in 
   and costumes and backdrops are turned into black and white dots.
 - Blocks: Display, Sprites, Animation, Legs (poses, walking, waving, each leg's angle), Sound, Sound files,
   Power, Board, Timers, Console.
+
+## ESP32-C3 SuperMini (MakerGO ESP32-C3 SuperMini)
+
+A thumb-sized ESP32-C3 board without a screen. Its firmware is in the editor, but it was made before anyone could
+try it on the board: tell us how it goes.
+
+- ESP32-C3 (4 MB flash), a blue LED (IO8), the BOOT button (IO9), a reset button.
+- Thirteen pins: IO0 to IO10, IO20, IO21 (digital, PWM; IO0 to IO4 read analog). IO2, IO8 and IO9 decide how the
+  board starts: nothing may hold them low, or press BOOT, while it resets.
+- Wi-Fi, Bluetooth, ESP-NOW.
+- A board that comes with CircuitPython or an Arduino program: choose the SuperMini in the device library and
+  connect; the editor sees other software and offers to install the MakerBlocks firmware. If it cannot reach the
+  board, hold BOOT, press and release RESET, release BOOT, and connect again.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Console.
 
 ## BBC micro:bit (V1 and V2)
 

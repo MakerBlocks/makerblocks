@@ -1,7 +1,7 @@
 # natmod suite (ESP32 boards): MakeCode extensions' C++ built for MakerBlocks ESP ABI 1, and a plain C
 # native module, loaded from ARGS["dir"] (hwtest.py uploads them and removes them afterwards).
 #   - the Pybit's IR.cpp with no receiver: ir_code() 0 after its 100 ms wait, read_pulse_in(1) -1
-#   - a micro:bit pin the board does not have (P0) is refused with a RuntimeError
+#   - a micro:bit pin the board does not have (ARGS absent_pin, default P0) is refused with a RuntimeError
 #   - DFRobot ds18b20 with no sensor: 40959 (the extension's own arithmetic on 0xFFFF)
 #   - bsiever sen55 with no sensor: nan and "Device Status Error"
 #   - MicroPython's features1 example (plain C)
@@ -60,7 +60,7 @@ try:
             import ds18b20
 
             try:
-                ds18b20.temperature(0)
+                ds18b20.temperature(ARGS.get("absent_pin", 0))
                 R("pin_refusal", "no error")
             except Exception as e:
                 R("pin_refusal", err(e))

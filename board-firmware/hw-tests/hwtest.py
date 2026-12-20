@@ -79,6 +79,18 @@ BOARDS = {
         "sen55_i2c": None,
         "split": None,
     },
+    "supermini": {
+        "name": "ESP32-C3 SuperMini",
+        "kind": "esp32",
+        "match": "ESP32-C3 SuperMini",
+        "board_id": "makergo-esp32c3-supermini",
+        "arch": "rv32imc",
+        "display": None,  # no screen: info checks that no display is reported, bench measures the heap only
+        "pin": 1,  # header pin IO1 for the IR and ds18b20 probes: nothing may be connected
+        "absent_pin": 11,  # the board has IO0 (P0 of an extension is IO0 here): P11 is the micro:bit pin it lacks
+        "sen55_i2c": None,  # a default I2C (IO6/IO7), as on the C3 MiniTV
+        "split": None,
+    },
     "microbit": {
         "name": "micro:bit V2",
         "kind": "microbit",
@@ -528,7 +540,11 @@ class Session:
             r.check("info.micropython", info.get("micropython") == res.get("release"),
                     "%s (os.uname().release %s)" % (info.get("micropython"), res.get("release")))
             feats = info.get("features") or []
-            r.check("info.display_feature", self.prof["display"] in feats, self.prof["display"])
+            if self.prof["display"]:
+                r.check("info.display_feature", self.prof["display"] in feats, self.prof["display"])
+            else:
+                shown = [f for f in feats if f.startswith("display")]
+                r.check("info.no_display_feature", not shown, ", ".join(shown) or "no display reported")
             r.line("MEAS", "info.version", info.get("version"))
             r.line("MEAS", "info.api", info.get("api"))
             r.line("MEAS", "info.built", info.get("built"))
@@ -596,7 +612,8 @@ class Session:
                 r.check(prefix + ".read_pulse_in", res.get("read_pulse_in") == -1, "%s after %s ms (expected -1)"
                         % (res.get("read_pulse_in"), res.get("read_pulse_in_ms")))
             refusal = res.get("pin_refusal", res.get("ds18b20_error", ""))
-            r.check(prefix + ".pin_refusal", refusal.startswith("RuntimeError") and "P0" in refusal, refusal)
+            absent = "P%d" % self.prof.get("absent_pin", 0)
+            r.check(prefix + ".pin_refusal", refusal.startswith("RuntimeError") and absent in refusal, refusal)
             if "ds18b20_error" in res:
                 r.check(prefix + ".ds18b20", False, res["ds18b20_error"])
             else:
@@ -627,7 +644,8 @@ class Session:
         r.check(prefix + ".done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_natmod(self):
-        args = {"dir": UPLOAD_DIR, "pin": self.prof["pin"], "sen55_i2c": self.prof["sen55_i2c"]}
+        args = {"dir": UPLOAD_DIR, "pin": self.prof["pin"], "sen55_i2c": self.prof["sen55_i2c"],
+                "absent_pin": self.prof.get("absent_pin", 0)}
         rc, out = self.dev.run_script("natmod.py", args, timeout=90)
         self.natmod_checks(parse_results(out), out, "natmod")
         # Again after a soft reset (what every upload from the editor does): the firmware's soft-reset
@@ -654,6 +672,10 @@ class Session:
 
     def suite_bench(self):
         self.bench_script("heapboot", "heapboot.py", timeout=30)
+        if not self.prof.get("display"):
+            # bench.py times the display (init_display(), redraws): nothing to time on a board without one
+            self.report.line("SKIP", "bench.bench", "the %s has no display" % self.prof["name"])
+            return
         self.bench_script("bench", "bench.py", {"sound": self.opts.sound})
         if self.prof["split"]:
             self.bench_script("split", self.prof["split"])

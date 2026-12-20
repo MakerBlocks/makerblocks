@@ -1,7 +1,7 @@
 # MakerBlocks
 
-A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from SpotPear, the BBC
-micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
+A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from SpotPear, the
+ESP32-C3 SuperMini, the BBC micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
 (`docs/HISTORY.md`) and is meant for a wider range of boards.
 
 - The editor: https://makerblocks.github.io/ (changes with each release)
@@ -22,7 +22,7 @@ splitting it into several repositories was dropped (`docs/design-repo-migration.
 | `ble-bridge/` | GATT serial profile v1 (`docs/`), ESP-IDF 5.5 + NimBLE bridge firmware (`firmware/`), Python `bleak` central and mock bridge (`tools/`) | WS1, WS2 |
 | `web-serial-ble/` | `@makerblocks/web-serial-ble`: Web Serial `SerialPort` over Web Bluetooth, consumed by device-link as the third transport | WS3 |
 | `device-link/` | `@makerblocks/device-link`: serial session, raw REPL + raw-paste uploads, probe, file operations, asset store and converters, esptool-js flasher, transport picker, fake board for tests | WS4, WS9 |
-| `board-firmware/` | Pinned MicroPython 1.29 + LVGL binding build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA), the ESP32-S3-LCD-1.28-BOX port, the ESP32-S3 AI Dog port (**work in progress**, `README.ESP32-S3-AI-Dog.md`: written before the dog arrived, not yet run on it) and a MicroPython test set | WS7 |
+| `board-firmware/` | Pinned MicroPython 1.29 + LVGL binding build tree, the C3 overlay with the bootloader hook, the new ESP32-S3 1.43" AMOLED board port (QSPI display C module, touch, audio, battery, BLE direct mode, OTA), the ESP32-S3-LCD-1.28-BOX port, the ESP32-S3 AI Dog port (**work in progress**, `README.ESP32-S3-AI-Dog.md`: written before the dog arrived, not yet run on it), the MakerGO ESP32-C3 SuperMini (no display; not yet run on a SuperMini) and a MicroPython test set | WS7 |
 
 > **NOTE: no hand-written Python mode (decided 2026-12-13).** The 2025 editor had a tab for writing MicroPython by
 > hand instead of with blocks. This editor does not bring it back: its code panel shows the Python the blocks

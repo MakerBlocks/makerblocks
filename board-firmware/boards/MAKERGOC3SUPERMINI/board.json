@@ -1,0 +1,16 @@
+{
+    "deploy": [
+        "../deploy_c3.md"
+    ],
+    "docs": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+    "features": [
+        "BLE",
+        "WiFi"
+    ],
+    "images": [],
+    "mcu": "esp32c3",
+    "product": "MakerGO ESP32-C3 SuperMini",
+    "thumbnail": "",
+    "url": "https://circuitpython.org/board/makergo_esp32c3_supermini/",
+    "vendor": "MakerGO"
+}

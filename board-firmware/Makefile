@@ -10,7 +10,8 @@
 #   make test                      MicroPython test set in ./tests (+ upstream tests/basics) and tools/tests
 #   make api-SPOTPEARC3            regenerate boards/<BOARD>/api.json + modules/makerblocks_api.py (tools/gen_api.py)
 #   make check-api                 committed api.json (in @makerblocks/boards) == fresh generation, append-only vs baseline
-#   make build-SPOTPEARC3          build one board (also build-SPOTPEARS3AMOLED143, build-SPOTPEARS3LCD128BOX); regenerates the API table first
+#   make build-SPOTPEARC3          build one board (also build-SPOTPEARS3AMOLED143, build-SPOTPEARS3LCD128BOX,
+#                                  build-MAKERGOC3SUPERMINI); regenerates the API table first
 #   make deploy-<BOARD> PORT=...   esptool flash through idf.py
 #   make monitor-<BOARD> PORT=...
 #   make serial-ready PORT=...      put the port back in the state the browser can read (after esptool)
@@ -77,6 +78,7 @@ STAGE_SUBDIR_SPOTPEARC3          := spotpear-c3-minitv-144
 STAGE_SUBDIR_SPOTPEARS3AMOLED143 := spotpear-s3-amoled-143
 STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
 STAGE_SUBDIR_SPOTPEARS3AIDOG     := spotpear-s3-ai-dog
+STAGE_SUBDIR_MAKERGOC3SUPERMINI  := makergo-esp32c3-supermini
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
 # they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
@@ -269,6 +271,7 @@ HEADERS_SPOTPEARC3          := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 HEADERS_SPOTPEARS3AMOLED143 := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3LCD128BOX := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3AIDOG     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+HEADERS_MAKERGOC3SUPERMINI  := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 headers_name = makerblocks-$(word 2,$(HEADERS_$(1)))-abi$(ESP_ABI)
 
 headers-%: pxt-headers

@@ -1,0 +1,279 @@
+{
+  "manifestVersion": 1,
+  "id": "makergo-esp32c3-supermini",
+  "deviceId": "makergoc3supermini",
+  "name": "MakerGO ESP32-C3 SuperMini",
+  "vendor": "MakerGO",
+  "description": "A thumb-sized ESP32-C3 board with Wi-Fi and Bluetooth, a blue LED and 13 pins, and no screen.",
+  "mcu": "ESP32-C3",
+  "icon": "icon.svg",
+  "tags": [
+    "microPython"
+  ],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://circuitpython.org/board/makergo_esp32c3_supermini/",
+  "programMode": [
+    "upload"
+  ],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": [
+      "USB\\VID_303A&PID_1001"
+    ],
+    "probe": {
+      "bannerPrefix": "MakerGO"
+    },
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
+  },
+  "blocks": "blocks.json",
+  "python": {
+    "module": "makerblocks",
+    "imports": [
+      "from makerblocks import *"
+    ],
+    "setup": "import random\nimport math\nimport machine\n\n"
+  },
+  "pins": [
+    {
+      "name": "IO0",
+      "id": 0,
+      "gpio": 0,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO1",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO2",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "Strapping pin: keep it from being held low while the board starts"
+    },
+    {
+      "name": "IO3",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO4",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO5",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO6",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO7",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO8",
+      "id": 8,
+      "gpio": 8,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts"
+    },
+    {
+      "name": "IO9",
+      "id": 9,
+      "gpio": 9,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The BOOT button: held while the board starts, it selects firmware download mode"
+    },
+    {
+      "name": "IO10",
+      "id": 10,
+      "gpio": 10,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO20",
+      "id": 20,
+      "gpio": 20,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "UART0 RX: the ROM bootloader listens here for a download request at boot"
+    },
+    {
+      "name": "IO21",
+      "id": 21,
+      "gpio": 21,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "UART0 TX: the ROM bootloader prints its banner here at every reset"
+    }
+  ],
+  "features": [
+    "buttons-1",
+    "led",
+    "pins-13",
+    "gpio",
+    "pwm",
+    "adc",
+    "i2c",
+    "uart",
+    "spi",
+    "onewire",
+    "wifi",
+    "espnow",
+    "ble",
+    "bootloader-cmd",
+    "fat-vfs"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 6,
+        "scl": 7,
+        "freq": 100000,
+        "name": "header (SDA IO6, SCL IO7)"
+      }
+    ],
+    "onewire": {
+      "pins": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        20,
+        21
+      ]
+    }
+  },
+  "engines": {
+    "i2c": {
+      "count": 3,
+      "implicit": [
+        1
+      ],
+      "soft": 2
+    },
+    "uart": {
+      "count": 2
+    },
+    "spi": {
+      "count": 2,
+      "soft": 2
+    },
+    "pwm": {
+      "count": 6
+    },
+    "buzzer": {
+      "count": 2,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  }
+}
