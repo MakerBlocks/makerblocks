@@ -85,9 +85,10 @@ The kinds of release:
 - **Append-only function tables.** Our firmware exposes a table of functions (magic `MBFT`) that compiled
   extension modules call by position. New firmware only appends to it; removing or reordering an entry makes a
   new ABI. Modules built for an older firmware of the same ABI keep working.
-- **The guide is written in this repository.** `docs/guide/` is reviewed in pull requests like code and
-  released with the editor it describes; the wiki is its published copy. The release job replaces the wiki's
-  pages, so edits made in the wiki itself are lost at the next release.
+- **The guide is written by pull request.** `docs/guide/` is reviewed like code and released with the editor it
+  describes; the wiki is its published copy, edited only by the release workflow (see "The guide (the wiki)"
+  below). Automated changes to the guide come as pull requests too. A two-way sync between the wiki and the
+  repository, and wiki pages owned by their authors, were considered and not chosen: both let edits skip review.
 
 ## How to make changes
 
@@ -99,10 +100,30 @@ The kinds of release:
    green; a maintainer merges it with a merge commit.
 3. The test site shows the change a few minutes after the merge.
 
-### The guide
+### The guide (the wiki)
 
-Edit the files in `docs/guide/` (every wiki page has an "Edit this page" link to its file) and open a pull
-request. The wiki shows the change after the next `vX.Y.Z` release. Do not edit the wiki directly.
+The guide is written by pull request, like the code. The wiki only shows it: the release workflow replaces every
+wiki page with its file from `docs/guide/` (one Markdown file per page, `_Sidebar.md` for the menu), so an edit made
+in the wiki itself is lost at the next release. Editing the wiki is limited to the maintainers for that reason.
+
+To change a page:
+
+1. Open the page in the wiki and follow its **Edit this page** link (at the top of every page). GitHub opens the
+   file in `docs/guide/` in its editor; without write access it makes a fork for you first.
+2. Make the change. The **Preview** tab shows it much as the wiki will. Links between pages use the page name
+   without `.md` (`[Boards](Boards)`), as the wiki does.
+3. Choose **Propose changes** and open the pull request, with a title such as `docs(guide): explain the BOX's
+   buttons`. A maintainer reviews it like any other change; CI checks the repository as usual.
+4. Once merged, the change is in `main` at once and appears in the wiki with the next `vX.Y.Z` release, together
+   with the editor it describes.
+
+For a new page, add a file to `docs/guide/` (its name is the page name, words joined with `-`), start it with the
+same two lines as the other pages (where its source is, and the **Edit this page** link to its own file), and add
+it to `_Sidebar.md`. Larger changes can also be made in a clone of the repository like any code.
+
+Why this way: every change to the guide is reviewed and has a history next to the code it describes, the guide
+always matches the released editor, and generated or automated edits (for example after a change to a board)
+arrive the same way, as pull requests, so nothing overwrites anyone's work.
 
 ### A board definition
 
