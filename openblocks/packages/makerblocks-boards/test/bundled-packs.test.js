@@ -49,7 +49,7 @@ describe('loadBundledPacks', () => {
     const c3 = getBundledBoard('spotpear-c3-minitv-144')
     const [category] = toDeviceInfo(c3.manifest, pack.blocks)
     expect(category.id).toBe('ledstrip')
-    expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20', 'IO21'])
+    expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
   })
 
   test('getBundledPack rejects unknown ids', () => {

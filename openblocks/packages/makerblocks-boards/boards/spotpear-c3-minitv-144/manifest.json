@@ -82,6 +82,7 @@
     },
     {
       "name": "IO20",
+      "function": "RX",
       "id": 4,
       "gpio": 20,
       "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
@@ -89,6 +90,7 @@
     },
     {
       "name": "IO21",
+      "function": "TX",
       "id": 3,
       "gpio": 21,
       "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],

@@ -100,7 +100,7 @@ test('the manifest device reports pack categories after the board categories', t
     t.equal(strip.pack, 'example-led-strip');
     // A pin menu is filled when it opens, so that it can name the parts of the wiring diagram.
     t.equal(strip.menus.pins.items, 'wiringPinsMenu_example_led_strip_ledstrip_pins');
-    t.same(device[strip.menus.pins.items]().map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20', 'IO21'],
+    t.same(device[strip.menus.pins.items]().map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'],
         'pack pin menus list the board pins');
     t.same(strip.blocks[0].capability, {state: 'unknown', requirements: ['gpio']},
         'unknown until a report exists; the glyphs come from requires.features');

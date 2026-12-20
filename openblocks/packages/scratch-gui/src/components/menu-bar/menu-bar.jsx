@@ -84,6 +84,7 @@ import BoardSettings from '../board-settings/board-settings.jsx'; // OpenBlock /
 import BoardSwitchSummary from '../makerblocks-board-switch/board-switch-summary.jsx'; // OpenBlock / MakerBlocks
 import KitVariantQuestion from '../../containers/kit-variant-question.jsx'; // OpenBlock / MakerBlocks: kits
 import ConnectedToast from '../makerblocks-toast/connected-toast.jsx'; // OpenBlock / MakerBlocks: the Connected toast
+import PinAdviceToast from '../makerblocks-toast/pin-advice-toast.jsx'; // OpenBlock / MakerBlocks: a pin needs care
 import ninetiesLogo from './nineties_logo.svg';
 import catLogo from './cat_logo.svg';
 import prehistoricLogo from './prehistoric-logo.svg';
@@ -384,6 +385,7 @@ class MenuBar extends React.Component {
                         <BoardSwitchSummary vm={this.props.vm} />
                         <KitVariantQuestion vm={this.props.vm} />
                         <ConnectedToast />{/* OpenBlock / MakerBlocks: a board connected (connect flow decision 14) */}
+                        <PinAdviceToast />{/* OpenBlock / MakerBlocks: a pin chosen in a block needs care */}
                         {(this.props.canChangeColorMode || this.props.canChangeLanguage || this.props.canChangeTheme) &&
                         (<SettingsMenu
                             canChangeLanguage={this.props.canChangeLanguage}

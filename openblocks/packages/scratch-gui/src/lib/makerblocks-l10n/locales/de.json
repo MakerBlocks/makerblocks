@@ -563,7 +563,9 @@
         "gui.boardSettings.sourceExtension": "Von der Erweiterung {name} festgelegt",
         "gui.boardSettings.sourceUser": "Von dir festgelegt",
         "gui.boardSettings.title": "Board-Einstellungen",
-        "gui.boardSettings.unknownValue": "Der Wert {value} ist keine Option dieses Boards und wird ignoriert."
+        "gui.boardSettings.unknownValue": "Der Wert {value} ist keine Option dieses Boards und wird ignoriert.",
+        "gui.makerblocksToast.pinError": "Dieser Pin kann hier nicht verwendet werden",
+        "gui.makerblocksToast.pinWarning": "Vorsicht mit diesem Pin"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
@@ -716,7 +718,11 @@
         "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "Dieses Board antwortet nicht wie ein Board, auf dem MicroPython installiert ist ({error}). Dieser Editor hat noch keine Firmware für dieses Board.",
         "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting} wurde nicht auf dem Board gesetzt: Dafür ist eine neuere Firmware mit dem Modul {module} nötig.",
         "{setting} was not set on the board: {error}": "{setting} wurde nicht auf dem Board gesetzt: {error}",
-        "{setting}: the firmware has no {module} module": "{setting}: Die Firmware hat kein Modul {module}"
+        "{setting}: the firmware has no {module} module": "{setting}: Die Firmware hat kein Modul {module}",
+        "{pin} ⚠": "{pin} ⚠",
+        "{pin} ⚠ {note}": "{pin} ⚠ {note}",
+        "{pin} cannot do {use}: choose another pin": "{pin} kann kein {use}: wähle einen anderen Pin",
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} ist im Tab „Verkabelung“ mit {parts} verbunden: prüfe, ob dieser Block dafür gedacht ist"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",
@@ -1196,6 +1202,11 @@
         "The touch screen": "Der Touchscreen",
         "Touching the screen anywhere presses button B.": "Eine Berührung irgendwo auf dem Bildschirm drückt Knopf B.",
         "No button B": "Kein Knopf B",
-        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "Der Touchscreen ist nicht Knopf B. Eine Erweiterung, die Knopf B verwendet, hält mit der Meldung an, dass das Board keinen hat."
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "Der Touchscreen ist nicht Knopf B. Eine Erweiterung, die Knopf B verwendet, hält mit der Meldung an, dass das Board keinen hat.",
+        "⚠ Check the pins:": "⚠ Prüfe die Pins:",
+        "power hold": "Selbsthaltung",
+        "Button A pulls this pin low while it is pressed.": "Knopf A zieht diesen Pin auf Low, solange er gedrückt ist.",
+        "Button B pulls this pin low while it is pressed.": "Knopf B zieht diesen Pin auf Low, solange er gedrückt ist.",
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "Der eigene I2C-Bus des micro:bit (Bewegungssensor und Kompass): nur für I2C-Bauteile verwenden"
     }
 }

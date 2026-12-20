@@ -8,8 +8,11 @@
  * a conflict on both blocks; a pin claimed by two different engines, or by an engine and a Pins block, is a
  * conflict (Pins blocks may share a pin among themselves); a block that refers to an engine that no enable block
  * creates is a conflict unless the manifest lists the instance as implicit or built in; a block that needs a
- * sound output is a conflict when the workspace has none and the board has none built in.
+ * sound output is a conflict when the workspace has none and the board has none built in. A block that uses a pin
+ * the manifest has a note on gets the note as a warning (`pinAdvice`), or as a problem when the note says so or
+ * the pin cannot do what the block's menu asks of it.
  */
+import { pinAdvice } from './pin-advice'
 import type { BoardBlocks, BoardEngine, BoardManifest, BoardPin } from './types'
 
 export interface PlanBlockMeta {
@@ -48,8 +51,10 @@ export interface PlanClaim {
 }
 
 export interface PinPlan {
-  /** Block id -> problems (empty for every block without one). */
+  /** Block id -> problems (empty for every block without one): the block is marked ✗ and the upload refused. */
   issues: Record<string, string[]>
+  /** Block id -> warnings about the pins the block uses (`IO9 ⚠ The BOOT button: …`); the upload goes ahead. */
+  warnings: Record<string, string[]>
   engines: PlanEngine[]
   claims: PlanClaim[]
 }
@@ -120,6 +125,19 @@ export function computePinPlan(
   const problem = (blockId: string, text: string): void => {
     ;(issues[blockId] ??= []).push(text)
   }
+  const warnings: Record<string, string[]> = {}
+  const warn = (blockId: string, text: string): void => {
+    const list = (warnings[blockId] ??= [])
+    if (!list.includes(text)) list.push(text)
+  }
+  // What the manifest knows about a pin a block uses: its note, and whether it can do what the menu asks.
+  const advise = (blockId: string, value: string, use: string): void => {
+    for (const advice of pinAdvice(manifest, value, use)) {
+      if (advice.level === 'error') {
+        if (!(issues[blockId] ?? []).includes(advice.text)) problem(blockId, advice.text)
+      } else warn(blockId, advice.text)
+    }
+  }
   const engines: PlanEngine[] = []
   const claims: PlanClaim[] = []
   const boardEngines = engineList(manifest)
@@ -180,10 +198,11 @@ export function computePinPlan(
     for (const block of list) {
       const m = metaOf(block)
       if (!m) continue
-      for (const [arg] of Object.entries(m.pins)) {
+      for (const [arg, use] of Object.entries(m.pins)) {
         const value = block.fields[arg]
         if (value === null || value === '' || value === 'None' || !pinExists(block.id, value)) continue
         claims.push({ pin: value, blockId: block.id, owner: `${label(protocol, n)} ${arg}`, exclusive: true })
+        advise(block.id, value, use)
       }
     }
   }
@@ -225,10 +244,11 @@ export function computePinPlan(
     const m = metaOf(block)
     if (!m) continue
     if (!m.provides) {
-      for (const [arg] of Object.entries(m.pins)) {
+      for (const [arg, use] of Object.entries(m.pins)) {
         const value = block.fields[arg]
         if (value === null || value === '' || value === 'None' || !pinExists(block.id, value)) continue
         claims.push({ pin: value, blockId: block.id, owner: 'a Pins block', exclusive: false })
+        advise(block.id, value, use)
       }
     }
     for (const [arg, protocol] of Object.entries(m.engines)) {
@@ -289,8 +309,11 @@ export function computePinPlan(
       problem(claim.blockId, `${name} is also used by ${[...new Set(others)].join(' and ')}`)
     }
   }
-  for (const block of blocks) issues[block.id] ??= []
-  return { issues, engines, claims }
+  for (const block of blocks) {
+    issues[block.id] ??= []
+    warnings[block.id] ??= []
+  }
+  return { issues, warnings, engines, claims }
 }
 
 /**
@@ -301,5 +324,16 @@ export function computePinPlan(
  */
 export function planIssueText(plan: PinPlan, blockId: string): string | null {
   const list = Object.hasOwn(plan.issues, blockId) ? plan.issues[blockId] : []
+  return list.length ? list.join('\n') : null
+}
+
+/**
+ * The warnings of a plan as one text per block, for tooltips.
+ * @param plan - the result of `computePinPlan`
+ * @param blockId - the Blockly id of the block whose warnings are wanted
+ * @returns the warnings joined by newlines, or null without any
+ */
+export function planWarningText(plan: PinPlan, blockId: string): string | null {
+  const list = Object.hasOwn(plan.warnings, blockId) ? plan.warnings[blockId] : []
   return list.length ? list.join('\n') : null
 }

@@ -107,7 +107,14 @@ describe('part references', () => {
     const inPack = wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo')
     // A part says the pin it is wired to, and the pin says the part on it.
     expect(inPack[0]).toEqual({ text: 'Servo 1 (IO6)', value: '@servo-1:SIG' })
-    expect(inPack.map((i) => i.text)).toEqual(['Servo 1 (IO6)', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20', 'IO21'])
+    expect(inPack.map((i) => i.text)).toEqual([
+      'Servo 1 (IO6)',
+      'IO1',
+      'IO6 (Servo 1)',
+      'IO7',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
+    ])
     const inBoard = wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)
     expect(inBoard).not.toContain('Servo 1 (IO6)')
     expect(inBoard).toContain('IO6 (Servo 1)')
@@ -116,8 +123,8 @@ describe('part references', () => {
       'IO1',
       'IO6 (Servo 1)',
       'IO7',
-      'IO20',
-      'IO21',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
     ])
   })
   test('a part without a pack is offered in the menus of the board', () => {
@@ -128,7 +135,7 @@ describe('part references', () => {
   test('a placed part that is not wired yet is offered by its name alone, and no pin names it', () => {
     const code = codeWiring(diagramOf([{ id: 'servo-1', part: 'servo', name: 'Servo 1' }], []), parts, rules)
     const items = wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo').map((i) => i.text)
-    expect(items).toEqual(['Servo 1', 'IO1', 'IO6', 'IO7', 'IO20', 'IO21'])
+    expect(items).toEqual(['Servo 1', 'IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
   })
   test('a bare LED is offered by name, on the pin that drives it through its resistor', () => {
     const LED = { id: 'led-1', part: 'led', name: 'LED 1' }
@@ -276,17 +283,21 @@ describe('pins kept for a function', () => {
   test('a bus pin leaves the menus of blocks that take any pin, and stays in the I2C menus', () => {
     const code = codeWiring(diagramOf([], [], { IO6: 'i2c', IO7: 'i2c', IO1: 'pwm' }), parts, rules)
     expect(code.reserved).toEqual({ 2: 'i2c', 5: 'i2c', 1: 'pwm' })
-    expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)).toEqual(['IO1', 'IO20', 'IO21'])
+    expect(wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)).toEqual([
+      'IO1',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
+    ])
     expect(wiringMenuItems(code, manifest, { source: 'pins:i2c' }, null).map((i) => i.text)).toEqual([
       'IO6',
       'IO7',
-      'IO20',
-      'IO21',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
     ])
     expect(wiringMenuItems(code, manifest, { source: 'pins:pwm' }, null).map((i) => i.text)).toEqual([
       'IO1',
-      'IO20',
-      'IO21',
+      'IO20 (RX) ⚠',
+      'IO21 (TX) ⚠',
     ])
   })
   test('the pins a sensor is wired to are kept for I2C without anyone saying so', () => {
@@ -442,12 +453,12 @@ pins:
       'Screen 1 CS (IO1)',
       'Screen 1 DC',
       'IO1 (Screen 1 CS)',
-      'IO21 (Card 1)',
+      'IO21 (TX) ⚠ (Card 1)',
     ])
     expect(wiringMenuItems(code, manifest, { source: 'pins:spi' }, null).map((i) => i.text)).toEqual([
       'IO6 (Card 1, Screen 1)',
       'IO7 (Card 1, Screen 1)',
-      'IO20 (Card 1, Screen 1)',
+      'IO20 (RX) ⚠ (Card 1, Screen 1)',
     ])
   })
   test('the bus is SPI #1 with no enable block in the program', () => {

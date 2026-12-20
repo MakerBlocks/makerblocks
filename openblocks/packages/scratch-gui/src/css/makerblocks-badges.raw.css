@@ -49,3 +49,19 @@
     height: 16px;
     opacity: 0.75;
 }
+
+/* A pin dropdown that holds a pin the board has a note on (lib/makerblocks-pin-plan.js, colourPinDropdowns): orange
+   for a warning, red for an error. The class sits on the menu's shadow block (its outline is `.blocklyPath`) or on
+   a dropdown field on the block itself (`.blocklyFieldRect`); scratch-blocks colours them with attributes, which
+   a style rule overrides. */
+.makerblocks-pin-warning > .blocklyPath,
+.makerblocks-pin-warning > .blocklyFieldRect {
+    fill: #ff9d2e;
+    stroke: #c96200;
+}
+
+.makerblocks-pin-error > .blocklyPath,
+.makerblocks-pin-error > .blocklyFieldRect {
+    fill: #ff6650;
+    stroke: #b32a17;
+}

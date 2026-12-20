@@ -563,7 +563,9 @@
         "gui.boardSettings.sourceExtension": "확장 {name}이(가) 설정함",
         "gui.boardSettings.sourceUser": "내가 설정함",
         "gui.boardSettings.title": "보드 설정",
-        "gui.boardSettings.unknownValue": "값 {value}은(는) 이 보드의 옵션이 아니어서 무시돼요."
+        "gui.boardSettings.unknownValue": "값 {value}은(는) 이 보드의 옵션이 아니어서 무시돼요.",
+        "gui.makerblocksToast.pinError": "이 핀은 여기에 쓸 수 없어요",
+        "gui.makerblocksToast.pinWarning": "이 핀은 조심해서 쓰세요"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",
@@ -716,7 +718,11 @@
         "This board does not answer like a board with MicroPython installed ({error}). This editor has no firmware for this board yet.": "이 보드는 MicroPython이 설치된 보드처럼 응답하지 않아요({error}). 이 편집기에는 이 보드용 펌웨어가 아직 없어요.",
         "{setting} was not set on the board: it needs a newer firmware, with the {module} module.": "{setting}이(가) 보드에 설정되지 않았어요: {module} 모듈이 있는 더 새로운 펌웨어가 필요해요.",
         "{setting} was not set on the board: {error}": "{setting}이(가) 보드에 설정되지 않았어요: {error}",
-        "{setting}: the firmware has no {module} module": "{setting}: 펌웨어에 {module} 모듈이 없어요"
+        "{setting}: the firmware has no {module} module": "{setting}: 펌웨어에 {module} 모듈이 없어요",
+        "{pin} ⚠": "{pin} ⚠",
+        "{pin} ⚠ {note}": "{pin} ⚠ {note}",
+        "{pin} cannot do {use}: choose another pin": "{pin}은(는) {use}을(를) 지원하지 않아요: 다른 핀을 고르세요",
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "배선 탭에서 {pin}에 {parts}이(가) 연결되어 있어요: 이 블록이 그것을 위한 것인지 확인하세요"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "LED 25개, 버튼 2개, 핀 한 줄이 있는 주머니 크기의 컴퓨터. V1과 V2가 있어요.",
@@ -1196,6 +1202,11 @@
         "The touch screen": "터치 화면",
         "Touching the screen anywhere presses button B.": "화면 어디를 터치해도 버튼 B가 눌려요.",
         "No button B": "버튼 B 없음",
-        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "터치 화면은 버튼 B가 아니에요. 버튼 B를 쓰는 확장은 보드에 버튼 B가 없다는 메시지와 함께 멈춰요."
+        "The touch screen is not button B. An extension that uses button B stops with a message that the board has none.": "터치 화면은 버튼 B가 아니에요. 버튼 B를 쓰는 확장은 보드에 버튼 B가 없다는 메시지와 함께 멈춰요.",
+        "⚠ Check the pins:": "⚠ 핀을 확인하세요:",
+        "power hold": "전원 유지",
+        "Button A pulls this pin low while it is pressed.": "버튼 A를 누르고 있는 동안 이 핀은 LOW가 돼요.",
+        "Button B pulls this pin low while it is pressed.": "버튼 B를 누르고 있는 동안 이 핀은 LOW가 돼요.",
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 자체의 I2C 버스(움직임 센서와 나침반이 연결됨): I2C 부품에만 쓰세요"
     }
 }

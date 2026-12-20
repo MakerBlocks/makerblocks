@@ -80,7 +80,9 @@ export {
 export {
   BADGE_FIELD,
   BADGE_SIZE,
+  BADGE_STATES,
   BADGE_TEXT,
+  type BadgeState,
   badgeDataUrl,
   badgeImageField,
   badgeStateOf,
@@ -180,6 +182,7 @@ export {
   computePinPlan,
   engineLabel,
   planIssueText,
+  planWarningText,
   planMeta,
   type PinPlan,
   type PlanBlock,
@@ -187,6 +190,16 @@ export {
   type PlanClaim,
   type PlanEngine,
 } from './pin-plan'
+export {
+  adviceLevel,
+  PIN_ADVICE_MARK,
+  pinAdvice,
+  type PinAdvice,
+  type PinAdviceLevel,
+  pinNote,
+  pinOfValue,
+  wiredPinAdvice,
+} from './pin-advice'
 export { manifestFolder, resolveManifestUrls, resolveUrl } from './resolve-urls'
 export {
   MATRIX16X16_DEFINITION,

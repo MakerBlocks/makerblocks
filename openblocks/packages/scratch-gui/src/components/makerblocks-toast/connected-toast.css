@@ -66,3 +66,23 @@
     font-size: 1.125rem;
     cursor: pointer;
 }
+
+/* The pin advice toast (pin-advice-toast.jsx) shares the layout: orange for a warning, red for an error. */
+.toast[data-tone="warning"] {
+    border-color: #ff7a00;
+}
+.toast[data-tone="warning"] .icon {
+    background: hsla(30, 100%, 93%, 1);
+}
+.toast[data-tone="warning"] .title {
+    color: #b35500;
+}
+.toast[data-tone="error"] {
+    border-color: #e64c3c;
+}
+.toast[data-tone="error"] .icon {
+    background: hsla(6, 78%, 94%, 1);
+}
+.toast[data-tone="error"] .title {
+    color: #b32a17;
+}
