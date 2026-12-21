@@ -188,6 +188,22 @@ export const RESERVED_WORDS =
   'count'
 
 /** scratch-blocks' `LIST_VARIABLE_TYPE` (old `Blockly.LIST_VARIABLE_TYPE`). */
+/**
+ * The reason the editor greys out a block whose part is not set up (scratch-gui lib/wiring/part-sync.js): such a
+ * block does nothing.
+ */
+export const UNUSED_REASON = 'makerblocks-unused'
+
+/**
+ * What a greyed-out value block gives: False for a condition, else 0 (a reporter's output does not say whether it
+ * is a number or text).
+ * @param block - a block with an output, greyed out
+ * @returns `False` or `0`
+ */
+function greyedValue(block: Block): string {
+  return block.outputConnection?.getCheck()?.includes('Boolean') ? 'False' : '0'
+}
+
 const LIST_VARIABLE_TYPE = 'list'
 
 /** The buckets `init()` creates and `finish()` deletes. */
@@ -476,6 +492,13 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     override blockToCode(block: Block | null, thisOnly?: boolean): string | [string, number] {
       if (block && !this.check_(block)) {
         return ''
+      }
+      // A greyed-out block (its part is not set up, or it is a setup block not under a hat): a value is 0 or False,
+      // a statement does nothing, a hat's script is left out.
+      if (block?.hasDisabledReason(UNUSED_REASON)) {
+        if (block.outputConnection) return [greyedValue(block), PyOrder.ATOMIC]
+        if (!block.previousConnection) return ''
+        return thisOnly ? '' : this.blockToCode(block.getNextBlock())
       }
       const other = block && this.otherBoard?.(block)
       if (block && other) {

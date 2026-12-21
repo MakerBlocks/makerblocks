@@ -127,8 +127,9 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
       if (expander) {
         addImports(gen, [...expander.imports])
         if (expander.setup !== null) gen.setups_[`expander#${expander.setup}`] = expander.setup
-        if (access.does === 'read') return [expander.read, order]
+        if (access.does === 'read' && access.level === undefined) return [expander.read, order]
         const level = (access.level !== undefined && argumentText(blockInstance, access.level, gen)) || '0'
+        if (access.does === 'read') return [`${expander.read} == ${level}`, PyOrder.RELATIONAL]
         return `${expander.write.replace(/\$\{LEVEL\}/, () => level)}\n`
       }
     }

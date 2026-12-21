@@ -126,7 +126,12 @@ describe('bundled packs on the C3', () => {
           if (block !== '---' && block.python.instance) instanceNames.add(`_${block.python.instance.name}`)
         }
       }
-      const blockCount = categories.reduce((n, c) => n + c.blocks.filter((b) => b !== '---').length, 0)
+      // A setup block that only constructs the driver object (`"code": ""`) writes no line of its own.
+      const silent = pack.blocks.categories.reduce(
+        (n, c) => n + c.blocks.filter((b) => b !== '---' && b.python.code === '').length,
+        0,
+      )
+      const blockCount = categories.reduce((n, c) => n + c.blocks.filter((b) => b !== '---').length, 0) - silent
       const usesDriver = (line) =>
         (line.includes(`${module}.`) && !line.startsWith('import ')) ||
         compat.some((name) => line.includes(`${name}.`)) ||
@@ -233,10 +238,66 @@ describe('a digital pin block on a pin an I/O expander adds', () => {
     expect(code).not.toContain('set_pin(')
     expect(generate(generator, block('setDigitalOutput', '@led-1:A', '1'))).toContain('pcf8574.write_pin(2, 0, 1)\n')
     expect(generate(generator, reading('@exp-1:P0'))).toContain('print(pcf8574.read_pin(2, 0))')
+    // "digital pin reads high": the expander's read compared with the level
+    const reads = xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_console_consolePrint">` +
+        `<value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow><block type="${DEVICE}_pin_digitalPinReads">` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">@exp-1:P0</field></shadow></value>` +
+        `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">1</field></shadow></value>` +
+        `</block></value></block></next></block>`,
+    )
+    expect(generate(generator, reads)).toContain('print((pcf8574.read_pin(2, 0) == 1))')
     // a board pin is the board's own code, as before
     const plain = generate(generator, block('setDigitalOutput', '5', '1'))
     expect(plain).toContain('set_pin(5, 1)\n')
     expect(plain).not.toContain('pcf8574')
+  })
+})
+
+describe('greyed-out blocks (their part is not set up)', () => {
+  const GREY = 'disabled-reasons="makerblocks-unused"'
+  const program = (attributes) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next>` +
+        `<block type="${DEVICE}_pin_setDigitalOutput" ${attributes.write ?? ''}>` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">5</field></shadow></value>` +
+        `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">1</field></shadow></value>` +
+        `<next><block type="${DEVICE}_console_consolePrint"><value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow>` +
+        `<block type="${DEVICE}_pin_readDigitalPin" ${attributes.read ?? ''}>` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">6</field></shadow></value></block>` +
+        `</value><next><block type="${DEVICE}_console_consolePrint"><value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow>` +
+        `<block type="${DEVICE}_pin_digitalPinReads" ${attributes.reads ?? ''}>` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">7</field></shadow></value>` +
+        `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">1</field></shadow></value>` +
+        `</block></value></block></next></block></next></block></next></block>`,
+    )
+
+  test('a statement does nothing, a value is 0, a condition is False; the blocks after them still run', () => {
+    definePacks()
+    const generator = packGenerator()
+    const normal = generate(generator, program({}))
+    expect(normal).toContain('set_pin(5, 1)\n')
+    expect(normal).toContain('print(read_pin(6))')
+    expect(normal).toContain('print((read_pin(7) == 1))')
+    const greyed = generate(generator, program({ write: GREY, read: GREY, reads: GREY }))
+    expect(greyed).not.toContain('set_pin(5, 1)')
+    expect(greyed).toContain('print(0)')
+    expect(greyed).toContain('print(False)')
+  })
+
+  test('a greyed-out hat leaves its script out', () => {
+    definePacks()
+    const generator = packGenerator()
+    const code = generate(
+      generator,
+      xml(
+        `<block type="event_when${DEVICE}begin" x="40" y="40" ${GREY}><next><block type="${DEVICE}_pin_setDigitalOutput">` +
+          `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">5</field></shadow></value>` +
+          `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">1</field></shadow></value>` +
+          `</block></next></block>`,
+      ),
+    )
+    expect(code).not.toContain('set_pin(5, 1)')
   })
 })
 
