@@ -188,6 +188,8 @@ test.describe('code panel', () => {
     });
 
     test('the File menu loads and saves Python code while the code panel shows', async ({page}) => {
+        // the name is asked with a prompt here (as in Firefox); the save dialog: save-as.spec.js
+        await page.addInitScript(() => Object.defineProperty(window, 'showSaveFilePicker', {value: void 0}));
         await selectC3(page);
         await openFileMenu(page);
         await expect(page.getByText('Save Python code to your computer')).toHaveCount(0);
@@ -199,6 +201,7 @@ test.describe('code panel', () => {
 
         await openFileMenu(page);
         const downloading = page.waitForEvent('download');
+        page.once('dialog', dialog => dialog.accept(dialog.defaultValue()));
         await page.getByText('Save Python code to your computer').click();
         const download = await downloading;
         expect(download.suggestedFilename()).toMatch(/\.py$/);
