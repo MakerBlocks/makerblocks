@@ -2,6 +2,8 @@
 from makerblocks import *
 import ds18b20
 
+_ds18b20_1 = 1
+
 import random
 import math
 import machine
@@ -10,8 +12,8 @@ import lvgl as lv
 
 init_display()
 
-print(ds18b20.ds_temperature(1))
-print(ds18b20.ds_temperature_f(1))
-print(ds18b20.ds_temperature(1, 0))
-print(ds18b20.ds_count(1))
-ds18b20.ds_scan(1)
+print(ds18b20.ds_temperature(_ds18b20_1))
+print(ds18b20.ds_temperature_f(_ds18b20_1))
+print(ds18b20.ds_temperature(_ds18b20_1, 0))
+print(ds18b20.ds_count(_ds18b20_1))
+ds18b20.ds_scan(_ds18b20_1)

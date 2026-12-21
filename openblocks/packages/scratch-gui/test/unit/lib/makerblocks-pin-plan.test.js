@@ -136,12 +136,12 @@ describe('a wired project', () => {
         wires: wires.map(([from, to], i) => ({id: `w${i}`, from, to}))
     });
     const packs = [getBundledPack('c3-header-servo'), getBundledPack('c3-header-bmp280-aht20')];
-    const angle = fakeBlock('a', op('servo', 'angle'), {}, {PIN: {shadow: '@servo-1:SIG'}});
+    const servoSetup = fakeBlock('a', op('servo', 'setup'), {N: '1'}, {PIN: {shadow: '@servo-1:SIG'}});
 
     test('a block that names a part claims the pin the part is wired to; the generator gets the same', () => {
         const wired = diagram([['servo-1:SIG', 'board:IO6'], ['env-1:SDA', 'board:IO1'], ['env-1:SCL', 'board:IO20']]);
         const vm = fakeVm(c3, wired, packs);
-        const workspace = fakeWorkspace([angle]);
+        const workspace = fakeWorkspace([servoSetup]);
         const plan = computeWorkspacePlan(workspace, vm);
         expect(plan.issues.a).toEqual([]);
         expect(plan.claims).toContainEqual({pin: '2', blockId: 'a', owner: 'a Pins block', exclusive: false});
@@ -154,7 +154,7 @@ describe('a wired project', () => {
 
     test('a part that is not wired stops the upload and is None for the generator', () => {
         const vm = fakeVm(c3, diagram([]), packs);
-        const workspace = fakeWorkspace([angle]);
+        const workspace = fakeWorkspace([servoSetup]);
         computeWorkspacePlan(workspace, vm);
         expect(pinPlanReasons()).toEqual(['Servo 1 is not wired to a pin of the board: connect it on the Wiring tab']);
         expect(wiringForGenerator(workspace, vm)).toEqual({pins: {'@servo-1:SIG': null}, engines: [], expanderPins: {}});

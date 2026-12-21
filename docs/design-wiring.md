@@ -443,9 +443,18 @@ arguments say the part's number (`key`), settings (`params`), address, I2C bus a
 
 Packs with a setup block: the I/O expander (`set up expander [N] at address [ADDRESS] on I2C [ENGINE]`,
 key N), the five I2C sensor and display packs (`set up BME280 on I2C [ENGINE]` and the like, key the bus;
-the block makes the driver object that the other blocks of the pack use), and NeoPixel (`NeoPixels on pin
-[PIN] with [COUNT] LEDs`, no key: one strip). The packs whose every block names its own pin (servo, buzzer,
-DHT, DS18B20) have no setup block and are not linked.
+the block makes the driver object that the other blocks of the pack use).
+
+**A device on pins is numbered (agreed 2026-12-21).** Every pack whose blocks named a pin has a setup block
+that chooses the pin and numbers the device; the other blocks name it by that number, so rewiring changes
+one block: `set up servo [N] on pin [PIN]` then `servo [N] to [ANGLE] degrees`; the same for the buzzer,
+`set up DS18B20 [N] on pin [PIN]`, `set up [DHT22|DHT11] [N] on pin [PIN]` and `set up NeoPixel strip [N] on
+pin [PIN] with [COUNT] LEDs` (several strips at once, `pixels.Strip`). The setup block makes the driver object
+once, `_servo_1 = 7` or `_pixels_1 = pixels.Strip(7, 12)` (`python.instance.key: "N"`), and the other blocks
+use it. The part carries the number as a setting ("Servo number in the blocks"), the DHT also its model. A pin
+of a device with several, chosen in a menu, reads `DEVICENAME.<pin name>`: "Expander 1.P3". The blocks of
+the board's own pins ("toggle pin", "digital pin reads") and the Pybit's fixed pins are not devices and keep
+their pin.
 
 Not built yet: realtime mode (the VM running the blocks) does not skip greyed blocks; greyed blocks
 have no tooltip saying why; a block made from the Wiring tab goes under the first "when board starts"

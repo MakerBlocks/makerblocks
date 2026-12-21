@@ -103,7 +103,7 @@ const wiredVM = async () => {
 };
 
 /**
- * Put a "servo to 90 degrees" block whose pin menu holds a value on the editing target.
+ * Put a "set up servo 1 on pin" block whose pin menu holds a value on the editing target.
  * @param {VirtualMachine} vm - the VM
  * @param {string} value - the pin menu's value
  * @returns {object} the menu block's record
@@ -112,13 +112,13 @@ const addServoBlock = (vm, value) => {
     const blocks = vm.editingTarget.blocks;
     blocks.createBlock({
         id: 'angle',
-        opcode: 'makerblocks_servo_angle',
+        opcode: 'makerblocks_servo_setup',
         parent: null,
         next: null,
         shadow: false,
         topLevel: true,
         inputs: {PIN: {name: 'PIN', block: 'menu', shadow: 'menu'}},
-        fields: {}
+        fields: {N: {name: 'N', value: '1'}}
     });
     blocks.createBlock({
         id: 'menu',
@@ -236,14 +236,14 @@ test('a palette block starts on the placed part, and the palette is built again 
     const startOf = (categoryId, opcode, argument) => device.getInfo()
         .find(c => c.id === categoryId).blocks
         .find(block => block && block.opcode === opcode).arguments[argument].defaultValue;
-    t.equal(startOf('servo', 'angle', 'PIN'), '1', 'without a diagram: the pin the block declares');
+    t.equal(startOf('servo', 'setup', 'PIN'), '1', 'without a diagram: the pin the block declares');
     const rebuilt = [];
     vm.runtime.on(Runtime.BLOCKSINFO_UPDATE, info => rebuilt.push(info.id));
 
     vm.setWiring(POWERED);
     await new Promise(resolve => setTimeout(resolve, 20));
     t.ok(rebuilt.includes('makerblocks_servo'), 'the servo category is rebuilt once a servo is on the diagram');
-    t.equal(startOf('servo', 'angle', 'PIN'), '@servo1:SIG');
+    t.equal(startOf('servo', 'setup', 'PIN'), '@servo1:SIG');
     t.equal(startOf('pin', 'setDigitalOutput', 'PIN'), '1', 'a block of the board itself is not given the servo');
     t.equal(device.pinDefaultsChanged(), false);
 
@@ -315,8 +315,8 @@ test('the board\'s pin menu ends with the pins a placed expander adds, after a l
     await new Promise(resolve => setTimeout(resolve, 20));
     const said = menuOf('pin', 'pins').map(item => (typeof item === 'string' ? item : item.text));
     t.same(said.slice(0, 5), ['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
-    t.same(said.slice(5), ['separator', 'Expander 1 P0', 'Expander 1 P1', 'Expander 1 P2', 'Expander 1 P3',
-        'Expander 1 P4', 'Expander 1 P5', 'Expander 1 P6', 'Expander 1 P7']);
+    t.same(said.slice(5), ['separator', 'Expander 1.P0', 'Expander 1.P1', 'Expander 1.P2', 'Expander 1.P3',
+        'Expander 1.P4', 'Expander 1.P5', 'Expander 1.P6', 'Expander 1.P7']);
     // a block that names one is not a part that left the diagram
     const blocks = vm.editingTarget.blocks;
     blocks.createBlock({id: 'set',

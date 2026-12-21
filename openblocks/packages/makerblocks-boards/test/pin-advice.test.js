@@ -161,7 +161,7 @@ describe('the wired plan warns about a pin a part is wired to', () => {
   }
   const code = codeWiring(diagram, parts, rules)
   const write = op(c3, 'pin', 'setDigitalOutput')
-  const angle = `${manifest.deviceId}_servo_angle`
+  const servoSetup = `${manifest.deviceId}_servo_setup`
 
   test("a block that names the board pin rather than the part is told what is wired there, with the pin's note", () => {
     const plan = computeWiredPinPlan([block('a', write, { PIN: '3', LEVEL: '1' })], meta, manifest, code)
@@ -173,8 +173,8 @@ describe('the wired plan warns about a pin a part is wired to', () => {
   })
 
   test("a block that names the part gets the note of the part's pin, and nothing about the wiring", () => {
-    expect(meta[angle]).toBeDefined()
-    const plan = computeWiredPinPlan([block('s', angle, { PIN: '@servo-1:SIG', ANGLE: '90' })], meta, manifest, code)
+    expect(meta[servoSetup]).toBeDefined()
+    const plan = computeWiredPinPlan([block('s', servoSetup, { N: '1', PIN: '@servo-1:SIG' })], meta, manifest, code)
     expect(plan.warnings.s).toEqual(['IO21 ⚠ UART0 TX: the ROM bootloader prints its banner here at every reset'])
   })
 })

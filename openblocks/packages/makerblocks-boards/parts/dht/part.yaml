@@ -13,6 +13,9 @@ description: Temperature and humidity on one data pin.
 art: art.svg
 pack: drv-dht
 onboard: [pullup]
+params:
+  model: { type: choice, label: Model, default: DHT22, options: [DHT22, DHT11] }
+  dht: { type: number, label: DHT number in the blocks, default: 1, min: 1, max: 8 }
 headers:
   - { id: J1, side: left, pins: [VCC, DATA, GND] }
 pins:
@@ -24,18 +27,36 @@ i18n:
   de:
     name: 'DHT11 / DHT22'
     description: 'Temperatur und Luftfeuchtigkeit an einem Datenpin.'
+    params:
+      model: 'Modell'
+      dht: 'DHT-Nummer in den Blöcken'
   es:
     name: 'DHT11 / DHT22'
     description: 'Temperatura y humedad por un solo pin de datos.'
+    params:
+      model: 'Modelo'
+      dht: 'Número de DHT en los bloques'
   ja:
     name: 'DHT11 / DHT22'
     description: '1本のデータピンで温度と湿度を測ります。'
+    params:
+      model: '型番'
+      dht: 'ブロックでのDHT番号'
   ko:
     name: 'DHT11 / DHT22'
     description: '데이터 핀 하나로 온도와 습도를 측정해요.'
+    params:
+      model: '모델'
+      dht: '블록에서 쓰는 DHT 번호'
   zh-cn:
     name: 'DHT11 / DHT22'
     description: '用一个数据引脚测量温度和湿度。'
+    params:
+      model: '型号'
+      dht: '积木中的 DHT 编号'
   zh-tw:
     name: 'DHT11 / DHT22'
     description: '用一個資料腳位測量溫度和濕度。'
+    params:
+      model: '型號'
+      dht: '積木中的 DHT 編號'

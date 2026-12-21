@@ -9,6 +9,8 @@ category: lights
 description: WS2812 LED strip or ring. Every pixel takes its own colour from one data wire.
 art: art.svg
 pack: c3-header-neopixel
+params:
+  strip: { type: number, label: Strip number in the blocks, default: 1, min: 1, max: 8 }
 headers:
   - { id: in, side: left, pins: [GND, VCC, DIN] }
 pins:
@@ -20,18 +22,30 @@ i18n:
   de:
     name: 'NeoPixel'
     description: 'WS2812-LED-Streifen oder -Ring. Jedes Pixel bekommt seine eigene Farbe über eine einzige Datenleitung.'
+    params:
+      strip: 'Streifennummer in den Blöcken'
   es:
     name: 'NeoPixel'
     description: 'Tira o anillo de LED WS2812. Cada píxel recibe su propio color por un solo cable de datos.'
+    params:
+      strip: 'Número de tira en los bloques'
   ja:
     name: 'NeoPixel'
     description: 'WS2812のLEDテープまたはリングです。1本のデータ用ワイヤーで、ピクセルごとに色を変えられます。'
+    params:
+      strip: 'ブロックでのテープ番号'
   ko:
     name: 'NeoPixel'
     description: 'WS2812 LED 스트립 또는 링이에요. 데이터 전선 하나로 픽셀마다 다른 색을 낼 수 있어요.'
+    params:
+      strip: '블록에서 쓰는 스트립 번호'
   zh-cn:
     name: 'NeoPixel'
     description: 'WS2812 LED 灯带或灯环。只用一根数据线，每颗灯珠都能显示自己的颜色。'
+    params:
+      strip: '积木中的灯带编号'
   zh-tw:
     name: 'NeoPixel'
     description: 'WS2812 LED 燈條或燈環。只用一條資料線，每顆燈都能顯示自己的顏色。'
+    params:
+      strip: '積木中的燈條編號'

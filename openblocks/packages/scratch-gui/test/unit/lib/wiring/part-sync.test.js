@@ -211,7 +211,7 @@ describe('greyed out', () => {
 
 describe('the other packs with a setup block', () => {
     const packIds = ['drv-bme280', 'drv-sht3x', 'drv-ssd1306', 'drv-vl53l0x', 'c3-header-bmp280-aht20',
-        'c3-header-neopixel'];
+        'c3-header-neopixel', 'c3-header-servo', 'c3-header-buzzer', 'c3-header-ds18b20', 'drv-dht'];
     const all = linksOf(packIds.map(id => ({id, blocks: getBundledPack(id).blocks})), DEVICE);
     const linkOf = pack => all.find(l => l.pack === pack);
     const sensor = linkOf('drv-bme280');
@@ -230,21 +230,27 @@ describe('the other packs with a setup block', () => {
             .join(' '))
         .sort();
 
-    test('each names its setup block, its part and its key: the I2C bus, or none for NeoPixel', () => {
+    test('each names its setup block, its part and its key: the I2C bus, or the device number', () => {
         expect(all.map(l => [l.pack, l.link.part, l.link.key || null])).toEqual([
             ['drv-bme280', 'bme280', 'ENGINE'],
             ['drv-sht3x', 'sht3x', 'ENGINE'],
             ['drv-ssd1306', 'ssd1306', 'ENGINE'],
             ['drv-vl53l0x', 'vl53l0x', 'ENGINE'],
             ['c3-header-bmp280-aht20', 'bmp280-aht20', 'ENGINE'],
-            ['c3-header-neopixel', 'neopixel', null]
+            ['c3-header-neopixel', 'neopixel', 'N'],
+            ['c3-header-servo', 'servo', 'N'],
+            ['c3-header-buzzer', 'buzzer', 'N'],
+            ['c3-header-ds18b20', 'ds18b20', 'N'],
+            ['drv-dht', 'dht', 'N']
         ]);
         expect(sensor.setupType).toBe(`${DEVICE}_bme280_setup`);
         expect(sensor.uses[`${DEVICE}_bme280_temperature`]).toEqual({kind: 'field', field: null});
         // drawing on the board's screen again names no OLED
         expect(Object.hasOwn(linkOf('drv-ssd1306').uses, `${DEVICE}_ssd1306_useBoard`)).toBe(false);
         expect(pixels.setupType).toBe(`${DEVICE}_pixels_init`);
-        expect(pixels.uses[`${DEVICE}_pixels_show`]).toBeNull();
+        expect(pixels.uses[`${DEVICE}_pixels_show`]).toEqual({kind: 'field', field: null});
+        // the rainbow colour reporter names no strip
+        expect(Object.hasOwn(pixels.uses, `${DEVICE}_pixels_wheel`)).toBe(false);
     });
 
     test('a sensor set up on I2C 1 is placed powered and on the pins of bus 1, as the expander is', () => {
@@ -280,28 +286,38 @@ describe('the other packs with a setup block', () => {
         expect(valuesOfPart(next, context(), next.parts.find(p => p.id === 'bme-1'), sensor)).toEqual({ENGINE: '1'});
     });
 
-    test('the NeoPixel block places the strip on its pin; without it running, the other NeoPixel blocks are greyed',
+    test('a strip set up places its part, numbered, on its pin; the blocks of a strip not set up are greyed',
         () => {
-            const init = {id: 'n1', link: pixels, active: true, values: {PIN: '2', COUNT: '12'}};
+            const init = {id: 'n1', link: pixels, active: true, values: {N: '1', PIN: '2', COUNT: '12'}};
             const next = diagramForBlocks(board, context(), new Map(), [init]);
             const placed = next.parts.find(p => p.block === 'n1');
-            expect(placed.part).toBe('neopixel');
-            expect(valuesOfPart(next, context(), placed, pixels)).toEqual({PIN: '2'});
-            const show = {id: 'show', type: `${DEVICE}_pixels_show`, key: '', refs: []};
-            expect(greyedBlocks(next, all, [init], [show], () => null)).toEqual(new Set());
+            expect(placed).toMatchObject({part: 'neopixel', name: 'NeoPixel 1', config: {strip: 1}});
+            expect(valuesOfPart(next, context(), placed, pixels)).toEqual({N: '1', PIN: '2'});
+            const show = {id: 'show', type: `${DEVICE}_pixels_show`, key: '1', refs: []};
+            const other = {id: 'other', type: `${DEVICE}_pixels_show`, key: '2', refs: []};
+            expect(greyedBlocks(next, all, [init], [show, other], () => null)).toEqual(new Set(['other']));
             const loose = Object.assign({}, init, {active: false});
             expect(greyedBlocks(next, all, [loose], [show], () => null)).toEqual(new Set(['n1', 'show']));
             expect(greyedBlocks(next, all, [], [show], () => null)).toEqual(new Set(['show']));
         });
 
     test("a pin argument that holds the strip's own pin is not overwritten when the strip is rewired", () => {
-        const init = {id: 'n1', link: pixels, active: true, values: {PIN: '2', COUNT: '12'}};
+        const init = {id: 'n1', link: pixels, active: true, values: {N: '1', PIN: '2', COUNT: '12'}};
         const placed = diagramForBlocks(board, context(), new Map(), [init]);
         const part = placed.parts.find(p => p.block === 'n1').id;
-        const rewired = applyValues(placed, context(), part, pixels, {PIN: '5'}, {PIN: '2'});
+        const rewired = applyValues(placed, context(), part, pixels, {N: '1', PIN: '5'}, {N: '1', PIN: '2'});
         expect(blockChangesForDiagram(placed, rewired, context(), all, [init]))
             .toEqual([{type: 'set', block: 'n1', values: {PIN: '5'}}]);
-        const named = Object.assign({}, init, {values: {PIN: `@${part}:DIN`, COUNT: '12'}});
+        const named = Object.assign({}, init, {values: {N: '1', PIN: `@${part}:DIN`, COUNT: '12'}});
         expect(blockChangesForDiagram(placed, rewired, context(), all, [named])).toEqual([]);
+    });
+
+    test('a DHT: its model and number go to the part, and the part says them back', () => {
+        const dht = linkOf('drv-dht');
+        const dhtSetup = {id: 'd1', link: dht, active: true, values: {MODEL: 'DHT11', N: '2', PIN: '2'}};
+        const next = diagramForBlocks(board, context(), new Map(), [dhtSetup]);
+        const placed = next.parts.find(p => p.block === 'd1');
+        expect(placed).toMatchObject({part: 'dht', name: 'DHT11 / DHT22 2', config: {dht: 2, model: 'DHT11'}});
+        expect(valuesOfPart(next, context(), placed, dht)).toEqual({MODEL: 'DHT11', N: '2', PIN: '2'});
     });
 });

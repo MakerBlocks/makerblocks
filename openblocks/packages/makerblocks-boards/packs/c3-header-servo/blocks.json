@@ -8,35 +8,156 @@
       "color3": "#BD42BD",
       "blocks": [
         {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up servo [N] on pin [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import servo"],
+            "instance": {
+              "name": "servo",
+              "key": "N",
+              "code": "${PIN=1}"
+            }
+          }
+        },
+        "---",
+        {
           "opcode": "angle",
           "blockType": "command",
-          "text": "servo on pin [PIN] to [ANGLE] degrees",
+          "text": "servo [N] to [ANGLE] degrees",
           "arguments": {
-            "PIN": { "type": "number", "menu": "pins", "default": "1" },
-            "ANGLE": { "type": "angle", "default": "90" }
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "ANGLE": {
+              "type": "angle",
+              "default": "90"
+            }
           },
-          "python": { "code": "servo.servo_angle(${PIN=1}, ${ANGLE=90})\n", "imports": ["import servo"] }
+          "python": {
+            "code": "servo.servo_angle(${INSTANCE}, ${ANGLE=90})\n",
+            "imports": ["import servo"],
+            "instance": {
+              "name": "servo",
+              "key": "N"
+            }
+          }
         },
         {
           "opcode": "pulse",
           "blockType": "command",
-          "text": "servo on pin [PIN] pulse [US] µs",
+          "text": "servo [N] pulse [US] µs",
           "arguments": {
-            "PIN": { "type": "number", "menu": "pins", "default": "1" },
-            "US": { "type": "number", "default": "1500" }
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "US": {
+              "type": "number",
+              "default": "1500"
+            }
           },
-          "python": { "code": "servo.servo_pulse(${PIN=1}, ${US=1500})\n", "imports": ["import servo"] }
+          "python": {
+            "code": "servo.servo_pulse(${INSTANCE}, ${US=1500})\n",
+            "imports": ["import servo"],
+            "instance": {
+              "name": "servo",
+              "key": "N"
+            }
+          }
         },
         {
           "opcode": "off",
           "blockType": "command",
-          "text": "release servo on pin [PIN]",
-          "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "1" } },
-          "python": { "code": "servo.servo_off(${PIN=1})\n", "imports": ["import servo"] }
+          "text": "release servo [N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "servo.servo_off(${INSTANCE})\n",
+            "imports": ["import servo"],
+            "instance": {
+              "name": "servo",
+              "key": "N"
+            }
+          }
         }
       ],
       "menus": {
-        "pins": { "acceptReporters": true, "source": "pins" }
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            }
+          ]
+        },
+        "pins": {
+          "acceptReporters": true,
+          "source": "pins"
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "servo",
+      "setup": "setup",
+      "part": "servo",
+      "key": "N",
+      "params": {
+        "N": "servo"
+      },
+      "pins": {
+        "PIN": "SIG"
       }
     }
   ]

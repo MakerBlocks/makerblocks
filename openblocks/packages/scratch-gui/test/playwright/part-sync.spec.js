@@ -182,11 +182,12 @@ test.describe('Setup blocks and their parts', () => {
         await onWorkspace(page, 'ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(value), ws);',
             '<xml xmlns="http://www.w3.org/1999/xhtml"><block type="event_whenmakerblocksbegin" x="40" y="40"><next>' +
             '<block type="makerblocks_bme280_setup" id="bme"><field name="ENGINE">1</field><next>' +
-            '<block type="makerblocks_pixels_init" id="pix"><value name="PIN">' +
+            '<block type="makerblocks_pixels_init" id="pix"><field name="N">1</field><value name="PIN">' +
             '<shadow type="makerblocks_pixels_menu_pins"><field name="pins">2</field></shadow></value>' +
             '<value name="COUNT"><shadow type="math_number"><field name="NUM">8</field></shadow></value><next>' +
-            '<block type="makerblocks_pixels_show" id="show"></block></next></block></next></block></next></block>' +
-            '<block type="makerblocks_pixels_clear" id="clear" x="400" y="40"></block></xml>');
+            '<block type="makerblocks_pixels_show" id="show"><field name="N">1</field></block></next></block>' +
+            '</next></block></next></block>' +
+            '<block type="makerblocks_pixels_clear" id="clear" x="400" y="40"><field name="N">2</field></block></xml>');
         const parts = () => page.evaluate(() => {
             const wiring = window.__makerblocksTestHooks.vm.runtime.wiring;
             return wiring.parts.filter(p => p.id !== 'board').map(p => [p.id, p.block || null,
@@ -195,14 +196,16 @@ test.describe('Setup blocks and their parts', () => {
         // Taken rather than placed again: the sensor wired to power and bus 1, the strip to power and its pin.
         await expect.poll(parts).toEqual([['bme-1', 'bme', 4], ['strip-1', 'pix', 3]]);
         expect(await greyed(page, 'show')).toBe(false);
+        // strip 2 is set up nowhere
+        expect(await greyed(page, 'clear')).toBe(true);
         const code = page.locator('.cm-content').first();
         await expect(code).toContainText('_adafruitBme280I2c_1 = ');
-        await expect(code).toContainText('pixels.px_init(2, 8)');
+        await expect(code).toContainText('_pixels_1 = pixels.Strip(2, 8)');
 
         // The strip's setup block taken off its hat: the other NeoPixel blocks do nothing.
         await onWorkspace(page, 'const b = ws.getBlockById("pix"); b.unplug(true); b.moveBy(0, 400);');
         await expect.poll(() => greyed(page, 'show')).toBe(true);
-        await expect(code).not.toContainText('pixels.px_init');
+        await expect(code).not.toContainText('_pixels_1');
         expect(pageErrors).toEqual([]);
     });
 });

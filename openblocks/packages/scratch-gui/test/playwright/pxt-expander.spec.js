@@ -123,7 +123,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
                 address: items('ioExpander', 'addresses')[0]
             };
         });
-        expect(menus.pins).toContain('Expander 1 P3');
+        expect(menus.pins).toContain('Expander 1.P3');
         expect(menus.address).toEqual({text: '0x39 (Expander 1)', value: '0x39'});
 
         await page.evaluate(xml => {

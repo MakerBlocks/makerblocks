@@ -147,31 +147,56 @@ describe('bundled packs on the C3', () => {
 })
 
 describe('a wired project', () => {
+  // "set up servo 1 on pin …" then "servo 1 to 90 degrees": the pin is read once, in the setup block.
   const servo = (value) =>
     xml(
-      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_servo_angle">` +
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_servo_setup">` +
+        `<field name="N">1</field>` +
         `<value name="PIN"><shadow type="${DEVICE}_servo_menu_pins"><field name="pins">${value}</field></shadow></value>` +
+        `<next><block type="${DEVICE}_servo_angle"><field name="N">1</field>` +
         `<value name="ANGLE"><shadow type="math_angle"><field name="NUM">90</field></shadow></value>` +
-        `</block></next></block>`,
+        `</block></next></block></next></block>`,
     )
 
-  test('a block that names a part gets the pin the part is wired to, and follows the wire', () => {
+  test('a setup block that names a part gets the pin the part is wired to, and follows the wire', () => {
     definePacks()
     const generator = packGenerator()
     generator.wiring = { pins: { '@servo-1:SIG': '2' }, engines: [] }
-    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(2, 90)\n')
+    const program = generate(generator, servo('@servo-1:SIG'))
+    expect(program).toContain('\n_servo_1 = 2\n')
+    expect(program).toContain('servo.servo_angle(_servo_1, 90)\n')
     generator.wiring = { pins: { '@servo-1:SIG': '4' }, engines: [] }
-    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(4, 90)\n')
-    expect(generate(generator, servo('5'))).toContain('servo.servo_angle(5, 90)\n')
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('\n_servo_1 = 4\n')
+    expect(generate(generator, servo('5'))).toContain('\n_servo_1 = 5\n')
   })
 
   test('a part that is not wired, or a project without a diagram, never falls back to a default pin', () => {
     definePacks()
     const generator = packGenerator()
     generator.wiring = { pins: { '@servo-1:SIG': null }, engines: [] }
-    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(None, 90)\n')
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('\n_servo_1 = None\n')
     generator.wiring = null
-    expect(generate(generator, servo('@servo-1:SIG'))).toContain('servo.servo_angle(None, 90)\n')
+    expect(generate(generator, servo('@servo-1:SIG'))).toContain('\n_servo_1 = None\n')
+  })
+
+  test('two numbered devices of a pack get one driver object each', () => {
+    definePacks()
+    const generator = packGenerator()
+    const strip = (n, pin) =>
+      `<block type="${DEVICE}_pixels_init"><field name="N">${n}</field>` +
+      `<value name="PIN"><shadow type="${DEVICE}_pixels_menu_pins"><field name="pins">${pin}</field></shadow></value>` +
+      `<value name="COUNT"><shadow type="math_number"><field name="NUM">8</field></shadow></value>`
+    const program = generate(
+      generator,
+      xml(
+        `<block type="event_when${DEVICE}begin" x="40" y="40"><next>${strip(1, 2)}<next>${strip(2, 5)}<next>` +
+          `<block type="${DEVICE}_pixels_show"><field name="N">2</field></block>` +
+          `</next></block></next></block></next></block>`,
+      ),
+    )
+    expect(program).toContain('_pixels_1 = pixels.Strip(2, 8)\n')
+    expect(program).toContain('_pixels_2 = pixels.Strip(5, 8)\n')
+    expect(program).toContain('_pixels_2.show()\n')
   })
 
   test('a bus the wires imply is enabled in setup without an enable block', () => {

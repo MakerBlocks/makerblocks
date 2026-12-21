@@ -9,6 +9,8 @@ category: motors
 description: Hobby servo (SG90 and similar). Turns to an angle from 0 to 180 degrees.
 art: art.svg
 pack: c3-header-servo
+params:
+  servo: { type: number, label: Servo number in the blocks, default: 1, min: 1, max: 8 }
 headers:
   - { id: lead, side: left, pins: [GND, V+, SIG] }
 pins:
@@ -20,18 +22,30 @@ i18n:
   de:
     name: 'Servo'
     description: 'Modellbau-Servo (SG90 und ähnliche). Dreht sich auf einen Winkel von 0 bis 180 Grad.'
+    params:
+      servo: 'Servonummer in den Blöcken'
   es:
     name: 'Servo'
     description: 'Servo de modelismo (SG90 y similares). Gira hasta un ángulo de 0 a 180 grados.'
+    params:
+      servo: 'Número de servo en los bloques'
   ja:
     name: 'サーボ'
     description: 'ホビー用サーボ（SG90など）です。0～180度の角度に回ります。'
+    params:
+      servo: 'ブロックでのサーボ番号'
   ko:
     name: '서보'
     description: '취미용 서보(SG90 등)예요. 0~180도 사이의 각도로 돌아요.'
+    params:
+      servo: '블록에서 쓰는 서보 번호'
   zh-cn:
     name: '舵机'
     description: '小型舵机（SG90 等）。可以转到 0 到 180 度之间的某个角度。'
+    params:
+      servo: '积木中的舵机编号'
   zh-tw:
     name: '伺服馬達'
     description: '小型伺服馬達（SG90 等）。可以轉到 0 到 180 度之間的某個角度。'
+    params:
+      servo: '積木中的伺服馬達編號'

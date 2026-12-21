@@ -8,6 +8,8 @@ category: sound
 description: Passive piezo buzzer. Plays tones and simple melodies.
 art: art.svg
 pack: c3-header-buzzer
+params:
+  buzzer: { type: number, label: Buzzer number in the blocks, default: 1, min: 1, max: 8 }
 headers:
   - { id: legs, side: left, pins: [SIG, GND] }
 pins:
@@ -18,18 +20,30 @@ i18n:
   de:
     name: 'Summer'
     description: 'Passiver Piezo-Summer. Spielt Töne und einfache Melodien.'
+    params:
+      buzzer: 'Summernummer in den Blöcken'
   es:
     name: 'Zumbador'
     description: 'Zumbador piezoeléctrico pasivo. Toca tonos y melodías sencillas.'
+    params:
+      buzzer: 'Número de zumbador en los bloques'
   ja:
     name: 'ブザー'
     description: 'パッシブ型の圧電ブザーです。音や簡単なメロディーを鳴らせます。'
+    params:
+      buzzer: 'ブロックでのブザー番号'
   ko:
     name: '부저'
     description: '수동 피에조 부저예요. 음과 간단한 멜로디를 낼 수 있어요.'
+    params:
+      buzzer: '블록에서 쓰는 부저 번호'
   zh-cn:
     name: '蜂鸣器'
     description: '无源压电蜂鸣器。可以播放音调和简单的旋律。'
+    params:
+      buzzer: '积木中的蜂鸣器编号'
   zh-tw:
     name: '蜂鳴器'
     description: '無源壓電蜂鳴器。可以播放音調和簡單的旋律。'
+    params:
+      buzzer: '積木中的蜂鳴器編號'

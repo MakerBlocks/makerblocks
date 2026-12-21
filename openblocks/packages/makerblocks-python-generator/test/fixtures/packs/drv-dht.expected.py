@@ -4,8 +4,7 @@ import makerblocks_parts
 import machine
 import dht
 
-_dht22_1 = dht.DHT22(machine.Pin(pin_gpio(1)))
-_dht11_1 = dht.DHT11(machine.Pin(pin_gpio(1)))
+_dht_1 = dht.DHT22(machine.Pin(pin_gpio(1)))
 
 import random
 import math
@@ -15,7 +14,5 @@ import lvgl as lv
 
 init_display()
 
-print(makerblocks_parts.measured(_dht22_1, 2000, "DHT22").temperature())
-print(makerblocks_parts.measured(_dht22_1, 2000, "DHT22").humidity())
-print(makerblocks_parts.measured(_dht11_1, 2000, "DHT11").temperature())
-print(makerblocks_parts.measured(_dht11_1, 2000, "DHT11").humidity())
+print(makerblocks_parts.measured(_dht_1, 2000, "DHT").temperature())
+print(makerblocks_parts.measured(_dht_1, 2000, "DHT").humidity())
