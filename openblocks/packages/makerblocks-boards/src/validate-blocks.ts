@@ -10,7 +10,9 @@ import {
 } from './types'
 import { CATEGORY_ID, Checker, HEX_COLOUR, IDENTIFIER, isObject, KEBAB_ID, type JsonObject } from './validation'
 
-const ROOT_KEYS = ['categories', 'hats']
+const ROOT_KEYS = ['categories', 'hats', 'pinProvider']
+const PIN_PROVIDER_KEYS = ['write', 'read', 'setup', 'imports']
+const PIN_ACCESS_KEYS = ['pin', 'does', 'level']
 const CATEGORY_KEYS = ['id', 'name', 'color1', 'color2', 'color3', 'blocks', 'menus']
 const CATEGORY_INCLUDE_KEYS = ['include']
 const BLOCK_INCLUDE_KEYS = ['include', 'blocks']
@@ -31,7 +33,18 @@ export const MENU_SOURCE =
 const BLOCK_KEYS = ['opcode', 'blockType', 'text', 'arguments', 'disableMonitor', 'notes', 'engine', 'python']
 const ENGINE_KEYS = ['provides', 'number', 'needs']
 const ARGUMENT_KEYS = ['type', 'menu', 'options', 'default', 'min', 'max']
-const PYTHON_KEYS = ['code', 'order', 'argOrder', 'imports', 'definitions', 'builtin', 'hoist', 'instance', 'hat']
+const PYTHON_KEYS = [
+  'code',
+  'order',
+  'argOrder',
+  'imports',
+  'definitions',
+  'builtin',
+  'hoist',
+  'instance',
+  'hat',
+  'pinAccess',
+]
 const HOIST_KINDS = ['engines', 'setup'] as const
 const INSTANCE_KEYS = ['name', 'code']
 const HAT_KEYS = ['kind', 'name', 'condition', 'params', 'suffixKey', 'imports', 'preamble']
@@ -135,6 +148,21 @@ export function validateBlocksShape(input: unknown): ValidationResult<BoardBlock
         opcodes.add(opcode)
       }
     })
+  }
+
+  const provider = c.object('blocks.pinProvider', root.pinProvider, false)
+  if (provider) {
+    c.onlyKeys('blocks.pinProvider', provider, PIN_PROVIDER_KEYS)
+    for (const [key, names] of [
+      ['write', ['UNIT', 'INDEX', 'LEVEL']],
+      ['read', ['UNIT', 'INDEX']],
+      ['setup', ['UNIT', 'ADDRESS', 'ENGINE']],
+    ] as const) {
+      const template = c.string(`blocks.pinProvider.${key}`, provider[key])
+      if (template !== null)
+        checkTemplate(c, `blocks.pinProvider.${key}`, template, new Set(names), ['value'], new Set())
+    }
+    c.stringArray('blocks.pinProvider.imports', provider.imports, false)
   }
 
   return c.result(root as unknown as BoardBlocksSource)
@@ -336,6 +364,20 @@ function checkPython(
   }
   if (code !== null) {
     checkTemplate(c, `${path}.code`, code, codeArgs, ['value', 'field', 'item', 'matrix', 'indent'], menuArgs)
+  }
+  const access = c.object(`${path}.pinAccess`, p.pinAccess, false)
+  if (access) {
+    c.onlyKeys(`${path}.pinAccess`, access, PIN_ACCESS_KEYS)
+    const pin = c.string(`${path}.pinAccess.pin`, access.pin)
+    const does = c.oneOf(`${path}.pinAccess.does`, access.does, ['write', 'read'] as const)
+    const level = c.string(`${path}.pinAccess.level`, access.level, does === 'write')
+    for (const [key, name] of [
+      ['pin', pin],
+      ['level', level],
+    ] as const) {
+      if (name !== null && !argNames.has(name)) c.fail(`${path}.pinAccess.${key}`, `"${name}" is not an argument`)
+    }
+    if (does === 'read' && access.level !== undefined) c.fail(`${path}.pinAccess.level`, 'only for "write"')
   }
 
   if (ctx.isHat) {

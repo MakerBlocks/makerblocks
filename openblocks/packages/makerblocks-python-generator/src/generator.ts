@@ -66,6 +66,13 @@ export interface GeneratorWiring {
   pins: Readonly<Record<string, string | null>>
   /** The enable blocks the wiring stands in for (a bus the wires imply): the block type and its argument texts. */
   engines: readonly { type: string; fields: Readonly<Record<string, string | null>> }[]
+  /**
+   * Part reference of a pin an I/O expander adds, or of a part wired to one -> the pack's code for it
+   * (`expanderPinCode` of the boards package): the blocks with `python.pinAccess` write it instead of their own.
+   */
+  expanderPins?: Readonly<
+    Record<string, { write: string; read: string; imports: readonly string[]; setup: string | null }>
+  >
 }
 
 /**

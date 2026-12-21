@@ -91,6 +91,8 @@ print("toggle P7", bin(a.written))
 pcf8574.write_pin(1, 3, 0)
 print("writing P3 makes it an output again", bin(a.written))
 
+pcf8574.setup(1, 0x38, 1)
+print("set up again the same way: kept", bin(a.written))
 print("expander 2 untouched", bin(b.written))
 pcf8574.write_pin(2, 1, 0)
 print("expander 2 P1 low", bin(b.written), "expander 1 still", bin(a.written))

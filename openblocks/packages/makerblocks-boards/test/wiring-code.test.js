@@ -10,6 +10,7 @@ import {
   codeWiring,
   computeWiredPinPlan,
   diagramCatalogue,
+  expanderPinCode,
   getBundledBoard,
   getBundledPack,
   loadBundledParts,
@@ -239,7 +240,7 @@ describe('engines from the wiring', () => {
 
   test('a sensor on the default I2C pins is the engine the board has anyway', () => {
     const plan = computeWiredPinPlan([reading(1)], meta, manifest, codeWiring(bmpOn('IO6', 'IO7'), parts, rules))
-    expect(plan.wired).toEqual([{ protocol: 'i2c', n: 1, names: ['BMP280 1'], block: null }])
+    expect(plan.wired).toEqual([{ protocol: 'i2c', n: 1, names: ['BMP280 1'], instances: ['env-1'], block: null }])
     expect(plan.issues.r1).toEqual([])
   })
   test('a sensor on other pins becomes I2C #1 on those pins, with no enable block in the program', () => {
@@ -249,6 +250,7 @@ describe('engines from the wiring', () => {
         protocol: 'i2c',
         n: 1,
         names: ['BMP280 1'],
+        instances: ['env-1'],
         block: {
           id: 'wiring:i2c:BMP280 1',
           type: type('engines', 'enableI2c'),
@@ -267,7 +269,7 @@ describe('engines from the wiring', () => {
     })
     const code = codeWiring(bmpOn('IO1', 'IO20'), parts, rules)
     const same = computeWiredPinPlan([enable(2, '1', '4')], meta, manifest, code)
-    expect(same.wired).toEqual([{ protocol: 'i2c', n: 2, names: ['BMP280 1'], block: null }])
+    expect(same.wired).toEqual([{ protocol: 'i2c', n: 2, names: ['BMP280 1'], instances: ['env-1'], block: null }])
     const other = computeWiredPinPlan([enable(1, '2', '5')], meta, manifest, code)
     expect(other.wired[0]).toMatchObject({ n: 2, block: { fields: { N: '2', SDA: '1', SCL: '4' } } })
   })
@@ -404,6 +406,109 @@ describe('I2C addresses from the wiring', () => {
   })
 })
 
+describe('pins an I/O expander adds', () => {
+  const EXPANDER = {
+    id: 'exp-1',
+    part: 'pcf8574-module',
+    name: 'Expander 1',
+    config: { expander: 2, chip: 'PCF8574A, PCA8574A', a0: true },
+  }
+  const LED = { id: 'led-1', part: 'led', name: 'LED 1' }
+  const R = { id: 'r-1', part: 'resistor', name: 'R 1' }
+  const onBus = [
+    ['exp-1:SDA', 'board:IO6'],
+    ['exp-1:SCL', 'board:IO7'],
+    ['exp-1:VCC', 'board:3V3'],
+    ['exp-1:GND', 'board:GND'],
+  ]
+  // an LED from the supply through a resistor to P3, lit when P3 is low
+  const ledOnP3 = [
+    ['board:3V3', 'led-1:A'],
+    ['led-1:K', 'r-1:A'],
+    ['r-1:B', 'exp-1:P3'],
+  ]
+  const wired = (wires) => codeWiring(diagramOf([EXPANDER, LED, R], wires), parts, rules)
+  const setPin = (id, pin) => ({ id, type: type('pin', 'setDigitalOutput'), fields: { PIN: pin, LEVEL: '1' } })
+  const PROVIDERS = { 'pxt-pca8574-pcf8574': getBundledPack('pxt-pca8574-pcf8574').blocks.pinProvider }
+
+  test("each pin is offered by the expander's name, numbered as its setting says; a part on one names it", () => {
+    const code = wired([...onBus, ...ledOnP3])
+    expect(code.expanderPins).toHaveLength(8)
+    expect(code.expanderPins[3]).toEqual({
+      ref: '@exp-1:P3',
+      instance: 'exp-1',
+      pin: 'P3',
+      name: 'Expander 1 P3',
+      pack: 'pxt-pca8574-pcf8574',
+      unit: 2,
+      index: 3,
+    })
+    expect(code.pins.find((p) => p.instance === 'led-1')).toMatchObject({ boardPin: null, expanderPin: '@exp-1:P3' })
+    const items = wiringMenuItems(code, manifest, PINS_MENU, null)
+    expect(items[0]).toEqual({ text: 'LED 1 (Expander 1 P3)', value: '@led-1:A' })
+    expect(items.slice(-8).map((i) => i.text)).toEqual([
+      'Expander 1 P0',
+      'Expander 1 P1',
+      'Expander 1 P2',
+      'Expander 1 P3 (LED 1)',
+      'Expander 1 P4',
+      'Expander 1 P5',
+      'Expander 1 P6',
+      'Expander 1 P7',
+    ])
+    // not in a pack's pin menu, nor in a menu of PWM pins
+    expect(
+      wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo').some((i) => i.value.startsWith('@exp')),
+    ).toBe(false)
+    const pwm = { acceptReporters: true, source: 'pins:pwm' }
+    expect(wiringMenuItems(code, manifest, pwm, null).some((i) => i.value.startsWith('@exp'))).toBe(false)
+  })
+
+  test('a digital pin block on an expander pin claims no board pin; other blocks are told they cannot', () => {
+    const code = wired([...onBus, ...ledOnP3])
+    const pwmType = type('pin', 'setPwmOutput')
+    const plan = computeWiredPinPlan(
+      [
+        setPin('a', '@exp-1:P0'),
+        setPin('b', '@led-1:A'),
+        { id: 'c', type: pwmType, fields: { PIN: '@led-1:A', OUT: '50' } },
+      ],
+      meta,
+      manifest,
+      code,
+    )
+    expect(plan.issues.a).toEqual([])
+    expect(plan.issues.b).toEqual([])
+    expect(plan.issues.c).toEqual([
+      'LED 1 is on an I/O expander: only the blocks that set or read a digital pin can use it',
+    ])
+    // only the bus the expander is on claims board pins (IO6 and IO7, ids 2 and 5)
+    expect(plan.claims.filter((c) => c.blockId === 'a' || c.blockId === 'b')).toEqual([])
+  })
+
+  test('an expander that is not on an I2C bus of the board stops the upload with its name', () => {
+    const plan = computeWiredPinPlan([setPin('a', '@exp-1:P0')], meta, manifest, wired(ledOnP3))
+    expect(plan.issues.a).toEqual([
+      'Expander 1 is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab',
+    ])
+  })
+
+  test("the generator gets the pack's code for each pin, with the expander's number, address and bus", () => {
+    const code = wired([...onBus, ...ledOnP3])
+    const plan = computeWiredPinPlan([setPin('a', '@exp-1:P0')], meta, manifest, code)
+    const pins = expanderPinCode(code, plan.wired, PROVIDERS)
+    expect(pins['@exp-1:P0']).toEqual({
+      write: 'pcf8574.write_pin(2, 0, ${LEVEL})',
+      read: 'pcf8574.read_pin(2, 0)',
+      imports: ['import pcf8574'],
+      setup: 'pcf8574.setup(2, 0x39, 1)',
+    })
+    expect(pins['@led-1:A']).toBe(pins['@exp-1:P3'])
+    // off the bus: no setup line (the plan has stopped the upload)
+    expect(expanderPinCode(wired(ledOnP3), [], PROVIDERS)['@exp-1:P0'].setup).toBeNull()
+  })
+})
+
 describe('the pin a new block starts on', () => {
   const declared = '1'
   test('a placed part the menu offers comes first', () => {
@@ -493,7 +598,12 @@ pins:
     expect(serious.map((v) => [v.code, v.pins])).toEqual([['MUST-CONNECT', ['screen-1:DC']]])
     const code = codeWiring(both, catalogue, rules)
     expect(code.buses).toEqual([
-      { protocol: 'spi', pins: { clk: '2', mosi: '5', miso: '4' }, names: ['Card 1', 'Screen 1'] },
+      {
+        protocol: 'spi',
+        pins: { clk: '2', mosi: '5', miso: '4' },
+        names: ['Card 1', 'Screen 1'],
+        instances: ['card-1', 'screen-1'],
+      },
     ])
     expect(code.reserved).toMatchObject({ 2: 'spi', 5: 'spi', 4: 'spi', 3: 'digital', 1: 'digital' })
   })
@@ -524,6 +634,7 @@ pins:
         protocol: 'spi',
         n: 1,
         names: ['Card 1', 'Screen 1'],
+        instances: ['card-1', 'screen-1'],
         block: {
           id: 'wiring:spi:Card 1+Screen 1',
           type: type('engines', 'enableSpi'),
@@ -544,7 +655,7 @@ pins:
       fields: { N: '2', CLK: '2', MOSI: '5', MISO: 'None' },
     }
     const plan = computeWiredPinPlan([enable], meta, manifest, codeWiring(screenOnly, catalogue, rules))
-    expect(plan.wired).toEqual([{ protocol: 'spi', n: 2, names: ['Screen 1'], block: null }])
+    expect(plan.wired).toEqual([{ protocol: 'spi', n: 2, names: ['Screen 1'], instances: ['screen-1'], block: null }])
   })
   test('clock wired to data is refused with the hint', () => {
     const wrong = diagramOf(

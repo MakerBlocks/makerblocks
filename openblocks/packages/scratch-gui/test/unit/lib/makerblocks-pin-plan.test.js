@@ -147,7 +147,8 @@ describe('a wired project', () => {
         expect(plan.claims).toContainEqual({pin: '2', blockId: 'a', owner: 'a Pins block', exclusive: false});
         expect(wiringForGenerator(workspace, vm)).toEqual({
             pins: {'@servo-1:SIG': '2'},
-            engines: [{type: op('engines', 'enableI2c'), fields: {N: '1', SDA: '1', SCL: '4'}}]
+            engines: [{type: op('engines', 'enableI2c'), fields: {N: '1', SDA: '1', SCL: '4'}}],
+            expanderPins: {}
         });
     });
 
@@ -156,8 +157,32 @@ describe('a wired project', () => {
         const workspace = fakeWorkspace([angle]);
         computeWorkspacePlan(workspace, vm);
         expect(pinPlanReasons()).toEqual(['Servo 1 is not wired to a pin of the board: connect it on the Wiring tab']);
-        expect(wiringForGenerator(workspace, vm)).toEqual({pins: {'@servo-1:SIG': null}, engines: []});
+        expect(wiringForGenerator(workspace, vm)).toEqual({pins: {'@servo-1:SIG': null}, engines: [], expanderPins: {}});
         expect(wiringForGenerator(workspace, fakeVm(null))).toBeNull();
+    });
+
+    test('a digital pin block on a pin of a placed I/O expander: the generator gets the pack\'s code for it', () => {
+        const expander = {
+            version: 1,
+            parts: [
+                {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+                {id: 'exp-1', part: 'pcf8574-module', name: 'Expander 1', x: 30, y: 0, config: {a1: true}}
+            ],
+            wires: [['exp-1:SDA', 'board:IO6'], ['exp-1:SCL', 'board:IO7'], ['exp-1:VCC', 'board:3V3'],
+                ['exp-1:GND', 'board:GND']].map(([from, to], i) => ({id: `w${i}`, from, to}))
+        };
+        const vm = fakeVm(c3, expander, [getBundledPack('pxt-pca8574-pcf8574')]);
+        const set = fakeBlock('s', op('pin', 'setDigitalOutput'), {}, {PIN: {shadow: '@exp-1:P5'}, LEVEL: {shadow: '1'}});
+        const workspace = fakeWorkspace([set]);
+        expect(computeWorkspacePlan(workspace, vm).issues.s).toEqual([]);
+        const wiring = wiringForGenerator(workspace, vm);
+        expect(wiring.expanderPins['@exp-1:P5']).toEqual({
+            // eslint-disable-next-line no-template-curly-in-string -- the template the pack writes
+            write: 'pcf8574.write_pin(1, 5, ${LEVEL})',
+            read: 'pcf8574.read_pin(1, 5)',
+            imports: ['import pcf8574'],
+            setup: 'pcf8574.setup(1, 0x22, 1)'
+        });
     });
 
     test('every dropdown filled when it opens is read again after the diagram changed', () => {

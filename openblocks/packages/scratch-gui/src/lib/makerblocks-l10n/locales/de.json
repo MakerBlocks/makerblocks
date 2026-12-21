@@ -747,6 +747,8 @@
         "{owner} (the board default)": "{owner} (Standard des Boards)",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu": "das Bauteil „{part}“ ist nicht im Schaltplan: wähle eines aus dem Menü",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab": "{pin} ist mit keinem Pin des Boards verbunden: verbinde ihn im Tab „Verkabelung“",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it": "{pin} liegt an einer I/O-Erweiterung: nur die Blöcke, die einen digitalen Pin setzen oder lesen, können ihn verwenden",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab": "{part} hängt an keinem I2C-Bus des Boards: verbinde SDA und SCL im Tab „Verkabelung“",
         "this board has no free {engine} for {parts}": "auf diesem Board ist kein {engine} frei für {parts}",
         "Wiring: {reason}": "Verkabelung: {reason}",
         "The program uses {count} block that cannot run on this board: {names}": "Das Programm verwendet {count} Block, der auf diesem Board nicht laufen kann: {names}",

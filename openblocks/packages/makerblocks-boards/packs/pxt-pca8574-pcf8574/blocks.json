@@ -611,5 +611,11 @@
         "imports": ["import pcf8574"]
       }
     }
-  ]
+  ],
+  "pinProvider": {
+    "write": "pcf8574.write_pin(${UNIT}, ${INDEX}, ${LEVEL})",
+    "read": "pcf8574.read_pin(${UNIT}, ${INDEX})",
+    "setup": "pcf8574.setup(${UNIT}, ${ADDRESS}, ${ENGINE})",
+    "imports": ["import pcf8574"]
+  }
 }

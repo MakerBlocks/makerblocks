@@ -98,11 +98,16 @@ def address(chip, a2, a1, a0):
 
 
 def setup(n, at, engine=1):
-    """Expander #n at address `at` on I2C engine #`engine`; every pin starts high (an input)."""
+    """Expander #n at address `at` on I2C engine #`engine`; every pin starts high (an input). Set up again the same
+    way (the wiring sets it up before the program's own block does), it is kept as it is."""
     at = int(at)
     if not (0x20 <= at <= 0x27 or 0x38 <= at <= 0x3F):
         raise ValueError("0x%02x is not a PCF8574 address (0x20-0x27) or a PCF8574A one (0x38-0x3F)" % at)
-    e = Expander(_bus(engine), at)
+    bus = _bus(engine)
+    kept = _expanders.get(n)
+    if kept is not None and kept.address == at and kept.bus is bus:
+        return kept
+    e = Expander(bus, at)
     _expanders[n] = e
     e.write(0xFF)
     return e

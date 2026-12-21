@@ -27,6 +27,11 @@
             "code": "_pin(${PIN=0}).write_digital(${LEVEL=0})\n",
             "definitions": {
               "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            },
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "write",
+              "level": "LEVEL"
             }
           }
         },
@@ -69,6 +74,10 @@
             "code": "_pin(${PIN=0}).read_digital()",
             "definitions": {
               "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            },
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "read"
             }
           }
         },

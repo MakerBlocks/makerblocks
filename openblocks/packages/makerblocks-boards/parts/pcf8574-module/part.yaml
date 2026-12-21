@@ -18,6 +18,8 @@ category: other
 description: 'Eight more digital pins over I2C. The jumpers A0-A2 set its address: 0x20-0x27 (PCF8574, PCA8574) or 0x38-0x3F (the A versions). Feed it 3.3 V on a 3.3 V board. An LED goes from VCC to a pin, lit by low.'
 art: art.svg
 pack: pxt-pca8574-pcf8574
+# P0-P7 are offered in the board's digital pin blocks too, as pins of expander <expander number>.
+expands: { unit: expander, pins: [P0, P1, P2, P3, P4, P5, P6, P7] }
 onboard: [i2c-pullups, pullup]
 # The chip and the jumpers on the module pick its address; the expander number is what the blocks call it.
 params:

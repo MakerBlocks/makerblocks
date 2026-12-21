@@ -747,6 +747,8 @@
         "{owner} (the board default)": "{owner} (por defecto en la placa)",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu": "el componente «{part}» no está en el diagrama de cableado: elige uno en el menú",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab": "{pin} no está cableado a un pin de la placa: conéctalo en la pestaña Cableado",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it": "{pin} está en un expansor de E/S: solo los bloques que fijan o leen un pin digital pueden usarlo",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab": "{part} no está en un bus I2C de la placa: conecta su SDA y SCL en la pestaña Cableado",
         "this board has no free {engine} for {parts}": "esta placa no tiene ningún {engine} libre para {parts}",
         "Wiring: {reason}": "Cableado: {reason}",
         "The program uses {count} block that cannot run on this board: {names}": "El programa usa {count} bloque que no puede funcionar en esta placa: {names}",

@@ -114,8 +114,24 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
   const hoist = python.hoist ?? null
   const engineArg = hoist !== null || instance !== null ? engineArgument(block, category) : null
   const provides = block.engine?.provides ?? null
+  const access = python.pinAccess ?? null
+  const accessMenu = access ? (block.arguments?.[access.pin]?.menu ?? null) : null
 
   return (blockInstance, gen) => {
+    // A pin an I/O expander adds (or a part wired to one), chosen from the menu: the pack's code works it.
+    if (access) {
+      const shadow = accessMenu !== null ? blockInstance.getInputTargetBlock(access.pin) : null
+      const chosen: unknown =
+        shadow && accessMenu !== null ? shadow.getFieldValue(accessMenu) : blockInstance.getFieldValue(access.pin)
+      const expander = typeof chosen === 'string' ? gen.wiring?.expanderPins?.[chosen] : undefined
+      if (expander) {
+        addImports(gen, [...expander.imports])
+        if (expander.setup !== null) gen.setups_[`expander#${expander.setup}`] = expander.setup
+        if (access.does === 'read') return [expander.read, order]
+        const level = (access.level !== undefined && argumentText(blockInstance, access.level, gen)) || '0'
+        return `${expander.write.replace(/\$\{LEVEL\}/, () => level)}\n`
+      }
+    }
     addImports(gen, imports)
     const ctx = { block: blockInstance, gen, argOrder, items, names: {} as Record<string, string> }
     for (const [name, code] of definitions)

@@ -747,6 +747,8 @@
         "{owner} (the board default)": "{owner}(보드 기본값)",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu": "\"{part}\" 부품이 배선도에 없어요: 메뉴에서 고르세요",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab": "{pin}이(가) 보드의 핀에 배선되지 않았어요: 배선 탭에서 연결하세요",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it": "{pin}은(는) I/O 확장기의 핀이에요: 디지털 핀을 설정하거나 읽는 블록만 쓸 수 있어요",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab": "{part}이(가) 보드의 I2C 버스에 연결되어 있지 않아요: 배선 탭에서 SDA와 SCL을 연결하세요",
         "this board has no free {engine} for {parts}": "이 보드에는 {parts}에 쓸 수 있는 남은 {engine}이(가) 없어요",
         "Wiring: {reason}": "배선: {reason}",
         "The program uses {count} block that cannot run on this board: {names}": "프로그램에 이 보드에서 실행할 수 없는 블록이 {count}개 있어요: {names}",

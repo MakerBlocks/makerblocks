@@ -24,7 +24,12 @@
             }
           },
           "python": {
-            "code": "set_pin(${PIN=0}, ${LEVEL=0})\n"
+            "code": "set_pin(${PIN=0}, ${LEVEL=0})\n",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "write",
+              "level": "LEVEL"
+            }
           }
         },
         {
@@ -62,7 +67,11 @@
           },
           "python": {
             "code": "read_pin(${PIN=0})",
-            "order": "ATOMIC"
+            "order": "ATOMIC",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "read"
+            }
           }
         },
         {

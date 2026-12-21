@@ -137,7 +137,8 @@ const partNames = function (runtime) {
  * @returns {Array.<{text: string, value: string}>} one item per missing reference
  */
 const missingPartItems = function (runtime, boardId) {
-    const offered = new Set(wiringCode(runtime, boardId).pins.map(pin => pin.ref));
+    const code = wiringCode(runtime, boardId);
+    const offered = new Set(code.pins.concat(code.expanderPins).map(pin => pin.ref));
     const names = partNames(runtime);
     const items = [];
     partReferenceFields(runtime, null).forEach(({field}) => {

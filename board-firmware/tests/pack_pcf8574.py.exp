@@ -8,6 +8,7 @@ P3 as input goes high 0b11111111
 all low, input P3 stays high 0b1000
 toggle P7 0b10001000
 writing P3 makes it an output again 0b10000000
+set up again the same way: kept 0b10000000
 expander 2 untouched 0b11111111
 expander 2 P1 low 0b11111101 expander 1 still 0b10000000
 changed first ask False

@@ -92,6 +92,21 @@
         }
       }
     },
+    "expands": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "pins"],
+      "description": "Pins of the part that the board's pin blocks can use through its pack (an I/O expander's P0-P7): the blocks' \"set digital pin\" and \"read digital pin\" offer them, and the pack's pinProvider says the code.",
+      "properties": {
+        "unit": { "type": "string", "description": "The number parameter that numbers the part in the blocks." },
+        "pins": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "The pins, in order: the first is index 0."
+        }
+      }
+    },
     "element": {
       "enum": ["resistor", "capacitor", "diode", "switch"],
       "description": "What a two-pin part is electrically, where a check depends on it: its two ends are different wires, and a resistor to a supply is a pull-up."

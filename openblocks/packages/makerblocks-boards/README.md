@@ -674,7 +674,18 @@ I2C #n first" with an empty value until one exists, which the pin plan flags), `
 `project:sounds` (the names in the project, filled when the dropdown opens; with `acceptReporters`
 a variable can be dropped on the menu, and the generator quotes the value), `wiring:i2c-address` (with `items`:
 the I2C addresses of the placed parts that ask for the pack come first, named after the part, as their settings
-pick them; a new block starts on the first; the menu's own items follow). Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
+pick them; a new block starts on the first; the menu's own items follow).
+
+Pins another chip adds to the board (an I/O expander's P0-P7) work in the board's own digital pin blocks: the
+part says which of its pins they are and which number parameter numbers it in the blocks (`expands: { unit:
+expander, pins: [P0, ..., P7] }` in `part.yaml`); its pack says the code (`"pinProvider": { "write":
+"pcf8574.write_pin(${UNIT}, ${INDEX}, ${LEVEL})", "read": "pcf8574.read_pin(${UNIT}, ${INDEX})", "setup":
+"pcf8574.setup(${UNIT}, ${ADDRESS}, ${ENGINE})", "imports": [...] }` at the top of its `blocks.json`); and a
+board block says what it does with its pin (`"pinAccess": { "pin": "PIN", "does": "write", "level": "LEVEL" }`
+in its `python`). Once the part is on the wiring diagram the board's menus of any pin or digital pins end with
+its pins ("Expander 1 P3"), a part wired to one is offered by name ("LED 1 (Expander 1 P3)"), and the generator
+writes the pack's code with the part's number, its address and the I2C bus the wires put it on, and sets the
+part up in the program's setup. Other blocks that take a pin are told they cannot use it. Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
 (`python.hoist: "engines"` sends its line to the program's setup); `engine: { "needs": "audio" }`
 marks a block that needs a sound output in the workspace.
 

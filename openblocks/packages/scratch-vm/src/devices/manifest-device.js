@@ -20,16 +20,22 @@ const MENU_SEPARATOR = 'separator';
 
 /**
  * A pin menu as the dropdown shows it: the parts first (those on the diagram, then those a block still names after
- * they left it), a dividing line, then the board's pins. Without parts, or without pins, there is no line.
+ * they left it), the board's pins, then the pins an I/O expander adds, with a dividing line between the groups
+ * that have items.
  * @param {Array.<{text: string, value: string}>} items - the menu with the diagram taken into account
  *   (`wiringMenuItems`)
  * @param {Array.<{text: string, value: string}>} missing - the parts that left the diagram (`missingPartItems`)
- * @returns {Array.<({text: string, value: string}|string)>} the items, with the line between parts and pins
+ * @param {Set.<string>} [expanderPins] - the references of the pins the placed parts add (`expanderPins`)
+ * @returns {Array.<({text: string, value: string}|string)>} the items, with the lines between the groups
  */
-const partsThenPins = function (items, missing) {
-    const parts = items.filter(item => parsePartReference(item.value)).concat(missing);
+const partsThenPins = function (items, missing, expanderPins = new Set()) {
+    const parts = items.filter(item => parsePartReference(item.value) && !expanderPins.has(item.value))
+        .concat(missing);
     const pins = items.filter(item => !parsePartReference(item.value));
-    return parts.length && pins.length ? parts.concat([MENU_SEPARATOR], pins) : parts.concat(pins);
+    const added = items.filter(item => expanderPins.has(item.value));
+    return [parts, pins, added]
+        .filter(group => group.length)
+        .reduce((out, group) => (out.length ? out.concat([MENU_SEPARATOR], group) : group), []);
 };
 
 /**
@@ -356,10 +362,14 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
                         dynamic.fn = `${dynamic.fn}_${category.id}_${name}`;
                         // A menu that names parts also names those a block still refers to after they left
                         // the diagram.
-                        this[dynamic.fn] = () => partsThenPins(
-                            wiringMenuItems(wiringCode(this.runtime, manifest.id), manifest, menu, pack),
-                            menu.acceptReporters ? missingPartItems(this.runtime, manifest.id) : []
-                        );
+                        this[dynamic.fn] = () => {
+                            const code = wiringCode(this.runtime, manifest.id);
+                            return partsThenPins(
+                                wiringMenuItems(code, manifest, menu, pack),
+                                menu.acceptReporters ? missingPartItems(this.runtime, manifest.id) : [],
+                                new Set(code.expanderPins.map(pin => pin.ref))
+                            );
+                        };
                         this.startOnWiredPins(target, name, wiringMenuItems(
                             wiringCode(this.runtime, manifest.id), manifest, menu, pack));
                     } else if (dynamic.addresses) {

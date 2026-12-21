@@ -72,4 +72,64 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         await expect(code).toContainText('if pcf8574.input_changed(2):');
         expect(pageErrors).toEqual([]);
     });
+
+    test('a wired expander\'s pins are in "set digital pin", and the program sets the expander up', async ({page}) => {
+        const pageErrors = [];
+        page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
+        await page.goto('index.html');
+        await page.getByText('No device selected').click();
+        await page.locator('button#makerblocks').first()
+            .click();
+        await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
+        await page.evaluate(() => {
+            const wire = (id, from, to) => ({id, from, to});
+            window.__makerblocksTestHooks.vm.setWiring({
+                version: 1,
+                parts: [
+                    {id: 'board', part: 'spotpear-c3-minitv-144', name: 'C3', x: 0, y: 0},
+                    {
+                        id: 'exp-1',
+                        part: 'pcf8574-module',
+                        name: 'Expander 1',
+                        x: 40,
+                        y: 0,
+                        config: {chip: 'PCF8574A, PCA8574A', a0: true}
+                    }
+                ],
+                wires: [wire('w1', 'exp-1:SDA', 'board:IO6'), wire('w2', 'exp-1:SCL', 'board:IO7'),
+                    wire('w3', 'exp-1:VCC', 'board:3V3'), wire('w4', 'exp-1:GND', 'board:GND')]
+            });
+        });
+        await expect.poll(() => page.evaluate(() =>
+            window.__makerblocksTestHooks.vm.runtime.packs.has('pxt-pca8574-pcf8574')), {timeout: 10000}).toBe(true);
+        // the pin menu of the board's blocks offers the expander's pins; the address menu its address
+        const menus = await page.evaluate(() => {
+            const device = window.__makerblocksTestHooks.vm.extensionManager.loadedDeviceObject();
+            const info = device.getInfo();
+            const items = (category, menu) => device[info.find(c => c.id === category).menus[menu].items]();
+            return {
+                pins: items('pin', 'pins').map(item => (typeof item === 'string' ? item : item.text)),
+                address: items('ioExpander', 'addresses')[0]
+            };
+        });
+        expect(menus.pins).toContain('Expander 1 P3');
+        expect(menus.address).toEqual({text: '0x39 (Expander 1)', value: '0x39'});
+
+        await page.evaluate(xml => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const ws = ScratchBlocks.getMainWorkspace();
+            ws.clear();
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ws);
+        }, '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+            '<block type="event_whenmakerblocksbegin" x="40" y="40"><next>' +
+            '<block type="makerblocks_pin_setDigitalOutput"><value name="PIN"><shadow type="makerblocks_pin_menu_pins">' +
+            '<field name="pins">@exp-1:P3</field></shadow></value><value name="LEVEL">' +
+            '<shadow type="makerblocks_pin_menu_level"><field name="level">0</field></shadow></value></block>' +
+            '</next></block></xml>');
+        const code = page.locator('.cm-content').first();
+        await expect(code).toContainText('import pcf8574');
+        await expect(code).toContainText('pcf8574.setup(1, 0x39, 1)');
+        await expect(code).toContainText('pcf8574.write_pin(1, 3, 0)');
+        expect(pageErrors).toEqual([]);
+    });
 });

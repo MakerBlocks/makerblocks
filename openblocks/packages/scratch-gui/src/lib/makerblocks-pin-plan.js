@@ -16,8 +16,8 @@
  * without an enable block. `wiringForGenerator` hands the same reading to the Python generator.
  */
 import {
-    adviceLevel, computeWiredPinPlan, parsePartReference, pinAdvice, pinOfValue, planMeta, wiredPartNames,
-    wiredPinAdvice
+    adviceLevel, computeWiredPinPlan, expanderPinCode, parsePartReference, pinAdvice, pinOfValue, planMeta,
+    wiredPartNames, wiredPinAdvice
 } from '@makerblocks/boards';
 
 import {announcePinAdvice} from './makerblocks-toast';
@@ -118,10 +118,11 @@ const computeWorkspacePlan = (workspace, vm) => {
 
 /**
  * What the wiring contributes to the program of a workspace, for the generator (`generator.wiring`): the board
- * pin behind every part a pin menu can name, and the enable blocks the wiring stands in for.
+ * pin behind every part a pin menu can name, the enable blocks the wiring stands in for, and the packs' code
+ * for the pins an I/O expander adds (`expanderPinCode`).
  * @param {object} workspace - the workspace being generated
  * @param {object} vm - the VM
- * @returns {?{pins: object, engines: Array<object>}} the reading, or null without a board
+ * @returns {?{pins: object, engines: Array<object>, expanderPins: object}} the reading, or null without a board
  */
 const wiringForGenerator = (workspace, vm) => {
     const board = boardOf(vm);
@@ -136,7 +137,11 @@ const wiringForGenerator = (workspace, vm) => {
     const engines = plan.wired
         .filter(engine => engine.block)
         .map(engine => ({type: engine.block.type, fields: engine.block.fields}));
-    return {pins, engines};
+    const providers = {};
+    (vm.runtime.packs ? vm.runtime.packs.forBoard(board.id) : []).forEach(pack => {
+        if (pack.blocks && pack.blocks.pinProvider) providers[pack.id] = pack.blocks.pinProvider;
+    });
+    return {pins, engines, expanderPins: expanderPinCode(code, plan.wired, providers)};
 };
 
 /**

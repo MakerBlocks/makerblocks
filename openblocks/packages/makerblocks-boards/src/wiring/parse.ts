@@ -94,6 +94,7 @@ const PART_KEYS = [
   'description',
   'version',
   'pack',
+  'expands',
   'onboard',
   'i2c',
   'element',
@@ -793,6 +794,20 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
       groups.push(group)
     })
     part.internal = groups
+  }
+  const expands = c.object('part.expands', p.expands, false)
+  if (expands) {
+    c.onlyKeys('part.expands', expands, ['unit', 'pins'])
+    const unit = c.string('part.expands.unit', expands.unit)
+    const pinIds = pinIdList(c, 'part.expands.pins', expands.pins, true)
+    if (unit !== null && !(Object.hasOwn(params, unit) && params[unit].type === 'number')) {
+      c.fail('part.expands.unit', `"${unit}" names no number in params`)
+    }
+    for (const id of pinIds ?? []) {
+      if (!Object.hasOwn(part.pins, id)) c.fail('part.expands.pins', `"${id}" is not a pin of the part`)
+    }
+    if (!part.pack) c.fail('part.expands', 'a part that adds pins names the pack that works them ("pack")')
+    if (unit !== null && pinIds) part.expands = { unit, pins: pinIds }
   }
   const i18n = partTexts(c, 'part.i18n', p.i18n, Object.keys(part.params ?? {}))
   if (i18n) part.i18n = i18n

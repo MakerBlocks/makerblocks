@@ -198,6 +198,49 @@ describe('a wired project', () => {
   })
 })
 
+describe('a digital pin block on a pin an I/O expander adds', () => {
+  const block = (type, pin, level) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_pin_${type}">` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">${pin}</field></shadow></value>` +
+        (level === undefined
+          ? ''
+          : `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">${level}</field></shadow></value>`) +
+        `</block></next></block>`,
+    )
+  const reading = (pin) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_console_consolePrint">` +
+        `<value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow><block type="${DEVICE}_pin_readDigitalPin">` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">${pin}</field></shadow></value>` +
+        `</block></value></block></next></block>`,
+    )
+  const P0 = {
+    // eslint-disable-next-line no-template-curly-in-string -- the template the pack writes
+    write: 'pcf8574.write_pin(2, 0, ${LEVEL})',
+    read: 'pcf8574.read_pin(2, 0)',
+    imports: ['import pcf8574'],
+    setup: 'pcf8574.setup(2, 0x39, 1)',
+  }
+
+  test("writes and reads through the expander's pack, sets the expander up once, and leaves board pins alone", () => {
+    definePacks()
+    const generator = packGenerator()
+    generator.wiring = { pins: { '@led-1:A': null }, engines: [], expanderPins: { '@exp-1:P0': P0, '@led-1:A': P0 } }
+    const code = generate(generator, block('setDigitalOutput', '@exp-1:P0', '0'))
+    expect(code).toContain('\nimport pcf8574\n')
+    expect(code).toContain('pcf8574.setup(2, 0x39, 1)\n')
+    expect(code).toContain('pcf8574.write_pin(2, 0, 0)\n')
+    expect(code).not.toContain('set_pin(')
+    expect(generate(generator, block('setDigitalOutput', '@led-1:A', '1'))).toContain('pcf8574.write_pin(2, 0, 1)\n')
+    expect(generate(generator, reading('@exp-1:P0'))).toContain('print(pcf8574.read_pin(2, 0))')
+    // a board pin is the board's own code, as before
+    const plain = generate(generator, block('setDigitalOutput', '5', '1'))
+    expect(plain).toContain('set_pin(5, 1)\n')
+    expect(plain).not.toContain('pcf8574')
+  })
+})
+
 describe('require_api', () => {
   test('the C3 api.json has require_api, so the program should require major.minor of the manifest', () => {
     // major.minor of whatever API the staged C3 image carries (a hard-coded '1.8' went stale at 1.9.0)

@@ -747,6 +747,8 @@
         "{owner} (the board default)": "{owner}（ボードの標準）",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu": "パーツ「{part}」は配線図にありません：メニューから選んでください",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab": "{pin} はボードのピンにつながっていません：「配線」タブでつないでください",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it": "{pin}はI/Oエキスパンダーのピンです：デジタルピンを設定・読み取りするブロックだけが使えます",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab": "{part}がボードのI2Cバスにつながっていません：「配線」タブでSDAとSCLをつないでください",
         "this board has no free {engine} for {parts}": "このボードには、{parts} に使える空きの {engine} がありません",
         "Wiring: {reason}": "配線：{reason}",
         "The program uses {count} block that cannot run on this board: {names}": "このプログラムは、このボードで動かせないブロックを{count}個使っています：{names}",

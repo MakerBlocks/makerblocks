@@ -8,7 +8,7 @@
 import { resolveMenuItems } from '../device-info'
 import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
-import type { BoardManifest, BoardMenu, BoardMenuItem } from '../types'
+import type { BoardManifest, BoardMenu, BoardMenuItem, PinProvider } from '../types'
 import { resolveBindings } from './bindings'
 import { partFromSource } from './library'
 import { i2cAddress, paramValue } from './params'
@@ -29,6 +29,23 @@ export interface CodePartPin {
   boardPin: string | null
   /** The capabilities of that board pin. */
   capabilities: string[]
+  /** When it is wired to a pin another part adds instead (an I/O expander's): that pin's reference. */
+  expanderPin?: string
+}
+
+/** A pin a placed part adds to the board (`expands`: an I/O expander's P3), as the board's pin menus offer it. */
+export interface CodeExpanderPin {
+  /** What a block stores: `@<instance>:<pin>`. */
+  ref: string
+  instance: string
+  pin: string
+  /** The part's name with the pin's label: "Expander 1 P3". */
+  name: string
+  pack: string
+  /** The part's number in the blocks (its `expands.unit` parameter). */
+  unit: number
+  /** The pin's place in `expands.pins`. */
+  index: number
 }
 
 /** A bus the wires imply, with the menu values of its board pins. */
@@ -38,6 +55,8 @@ export interface CodeBus {
   pins: Record<string, string>
   /** The names of the parts on the bus. */
   names: string[]
+  /** Their instance ids, in the same order. */
+  instances: string[]
 }
 
 /** A placed part that asks for a block pack, with what its settings say. */
@@ -57,6 +76,8 @@ export interface CodeWiring {
   buses: CodeBus[]
   /** The placed parts that ask for a pack, in the diagram's order. */
   devices: CodeDevice[]
+  /** The pins the placed parts add to the board, part by part. */
+  expanderPins: CodeExpanderPin[]
   /** Pin menu value -> the capability the pin is kept for: a function chosen for it, or the wire on it. */
   reserved: Record<string, string>
   /** The block packs the placed parts ask for. */
@@ -115,7 +136,7 @@ export function diagramCatalogue(diagram: Diagram, bundled: Catalogue): Catalogu
  * @returns the part pins to offer, the implied buses, the pins that are spoken for and the packs
  */
 export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules: RuleSet): CodeWiring {
-  const out: CodeWiring = { pins: [], buses: [], devices: [], reserved: {}, packs: [] }
+  const out: CodeWiring = { pins: [], buses: [], devices: [], expanderPins: [], reserved: {}, packs: [] }
   if (!diagram) return out
   for (const placed of diagram.parts) {
     const part = catalogue[placed.part]
@@ -129,6 +150,21 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
       address: i2cAddress(part, placed.config),
       settings,
     })
+    const pack = part.pack
+    if (part.expands) {
+      const unit = Object.hasOwn(settings, part.expands.unit) ? Number(settings[part.expands.unit]) : 1
+      part.expands.pins.forEach((pin, index) => {
+        out.expanderPins.push({
+          ref: partReference(placed.id, pin),
+          instance: placed.id,
+          pin,
+          name: `${placed.name} ${part.pins[pin].label}`,
+          pack,
+          unit,
+          index,
+        })
+      })
+    }
   }
   const bindings = resolveBindings(diagram, catalogue)
   const board = diagram.parts.find((p) => p.id === bindings.board)
@@ -162,6 +198,9 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
       pack: part.pack ?? null,
       boardPin: value ?? null,
       capabilities: binding.boardPin ? (boardPart?.pins[binding.boardPin.pin]?.caps ?? []) : [],
+      ...(binding.expanderPin && {
+        expanderPin: partReference(binding.expanderPin.instance, binding.expanderPin.pin),
+      }),
     })
   }
   for (const bus of bindings.buses) {
@@ -172,7 +211,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
     }
     if (Object.keys(pins).length !== Object.keys(bus.pins).length) continue
     const names = bus.parts.map((id) => diagram.parts.find((p) => p.id === id)?.name ?? id)
-    out.buses.push({ protocol: bus.protocol, pins, names })
+    out.buses.push({ protocol: bus.protocol, pins, names, instances: [...bus.parts] })
   }
   out.packs = bindings.packs
   return out
@@ -190,7 +229,10 @@ export function wiredPartNames(code: CodeWiring): Map<string, string[]> {
     if (!names.includes(name)) names.push(name)
     users.set(value, names)
   }
-  for (const p of code.pins) if (p.boardPin !== null) use(p.boardPin, p.name)
+  for (const p of code.pins) {
+    if (p.boardPin !== null) use(p.boardPin, p.name)
+    else if (p.expanderPin) use(p.expanderPin, p.name)
+  }
   for (const bus of code.buses) for (const value of Object.values(bus.pins)) bus.names.forEach((n) => use(value, n))
   return users
 }
@@ -244,12 +286,27 @@ export function wiringMenuItems(
     })
   // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins. A wired part says
   // its pin: "NeoPixel 1 (IO7)".
+  const expanderName = new Map(code.expanderPins.map((x) => [x.ref, x.name]))
   const partItems = menu.acceptReporters
     ? code.pins
         .filter((p) => p.pack === pack && (capability === '' || p.capabilities.includes(capability)))
-        .map((p) => ({ text: p.boardPin === null ? p.name : `${p.name} (${pinName(p.boardPin)})`, value: p.ref }))
+        .map((p) => {
+          const at = p.boardPin !== null ? pinName(p.boardPin) : p.expanderPin && expanderName.get(p.expanderPin)
+          return { text: at ? `${p.name} (${at})` : p.name, value: p.ref }
+        })
     : []
-  const all = partItems.concat(boardItems.filter((item) => item.value !== '' || partItems.length === 0))
+  // The pins a placed part adds (an I/O expander's) come last, in the board's menus of any pin or digital pins:
+  // "Expander 1 P3", with what is wired to it.
+  const expanderItems =
+    menu.acceptReporters && pack === null && (capability === '' || capability === 'digital')
+      ? code.expanderPins.map((x) => {
+          const names = users.get(x.ref)
+          return { text: names ? `${x.name} (${names.join(', ')})` : x.name, value: x.ref }
+        })
+      : []
+  const all = partItems
+    .concat(boardItems.filter((item) => item.value !== '' || partItems.length + expanderItems.length === 0))
+    .concat(expanderItems)
   return all.length ? all : [{ text: 'none', value: '' }]
 }
 
@@ -284,12 +341,67 @@ export function wiringAddressItems(code: CodeWiring, menu: BoardMenu, pack: stri
   return all.length ? all : [{ text: 'none', value: '' }]
 }
 
+/** What the generator writes for a block that works a pin an I/O expander adds. */
+export interface ExpanderPinCode {
+  /** The code that writes a level to the pin, with `${LEVEL}` left for the block's level. */
+  write: string
+  /** The code that reads the pin. */
+  read: string
+  imports: string[]
+  /** The line that sets the expander up in the program's setup; null while it is not on an I2C bus. */
+  setup: string | null
+}
+
+/**
+ * What the generator needs for every pin the placed parts add, and for every part wired to one: the pack's
+ * `pinProvider` templates filled in with the part's number, the pin's index, its address and its bus.
+ * @param code - the diagram as the Code tab reads it
+ * @param wired - the engines the wiring implies (`computeWiredPinPlan(...).wired`)
+ * @param providers - pack id -> its `pinProvider`
+ * @returns part reference (`@exp-1:P3`, `@led-1:A`) -> the code
+ */
+export function expanderPinCode(
+  code: CodeWiring,
+  wired: readonly WiredEngine[],
+  providers: Readonly<Record<string, PinProvider>>,
+): Record<string, ExpanderPinCode> {
+  const out: Record<string, ExpanderPinCode> = {}
+  const fill = (template: string, values: Record<string, string>): string =>
+    template.replace(/\$\{([A-Z]+)\}/g, (all: string, name: string) =>
+      Object.hasOwn(values, name) ? values[name] : all,
+    )
+  for (const x of code.expanderPins) {
+    const provider = Object.hasOwn(providers, x.pack) ? providers[x.pack] : null
+    if (!provider) continue
+    const device = code.devices.find((d) => d.instance === x.instance)
+    const engine = wired.find((w) => w.protocol === 'i2c' && w.instances.includes(x.instance))
+    const at = { UNIT: String(x.unit), INDEX: String(x.index) }
+    out[x.ref] = {
+      write: fill(provider.write, at),
+      read: fill(provider.read, at),
+      imports: provider.imports ?? [],
+      setup:
+        engine && device?.address != null
+          ? fill(provider.setup, {
+              UNIT: String(x.unit),
+              ADDRESS: addressValue(device.address),
+              ENGINE: String(engine.n),
+            })
+          : null,
+    }
+  }
+  for (const p of code.pins) if (p.expanderPin && Object.hasOwn(out, p.expanderPin)) out[p.ref] = out[p.expanderPin]
+  return out
+}
+
 /** An engine the plan has because of the wiring. */
 export interface WiredEngine {
   protocol: string
   n: number
   /** The names of the parts on the bus. */
   names: string[]
+  /** Their instance ids. */
+  instances: string[]
   /**
    * The enable block that stands for it in the plan and the generator (its opcode and argument texts); null when
    * the workspace or the board already provides the engine on these pins.
@@ -322,6 +434,9 @@ export function computeWiredPinPlan(
   }
   const warnings: Record<string, string[]> = {}
   const byRef = new Map(code.pins.map((p) => [p.ref, p]))
+  const expanderByRef = new Map(code.expanderPins.map((x) => [x.ref, x]))
+  // Expander instance -> the blocks that use one of its pins: its bus is checked once the engines are known.
+  const expanderUses = new Map<string, string[]>()
   const wiredTo = wiredPartNames(code)
   const mapped = blocks.map((block) => {
     const pinArgs = Object.hasOwn(meta, block.type) ? Object.keys(meta[block.type].pins) : []
@@ -341,6 +456,22 @@ export function computeWiredPinPlan(
         continue
       }
       const pin = byRef.get(fields[arg] ?? '')
+      // A pin an I/O expander adds, chosen itself or through the part wired to it: it claims no board pin.
+      const direct = expanderByRef.get(fields[arg] ?? '')
+      const expander =
+        direct ?? (pin?.boardPin === null && pin.expanderPin ? expanderByRef.get(pin.expanderPin) : undefined)
+      if (expander) {
+        if (meta[block.type].pinAccess !== arg) {
+          problem(
+            block.id,
+            `${direct ? direct.name : pin?.name} is on an I/O expander: only the blocks that set or read a digital pin can use it`,
+          )
+        } else {
+          expanderUses.set(expander.instance, (expanderUses.get(expander.instance) ?? []).concat(block.id))
+        }
+        fields[arg] = ''
+        continue
+      }
       if (!pin) {
         problem(block.id, `the part "${reference.instance}" is not on the wiring diagram: choose from the menu`)
       } else if (pin.boardPin === null) {
@@ -384,7 +515,7 @@ export function computeWiredPinPlan(
     const existing = enabled(bus.protocol).find((b) => samePins(b, bus))
     if (existing) {
       const n = Number(existing.fields[entry[1].provides?.number ?? ''])
-      wired.push({ protocol: bus.protocol, n, names: bus.names, block: null })
+      wired.push({ protocol: bus.protocol, n, names: bus.names, instances: bus.instances, block: null })
       continue
     }
     const implicit = (manifest.engines?.[bus.protocol]?.implicit ?? []).at(0)
@@ -394,7 +525,7 @@ export function computeWiredPinPlan(
       bus.pins.sda === pinOfGpio(defaultBus?.sda) &&
       bus.pins.scl === pinOfGpio(defaultBus?.scl)
     if (onDefault && !taken(bus.protocol).has(implicit)) {
-      wired.push({ protocol: bus.protocol, n: implicit, names: bus.names, block: null })
+      wired.push({ protocol: bus.protocol, n: implicit, names: bus.names, instances: bus.instances, block: null })
       continue
     }
     pending.push(bus)
@@ -419,7 +550,15 @@ export function computeWiredPinPlan(
     }
     // A pin the bus does not have (SPI without a line back) is the menu's "none".
     for (const arg of Object.keys(m.pins)) fields[arg] ??= 'None'
-    wired.push({ protocol: bus.protocol, n, names: bus.names, block: { id, type, fields } })
+    wired.push({ protocol: bus.protocol, n, names: bus.names, instances: bus.instances, block: { id, type, fields } })
+  }
+
+  for (const [instance, ids] of expanderUses) {
+    if (wired.some((w) => w.protocol === 'i2c' && w.instances.includes(instance))) continue
+    const name = code.devices.find((d) => d.instance === instance)?.name ?? instance
+    for (const id of new Set(ids)) {
+      problem(id, `${name} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab`)
+    }
   }
 
   const implied = wired.flatMap((w) => (w.block ? [w.block] : []))

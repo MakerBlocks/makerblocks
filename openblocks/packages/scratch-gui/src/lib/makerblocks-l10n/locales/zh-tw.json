@@ -747,6 +747,8 @@
         "{owner} (the board default)": "{owner}（開發板預設）",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu": "元件「{part}」不在接線圖上：請從選單中選擇",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab": "{pin} 還沒有接到開發板的腳位：請在「接線」頁籤把它接上",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it": "{pin} 在 I/O 擴充器上：只有設定或讀取數位腳位的積木可以使用它",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab": "{part} 沒有接到開發板的 I2C 匯流排上：請在「接線」頁籤連接它的 SDA 和 SCL",
         "this board has no free {engine} for {parts}": "這塊開發板沒有空閒的 {engine} 可以給 {parts} 使用",
         "Wiring: {reason}": "接線：{reason}",
         "The program uses {count} block that cannot run on this board: {names}": "程式用了 {count} 個無法在這塊開發板上執行的積木：{names}",
