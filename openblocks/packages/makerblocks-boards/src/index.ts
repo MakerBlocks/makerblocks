@@ -298,6 +298,7 @@ export {
   type BoardBlock,
   type BoardBlockInclude,
   type BoardBlockPython,
+  type PartLink,
   type PinProvider,
   type BoardBlocks,
   type BoardBlocksSource,

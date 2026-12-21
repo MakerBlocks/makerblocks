@@ -174,7 +174,8 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
           ref: partReference(placed.id, pin),
           instance: placed.id,
           pin,
-          name: `${placed.name} ${part.pins[pin].label}`,
+          // DEVICENAME.<pin name>: "Expander 1.P3"
+          name: `${placed.name}.${part.pins[pin].label}`,
           pack,
           unit,
           index,
@@ -369,7 +370,7 @@ export function wiringMenuItems(
         })
     : []
   // The pins a placed part adds (an I/O expander's) come last, in the board's menus of any pin or digital pins:
-  // "Expander 1 P3", with what is wired to it.
+  // "Expander 1.P3", with what is wired to it.
   const expanderItems =
     menu.acceptReporters && pack === null && (capability === '' || capability === 'digital')
       ? code.expanderPins.map((x) => {

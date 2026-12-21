@@ -8,6 +8,27 @@
       "color3": "#5E3EAD",
       "blocks": [
         {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up OLED on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import makerblocks_parts", "import ssd1306", "import makerblocks_screens"],
+            "instance": {
+              "name": "oled",
+              "code": "makerblocks_screens.Screen(ssd1306.SSD1306_I2C(128, 64, i2c(${ENGINE:field}), makerblocks_parts.address(i2c(${ENGINE:field}), (0x3C, 0x3D), \"OLED\")))"
+            }
+          }
+        },
+        "---",
+        {
           "opcode": "useOled",
           "blockType": "command",
           "text": "draw on the OLED on I2C [ENGINE] instead of the board's screen",
@@ -251,6 +272,15 @@
           ]
         }
       }
+    }
+  ],
+  "parts": [
+    {
+      "category": "ssd1306",
+      "setup": "setup",
+      "part": "ssd1306",
+      "key": "ENGINE",
+      "bus": "ENGINE"
     }
   ]
 }

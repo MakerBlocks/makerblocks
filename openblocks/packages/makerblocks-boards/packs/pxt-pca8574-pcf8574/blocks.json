@@ -617,5 +617,16 @@
     "read": "pcf8574.read_pin(${UNIT}, ${INDEX})",
     "setup": "pcf8574.setup(${UNIT}, ${ADDRESS}, ${ENGINE})",
     "imports": ["import pcf8574"]
-  }
+  },
+  "parts": [
+    {
+      "category": "ioExpander",
+      "setup": "setup",
+      "part": "pcf8574-module",
+      "key": "N",
+      "params": { "N": "expander" },
+      "address": "ADDRESS",
+      "bus": "ENGINE"
+    }
+  ]
 }

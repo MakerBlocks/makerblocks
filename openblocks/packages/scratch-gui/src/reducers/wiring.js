@@ -10,6 +10,7 @@ const SETTLE = 'scratch-gui/wiring/SETTLE';
 const CHANGE = 'scratch-gui/wiring/CHANGE';
 const UNDO = 'scratch-gui/wiring/UNDO';
 const REDO = 'scratch-gui/wiring/REDO';
+const UNUSED = 'scratch-gui/wiring/UNUSED';
 
 const HISTORY_LIMIT = 100;
 
@@ -17,14 +18,24 @@ const initialState = {
     diagram: emptyDiagram(),
     past: [],
     future: [],
-    source: 'project'
+    source: 'project',
+    // The parts whose setup block is not in use (lib/wiring/part-sync.js): drawn greyed out.
+    unused: []
 };
 
 const reducer = function (state, action) {
     if (typeof state === 'undefined') state = initialState;
     switch (action.type) {
     case LOAD:
-        return {diagram: action.diagram || emptyDiagram(), past: [], future: [], source: 'project'};
+        return {
+            diagram: action.diagram || emptyDiagram(),
+            past: [],
+            future: [],
+            source: 'project',
+            unused: state.unused
+        };
+    case UNUSED:
+        return Object.assign({}, state, {unused: action.ids});
     case SETTLE:
         if (action.diagram === state.diagram) return state;
         return Object.assign({}, state, {diagram: action.diagram, source: 'auto'});
@@ -34,7 +45,8 @@ const reducer = function (state, action) {
             diagram: action.diagram,
             past: [...state.past, state.diagram].slice(-HISTORY_LIMIT),
             future: [],
-            source: 'user'
+            source: 'user',
+            unused: state.unused
         };
     case UNDO:
         if (!state.past.length) return state;
@@ -42,7 +54,8 @@ const reducer = function (state, action) {
             diagram: state.past[state.past.length - 1],
             past: state.past.slice(0, -1),
             future: [state.diagram, ...state.future],
-            source: 'user'
+            source: 'user',
+            unused: state.unused
         };
     case REDO:
         if (!state.future.length) return state;
@@ -50,7 +63,8 @@ const reducer = function (state, action) {
             diagram: state.future[0],
             past: [...state.past, state.diagram],
             future: state.future.slice(1),
-            source: 'user'
+            source: 'user',
+            unused: state.unused
         };
     default:
         return state;
@@ -78,6 +92,13 @@ const settleWiring = diagram => ({type: SETTLE, diagram});
  */
 const changeWiring = diagram => ({type: CHANGE, diagram});
 
+/**
+ * The parts whose setup block is not in use, to draw greyed out.
+ * @param {Array.<string>} ids - the parts' instance ids
+ * @returns {object} the action
+ */
+const setUnusedParts = ids => ({type: UNUSED, ids});
+
 const undoWiring = () => ({type: UNDO});
 const redoWiring = () => ({type: REDO});
 
@@ -87,6 +108,7 @@ export {
     changeWiring,
     loadWiring,
     redoWiring,
+    setUnusedParts,
     settleWiring,
     undoWiring
 };

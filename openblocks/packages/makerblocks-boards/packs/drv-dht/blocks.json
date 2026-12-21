@@ -8,108 +8,150 @@
       "color3": "#0B8E69",
       "blocks": [
         {
-          "opcode": "dht22Temperature",
-          "blockType": "reporter",
-          "text": "DHT22 on pin [PIN] temperature (°C)",
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up [MODEL] [N] on pin [PIN]",
           "arguments": {
+            "MODEL": {
+              "type": "string",
+              "menu": "models",
+              "default": "DHT22"
+            },
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
             "PIN": {
               "type": "number",
               "menu": "pins",
               "default": "1"
             }
           },
-          "engine": {
-            "number": "PIN"
-          },
           "python": {
-            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT22\").temperature()",
-            "order": "ATOMIC",
+            "code": "",
             "imports": ["import makerblocks_parts", "import machine", "import dht"],
             "instance": {
-              "name": "dht22",
-              "code": "dht.DHT22(machine.Pin(pin_gpio(${PIN=1})))"
-            }
-          }
-        },
-        {
-          "opcode": "dht22Humidity",
-          "blockType": "reporter",
-          "text": "DHT22 on pin [PIN] humidity (%)",
-          "arguments": {
-            "PIN": {
-              "type": "number",
-              "menu": "pins",
-              "default": "1"
-            }
-          },
-          "engine": {
-            "number": "PIN"
-          },
-          "python": {
-            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT22\").humidity()",
-            "order": "ATOMIC",
-            "imports": ["import makerblocks_parts", "import machine", "import dht"],
-            "instance": {
-              "name": "dht22",
-              "code": "dht.DHT22(machine.Pin(pin_gpio(${PIN=1})))"
+              "name": "dht",
+              "key": "N",
+              "code": "${MODEL:item}(machine.Pin(pin_gpio(${PIN=1})))"
             }
           }
         },
         "---",
         {
-          "opcode": "dht11Temperature",
+          "opcode": "temperature",
           "blockType": "reporter",
-          "text": "DHT11 on pin [PIN] temperature (°C)",
+          "text": "DHT [N] temperature (°C)",
           "arguments": {
-            "PIN": {
-              "type": "number",
-              "menu": "pins",
+            "N": {
+              "type": "string",
+              "menu": "units",
               "default": "1"
             }
           },
-          "engine": {
-            "number": "PIN"
-          },
           "python": {
-            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT11\").temperature()",
-            "order": "ATOMIC",
+            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT\").temperature()",
             "imports": ["import makerblocks_parts", "import machine", "import dht"],
             "instance": {
-              "name": "dht11",
-              "code": "dht.DHT11(machine.Pin(pin_gpio(${PIN=1})))"
-            }
+              "name": "dht",
+              "key": "N"
+            },
+            "order": "ATOMIC"
           }
         },
         {
-          "opcode": "dht11Humidity",
+          "opcode": "humidity",
           "blockType": "reporter",
-          "text": "DHT11 on pin [PIN] humidity (%)",
+          "text": "DHT [N] humidity (%)",
           "arguments": {
-            "PIN": {
-              "type": "number",
-              "menu": "pins",
+            "N": {
+              "type": "string",
+              "menu": "units",
               "default": "1"
             }
           },
-          "engine": {
-            "number": "PIN"
-          },
           "python": {
-            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT11\").humidity()",
-            "order": "ATOMIC",
+            "code": "makerblocks_parts.measured(${INSTANCE}, 2000, \"DHT\").humidity()",
             "imports": ["import makerblocks_parts", "import machine", "import dht"],
             "instance": {
-              "name": "dht11",
-              "code": "dht.DHT11(machine.Pin(pin_gpio(${PIN=1})))"
-            }
+              "name": "dht",
+              "key": "N"
+            },
+            "order": "ATOMIC"
           }
         }
       ],
       "menus": {
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            }
+          ]
+        },
+        "models": {
+          "items": [
+            {
+              "text": "DHT22",
+              "value": "DHT22",
+              "python": "dht.DHT22"
+            },
+            {
+              "text": "DHT11",
+              "value": "DHT11",
+              "python": "dht.DHT11"
+            }
+          ]
+        },
         "pins": {
           "acceptReporters": true,
           "source": "pins"
         }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "dht",
+      "setup": "setup",
+      "part": "dht",
+      "key": "N",
+      "params": {
+        "N": "dht",
+        "MODEL": "model"
+      },
+      "pins": {
+        "PIN": "DATA"
       }
     }
   ]

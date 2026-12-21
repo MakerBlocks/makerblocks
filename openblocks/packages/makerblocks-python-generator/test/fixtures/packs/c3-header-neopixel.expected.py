@@ -2,6 +2,8 @@
 from makerblocks import *
 import pixels
 
+_pixels_1 = pixels.Strip(1, 12)
+
 import random
 import math
 import machine
@@ -10,13 +12,12 @@ import lvgl as lv
 
 init_display()
 
-pixels.px_init(1, 12)
-pixels.px_set(0, 0xff8800)
-pixels.px_fill(0xff8800)
-pixels.px_show()
-pixels.px_clear()
-pixels.px_brightness(50)
-pixels.px_rainbow(0)
-pixels.px_shift(1)
+_pixels_1.set(0, 0xff8800)
+_pixels_1.fill(0xff8800)
+_pixels_1.show()
+_pixels_1.clear()
+_pixels_1.brightness(50)
+_pixels_1.rainbow(0)
+_pixels_1.shift(1)
 print(pixels.px_wheel(0))
-print(pixels.px_count())
+print(_pixels_1.count())

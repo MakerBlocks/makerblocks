@@ -10,13 +10,16 @@ import {
 } from './types'
 import { CATEGORY_ID, Checker, HEX_COLOUR, IDENTIFIER, isObject, KEBAB_ID, type JsonObject } from './validation'
 
-const ROOT_KEYS = ['categories', 'hats', 'pinProvider']
+const ROOT_KEYS = ['categories', 'hats', 'pinProvider', 'parts']
+const PART_LINK_KEYS = ['category', 'setup', 'part', 'key', 'params', 'address', 'bus', 'pins']
 const PIN_PROVIDER_KEYS = ['write', 'read', 'setup', 'imports']
 const PIN_ACCESS_KEYS = ['pin', 'does', 'level']
 const CATEGORY_KEYS = ['id', 'name', 'color1', 'color2', 'color3', 'blocks', 'menus']
 const CATEGORY_INCLUDE_KEYS = ['include']
 const BLOCK_INCLUDE_KEYS = ['include', 'blocks']
 /** `<set>:<category>`: a kebab-case set id and a category id. */
+/** A part id of the wiring catalogue (`pcf8574-module`). */
+const PART_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/
 export const INCLUDE_REF = /^([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+)$/i
 const MENU_KEYS = ['acceptReporters', 'items', 'source']
 const ITEM_KEYS = ['text', 'value', 'python']
@@ -46,7 +49,7 @@ const PYTHON_KEYS = [
   'pinAccess',
 ]
 const HOIST_KINDS = ['engines', 'setup'] as const
-const INSTANCE_KEYS = ['name', 'code']
+const INSTANCE_KEYS = ['name', 'code', 'key']
 const HAT_KEYS = ['kind', 'name', 'condition', 'params', 'suffixKey', 'imports', 'preamble']
 const BLOCK_TYPES = ['command', 'reporter', 'boolean'] as const
 const ARGUMENT_TYPES: readonly BoardArgumentType[] = [
@@ -165,7 +168,67 @@ export function validateBlocksShape(input: unknown): ValidationResult<BoardBlock
     c.stringArray('blocks.pinProvider.imports', provider.imports, false)
   }
 
+  checkPartLinks(c, root.parts, categories ?? [])
+
   return c.result(root as unknown as BoardBlocksSource)
+}
+
+/**
+ * The setup blocks' links to parts (`parts`): each names a setup block of a category of this file, and every
+ * argument it names is one of that block's.
+ * @param c - the checker
+ * @param value - `blocks.parts` as written
+ * @param categories - the file's categories as written
+ */
+function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void {
+  const links = c.array('blocks.parts', value, false)
+  links?.forEach((raw, i) => {
+    const path = `blocks.parts[${i}]`
+    const link = c.object(path, raw)
+    if (!link) return
+    c.onlyKeys(path, link, PART_LINK_KEYS)
+    const categoryId = c.string(`${path}.category`, link.category)
+    const setup = c.string(`${path}.setup`, link.setup)
+    c.string(`${path}.part`, link.part, true, PART_ID, 'expected a part id')
+    const category = categories.find(
+      (cat): cat is JsonObject => typeof cat === 'object' && cat !== null && (cat as JsonObject).id === categoryId,
+    )
+    if (categoryId !== null && !category) {
+      c.fail(`${path}.category`, `no category "${categoryId}" in this file`)
+      return
+    }
+    const blocks = Array.isArray(category?.blocks) ? (category.blocks as unknown[]) : []
+    const block = blocks.find(
+      (b): b is JsonObject => typeof b === 'object' && b !== null && (b as JsonObject).opcode === setup,
+    )
+    if (setup !== null && category && !block) {
+      c.fail(`${path}.setup`, `no block "${setup}" in category "${categoryId}"`)
+      return
+    }
+    const args = new Set(Object.keys((block?.arguments as JsonObject | undefined) ?? {}))
+    const isArg = (at: string, name: unknown): void => {
+      if (typeof name !== 'string') c.fail(at, 'expected an argument name')
+      else if (block && !args.has(name)) c.fail(at, `"${name}" is not an argument of "${setup}"`)
+    }
+    if (link.key !== undefined) isArg(`${path}.key`, link.key)
+    if (link.address !== undefined) isArg(`${path}.address`, link.address)
+    if (link.bus !== undefined) isArg(`${path}.bus`, link.bus)
+    for (const key of ['params', 'pins'] as const) {
+      const map = c.object(`${path}.${key}`, link[key], false)
+      for (const [arg, target] of Object.entries(map ?? {})) {
+        isArg(`${path}.${key}.${arg}`, arg)
+        c.string(`${path}.${key}.${arg}`, target)
+      }
+    }
+    // The key names the part among several, so it must be something the part is told apart by.
+    if (typeof link.key === 'string') {
+      const params = (link.params ?? {}) as JsonObject
+      const pins = (link.pins ?? {}) as JsonObject
+      if (link.key !== link.bus && !Object.hasOwn(params, link.key) && !Object.hasOwn(pins, link.key)) {
+        c.fail(`${path}.key`, 'must be the bus argument, or an argument in "params" or "pins"')
+      }
+    }
+  })
 }
 
 function checkIncludeRef(c: Checker, path: string, value: unknown): void {
@@ -356,6 +419,10 @@ function checkPython(
   if (instance) {
     c.onlyKeys(`${path}.instance`, instance, INSTANCE_KEYS)
     c.string(`${path}.instance.name`, instance.name, true, IDENTIFIER, 'must be an identifier')
+    const instanceKey = c.string(`${path}.instance.key`, instance.key, false)
+    if (instanceKey !== null && !argNames.has(instanceKey)) {
+      c.fail(`${path}.instance.key`, `"${instanceKey}" is not an argument of the block`)
+    }
     const instanceCode = c.string(`${path}.instance.code`, instance.code, false)
     if (instanceCode !== null) {
       checkTemplate(c, `${path}.instance.code`, instanceCode, argNames, ['value', 'field', 'item'], menuArgs)
@@ -377,7 +444,6 @@ function checkPython(
     ] as const) {
       if (name !== null && !argNames.has(name)) c.fail(`${path}.pinAccess.${key}`, `"${name}" is not an argument`)
     }
-    if (does === 'read' && access.level !== undefined) c.fail(`${path}.pinAccess.level`, 'only for "write"')
   }
 
   if (ctx.isHat) {

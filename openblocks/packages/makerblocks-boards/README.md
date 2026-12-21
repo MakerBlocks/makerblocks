@@ -663,9 +663,13 @@ program's setup, per engine number:
 
 generates `_env_1 = envsensor.EnvSensor(i2c(1))` in setup and `_env_1.bmp_temperature()` in the block.
 Two blocks with the same instance `name` and engine number share the object; a block with `instance:
-{ "name": "env" }` (no code) only refers to it. Pin-owning packs (servo, NeoPixel, buzzer, DS18B20)
-keep a pin argument (`"menu": "pins"`, `"source": "pins"` lists the board's pads by silk name, the
-value is the pad's id) and translate it with `makerblocks.pin_gpio(pin)`; the plan still sees the claim.
+{ "name": "env" }` (no code) only refers to it. With `"key": "N"` the object is numbered by that argument
+instead of the engine: a device on pins (servo, NeoPixel, buzzer, DS18B20, DHT) has a setup block `set up servo
+[N] on pin [PIN]` whose instance is `{ "name": "servo", "key": "N", "code": "${PIN=1}" }` (`_servo_1 = 7`), and
+its other blocks name the device by number (`{ "name": "servo", "key": "N" }`, `servo.servo_angle(${INSTANCE},
+…)`). The pin argument (`"menu": "pins"`, `"source": "pins"` lists the board's pads by silk name, the value is
+the pad's id) is translated with `makerblocks.pin_gpio(pin)`; the plan still sees the claim. A callee read
+from a menu item (`${MODEL:item}(…)`, items `"python": "dht.DHT22"`) is checked by the audit once per item.
 Menu sources: `pins`, `pins:<capability>`, `engines:<protocol>` (every instance of the manifest, for
 enable blocks), `engines:<protocol>:enabled` (only the instances the workspace enabled, for blocks that
 use one: the editor lists them from the enable blocks when the dropdown opens, and offers "enable
@@ -683,9 +687,21 @@ expander, pins: [P0, ..., P7] }` in `part.yaml`); its pack says the code (`"pinP
 "pcf8574.setup(${UNIT}, ${ADDRESS}, ${ENGINE})", "imports": [...] }` at the top of its `blocks.json`); and a
 board block says what it does with its pin (`"pinAccess": { "pin": "PIN", "does": "write", "level": "LEVEL" }`
 in its `python`). Once the part is on the wiring diagram the board's menus of any pin or digital pins end with
-its pins ("Expander 1 P3"), a part wired to one is offered by name ("LED 1 (Expander 1 P3)"), and the generator
+its pins ("Expander 1.P3"), a part wired to one is offered by name ("LED 1 (Expander 1.P3)"), and the generator
 writes the pack's code with the part's number, its address and the I2C bus the wires put it on, and sets the
-part up in the program's setup. Other blocks that take a pin are told they cannot use it. Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
+part up in the program's setup. Other blocks that take a pin are told they cannot use it.
+
+A pack whose part sits on the wiring diagram names the block that sets it up (`"parts"` at the top of its
+`blocks.json`, a list): `{ "category": "ioExpander", "setup": "setup", "part": "pcf8574-module", "key": "N",
+"params": { "N": "expander" }, "address": "ADDRESS", "bus": "ENGINE" }`, or NeoPixel's `{ "category": "pixels",
+"setup": "init", "part": "neopixel", "pins": { "PIN": "DIN" } }`. `key` is the
+argument by which the pack's other blocks name the part (an argument of `params`, `pins` or the `bus`); without
+one the pack has one such part. `params` maps arguments to the part's number parameters, `address` to its I2C
+address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL are wired to, `pins` to its
+pins. The editor keeps the block and the part in step, and greys out blocks that name a part no running
+setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
+
+Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
 (`python.hoist: "engines"` sends its line to the program's setup); `engine: { "needs": "audio" }`
 marks a block that needs a sound output in the workspace.
 

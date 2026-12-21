@@ -8,6 +8,27 @@
       "color3": "#0B8E69",
       "blocks": [
         {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up BME280 on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import makerblocks_parts", "import adafruit_bme280.basic"],
+            "instance": {
+              "name": "adafruitBme280I2c",
+              "code": "adafruit_bme280.basic.Adafruit_BME280_I2C(makerblocks_parts.i2c(${ENGINE:field}), makerblocks_parts.address(makerblocks_parts.i2c(${ENGINE:field}), (0x77, 0x76), \"BME280\"))"
+            }
+          }
+        },
+        "---",
+        {
           "opcode": "temperature",
           "blockType": "reporter",
           "text": "BME280 on I2C [ENGINE] temperature (°C)",
@@ -122,6 +143,15 @@
           "source": "engines:i2c:enabled"
         }
       }
+    }
+  ],
+  "parts": [
+    {
+      "category": "bme280",
+      "setup": "setup",
+      "part": "bme280",
+      "key": "ENGINE",
+      "bus": "ENGINE"
     }
   ]
 }

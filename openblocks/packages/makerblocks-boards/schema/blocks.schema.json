@@ -26,6 +26,82 @@
       "items": {
         "$ref": "#/$defs/hat"
       }
+    },
+    "pinProvider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["write", "read", "setup"],
+      "description": "A pack's code for the pins its parts add to the board (an I/O expander's P0-P7), used by the board's blocks with python.pinAccess.",
+      "properties": {
+        "write": {
+          "type": "string",
+          "description": "Sets a pin: ${UNIT}, ${INDEX} and ${LEVEL}."
+        },
+        "read": {
+          "type": "string",
+          "description": "Reads a pin: ${UNIT} and ${INDEX}."
+        },
+        "setup": {
+          "type": "string",
+          "description": "Sets the part up once: ${UNIT}, ${ADDRESS} and ${ENGINE}."
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "description": "Setup blocks and the parts they stand for on the wiring diagram: placing the block places the part, wired; changing or removing either changes or removes the other.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "setup", "part"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "The category the setup block is in."
+          },
+          "setup": {
+            "type": "string",
+            "description": "The setup block's opcode."
+          },
+          "part": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+            "description": "The part placed for it."
+          },
+          "key": {
+            "type": "string",
+            "description": "The argument the setup block and the pack's other blocks share to name one part among several: the bus argument, or one in params or pins. Without it the pack has one such part."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Argument -> the part's parameter it is, both ways."
+          },
+          "address": {
+            "type": "string",
+            "description": "The argument with the part's I2C address; the part's chip and jumper settings follow it."
+          },
+          "bus": {
+            "type": "string",
+            "description": "The argument with the I2C bus number; the part's SDA and SCL are wired to that bus's pins."
+          },
+          "pins": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Argument with a board pin -> the part's pin wired to it."
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -130,10 +206,14 @@
         "instance": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["name", "code"],
+          "required": ["name"],
           "properties": {
             "name": {
               "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "description": "The argument whose value numbers the object (the device's number in the blocks): `_<name>_<value>`. Without it, the engine argument's."
             },
             "code": {
               "type": "string",

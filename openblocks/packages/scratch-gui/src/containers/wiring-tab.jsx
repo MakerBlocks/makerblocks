@@ -43,6 +43,7 @@ const WiringTab = props => {
         past,
         projectTitle,
         source,
+        unused,
         vm
     } = props;
     // The parts that come with the editor, those of the catalogues the person added and those the project carries.
@@ -111,6 +112,7 @@ const WiringTab = props => {
             projectTitle={projectTitle}
             rules={rules}
             target={targetOfBoard(manifestInForce)}
+            unused={unused}
             onBeforeRemovePart={handleBeforeRemovePart}
             onChange={handleChange}
             onChangeCatalogues={setCatalogues}
@@ -140,6 +142,7 @@ WiringTab.propTypes = {
     past: PropTypes.arrayOf(PropTypes.object).isRequired,
     projectTitle: PropTypes.string,
     source: PropTypes.string.isRequired,
+    unused: PropTypes.arrayOf(PropTypes.string),
     vm: PropTypes.instanceOf(VM).isRequired
 };
 
@@ -150,7 +153,8 @@ const mapStateToProps = state => ({
     isRealtimeMode: state.scratchGui.programMode ? state.scratchGui.programMode.isRealtimeMode : false,
     past: state.scratchGui.wiring.past,
     projectTitle: state.scratchGui.projectTitle,
-    source: state.scratchGui.wiring.source
+    source: state.scratchGui.wiring.source,
+    unused: state.scratchGui.wiring.unused
 });
 
 const mapDispatchToProps = dispatch => ({

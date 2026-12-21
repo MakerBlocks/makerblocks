@@ -8,6 +8,27 @@
       "color3": "#0B8E69",
       "blocks": [
         {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up SHT3x on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import makerblocks_parts", "import adafruit_sht31d"],
+            "instance": {
+              "name": "sht31d",
+              "code": "adafruit_sht31d.SHT31D(makerblocks_parts.i2c(${ENGINE:field}), makerblocks_parts.address(makerblocks_parts.i2c(${ENGINE:field}), (0x44, 0x45), \"SHT3x\"))"
+            }
+          }
+        },
+        "---",
+        {
           "opcode": "temperature",
           "blockType": "reporter",
           "text": "SHT3x on I2C [ENGINE] temperature (°C)",
@@ -93,6 +114,15 @@
           ]
         }
       }
+    }
+  ],
+  "parts": [
+    {
+      "category": "sht3x",
+      "setup": "setup",
+      "part": "sht3x",
+      "key": "ENGINE",
+      "bus": "ENGINE"
     }
   ]
 }

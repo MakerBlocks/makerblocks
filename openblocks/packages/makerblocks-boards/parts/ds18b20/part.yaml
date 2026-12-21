@@ -10,6 +10,8 @@ description: Temperature sensor on one data wire (OneWire). Several can share th
 art: art.svg
 pack: c3-header-ds18b20
 onboard: [pullup]
+params:
+  ds18b20: { type: number, label: DS18B20 number in the blocks, default: 1, min: 1, max: 8 }
 headers:
   - { id: J1, side: left, pins: [GND, VCC, DQ] }
 pins:
@@ -21,18 +23,30 @@ i18n:
   de:
     name: 'DS18B20'
     description: 'Temperatursensor an einer einzigen Datenleitung (OneWire). Mehrere können sich die Leitung teilen.'
+    params:
+      ds18b20: 'DS18B20-Nummer in den Blöcken'
   es:
     name: 'DS18B20'
     description: 'Sensor de temperatura con un solo cable de datos (OneWire). Varios pueden compartir el cable.'
+    params:
+      ds18b20: 'Número de DS18B20 en los bloques'
   ja:
     name: 'DS18B20'
     description: '1本のデータ用ワイヤー（OneWire）でつなぐ温度センサーです。同じワイヤーに何個もつなげます。'
+    params:
+      ds18b20: 'ブロックでのDS18B20番号'
   ko:
     name: 'DS18B20'
     description: '데이터 전선 하나(OneWire)로 연결하는 온도 센서예요. 같은 전선에 여러 개를 연결할 수 있어요.'
+    params:
+      ds18b20: '블록에서 쓰는 DS18B20 번호'
   zh-cn:
     name: 'DS18B20'
     description: '只用一根数据线（OneWire）的温度传感器。多个传感器可以共用这根线。'
+    params:
+      ds18b20: '积木中的 DS18B20 编号'
   zh-tw:
     name: 'DS18B20'
     description: '只用一條資料線（OneWire）的溫度感測器。多個感測器可以共用這條線。'
+    params:
+      ds18b20: '積木中的 DS18B20 編號'

@@ -362,6 +362,8 @@ export interface DiagramPart {
    * fit.
    */
   functions?: Record<string, string>
+  /** The id of the setup block the part stands for in the program (`PartLink`); set by the editor. */
+  block?: string
 }
 
 export interface DiagramWire {

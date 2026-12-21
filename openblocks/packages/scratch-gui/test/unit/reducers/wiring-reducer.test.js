@@ -2,6 +2,7 @@ import reducer, {
     changeWiring,
     loadWiring,
     redoWiring,
+    setUnusedParts,
     settleWiring,
     undoWiring,
     wiringInitialState
@@ -45,6 +46,16 @@ describe('wiring reducer', () => {
         let state = reducer(undefined, changeWiring(diagram(1))); // eslint-disable-line no-undefined
         state = reducer(state, loadWiring(null));
         expect(state).toEqual(wiringInitialState);
+    });
+    test('the unused parts are kept through edits, undo and loading until the next list', () => {
+        let state = reducer(undefined, setUnusedParts(['p1'])); // eslint-disable-line no-undefined
+        expect(state.unused).toEqual(['p1']);
+        state = reducer(state, changeWiring(diagram(1)));
+        state = reducer(state, changeWiring(diagram(2)));
+        state = reducer(reducer(state, undoWiring()), redoWiring());
+        state = reducer(state, loadWiring(diagram(3)));
+        expect(state.unused).toEqual(['p1']);
+        expect(reducer(state, setUnusedParts([])).unused).toEqual([]);
     });
     test('the history keeps the last 100 steps', () => {
         let state;

@@ -8,6 +8,27 @@
       "color3": "#0B8E69",
       "blocks": [
         {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up VL53L0X on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import makerblocks_parts", "import adafruit_vl53l0x"],
+            "instance": {
+              "name": "vl53l0x",
+              "code": "adafruit_vl53l0x.VL53L0X(makerblocks_parts.i2c(i2c(${ENGINE:field})), makerblocks_parts.address(i2c(${ENGINE:field}), (0x29,), \"VL53L0X\"))"
+            }
+          }
+        },
+        "---",
+        {
           "opcode": "range",
           "blockType": "reporter",
           "text": "VL53L0X on I2C [ENGINE] distance (mm)",
@@ -120,6 +141,15 @@
           "source": "engines:i2c:enabled"
         }
       }
+    }
+  ],
+  "parts": [
+    {
+      "category": "vl53l0x",
+      "setup": "setup",
+      "part": "vl53l0x",
+      "key": "ENGINE",
+      "bus": "ENGINE"
     }
   ]
 }

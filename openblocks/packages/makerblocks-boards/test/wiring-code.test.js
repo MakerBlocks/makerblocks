@@ -242,14 +242,14 @@ describe('part references', () => {
 })
 
 describe('the pin plan of a wired board', () => {
-  const angle = (pin) => ({ id: 'b1', type: type('servo', 'angle'), fields: { PIN: pin } })
+  const servoSetup = (pin) => ({ id: 'b1', type: type('servo', 'setup'), fields: { N: '1', PIN: pin } })
   test('a part reference claims the pin the part is wired to, wherever that is', () => {
     for (const [pin, value] of [
       ['IO6', '2'],
       ['IO1', '1'],
     ]) {
       const plan = computeWiredPinPlan(
-        [angle('@servo-1:SIG')],
+        [servoSetup('@servo-1:SIG')],
         meta,
         manifest,
         codeWiring(servoOn(pin), parts, rules),
@@ -260,16 +260,16 @@ describe('the pin plan of a wired board', () => {
   })
   test('a part that is placed but not wired to the board stops the upload with its name', () => {
     const code = codeWiring(diagramOf([SERVO], []), parts, rules)
-    const plan = computeWiredPinPlan([angle('@servo-1:SIG')], meta, manifest, code)
+    const plan = computeWiredPinPlan([servoSetup('@servo-1:SIG')], meta, manifest, code)
     expect(plan.issues.b1).toEqual(['Servo 1 is not wired to a pin of the board: connect it on the Wiring tab'])
     expect(plan.claims).toEqual([])
   })
   test('a reference to a part that is gone is a problem of the block', () => {
-    const plan = computeWiredPinPlan([angle('@servo-9:SIG')], meta, manifest, codeWiring(null, parts, rules))
+    const plan = computeWiredPinPlan([servoSetup('@servo-9:SIG')], meta, manifest, codeWiring(null, parts, rules))
     expect(plan.issues.b1).toEqual(['the part "servo-9" is not on the wiring diagram: choose from the menu'])
   })
   test('a plain pin is read as before', () => {
-    const plan = computeWiredPinPlan([angle('2')], meta, manifest, codeWiring(servoOn('IO6'), parts, rules))
+    const plan = computeWiredPinPlan([servoSetup('2')], meta, manifest, codeWiring(servoOn('IO6'), parts, rules))
     expect(plan.issues.b1).toEqual([])
     expect(plan.wired).toEqual([])
   })
@@ -480,23 +480,23 @@ describe('pins an I/O expander adds', () => {
       ref: '@exp-1:P3',
       instance: 'exp-1',
       pin: 'P3',
-      name: 'Expander 1 P3',
+      name: 'Expander 1.P3',
       pack: 'pxt-pca8574-pcf8574',
       unit: 2,
       index: 3,
     })
     expect(code.pins.find((p) => p.instance === 'led-1')).toMatchObject({ boardPin: null, expanderPin: '@exp-1:P3' })
     const items = wiringMenuItems(code, manifest, PINS_MENU, null)
-    expect(items[0]).toEqual({ text: 'LED 1 (Expander 1 P3)', value: '@led-1:A' })
+    expect(items[0]).toEqual({ text: 'LED 1 (Expander 1.P3)', value: '@led-1:A' })
     expect(items.slice(-8).map((i) => i.text)).toEqual([
-      'Expander 1 P0',
-      'Expander 1 P1',
-      'Expander 1 P2',
-      'Expander 1 P3 (LED 1)',
-      'Expander 1 P4',
-      'Expander 1 P5',
-      'Expander 1 P6',
-      'Expander 1 P7',
+      'Expander 1.P0',
+      'Expander 1.P1',
+      'Expander 1.P2',
+      'Expander 1.P3 (LED 1)',
+      'Expander 1.P4',
+      'Expander 1.P5',
+      'Expander 1.P6',
+      'Expander 1.P7',
     ])
     // not in a pack's pin menu, nor in a menu of PWM pins
     expect(

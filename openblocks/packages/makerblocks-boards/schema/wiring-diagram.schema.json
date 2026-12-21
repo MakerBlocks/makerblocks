@@ -66,6 +66,10 @@
               "type": "string",
               "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
             }
+          },
+          "block": {
+            "type": "string",
+            "description": "The id of the setup block the part stands for in the program (a pack's \"parts\" in blocks.json); the editor keeps the two in step."
           }
         }
       }

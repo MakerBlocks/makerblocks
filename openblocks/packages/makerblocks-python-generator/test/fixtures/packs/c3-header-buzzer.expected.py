@@ -2,6 +2,8 @@
 from makerblocks import *
 import buzzer
 
+_buzzer_1 = 1
+
 import random
 import math
 import machine
@@ -10,9 +12,9 @@ import lvgl as lv
 
 init_display()
 
-buzzer.buzz_tone(1, 440, 200)
-buzzer.buzz_note(1, 'C4', 200)
-buzzer.buzz_melody(1, 'C4:1 E4:1 G4:1 C5:2', 120)
-buzzer.buzz_start(1, 440)
-buzzer.buzz_stop(1)
+buzzer.buzz_tone(_buzzer_1, 440, 200)
+buzzer.buzz_note(_buzzer_1, 'C4', 200)
+buzzer.buzz_melody(_buzzer_1, 'C4:1 E4:1 G4:1 C5:2', 120)
+buzzer.buzz_start(_buzzer_1, 440)
+buzzer.buzz_stop(_buzzer_1)
 print(buzzer.note_frequency('A4'))

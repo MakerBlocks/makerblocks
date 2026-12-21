@@ -2,6 +2,8 @@
 from makerblocks import *
 import servo
 
+_servo_1 = 1
+
 import random
 import math
 import machine
@@ -10,6 +12,6 @@ import lvgl as lv
 
 init_display()
 
-servo.servo_angle(1, 90)
-servo.servo_pulse(1, 1500)
-servo.servo_off(1)
+servo.servo_angle(_servo_1, 90)
+servo.servo_pulse(_servo_1, 1500)
+servo.servo_off(_servo_1)

@@ -930,7 +930,19 @@ const PLUG_KEYS = ['part', 'header', 'into']
 const SOCKET_KEYS = ['part', 'header']
 const UNATTACHED_KEYS = ['pin', 'was', 'board']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
-const DIAGRAM_PART_KEYS = ['id', 'part', 'version', 'name', 'x', 'y', 'rotation', 'flip', 'config', 'functions']
+const DIAGRAM_PART_KEYS = [
+  'id',
+  'part',
+  'version',
+  'name',
+  'x',
+  'y',
+  'rotation',
+  'flip',
+  'config',
+  'functions',
+  'block',
+]
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
 const ROTATIONS = [0, 90, 180, 270]
@@ -987,6 +999,8 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
         part.functions = functions as Record<string, string>
       } else c.fail(`${path}.functions`, 'expected capability names such as "i2c" or "pwm"')
     }
+    const block = c.string(`${path}.block`, p.block, false)
+    if (block !== null) part.block = block
     diagram.parts.push(part)
   })
   const wireIds = new Set<string>()

@@ -51,7 +51,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         // no expander blocks before the part is placed
         await expect(page.getByRole('treeitem', {name: 'I/O expander'})).toHaveCount(0);
         await page.evaluate(() => {
-            window.__makerblocksTestHooks.vm.setWiring({
+            window.__makerblocksTestHooks.vm.replaceWiring({
                 version: 1,
                 parts: [
                     {id: 'board', part: 'spotpear-c3-minitv-144', name: 'C3', x: 0, y: 0},
@@ -94,7 +94,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
         await page.evaluate(() => {
             const wire = (id, from, to) => ({id, from, to});
-            window.__makerblocksTestHooks.vm.setWiring({
+            window.__makerblocksTestHooks.vm.replaceWiring({
                 version: 1,
                 parts: [
                     {id: 'board', part: 'spotpear-c3-minitv-144', name: 'C3', x: 0, y: 0},
@@ -123,7 +123,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
                 address: items('ioExpander', 'addresses')[0]
             };
         });
-        expect(menus.pins).toContain('Expander 1 P3');
+        expect(menus.pins).toContain('Expander 1.P3');
         expect(menus.address).toEqual({text: '0x39 (Expander 1)', value: '0x39'});
 
         await page.evaluate(xml => {
@@ -133,14 +133,21 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
             ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ws);
         }, '<xml xmlns="http://www.w3.org/1999/xhtml">' +
             '<block type="event_whenmakerblocksbegin" x="40" y="40"><next>' +
+            // The expander's setup block (it takes Expander 1 on the diagram), then a board pin block on its P3.
+            '<block type="makerblocks_ioExpander_setup"><field name="N">1</field><value name="ADDRESS">' +
+            '<shadow type="makerblocks_ioExpander_menu_addresses"><field name="addresses">0x39</field></shadow>' +
+            '</value><field name="ENGINE">1</field><next>' +
             '<block type="makerblocks_pin_setDigitalOutput"><value name="PIN"><shadow type="makerblocks_pin_menu_pins">' +
             '<field name="pins">@exp-1:P3</field></shadow></value><value name="LEVEL">' +
             '<shadow type="makerblocks_pin_menu_level"><field name="level">0</field></shadow></value></block>' +
-            '</next></block></xml>');
+            '</next></block></next></block></xml>');
         const code = page.locator('.cm-content').first();
         await expect(code).toContainText('import pcf8574');
         await expect(code).toContainText('pcf8574.setup(1, 0x39, 1)');
         await expect(code).toContainText('pcf8574.write_pin(1, 3, 0)');
+        // the setup block took the part on the diagram, rather than placing another
+        expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts
+            .filter(p => p.part === 'pcf8574-module').map(p => p.id))).toEqual(['exp-1']);
         expect(pageErrors).toEqual([]);
     });
 });

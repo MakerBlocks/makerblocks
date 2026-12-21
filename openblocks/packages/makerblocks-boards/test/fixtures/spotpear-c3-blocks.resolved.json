@@ -46,7 +46,11 @@
             "PIN": { "type": "number", "menu": "pins", "default": "0" },
             "LEVEL": { "type": "string", "menu": "level", "default": "1" }
           },
-          "python": { "code": "read_pin(${PIN=0}) == ${LEVEL=1}", "order": "RELATIONAL" }
+          "python": {
+            "code": "read_pin(${PIN=0}) == ${LEVEL=1}",
+            "order": "RELATIONAL",
+            "pinAccess": { "pin": "PIN", "does": "read", "level": "LEVEL" }
+          }
         },
         {
           "opcode": "readAnalogPin",
