@@ -96,11 +96,11 @@ test.describe('a board from a URL with its own packs', () => {
         await expect(page.getByText('Test Board Y').first()).toBeVisible();
         // the vendor pack applies to the board and is already in the toolbox
         await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Vendor servo'})).toBeVisible();
-        // the pack library lists only the board's packs: no bundled example pack, the vendor pack not removable
+        // the pack library lists only the board's packs: no bundled NeoPixel pack, the vendor pack not removable
         await page.getByTitle('Add Extension').click();
         await expect(packLibrary(page)).toBeVisible();
         await expect(page.locator('button[data-pack-id="vendor-servo"]')).toBeVisible();
-        await expect(page.locator('button[data-pack-id="example-led-strip"]')).toHaveCount(0);
+        await expect(page.locator('button[data-pack-id="c3-header-neopixel"]')).toHaveCount(0);
         await expect(page.locator('[data-remove-pack="vendor-servo"]')).toHaveCount(0);
         await packLibrary(page).getByRole('button', {name: 'Back'})
             .click();
