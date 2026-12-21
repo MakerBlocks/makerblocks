@@ -87,5 +87,6 @@
         "pins": { "acceptReporters": true, "source": "pins" }
       }
     }
-  ]
+  ],
+  "parts": [{ "category": "pixels", "setup": "init", "part": "neopixel", "pins": { "PIN": "DIN" } }]
 }
