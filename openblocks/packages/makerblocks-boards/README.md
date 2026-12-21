@@ -466,15 +466,15 @@ Legs are numbered 1 front left, 2 front right, 3 back left, 4 back right. Its ma
 
 A **pack** is a `blocks.json` category set that attaches to one or more boards (TODO 39): a folder with a
 `pack.json`, a `blocks.json` (the same shape as a board's, `include` references allowed), an optional icon and
-an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`example-led-strip` is the proof that a
-folder shows up: a WS2812 strip over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
+an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`c3-header-neopixel`, for example: WS2812
+strips and rings over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
 the pack library, and "Add from URL" takes a `pack.json` or an **index** that lists packs.
 
 ```jsonc
 {
   "packVersion": 2, // 1 and 2 are understood; 2 adds engines (below) and "provides"
-  "id": "example-led-strip", // kebab-case, unique across packs
-  "name": "LED strip",
+  "id": "c3-header-neopixel", // kebab-case, unique across packs
+  "name": "NeoPixel",
   "description": "...", // optional
   "version": "1.0.0", // optional, semver
   "icon": "icon.svg", // optional, relative to pack.json unless absolute
@@ -496,7 +496,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
     { "id": "ds18b20", "name": "DS18B20", "bus": "onewire", "family": "0x28" }, // OneWire family code (first ROM byte)
     { "id": "ws2812", "name": "WS2812 strip", "bus": "gpio" }, // bus: i2c | onewire | gpio | spi | uart
   ],
-  "driver": "ledstrip.py", // optional: uploaded to /lib/ (the top level without folders); blocks `import ledstrip`
+  "driver": "pixels.py", // optional: uploaded to /lib/ (the top level without folders); blocks `import pixels`
   "blocks": "blocks.json", // relative to pack.json unless absolute
   "provides": {
     // optional (format 2): engines the pack adds to the board, see "Engines" below

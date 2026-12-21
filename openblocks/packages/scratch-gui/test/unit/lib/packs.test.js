@@ -66,7 +66,7 @@ describe('origins', () => {
     test('originOf', () => {
         expect(originOf('https://packs.test/c3/index.json')).toBe('https://packs.test');
         expect(originOf('http://localhost:8601/x/pack.json')).toBe('http://localhost:8601');
-        expect(originOf('static/packs/example-led-strip/pack.json')).toBe('http://localhost');
+        expect(originOf('static/packs/c3-header-neopixel/pack.json')).toBe('http://localhost');
         expect(originOf('::not a url')).toBe('http://localhost');
     });
     test('a new origin is asked once, then remembered; a refusal is not', async () => {
@@ -132,33 +132,36 @@ describe('catalogue', () => {
             pack: {id: 'other', name: 'Other', description: 'd', boards: ['spotpear-s3-amoled-143']},
             placeholder: null
         };
-        const example = {id: 'example-led-strip', source: 'bundled', pack: {id: 'example-led-strip', boards: ['*']}, placeholder: null};
-        const cards = buildPackCatalogue(fakeVm([placeholder, other, example]), 'icon.svg');
-        // The six C3 header packs and the five packs that fetch their driver (bundled, not added) come first in id
-        // order, then the example, then the rest.
+        const neopixel = {
+            id: 'c3-header-neopixel',
+            source: 'bundled',
+            pack: {id: 'c3-header-neopixel', boards: ['*']},
+            placeholder: null
+        };
+        const cards = buildPackCatalogue(fakeVm([placeholder, other, neopixel]), 'icon.svg');
+        // The six C3 header packs and the five packs that fetch their driver come first in id order (the NeoPixel
+        // one added, the others not), then the rest.
         const headerPacks = ['c3-header-bmp280-aht20', 'c3-header-buzzer', 'c3-header-ds18b20', 'c3-header-gpio',
             'c3-header-neopixel', 'c3-header-servo', 'drv-bme280', 'drv-dht', 'drv-sht3x', 'drv-ssd1306',
             'drv-vl53l0x'];
         expect(cards.map(card => [card.id, card.source, card.added, card.removable])).toEqual(
-            headerPacks.map(id => [id, 'bundled', false, false]).concat([
-                ['example-led-strip', 'bundled', true, true],
+            headerPacks.map(id => [id, 'bundled', id === 'c3-header-neopixel', id === 'c3-header-neopixel']).concat([
                 ['gone', 'placeholder', true, true]
             ]));
-        const exampleCard = cards.find(card => card.id === 'example-led-strip');
+        const neopixelCard = cards.find(card => card.id === 'c3-header-neopixel');
         const goneCard = cards.find(card => card.id === 'gone');
-        expect(exampleCard.capability.state).toBe('ok');
-        expect(exampleCard.iconURL).toMatch(/^data:image\/svg\+xml/);
+        expect(neopixelCard.capability.state).toBe('ok');
+        expect(neopixelCard.iconURL).toMatch(/^data:image\/svg\+xml/);
         expect(cards.find(card => card.id === 'c3-header-ds18b20').capability.state).toBe('unknown');
         expect(goneCard.capability).toEqual({state: 'missing', reasons: ['not in the store']});
         expect(goneCard.description).toBe('not in the store');
         expect(goneCard.iconURL).toBe('icon.svg');
         const fresh = buildPackCatalogue(fakeVm([]), 'icon.svg');
-        expect(fresh.map(card => [card.id, card.added])).toEqual(
-            headerPacks.concat(['example-led-strip']).map(id => [id, false]));
+        expect(fresh.map(card => [card.id, card.added])).toEqual(headerPacks.map(id => [id, false]));
         // The VM's report wins over the static estimate once the check has run.
-        const withReport = fakeVm([example]);
-        withReport.runtime.capabilities = {report: {packs: {'example-led-strip': {state: 'missing', reasons: [{text: 'nope'}]}}}};
-        expect(buildPackCatalogue(withReport, 'icon.svg').find(card => card.id === 'example-led-strip').capability)
+        const withReport = fakeVm([neopixel]);
+        withReport.runtime.capabilities = {report: {packs: {'c3-header-neopixel': {state: 'missing', reasons: [{text: 'nope'}]}}}};
+        expect(buildPackCatalogue(withReport, 'icon.svg').find(card => card.id === 'c3-header-neopixel').capability)
             .toEqual({state: 'missing', reasons: ['nope']});
     });
 });
@@ -226,16 +229,16 @@ describe('loader', () => {
     });
 
     test('resolveRecordedPack: bundled by id, then the store, else null', async () => {
-        const bundled = await resolveRecordedPack({id: 'example-led-strip', url: 'anything', hash: 'stale'});
+        const bundled = await resolveRecordedPack({id: 'c3-header-neopixel', url: 'anything', hash: 'stale'});
         expect(bundled.source).toBe('bundled');
-        expect(bundled.pack.id).toBe('example-led-strip');
-        expect(bundled.driver).toContain('def strip_init');
-        expect(bundled.baseUrl).toBe('static/packs/example-led-strip/');
+        expect(bundled.pack.id).toBe('c3-header-neopixel');
+        expect(bundled.driver).toContain('def px_init');
+        expect(bundled.baseUrl).toBe('static/packs/c3-header-neopixel/');
         expect(await resolveRecordedPack({id: 'nope', url: 'https://x/nope/pack.json'})).toBeNull();
         await putCachedPack({id: 'stored', source: 'url', url: 'https://x/stored/pack.json', hash: 'h1', pack: {id: 'stored'}, blocks: {}});
         expect((await resolveRecordedPack({id: 'stored', hash: 'h1'})).url).toBe('https://x/stored/pack.json');
         expect((await resolveRecordedPack({id: 'stored', hash: 'other'})).hash).toBe('h1');
-        await putCachedPack({id: 'example-led-strip', source: 'bundled'});
-        expect((await resolveRecordedPack({id: 'example-led-strip'})).source).toBe('bundled');
+        await putCachedPack({id: 'c3-header-neopixel', source: 'bundled'});
+        expect((await resolveRecordedPack({id: 'c3-header-neopixel'})).source).toBe('bundled');
     });
 });

@@ -17,7 +17,7 @@ const makeTestStorage = require('../fixtures/make-test-storage');
 const readFileToBuffer = require('../fixtures/readProjectFile').readFileToBuffer;
 
 const defaultProject = path.resolve(__dirname, '../fixtures/default.sb3');
-const example = getBundledPack('example-led-strip');
+const neopixel = getBundledPack('c3-header-neopixel');
 
 /**
  * A small pack for the tests.
@@ -69,17 +69,17 @@ const loadDefault = vm => {
 
 test('the registry validates, lists per board and rejects duplicates', t => {
     const registry = new PackRegistry();
-    const entry = registry.add(example.pack, example.blocks, {source: 'bundled', hash: 'abc'});
-    t.equal(entry.id, 'example-led-strip');
-    t.equal(entry.driverModule, 'ledstrip');
-    t.same(entry.categoryIds, ['ledstrip']);
+    const entry = registry.add(neopixel.pack, neopixel.blocks, {source: 'bundled', hash: 'abc'});
+    t.equal(entry.id, 'c3-header-neopixel');
+    t.equal(entry.driverModule, 'pixels');
+    t.same(entry.categoryIds, ['pixels']);
     t.same(entry.capability, {}, 'the capability slot starts empty (TODO 40 fills it)');
-    t.throws(() => registry.add(example.pack, example.blocks), /already added/);
-    t.throws(() => registry.add({packVersion: 1}, example.blocks), /pack\.id: required/);
+    t.throws(() => registry.add(neopixel.pack, neopixel.blocks), /already added/);
+    t.throws(() => registry.add({packVersion: 1}, neopixel.blocks), /pack\.id: required/);
     t.throws(() => registry.add(fakePack({id: 'bad'}).pack, {categories: []}), /blocks\.categories: must not be empty/);
     const sensors = registry.add(fakePack().pack, fakePack().blocks, {url: 'https://packs.test/x/pack.json'});
-    t.same(registry.forBoard('spotpear-c3-minitv-144').map(e => e.id), ['example-led-strip', 'test-sensors']);
-    t.same(registry.forBoard('spotpear-s3-amoled-143').map(e => e.id), ['example-led-strip'],
+    t.same(registry.forBoard('spotpear-c3-minitv-144').map(e => e.id), ['c3-header-neopixel', 'test-sensors']);
+    t.same(registry.forBoard('spotpear-s3-amoled-143').map(e => e.id), ['c3-header-neopixel'],
         '"*" matches every board');
     t.same(registry.list().map(e => e.source), ['bundled', 'session']);
     t.equal(registry.remove('test-sensors'), sensors);
@@ -90,16 +90,16 @@ test('the registry validates, lists per board and rejects duplicates', t => {
 
 test('the manifest device reports pack categories after the board categories', t => {
     const runtime = new Runtime();
-    runtime.packs.add(example.pack, example.blocks, {source: 'bundled'});
+    runtime.packs.add(neopixel.pack, neopixel.blocks, {source: 'bundled'});
     const Device = runtime.boards.get('makerblocks').DeviceClass;
     const device = new Device(runtime, 'makerblocks');
     const info = device.getInfo();
     t.same(info.map(category => category.id),
-        ['pin', 'engines', 'timer', 'display', 'sprites', 'sound', 'sensor', 'wireless', 'console', 'ledstrip']);
+        ['pin', 'engines', 'timer', 'display', 'sprites', 'sound', 'sensor', 'wireless', 'console', 'pixels']);
     const strip = info[info.length - 1];
-    t.equal(strip.pack, 'example-led-strip');
+    t.equal(strip.pack, 'c3-header-neopixel');
     // A pin menu is filled when it opens, so that it can name the parts of the wiring diagram.
-    t.equal(strip.menus.pins.items, 'wiringPinsMenu_example_led_strip_ledstrip_pins');
+    t.equal(strip.menus.pins.items, 'wiringPinsMenu_c3_header_neopixel_pixels_pins');
     t.same(device[strip.menus.pins.items]().map(item => item.text), ['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'],
         'pack pin menus list the board pins');
     t.same(strip.blocks[0].capability, {state: 'unknown', requirements: ['gpio']},
@@ -150,36 +150,36 @@ test('adding and removing a pack while the device is loaded updates its categori
     vm.on(Runtime.PACK_REMOVED, entry => events.removed.push(entry.id));
     vm.on(Runtime.BLOCKSINFO_UPDATE, info => events.refreshed.push(info.id));
 
-    const entry = vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', hash: 'h1'});
-    t.same(events.packs, ['example-led-strip']);
-    t.same(events.added, ['makerblocks_ledstrip'], 'EXTENSION_ADDED per pack category');
+    const entry = vm.addBlockPack(neopixel.pack, neopixel.blocks, {source: 'bundled', hash: 'h1'});
+    t.same(events.packs, ['c3-header-neopixel']);
+    t.same(events.added, ['makerblocks_pixels'], 'EXTENSION_ADDED per pack category');
     const xml = vm.runtime.getBlocksXML();
-    t.same(xml.map(category => category.id).slice(-2), ['makerblocks_console', 'makerblocks_ledstrip'],
+    t.same(xml.map(category => category.id).slice(-2), ['makerblocks_console', 'makerblocks_pixels'],
         'pack categories come last');
-    t.ok(xml[xml.length - 1].xml.includes('<block type="makerblocks_ledstrip_setPixel">'));
-    t.equal(typeof vm.runtime.getOpcodeFunction('makerblocks_ledstrip_show'), 'function');
-    t.ok(events.menus.includes('makerblocks_ledstrip_menu_pins'),
+    t.ok(xml[xml.length - 1].xml.includes('<block type="makerblocks_pixels_set">'));
+    t.equal(typeof vm.runtime.getOpcodeFunction('makerblocks_pixels_show'), 'function');
+    t.ok(events.menus.includes('makerblocks_pixels_menu_pins'),
         'the pack menu shadow is defined under the device prefix');
 
     // A pack for another board does not touch the C3's categories.
     vm.addBlockPack(fakePack({id: 'other-board-pack', boards: ['spotpear-s3-amoled-143']}).pack, fakePack().blocks);
-    t.same(events.added, ['makerblocks_ledstrip']);
+    t.same(events.added, ['makerblocks_pixels']);
 
     // Category ids must not clash with the board's or another pack's.
     const clash = fakePack({id: 'clash'});
     clash.blocks.categories[0].id = 'display';
     t.throws(() => vm.addBlockPack(clash.pack, clash.blocks), /reuses category ids of spotpear-c3-minitv-144:display/);
-    clash.blocks.categories[0].id = 'ledstrip';
+    clash.blocks.categories[0].id = 'pixels';
     t.throws(() => vm.addBlockPack(clash.pack, clash.blocks),
-        /spotpear-c3-minitv-144:ledstrip \(pack example-led-strip\)/);
+        /spotpear-c3-minitv-144:pixels \(pack c3-header-neopixel\)/);
     t.equal(vm.runtime.packs.has('clash'), false);
-    t.throws(() => vm.addBlockPack(example.pack, example.blocks), /already added/);
+    t.throws(() => vm.addBlockPack(neopixel.pack, neopixel.blocks), /already added/);
 
-    t.equal(vm.removeBlockPack('example-led-strip'), true);
-    t.same(events.removed, ['example-led-strip']);
+    t.equal(vm.removeBlockPack('c3-header-neopixel'), true);
+    t.same(events.removed, ['c3-header-neopixel']);
     t.same(events.refreshed, ['makerblocks_pin'], 'the GUI rebuilds the toolbox on BLOCKSINFO_UPDATE');
-    t.notOk(vm.runtime.getBlocksXML().some(category => category.id === 'makerblocks_ledstrip'));
-    t.equal(vm.removeBlockPack('example-led-strip'), false);
+    t.notOk(vm.runtime.getBlocksXML().some(category => category.id === 'makerblocks_pixels'));
+    t.equal(vm.removeBlockPack('c3-header-neopixel'), false);
     t.equal(entry.placeholder, null);
     t.end();
 });
@@ -189,7 +189,7 @@ test('a project records its packs and loads them again through the resolver', as
     await loadDefault(vm);
     await vm.extensionManager.loadDeviceURL('makerblocks');
     vm.runtime.setRealtimeMode(false);
-    vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', hash: 'h-example'});
+    vm.addBlockPack(neopixel.pack, neopixel.blocks, {source: 'bundled', hash: 'h-neopixel'});
     const sensors = fakePack();
     vm.addBlockPack(sensors.pack, sensors.blocks, {source: 'url',
         url: 'https://packs.test/x/pack.json',
@@ -210,7 +210,7 @@ test('a project records its packs and loads them again through the resolver', as
 
     const json = JSON.parse(vm.toJSON());
     t.same(json.device.deviceId, 'makerblocks');
-    t.same(json.makerblocks.packs.map(record => record.id), ['example-led-strip', 'test-sensors']);
+    t.same(json.makerblocks.packs.map(record => record.id), ['c3-header-neopixel', 'test-sensors']);
     const record = json.makerblocks.packs[1];
     t.same(record, {
         id: 'test-sensors',
@@ -224,16 +224,16 @@ test('a project records its packs and loads them again through the resolver', as
                 {opcode: 'beep', blockType: 'command'}]}],
         hats: [{opcode: 'event_whentestsensorsready'}]
     });
-    t.same(recordedPacks(json).map(r => r.id), ['example-led-strip', 'test-sensors']);
+    t.same(recordedPacks(json).map(r => r.id), ['c3-header-neopixel', 'test-sensors']);
     t.same(recordedPacks({}), []);
     t.same(recordedPacks({makerblocks: {packs: [{id: 'Bad Id'}, null, {id: 'ok'}]}}).map(r => r.id), ['ok']);
     t.equal(record.version, undefined);
-    t.equal(recordOf(vm.runtime.packs.get('example-led-strip')).version, '1.1.0');
+    t.equal(recordOf(vm.runtime.packs.get('c3-header-neopixel')).version, '1.1.0');
 
     // Save, forget the packs, load: the resolver hands them back from "the store".
     const blob = await vm.saveProjectSb3();
     const buffer = await blob.arrayBuffer();
-    ['example-led-strip', 'test-sensors', 'elsewhere'].forEach(id => vm.removeBlockPack(id));
+    ['c3-header-neopixel', 'test-sensors', 'elsewhere'].forEach(id => vm.removeBlockPack(id));
     const asked = [];
     vm.runtime.packResolver = rec => {
         asked.push(rec.id);
@@ -243,27 +243,27 @@ test('a project records its packs and loads them again through the resolver', as
                 url: rec.url,
                 hash: rec.hash});
         }
-        if (rec.id === 'example-led-strip') return {pack: example.pack, blocks: example.blocks, source: 'bundled'};
+        if (rec.id === 'c3-header-neopixel') return {pack: neopixel.pack, blocks: neopixel.blocks, source: 'bundled'};
         return null;
     };
     const events = {packs: [], device: []};
     vm.on(Runtime.PACK_ADDED, entry => events.packs.push(entry.id));
     vm.on(Runtime.DEVICE_EXTENSION_ADDED, info => events.device.push(info.categoryInfoArray.map(c => c.id)));
     await vm.loadProject(buffer);
-    t.same(asked, ['example-led-strip', 'test-sensors']);
-    t.same(events.packs, ['example-led-strip', 'test-sensors'], 'packs are registered before the device');
-    t.same(events.device[0].slice(-2), ['makerblocks_ledstrip', 'makerblocks_testsensors'],
+    t.same(asked, ['c3-header-neopixel', 'test-sensors']);
+    t.same(events.packs, ['c3-header-neopixel', 'test-sensors'], 'packs are registered before the device');
+    t.same(events.device[0].slice(-2), ['makerblocks_pixels', 'makerblocks_testsensors'],
         'the device loads with the pack categories');
     t.equal(vm.runtime.isRealtimeMode(), false);
     t.equal(vm.runtime.packs.get('test-sensors').source, 'project');
     t.equal(vm.runtime.packs.get('test-sensors').hash, 'h-sensors');
-    t.equal(vm.runtime.packs.get('example-led-strip').source, 'bundled');
-    t.same(JSON.parse(vm.toJSON()).makerblocks.packs.map(r => r.id), ['example-led-strip', 'test-sensors'],
+    t.equal(vm.runtime.packs.get('c3-header-neopixel').source, 'bundled');
+    t.same(JSON.parse(vm.toJSON()).makerblocks.packs.map(r => r.id), ['c3-header-neopixel', 'test-sensors'],
         'and records them again');
     t.ok(vm.runtime.getTargetForStage().blocks.getBlock('b1'), 'the pack block is still there');
 
     // A resolver that throws still leaves the project openable.
-    ['example-led-strip', 'test-sensors'].forEach(id => vm.removeBlockPack(id));
+    ['c3-header-neopixel', 'test-sensors'].forEach(id => vm.removeBlockPack(id));
     vm.runtime.packResolver = () => Promise.reject(new Error('store is broken'));
     await vm.loadProject(buffer);
     t.equal(vm.runtime.packs.get('test-sensors').placeholder.reason, 'The pack could not be loaded: store is broken');

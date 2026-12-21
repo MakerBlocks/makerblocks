@@ -50,7 +50,7 @@ describe('isMakeCodeUrl', () => {
         expect(isMakeCodeUrl('https://github.com/siyeenove')).toBe(false);
         expect(isMakeCodeUrl('https://packs.example.org/index.json')).toBe(false);
         expect(isMakeCodeUrl('packs/index.json')).toBe(false);
-        expect(isMakeCodeUrl('static/packs/example-led-strip/pack.json')).toBe(false);
+        expect(isMakeCodeUrl('static/packs/c3-header-neopixel/pack.json')).toBe(false);
     });
 });
 

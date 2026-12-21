@@ -1224,7 +1224,7 @@ class Runtime extends EventEmitter {
     /**
      * OpenBlock / MakerBlocks: drop categories from the current device (a block pack removed). The GUI rebuilds the
      * toolbox on `BLOCKSINFO_UPDATE`, which is emitted for the first remaining device category.
-     * @param {Array.<string>} categoryIds - prefixed category ids (`makerblocks_ledstrip`)
+     * @param {Array.<string>} categoryIds - prefixed category ids (`makerblocks_pixels`)
      */
     removeDeviceCategories (categoryIds) {
         const before = this._deviceBlockInfo.length;

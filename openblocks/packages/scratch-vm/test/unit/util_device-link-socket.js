@@ -769,7 +769,7 @@ test('upload writes the pack drivers to /lib/ first and skips the ones the board
     const program = 'from makerblocks import *\nimport ledstrip\nledstrip.strip_show()\n';
     const drivers = [{path: '/lib/ledstrip.py',
         module: 'ledstrip',
-        pack: 'example-led-strip',
+        pack: 'c3-header-neopixel',
         text: 'def strip_show():\n    pass\n'}];
     const stdoutSince = mark => notifications.slice(mark)
         .filter(message => message.method === 'uploadStdout')

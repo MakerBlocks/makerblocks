@@ -1,6 +1,6 @@
 /**
  * OpenBlock / MakerBlocks: the driver modules a program needs (TODO 41). A pack may ship a MicroPython `driver`
- * (`ledstrip.py`); when a program imports that module, the driver is uploaded to `/lib/<module>.py` before
+ * (`pixels.py`); when a program imports that module, the driver is uploaded to `/lib/<module>.py` before
  * `main.py` (the serial link skips the write when the board already has the same content). A board without
  * folders (the micro:bit) gets it next to `main.py` as `<module>.py`. A pack's `targets` may give a board a driver
  * of its own (an imported MakeCode extension's driver for the ESP32 boards): that one is uploaded there, under the
