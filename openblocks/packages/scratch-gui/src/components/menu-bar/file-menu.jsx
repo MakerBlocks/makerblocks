@@ -13,10 +13,11 @@ import dropdownCaret from './dropdown-caret.svg';
 import useMenuNavigation from '../../hooks/use-menu-navigation';
 
 import sharedMessages from '../../lib/shared-messages';
+import log from '../../lib/log';
 
 import {saveProjectAsCopy} from '../../reducers/project-state';
 import {editCode, toggleLock} from '../../reducers/code';
-import {choosePythonFile, savePythonFile} from '../../lib/makerblocks-python-file';
+import {choosePythonFile, rememberPythonName, savePythonFile} from '../../lib/makerblocks-python-file';
 
 const fileMenu = defineMessage({
     id: 'gui.aria.fileMenu',
@@ -35,6 +36,16 @@ const pythonMessages = defineMessages({
         id: 'gui.makerblocks.code.savePython',
         defaultMessage: 'Save Python code to your computer',
         description: 'File menu item (upload mode, code panel shown): download the code editor\'s code as a .py file'
+    },
+    saveAs: {
+        id: 'gui.makerblocks.code.saveAs',
+        defaultMessage: 'Save the Python code as:',
+        description: 'Asks for the file name when saving the code editor\'s code (browsers without a save dialog)'
+    },
+    fileType: {
+        id: 'gui.makerblocks.code.fileType',
+        defaultMessage: 'Python code',
+        description: 'The .py file type, as the browser\'s save dialog names it'
     },
     replaceEdits: {
         id: 'gui.makerblocks.code.replaceEdits',
@@ -67,17 +78,21 @@ const FileMenu = ({
 
     // MakerBlocks: the code goes into the editor unlocked, so that it stays (see lib/makerblocks-python-file.js)
     const handleLoadPython = useCallback(() => {
-        choosePythonFile().then(code => {
-            if (code === null) return;
+        choosePythonFile().then(file => {
+            if (file === null) return;
             if (!isCodeEditorLocked && isCodeEdited &&
                 !window.confirm(intl.formatMessage(pythonMessages.replaceEdits))) { // eslint-disable-line no-alert
                 return;
             }
-            onLoadPythonCode(code, isCodeEditorLocked);
+            onLoadPythonCode(file.code, isCodeEditorLocked);
+            rememberPythonName(file.name);
         });
     }, [intl, isCodeEdited, isCodeEditorLocked, onLoadPythonCode]);
-    const handleSavePython = useCallback(() => savePythonFile(codeEditorValue, projectTitle),
-        [codeEditorValue, projectTitle]);
+    // asks for the file's name, offering the last one used (see lib/makerblocks-python-file.js)
+    const handleSavePython = useCallback(() => savePythonFile(codeEditorValue, projectTitle, {
+        promptMessage: intl.formatMessage(pythonMessages.saveAs),
+        description: intl.formatMessage(pythonMessages.fileType)
+    }).catch(error => log.warn('saving the Python code failed', error)), [codeEditorValue, intl, projectTitle]);
 
     const {
         menuRef,

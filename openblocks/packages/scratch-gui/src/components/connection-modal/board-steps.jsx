@@ -1214,6 +1214,9 @@ class SwitchBoardStep extends React.Component {
         this.handleSaved = this.handleSaved.bind(this);
         this.handleSkipSave = this.handleSkipSave.bind(this);
     }
+    componentWillUnmount () {
+        this.unmounted = true;
+    }
     handleSwitch () {
         if (this.props.projectChanged) {
             this.setState({stage: 'save'});
@@ -1225,8 +1228,10 @@ class SwitchBoardStep extends React.Component {
         }
     }
     handleSaved () {
-        if (this.props.onSaveProject) this.props.onSaveProject();
-        this.setState({stage: 'replace'});
+        // the save asks for the file's name: cancelled there (null), the step stays so it can be saved or skipped
+        Promise.resolve(this.props.onSaveProject ? this.props.onSaveProject() : true).then(name => {
+            if (name !== null && !this.unmounted) this.setState({stage: 'replace'});
+        });
     }
     handleSkipSave () {
         this.setState({stage: 'replace'});
