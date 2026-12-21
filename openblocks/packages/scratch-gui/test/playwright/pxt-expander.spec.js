@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the I/O expander (pxt/pca8574-pcf8574 for MakeCode, the pack pxt-pca8574-pcf8574 here).
  * Placing its module on the wiring diagram loads the pack, so the "I/O expander" blocks are in the palette; the
