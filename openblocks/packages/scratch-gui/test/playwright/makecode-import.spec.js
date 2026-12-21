@@ -3,6 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: a Microsoft MakeCode extension imported from its GitHub address (README.MakeCode.md,
  * lib/packs/makecode-import.js). Siyeenove's pxt_pybit is served from the importer's test fixtures by

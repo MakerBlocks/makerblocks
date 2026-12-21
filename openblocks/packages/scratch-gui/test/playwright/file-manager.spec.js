@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * MakerBlocks file manager and asset store (goals 5 and 6) over device-link's in-memory board.
  *

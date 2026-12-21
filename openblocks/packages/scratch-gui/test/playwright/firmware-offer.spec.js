@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the MakerBlocks micro:bit firmware (the micro:bit manifest's `firmware.alternatives`, ABI 1):
  * the official MicroPython for the micro:bit V2 that also loads the native modules built from MakeCode extensions'

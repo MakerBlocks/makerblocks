@@ -171,6 +171,7 @@
     ]
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.0",
     "@codemirror/lang-python": "6.2.1",
     "@codemirror/state": "6.7.4",
     "@codemirror/view": "6.43.11",

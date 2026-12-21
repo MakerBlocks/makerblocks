@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: menus filled when they open (TODO 27, 66). The sprite, costume and sound names of the
  * Sprites and Sound blocks come from the project; the `#n` dropdown of a block that uses an engine lists only

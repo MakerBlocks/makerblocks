@@ -40,6 +40,8 @@ import {
 } from '../../reducers/modals';
 import {showAlertWithTimeout} from '../../reducers/alerts';
 import {setRealtimeConnection} from '../../reducers/connection-modal';
+import {setCodePanelVisible} from '../../reducers/code';
+import {saveCodePanelVisible} from '../../lib/makerblocks-code-panel';
 import {setStageSize} from '../../reducers/stage-size';
 import {STAGE_SIZE_MODES} from '../../lib/layout-constants';
 import {setPlayer} from '../../reducers/mode';
@@ -179,6 +181,7 @@ class MenuBar extends React.Component {
         bindAll(this, [
             'handleOpenConnectionModal',
             'handleToggleProgramMode',
+            'handleToggleCodePanel',
             'handleClickNew',
             'handleClickSeeCommunity',
             'handleClickShare',
@@ -210,6 +213,15 @@ class MenuBar extends React.Component {
             this.props.onSetStageLarge();
         }
         this.props.vm.runtime.setRealtimeMode(toRealtime);
+    }
+    // MakerBlocks: the code button shows or hides the code panel (the stage, when hidden, comes back with it)
+    handleToggleCodePanel () {
+        const visible = !this.props.isCodePanelVisible;
+        if (visible && this.props.stageSizeMode === STAGE_SIZE_MODES.hide) {
+            this.props.onSetStageLarge();
+        }
+        saveCodePanelVisible(visible);
+        this.props.onSetCodePanelVisible(visible);
     }
     handleClickNew () {
         // if the project is dirty, and user owns the project, we will autosave.
@@ -419,10 +431,12 @@ class MenuBar extends React.Component {
                         <DeviceMenu
                             deviceName={this.props.deviceName}
                             peripheralName={this.props.peripheralName}
+                            isCodePanelVisible={this.props.isCodePanelVisible}
                             isRealtimeMode={this.props.isRealtimeMode}
                             isSupportSwitchMode={this.props.isSupportSwitchMode}
                             onOpenDeviceLibrary={this.props.onOpenDeviceLibrary}
                             onOpenConnectionModal={this.handleOpenConnectionModal}
+                            onToggleCodePanel={this.handleToggleCodePanel}
                             onToggleProgramMode={this.handleToggleProgramMode}
                         />
                         <FileManager />{/* MakerBlocks: modal for files and assets on the board */}
@@ -718,6 +732,7 @@ MenuBar.propTypes = {
     deviceId: PropTypes.string,
     deviceName: PropTypes.string,
     peripheralName: PropTypes.string,
+    isCodePanelVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     isSupportSwitchMode: PropTypes.bool,
     stageSizeMode: PropTypes.string,
@@ -727,6 +742,7 @@ MenuBar.propTypes = {
     onNoDeviceSelected: PropTypes.func,
     onNoPeripheralIsConnected: PropTypes.func,
     onSetRealtimeConnection: PropTypes.func,
+    onSetCodePanelVisible: PropTypes.func,
     onSetStageLarge: PropTypes.func,
     currentLocale: PropTypes.string.isRequired,
     enableCommunity: PropTypes.bool,
@@ -820,6 +836,7 @@ const mapStateToProps = (state, ownProps) => {
         deviceId: state.scratchGui.device?.deviceId ?? null,
         deviceName: state.scratchGui.device?.deviceName ?? null,
         peripheralName: state.scratchGui.connectionModal?.peripheralName ?? null,
+        isCodePanelVisible: state.scratchGui.code?.isCodePanelVisible ?? false,
         isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true,
         isSupportSwitchMode: state.scratchGui.programMode?.isSupportSwitchMode ?? false,
         stageSizeMode: state.scratchGui.stageSize?.stageSize,
@@ -852,6 +869,7 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
     onClickNew: needSave => dispatch(requestNewProject(needSave)),
     onClickLogin: ownProps.onClickLogin ?? (() => dispatch(openLoginMenu())),
     onClickSave: () => dispatch(manualUpdateProject()),
+    onSetCodePanelVisible: visible => dispatch(setCodePanelVisible(visible)),
     onClickRemix: () => dispatch(remixProject()),
     onRequestCloseLogin: () => dispatch(closeLoginMenu()),
     onSeeCommunity: ownProps.onSeeCommunity ?? (() => dispatch(setPlayer(true))),

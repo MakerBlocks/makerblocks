@@ -1,5 +1,16 @@
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 test.describe('hardware panel layout', () => {
     test('the block palette has a drag handle: dragging widens the flyout, it persists, double-click resets', async ({page}) => {
         await page.goto('index.html');
