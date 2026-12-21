@@ -140,12 +140,14 @@ describe('catalogue', () => {
         };
         const cards = buildPackCatalogue(fakeVm([placeholder, other, neopixel]), 'icon.svg');
         // The six C3 header packs and the five packs that fetch their driver come first in id order (the NeoPixel
-        // one added, the others not), then the rest.
+        // one added, the others not), then our own MakeCode extensions' packs (pxt-*, bundled, not added), then the
+        // rest.
         const headerPacks = ['c3-header-bmp280-aht20', 'c3-header-buzzer', 'c3-header-ds18b20', 'c3-header-gpio',
             'c3-header-neopixel', 'c3-header-servo', 'drv-bme280', 'drv-dht', 'drv-sht3x', 'drv-ssd1306',
             'drv-vl53l0x'];
         expect(cards.map(card => [card.id, card.source, card.added, card.removable])).toEqual(
             headerPacks.map(id => [id, 'bundled', id === 'c3-header-neopixel', id === 'c3-header-neopixel']).concat([
+                ['pxt-pca8574-pcf8574', 'bundled', false, false],
                 ['gone', 'placeholder', true, true]
             ]));
         const neopixelCard = cards.find(card => card.id === 'c3-header-neopixel');
@@ -157,7 +159,8 @@ describe('catalogue', () => {
         expect(goneCard.description).toBe('not in the store');
         expect(goneCard.iconURL).toBe('icon.svg');
         const fresh = buildPackCatalogue(fakeVm([]), 'icon.svg');
-        expect(fresh.map(card => [card.id, card.added])).toEqual(headerPacks.map(id => [id, false]));
+        expect(fresh.map(card => [card.id, card.added])).toEqual(
+            headerPacks.concat(['pxt-pca8574-pcf8574']).map(id => [id, false]));
         // The VM's report wins over the static estimate once the check has run.
         const withReport = fakeVm([neopixel]);
         withReport.runtime.capabilities = {report: {packs: {'c3-header-neopixel': {state: 'missing', reasons: [{text: 'nope'}]}}}};

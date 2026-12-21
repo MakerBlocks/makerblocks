@@ -272,6 +272,16 @@
       "title": "Optocoupler",
       "pinLevel": true
     },
+    "pcf8574-module": {
+      "chips": [
+        "PCF8574",
+        "PCF8574A",
+        "PCA8574",
+        "PCA8574A"
+      ],
+      "kind": "module",
+      "title": "GPIO expander"
+    },
     "pnp-transistor-cbe": {
       "chips": [
         "BC557",

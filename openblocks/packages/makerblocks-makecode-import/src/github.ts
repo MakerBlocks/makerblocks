@@ -1,8 +1,9 @@
 /**
- * Fetch a MakeCode extension from GitHub: `pxt.json`, the TypeScript and translation files it lists. Files come
- * from raw.githubusercontent.com (CORS `*`, not counted against the GitHub API's limit); the GitHub API (CORS `*`,
- * 60 requests an hour without signing in) is asked at most once, for the list of `_locales` files when `pxt.json`
- * lists none. Nothing fetched is run.
+ * Fetch a MakeCode extension from GitHub, at the root of a repository or in a folder of it: `pxt.json`, the
+ * TypeScript and translation files it lists. Files come from raw.githubusercontent.com (CORS `*`, not counted
+ * against the GitHub API's limit); the GitHub API (CORS `*`, 60 requests an hour without signing in) is asked for
+ * the list of `_locales` files when `pxt.json` lists none: once, or once per reading of a `/tree/` URL whose ref
+ * may hold a `/` until one names a ref GitHub knows. Nothing fetched is run.
  */
 import { dependenciesOf, parsePxtJson } from './import-extension'
 import type { ExtensionDependency, ExtensionFiles, ExtensionSource, ImportProgress } from './types'
@@ -12,6 +13,14 @@ export interface GitHubRepo {
   repo: string
   /** Branch, tag or commit; null for the default branch. */
   ref: string | null
+  /** The extension's folder in the repository (`pxt/pca8574-pcf8574`); '' for the repository's root. */
+  path: string
+  /**
+   * A `/tree/<ref>/<path>` or `/blob/<ref>/<path>/<file>` URL does not say where the ref ends and the folder
+   * begins: `tree/a/b` is ref `a` with folder `b`, or ref `a/b`. `ref` and `path` are the reading with the
+   * shortest ref (a branch like `main` with a folder is the common case); these are the others, shortest ref first.
+   */
+  alternatives?: { ref: string; path: string }[]
 }
 
 export interface FetchOptions {
@@ -55,16 +64,22 @@ const CPP_FILE = /\.(cpp|c|h)$/i
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 
 /**
- * The repository a URL names: `https://github.com/<owner>/<repo>[/tree/<ref>]`, also without `https://`, with
- * `.git`, as MakeCode's `github:<owner>/<repo>#<ref>` or as `<owner>/<repo>`.
+ * The repository and folder a URL names: `https://github.com/<owner>/<repo>[/tree/<ref>[/<path>]]` or
+ * `.../blob/<ref>/<path>/<file>` (the file's folder), also without `https://` and with `.git`; MakeCode's
+ * `github:<owner>/<repo>[/<path>][#<ref>]`, or the same without `github:`.
  * @param url - what the user pasted
- * @returns owner, repo and ref, or null when it is not a GitHub repository URL
+ * @returns owner, repo, ref and folder (with the other readings of a tree or blob URL), or null when it is not a
+ * GitHub repository URL
  */
 export function parseGitHubUrl(url: string): GitHubRepo | null {
   const text = url.trim()
-  const short = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:#(.+))?$/.exec(text)
+  const short = /^(?:github:)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?((?:\/[^/#\s\\]*)*?)\/?(?:#(.+))?$/.exec(
+    text,
+  )
   if (short && !/^(https?:|github\.com$|www\.github\.com$)/.test(short[1])) {
-    return { owner: short[1], repo: short[2], ref: short.at(3) ?? null }
+    const path = short[3].slice(1)
+    if (path && !safePath(path)) return null
+    return { owner: short[1], repo: short[2], ref: short.at(4) ?? null, path }
   }
   let parsed: URL
   try {
@@ -78,11 +93,16 @@ export function parseGitHubUrl(url: string): GitHubRepo | null {
   const owner = parts[0]
   const repo = parts[1].replace(/\.git$/, '')
   if (!NAME.test(owner) || !NAME.test(repo)) return null
-  if (parts.length === 2) return { owner, repo, ref: null }
+  if (parts.length === 2) return { owner, repo, ref: null, path: '' }
   if ((parts[2] === 'tree' || parts[2] === 'blob') && parts.length > 3) {
-    // A blob URL points at a file: the ref is the first segment after it.
-    const ref = parts[2] === 'tree' ? parts.slice(3).join('/') : parts[3]
-    return { owner, repo, ref }
+    // A blob URL points at a file: the extension is the folder it is in.
+    const rest = parts[2] === 'blob' && parts.length > 4 ? parts.slice(3, -1) : parts.slice(3)
+    if (!safePath(rest.join('/'))) return null
+    const [first, ...alternatives] = rest.map((_, i) => ({
+      ref: rest.slice(0, i + 1).join('/'),
+      path: rest.slice(i + 1).join('/'),
+    }))
+    return { owner, repo, ...first, ...(alternatives.length ? { alternatives } : {}) }
   }
   return null
 }
@@ -105,11 +125,20 @@ const encodePath = (p: string): string => p.split('/').map(encodeURIComponent).j
 export async function fetchExtension(url: string, options: FetchOptions = {}): Promise<FetchedExtension> {
   const repo = parseGitHubUrl(url)
   if (!repo) {
-    throw new FetchError(`"${url}" is not a GitHub repository address (https://github.com/<owner>/<repo>).`, url)
+    throw new FetchError(
+      `"${url}" is not a GitHub repository address (https://github.com/<owner>/<repo>, or a folder in it).`,
+      url,
+    )
   }
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis)
-  const ref = repo.ref ?? 'HEAD'
-  const rawBase = `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/${encodePath(ref)}/`
+  // The reading of the URL in use (see GitHubRepo's alternatives); the tree API may settle on another.
+  let { ref, path } = repo
+  // Every reading of a tree or blob URL joins into the same raw URL: GitHub's raw server finds the ref itself.
+  const rawBase =
+    `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/${encodePath(ref ?? 'HEAD')}/` +
+    (path ? `${encodePath(path)}/` : '')
+  // `owner/repo`, or `owner/repo/path` for an extension in a folder.
+  const where = (): string => `${repo.owner}/${repo.repo}${path ? `/${path}` : ''}`
   const requests = { raw: 0, api: 0 }
   let rateLimit: FetchedExtension['rateLimit'] = null
   const notes: string[] = []
@@ -153,8 +182,8 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
   const progress = (fields: Partial<Extract<ImportProgress, { stage: 'fetch' }>>): void =>
     options.onProgress?.({
       stage: 'fetch',
-      repo: `${repo.owner}/${repo.repo}`,
-      ref: repo.ref,
+      repo: where(),
+      ref,
       done: 0,
       total: 0,
       ...fields,
@@ -167,7 +196,7 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
   } catch (e) {
     if (e instanceof FetchError && e.status === 404) {
       throw new FetchError(
-        `No pxt.json in ${repo.owner}/${repo.repo}${repo.ref ? ` at ${repo.ref}` : ''}: it is not a MakeCode ` +
+        `No pxt.json in ${where()}${ref ? ` at ${ref}` : ''}: it is not a MakeCode ` +
           'extension, or the repository is private or does not exist.',
         e.url,
         404,
@@ -184,24 +213,37 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
 
   let locales = wanted.filter((f) => f.startsWith('_locales/'))
   if (!locales.length && options.listLocales !== false) {
-    const target =
-      `https://api.github.com/repos/${repo.owner}/${repo.repo}/git/trees/${encodeURIComponent(ref)}` + '?recursive=1'
-    const response = await get(target, 'api')
-    const limit = Number(response.headers.get('x-ratelimit-limit'))
-    if (limit) {
-      rateLimit = {
-        limit,
-        remaining: Number(response.headers.get('x-ratelimit-remaining')),
-        reset: new Date(Number(response.headers.get('x-ratelimit-reset')) * 1000),
+    // The tree is the ref's: a reading whose ref GitHub does not know (404, 422) moves on to the next one.
+    const readings = [{ ref, path }, ...(repo.alternatives ?? [])]
+    for (const [i, reading] of readings.entries()) {
+      const target =
+        `https://api.github.com/repos/${repo.owner}/${repo.repo}/git/trees/` +
+        `${encodeURIComponent(reading.ref ?? 'HEAD')}?recursive=1`
+      const response = await get(target, 'api')
+      const limit = Number(response.headers.get('x-ratelimit-limit'))
+      if (limit) {
+        rateLimit = {
+          limit,
+          remaining: Number(response.headers.get('x-ratelimit-remaining')),
+          reset: new Date(Number(response.headers.get('x-ratelimit-reset')) * 1000),
+        }
       }
-    }
-    if (response.ok) {
-      const tree = (await response.json()) as { tree?: { path?: unknown; type?: unknown }[] }
-      locales = (tree.tree ?? [])
-        .map((entry) => (entry.type === 'blob' && typeof entry.path === 'string' ? entry.path : ''))
-        .filter((p) => /^_locales\/[^/]+\/[^/]+-strings\.json$/.test(p) && safePath(p))
-    } else {
-      notes.push(`translations not looked for: the GitHub API answered HTTP ${response.status}`)
+      if (response.ok) {
+        ;({ ref, path } = reading)
+        // The tree's paths are the repository's: the extension's are under its folder.
+        const prefix = path ? `${path}/` : ''
+        const tree = (await response.json()) as { tree?: { path?: unknown; type?: unknown }[] }
+        locales = (tree.tree ?? [])
+          .map((entry) => (entry.type === 'blob' && typeof entry.path === 'string' ? entry.path : ''))
+          .filter((p) => p.startsWith(prefix))
+          .map((p) => p.slice(prefix.length))
+          .filter((p) => /^_locales\/[^/]+\/[^/]+-strings\.json$/.test(p) && safePath(p))
+        break
+      }
+      if ((response.status !== 404 && response.status !== 422) || i === readings.length - 1) {
+        notes.push(`translations not looked for: the GitHub API answered HTTP ${response.status}`)
+        break
+      }
     }
   }
   const all = [...new Set([...wanted, ...locales])]
@@ -228,10 +270,13 @@ export async function fetchExtension(url: string, options: FetchOptions = {}): P
   return {
     files,
     source: {
-      url: `https://github.com/${repo.owner}/${repo.repo}${repo.ref ? `/tree/${repo.ref}` : ''}`,
+      url:
+        `https://github.com/${repo.owner}/${repo.repo}` +
+        (path ? `/tree/${ref ?? 'HEAD'}/${path}` : ref ? `/tree/${ref}` : ''),
       owner: repo.owner,
       repo: repo.repo,
-      ref: repo.ref ?? undefined,
+      ref: ref ?? undefined,
+      ...(path ? { path } : {}),
     },
     dependencies: dependenciesOf(pxt),
     requests,

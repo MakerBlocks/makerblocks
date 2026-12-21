@@ -97,6 +97,7 @@ checks:
   reversed-polarity: warning
   series-resistor: warning
   pullup-voltage: warning
+  sink-only: warning
 
 # Tags a part puts on a pin, and what wiring such a pin says.
 tags:

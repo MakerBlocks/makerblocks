@@ -1,0 +1,39 @@
+{
+  "packVersion": 2,
+  "id": "pxt-pca8574-pcf8574",
+  "name": "I/O expander (PCF8574, PCA8574)",
+  "description": "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["bbc-microbit", "makergo-esp32c3-supermini", "spotpear-c3-minitv-144"],
+  "requires": {
+    "features": ["i2c"]
+  },
+  "peripherals": [
+    {
+      "id": "pcf8574",
+      "name": "PCF8574 / PCA8574 I/O expander",
+      "bus": "i2c",
+      "addresses": [
+        "0x20",
+        "0x21",
+        "0x22",
+        "0x23",
+        "0x24",
+        "0x25",
+        "0x26",
+        "0x27",
+        "0x38",
+        "0x39",
+        "0x3a",
+        "0x3b",
+        "0x3c",
+        "0x3d",
+        "0x3e",
+        "0x3f"
+      ]
+    }
+  ],
+  "driver": "pcf8574.py",
+  "blocks": "blocks.json"
+}

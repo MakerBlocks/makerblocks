@@ -85,6 +85,7 @@ describe('bundled parts', () => {
       'npn-transistor-ebc',
       'ntc-thermistor',
       'pc817-optocoupler',
+      'pcf8574-module',
       'photoresistor',
       'pir-motion-sensor',
       'pnp-transistor-cbe',
@@ -324,7 +325,7 @@ describe('parts the pin blocks drive', () => {
         ['p:RXD', 'board:IO7'],
       ]),
     )
-    expect(bt.buses).toEqual([{ protocol: 'uart', pins: { rx: '2', tx: '5' }, names: ['Part'] }])
+    expect(bt.buses).toEqual([{ protocol: 'uart', pins: { rx: '2', tx: '5' }, names: ['Part'], instances: ['p'] }])
     expect(bt.pins.map((p) => p.name)).toEqual(['Part EN', 'Part STATE'])
   })
 })

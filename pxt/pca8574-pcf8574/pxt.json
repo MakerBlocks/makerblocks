@@ -1,0 +1,27 @@
+{
+    "name": "pca8574-pcf8574",
+    "version": "1.0.0",
+    "description": "PCF8574 / PCA8574 I/O expanders (and their A versions) on I2C: eight more pins each, up to eight expanders",
+    "license": "MIT",
+    "dependencies": {
+        "core": "*"
+    },
+    "files": [
+        "README.md",
+        "LICENSE",
+        "expander.ts",
+        "_locales/de/pca8574-pcf8574-strings.json",
+        "_locales/es/pca8574-pcf8574-strings.json",
+        "_locales/ja/pca8574-pcf8574-strings.json",
+        "_locales/ko/pca8574-pcf8574-strings.json",
+        "_locales/zh-CN/pca8574-pcf8574-strings.json",
+        "_locales/zh-TW/pca8574-pcf8574-strings.json"
+    ],
+    "testFiles": [
+        "test.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
+    ],
+    "public": true
+}

@@ -262,6 +262,83 @@ test('a palette block starts on the placed part, and the palette is built again 
     t.end();
 });
 
+test('the expander address menu lists the placed expanders by name, and a new set-up block starts on one', async t => {
+    const vm = await wiredVM();
+    const expanderPack = getBundledPack('pxt-pca8574-pcf8574');
+    vm.addBlockPack(expanderPack.pack, expanderPack.blocks, {source: 'bundled'});
+    const device = vm.extensionManager.loadedDeviceObject();
+    const category = () => device.getInfo().find(c => c.id === 'ioExpander');
+    const menu = () => device[category().menus.addresses.items]();
+    const start = () => category().blocks.find(block => block && block.opcode === 'setup').arguments.ADDRESS
+        .defaultValue;
+    t.same(menu().slice(0, 2), [{text: '0x20', value: '0x20'}, {text: '0x21', value: '0x21'}]);
+    t.equal(start(), '0x20');
+    vm.setWiring({
+        version: 1,
+        parts: [
+            {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+            {
+                id: 'exp1',
+                part: 'pcf8574-module',
+                name: 'Expander 1',
+                x: 20,
+                y: 0,
+                config: {chip: 'PCF8574A, PCA8574A', a0: true}
+            }
+        ],
+        wires: []
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    t.same(menu()[0], {text: '0x39 (Expander 1)', value: '0x39'});
+    t.equal(menu().length, 16);
+    t.equal(start(), '0x39');
+    t.end();
+});
+
+test('the board\'s pin menu ends with the pins a placed expander adds, after a line', async t => {
+    const vm = await wiredVM();
+    const expanderPack = getBundledPack('pxt-pca8574-pcf8574');
+    vm.addBlockPack(expanderPack.pack, expanderPack.blocks, {source: 'bundled'});
+    const device = vm.extensionManager.loadedDeviceObject();
+    const menuOf = (categoryId, name) => {
+        const category = device.getInfo().find(c => c.id === categoryId);
+        return device[category.menus[name].items]();
+    };
+    vm.setWiring({
+        version: 1,
+        parts: [
+            {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+            {id: 'exp1', part: 'pcf8574-module', name: 'Expander 1', x: 20, y: 0}
+        ],
+        wires: []
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const said = menuOf('pin', 'pins').map(item => (typeof item === 'string' ? item : item.text));
+    t.same(said.slice(0, 5), ['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
+    t.same(said.slice(5), ['separator', 'Expander 1 P0', 'Expander 1 P1', 'Expander 1 P2', 'Expander 1 P3',
+        'Expander 1 P4', 'Expander 1 P5', 'Expander 1 P6', 'Expander 1 P7']);
+    // a block that names one is not a part that left the diagram
+    const blocks = vm.editingTarget.blocks;
+    blocks.createBlock({id: 'set',
+        opcode: 'makerblocks_pin_setDigitalOutput',
+        parent: null,
+        next: null,
+        shadow: false,
+        topLevel: true,
+        inputs: {PIN: {name: 'PIN', block: 'menu', shadow: 'menu'}},
+        fields: {}});
+    blocks.createBlock({id: 'menu',
+        opcode: 'makerblocks_pin_menu_pins',
+        parent: 'set',
+        next: null,
+        shadow: true,
+        topLevel: false,
+        inputs: {},
+        fields: {pins: {name: 'pins', value: '@exp1:P2'}}});
+    t.notOk(menuOf('pin', 'pins').some(item => item.text && item.text.includes('not on the diagram')));
+    t.end();
+});
+
 test('a block goes on naming a part that left the diagram, by the name the part had', async t => {
     const vm = await wiredVM();
     const device = vm.extensionManager.loadedDeviceObject();

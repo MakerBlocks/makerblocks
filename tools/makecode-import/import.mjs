@@ -59,7 +59,7 @@ const json = value => JSON.stringify(value, null, 2) + '\n';
 fs.writeFileSync(path.join(outDir, 'pack.json'), json(result.pack));
 fs.writeFileSync(path.join(outDir, 'blocks.json'), json(result.blocks));
 fs.writeFileSync(path.join(outDir, result.pack.driver), result.driver);
-for (const [lang, strings] of Object.entries(result.locales)) {
+for (const [lang, strings] of Object.entries(result.locales ?? {})) {
     fs.writeFileSync(path.join(outDir, 'locales', `${lang}.json`), json(strings));
 }
 const md = formatReport(result.report);

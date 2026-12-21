@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 90">
+  <rect x="3" y="3" width="104" height="84" rx="5" fill="#1b1d22" stroke="#122338" stroke-width="1.5"/>
+  <circle cx="14" cy="22" r="5" fill="#f4f4f4" stroke="#c8a64b" stroke-width="1.5"/>
+  <circle cx="96" cy="22" r="5" fill="#f4f4f4" stroke="#c8a64b" stroke-width="1.5"/>
+  <circle cx="14" cy="74" r="5" fill="#f4f4f4" stroke="#c8a64b" stroke-width="1.5"/>
+  <circle cx="96" cy="74" r="5" fill="#f4f4f4" stroke="#c8a64b" stroke-width="1.5"/>
+  <rect x="38" y="16" width="9" height="13" rx="1" fill="#2b2b2b" stroke="#555" stroke-width="0.8"/>
+  <rect x="40" y="18" width="5" height="5" rx="0.6" fill="#d9b34a"/>
+  <text x="42.5" y="35" font-family="Helvetica, Arial, sans-serif" font-size="4.5" fill="#ffffff" text-anchor="middle">A0</text>
+  <rect x="50" y="16" width="9" height="13" rx="1" fill="#2b2b2b" stroke="#555" stroke-width="0.8"/>
+  <rect x="52" y="18" width="5" height="5" rx="0.6" fill="#d9b34a"/>
+  <text x="54.5" y="35" font-family="Helvetica, Arial, sans-serif" font-size="4.5" fill="#ffffff" text-anchor="middle">A1</text>
+  <rect x="62" y="16" width="9" height="13" rx="1" fill="#2b2b2b" stroke="#555" stroke-width="0.8"/>
+  <rect x="64" y="18" width="5" height="5" rx="0.6" fill="#d9b34a"/>
+  <text x="66.5" y="35" font-family="Helvetica, Arial, sans-serif" font-size="4.5" fill="#ffffff" text-anchor="middle">A2</text>
+  <text x="33" y="21" font-family="Helvetica, Arial, sans-serif" font-size="6" fill="#ffffff" text-anchor="middle">-</text>
+  <text x="33" y="28" font-family="Helvetica, Arial, sans-serif" font-size="6" fill="#ffffff" text-anchor="middle">+</text>
+  <rect x="40" y="40" width="30" height="34" rx="1.5" fill="#2a2a2e" stroke="#8a8f99" stroke-width="0.8"/>
+  <rect x="35" y="42.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="42.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="46.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="46.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="50.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="50.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="54.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="54.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="58.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="58.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="62.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="62.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="66.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="66.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="35" y="70.5" width="5" height="1.8" fill="#c9ced6"/>
+  <rect x="70" y="70.5" width="5" height="1.8" fill="#c9ced6"/>
+  <text x="55" y="56" font-family="Helvetica, Arial, sans-serif" font-size="5" fill="#dfe3ea" text-anchor="middle">PCF8574</text>
+  <text x="55" y="63" font-family="Helvetica, Arial, sans-serif" font-size="4" fill="#9aa1ad" text-anchor="middle">PCA8574</text>
+  <rect x="78" y="78" width="8" height="4" rx="1" fill="#ff5a4e"/>
+</svg>

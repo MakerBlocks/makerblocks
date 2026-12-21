@@ -16,6 +16,8 @@
         "{owner} (the board default)",
         "the part \"{part}\" is not on the wiring diagram: choose from the menu",
         "{pin} is not wired to a pin of the board: connect it on the Wiring tab",
+        "{pin} is on an I/O expander: only the blocks that set or read a digital pin can use it",
+        "{part} is not on an I2C bus of the board: connect its SDA and SCL on the Wiring tab",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it",
         "{pin} cannot do {use}: choose another pin",
         "this board has no free {engine} for {parts}",

@@ -430,3 +430,11 @@ is built; `docs/TODO.md` section G says what is done.
     the supply it is fed). Its pins of type `out` that state no `volts` are treated as such a
     line: fed 5 V, they warn the same way on a 3.6 V pin, and a divider silences it. An output
     with a fixed level of its own (the HC-SR501's 3.3 V) states `volts` instead.
+20. Closed 2026-12-21: an LED on a pin that can only pull low. An open-drain pin (an I/O
+    expander's P0-P7) sinks current but cannot source it, so an LED (any part with
+    `polarity.seriesResistor`) from such a pin to ground hardly lights. The checker warns
+    (`SINK-ONLY`, check `sink-only`, level warning): "LED 1 goes from Expander 1 P0 to ground,
+    but Expander 1 P0 can only pull low, so it hardly lights. Wire it from the supply (+) to
+    Expander 1 P0 (-) instead". Nothing is said when the + side also reaches a pin that drives.
+    The same day, the I2C address clash check began counting a module once per bus: a module
+    that passes the bus on (two SDA pins) had been reported as clashing with itself.

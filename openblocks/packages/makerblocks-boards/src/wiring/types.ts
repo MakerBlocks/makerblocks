@@ -222,6 +222,12 @@ export interface PartI2c {
   addresses: number[]
   /** Addresses of further chips on the module, always present (the AHT20 beside a BMP280). */
   fixed?: number[]
+  /**
+   * How the part's settings pick its address: a choice parameter whose options each give the base address (the
+   * first of `addresses` without it), plus what each boolean parameter adds when it is on (an address jumper).
+   */
+  base?: { param: string; values: Record<string, number> }
+  add?: Record<string, number>
 }
 
 export interface PartDefinition {
@@ -237,6 +243,11 @@ export interface PartDefinition {
   version: string
   /** The block pack the part loads in the Code tab. */
   pack?: string
+  /**
+   * Pins of the part that the board's pin blocks can use through its pack (an I/O expander's P0-P7), in order:
+   * the first is index 0. `unit` names the number parameter that numbers the part in the blocks.
+   */
+  expands?: { unit: string; pins: string[] }
   /**
    * What a module carries besides the chip (`i2c-pullups`, `pullup`, `supply-level`, `regulator`, `level-shifter`,
    * `resistor`).
@@ -315,6 +326,7 @@ export const CHECKS = [
   'reversed-polarity',
   'series-resistor',
   'pullup-voltage',
+  'sink-only',
 ] as const
 export type CheckName = (typeof CHECKS)[number]
 
@@ -452,6 +464,11 @@ export interface PinBinding {
   role: string | null
   /** The board pin on the same net; null when the pin reaches no board pin, or more than one. */
   boardPin: { instance: string; pin: string; label: string; gpio: number | null; firmwareId: number | null } | null
+  /**
+   * When no board pin is on the net: the one pin there that another part adds to the board (an I/O expander's P3,
+   * `expands`), which the board's pin blocks can work instead. Left out when there is none.
+   */
+  expanderPin?: { instance: string; pin: string }
 }
 
 /** A bus the wiring implies (an I2C bus from where SDA and SCL of its parts land). */

@@ -147,7 +147,8 @@ def makerblocks_records(parts, overrides):
     for part_id, part in sorted(parts.items()):
         o = conf.get(part_id, {})
         boards = set(part["boards"])
-        esp = any(b == "*" or b.startswith("makerblocks-") for b in boards) or not part["packs"]
+        # every bundled board but the micro:bit is an ESP32 (spotpear-*, makergo-*: board ids kept their makers' names)
+        esp = any(b != "bbc-microbit" for b in boards) or not part["packs"]
         mb = "*" in boards or "bbc-microbit" in boards or not part["packs"]
         reasons = []
         if not esp or not mb:

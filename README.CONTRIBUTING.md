@@ -104,6 +104,11 @@ The kinds of release:
    green; a maintainer merges it with a merge commit.
 3. The test site shows the change a few minutes after the merge.
 
+### A part with no MakeCode extension yet
+
+Write one in `pxt/<chips-or-part>/`, with the same blocks as a pack for the editor and a wiring part:
+[pxt/README.md](pxt/README.md) says how. The first is the PCF8574 / PCA8574 I/O expander.
+
 ### The guide (the wiki)
 
 The guide is written by pull request, like the code. The wiki only shows it: the release workflow replaces every

@@ -528,6 +528,23 @@ export interface BoardBlockPython {
   instance?: { name: string; code?: string }
   /** Hat blocks only. */
   hat?: BoardHatPython
+  /**
+   * What the block does with one pin, so that it also works on a pin another chip adds (an I/O expander's, see
+   * `PinProvider`): the argument holding the pin, `write` or `read`, and for `write` the argument with the level.
+   */
+  pinAccess?: { pin: string; does: 'write' | 'read'; level?: string }
+}
+
+/**
+ * How a pack works the pins a part of its adds to the board (`expands` in the part): the code that writes a
+ * level to one (`${UNIT}`: the part's number, `${INDEX}`: the pin's, `${LEVEL}`: the level's code) and reads one,
+ * and the line that sets the part up when the wiring brings it (`${UNIT}`, `${ADDRESS}`, `${ENGINE}`: its I2C bus).
+ */
+export interface PinProvider {
+  write: string
+  read: string
+  setup: string
+  imports?: string[]
 }
 
 /** What a block means to the pin plan (docs/design-engines-and-packs.md decision 5). */
@@ -607,6 +624,7 @@ export interface BoardCategorySource extends Omit<BoardCategory, 'blocks'> {
 export interface BoardBlocksSource {
   categories: (BoardCategorySource | BoardCategoryInclude)[]
   hats?: BoardBlock[]
+  pinProvider?: PinProvider
 }
 
 /** A resolved catalogue: what `validateBlocks` returns and every consumer reads. */
@@ -614,6 +632,8 @@ export interface BoardBlocks {
   categories: BoardCategory[]
   /** Hat blocks shown in the Events category; their opcodes are used verbatim (no device prefix). */
   hats?: BoardBlock[]
+  /** A pack's code for the pins its parts add to the board. */
+  pinProvider?: PinProvider
 }
 
 /** A shared block set: a validated, include-free catalogue without hats, referenced as `<id>:<category>`. */

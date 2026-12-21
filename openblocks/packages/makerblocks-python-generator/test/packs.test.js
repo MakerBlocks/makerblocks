@@ -77,7 +77,7 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3', () => {
-  test('the six header packs and the five fetched-driver packs are bundled', () => {
+  test('the six header packs, the five fetched-driver packs and our own MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
@@ -90,6 +90,7 @@ describe('bundled packs on the C3', () => {
       'drv-sht3x',
       'drv-ssd1306',
       'drv-vl53l0x',
+      'pxt-pca8574-pcf8574',
     ])
   })
 
@@ -193,6 +194,49 @@ describe('a wired project', () => {
     expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, 4, 1000000)\n')
     generator.wiring = { pins: {}, engines: [spi('None')] }
     expect(generate(generator, begin)).toContain('enable_spi(1, 2, 5, None, 1000000)\n')
+  })
+})
+
+describe('a digital pin block on a pin an I/O expander adds', () => {
+  const block = (type, pin, level) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_pin_${type}">` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">${pin}</field></shadow></value>` +
+        (level === undefined
+          ? ''
+          : `<value name="LEVEL"><shadow type="${DEVICE}_pin_menu_level"><field name="level">${level}</field></shadow></value>`) +
+        `</block></next></block>`,
+    )
+  const reading = (pin) =>
+    xml(
+      `<block type="event_when${DEVICE}begin" x="40" y="40"><next><block type="${DEVICE}_console_consolePrint">` +
+        `<value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow><block type="${DEVICE}_pin_readDigitalPin">` +
+        `<value name="PIN"><shadow type="${DEVICE}_pin_menu_pins"><field name="pins">${pin}</field></shadow></value>` +
+        `</block></value></block></next></block>`,
+    )
+  const P0 = {
+    // eslint-disable-next-line no-template-curly-in-string -- the template the pack writes
+    write: 'pcf8574.write_pin(2, 0, ${LEVEL})',
+    read: 'pcf8574.read_pin(2, 0)',
+    imports: ['import pcf8574'],
+    setup: 'pcf8574.setup(2, 0x39, 1)',
+  }
+
+  test("writes and reads through the expander's pack, sets the expander up once, and leaves board pins alone", () => {
+    definePacks()
+    const generator = packGenerator()
+    generator.wiring = { pins: { '@led-1:A': null }, engines: [], expanderPins: { '@exp-1:P0': P0, '@led-1:A': P0 } }
+    const code = generate(generator, block('setDigitalOutput', '@exp-1:P0', '0'))
+    expect(code).toContain('\nimport pcf8574\n')
+    expect(code).toContain('pcf8574.setup(2, 0x39, 1)\n')
+    expect(code).toContain('pcf8574.write_pin(2, 0, 0)\n')
+    expect(code).not.toContain('set_pin(')
+    expect(generate(generator, block('setDigitalOutput', '@led-1:A', '1'))).toContain('pcf8574.write_pin(2, 0, 1)\n')
+    expect(generate(generator, reading('@exp-1:P0'))).toContain('print(pcf8574.read_pin(2, 0))')
+    // a board pin is the board's own code, as before
+    const plain = generate(generator, block('setDigitalOutput', '5', '1'))
+    expect(plain).toContain('set_pin(5, 1)\n')
+    expect(plain).not.toContain('pcf8574')
   })
 })
 

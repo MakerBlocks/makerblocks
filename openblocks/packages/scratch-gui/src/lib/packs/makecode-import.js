@@ -20,9 +20,11 @@ import {PackLoadError} from './pack-loader';
 const MAKECODE_SOURCE = 'makecode';
 
 /**
- * Whether the add-pack field holds a GitHub repository (a MakeCode extension) rather than a pack or index URL.
+ * Whether the add-pack field holds a GitHub repository or a folder of one (a MakeCode extension) rather than a pack
+ * or index URL. The short `<owner>/<repo>[/<path>]` is not one: it cannot be told from a pack's relative path.
  * @param {string} url - what the user typed
- * @returns {boolean} true for github.com/<owner>/<repo>[/tree/<ref>] and github:<owner>/<repo>
+ * @returns {boolean} true for github.com/<owner>/<repo>[/tree/<ref>[/<path>]], .../blob/<ref>/<path>/pxt.json and
+ * github:<owner>/<repo>[/<path>][#<ref>]
  */
 const isMakeCodeUrl = url => {
     const text = url.trim();

@@ -46,18 +46,23 @@ export {
 } from './library'
 export { BOARD_INSTANCE, type BoardFit, fitBoardWires } from './fit'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
-export { bestUnit, formatParam, paramValue, resolvePart } from './params'
+export { bestUnit, formatParam, i2cAddress, paramValue, resolvePart } from './params'
 export {
   codeWiring,
   computeWiredPinPlan,
   diagramCatalogue,
+  expanderPinCode,
   parsePartReference,
   partReference,
   wiringMenuDefault,
+  wiringAddressItems,
   wiringMenuItems,
   wiredPartNames,
   pinUsersText,
   type CodeBus,
+  type CodeDevice,
+  type CodeExpanderPin,
+  type ExpanderPinCode,
   type CodePartPin,
   type CodePinUser,
   type CodeWiring,

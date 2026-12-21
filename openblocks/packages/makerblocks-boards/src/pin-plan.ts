@@ -24,6 +24,8 @@ export interface PlanBlockMeta {
   provides: { protocol: string; number: string } | null
   /** The kind of engine the block needs in the workspace (`audio`, `sampled-audio`). */
   needs: string | null
+  /** The pin argument of a block that also works on a pin an I/O expander adds (`python.pinAccess`). */
+  pinAccess?: string
 }
 
 /** A block instance of the workspace, with the text of the arguments the plan reads (null: a reporter feeds it). */
@@ -93,6 +95,7 @@ export function planMeta(blocks: BoardBlocks, deviceId: string): Record<string, 
       if (block.engine?.provides && block.engine.number) {
         entry.provides = { protocol: block.engine.provides, number: block.engine.number }
       }
+      if (block.python.pinAccess) entry.pinAccess = block.python.pinAccess.pin
       if (Object.keys(entry.pins).length || Object.keys(entry.engines).length || entry.provides || entry.needs) {
         meta[`${deviceId}_${category.id}_${block.opcode}`] = entry
       }

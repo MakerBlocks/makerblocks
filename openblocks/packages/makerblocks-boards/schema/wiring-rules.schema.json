@@ -126,6 +126,10 @@
         "pullup-voltage": {
           "$ref": "#/$defs/checkLevel",
           "description": "A pull-up (a resistor to a supply, or a module that carries its pull-up) holds a wire at more volts than a pin on it tolerates. Built-in level: warning."
+        },
+        "sink-only": {
+          "$ref": "#/$defs/checkLevel",
+          "description": "A part that needs a resistor in its line (an LED) goes from a pin that can only pull low (open-drain, such as an I/O expander's) to ground, so it hardly lights. Built-in level: warning."
         }
       }
     },

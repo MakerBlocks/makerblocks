@@ -10,7 +10,7 @@
  * failure, and a diagram without findings is not a promise that the circuit is safe.
  */
 import { buildNets, membersOf, netAt, pinAt, type NetPin, type Nets } from './nets'
-import { paramValue } from './params'
+import { i2cAddress, paramValue } from './params'
 import type {
   Catalogue,
   CheckName,
@@ -43,6 +43,7 @@ const CHECK_LEVELS: Record<CheckName, Level> = {
   'reversed-polarity': 'warning',
   'series-resistor': 'warning',
   'pullup-voltage': 'warning',
+  'sink-only': 'warning',
 }
 
 /** Protections no rule set can lower or switch off: a downloaded catalogue must not be able to allow a short. */
@@ -150,6 +151,8 @@ const SENTENCES = {
   reversed: '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
   noSeriesResistor:
     '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
+  sinkOnly:
+    '{part} goes from {source} to ground, but {source} can only pull low, so it hardly lights. Wire it from the supply (+) to {source} (-) instead: it then lights when the pin is low.',
   railCurrent:
     'The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.',
   missingPart: '{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.',
@@ -516,6 +519,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   for (const p of nets.pins.values()) {
     if (p.pin.role !== 'i2c.sda' || p.part.kind === 'board' || !leavesPart(netOf(p), p, nets)) continue
     const bus = buses.get(netOf(p).id)
+    // A module that passes the bus on has two SDA pins on it: it is one part on the bus.
+    if (bus?.some((other) => other.instance.id === p.instance.id)) continue
     if (bus) bus.push(p)
     else buses.set(netOf(p).id, [p])
   }
@@ -523,9 +528,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   const pullupLevel = levelOf(rules, 'i2c-pullup')
   for (const [netId, sdaPins] of buses) {
     const addresses = (p: NetPin): number[] => {
-      if (!p.part.i2c) return []
-      const chosen = p.instance.config?.address
-      return [typeof chosen === 'number' ? chosen : p.part.i2c.addresses[0], ...(p.part.i2c.fixed ?? [])]
+      const address = i2cAddress(p.part, p.instance.config)
+      return address === null ? [] : [address, ...(p.part.i2c?.fixed ?? [])]
     }
     for (let i = 0; clashLevel && i < sdaPins.length; i++) {
       for (let j = i + 1; j < sdaPins.length; j++) {
@@ -618,6 +622,7 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   // Parts that only work one way round, and parts that need a resistor in their line.
   const reversedLevel = levelOf(rules, 'reversed-polarity')
   const seriesLevel = levelOf(rules, 'series-resistor')
+  const sinkLevel = levelOf(rules, 'sink-only')
   for (const instance of diagram.parts) {
     const plusRef = `${instance.id}:`
     const sample = [...nets.pins.values()].find((p) => p.instance === instance)
@@ -655,6 +660,18 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
           source: nameOf(wrongSupply),
         }),
       )
+    }
+    // A pin that can only pull low (open-drain: an I/O expander's pin) cannot light an LED that goes to ground.
+    const sink = beyond(plus).find((m) => m.pin.type === 'open-drain')
+    if (sinkLevel && polarity.seriesResistor && sink && !beyond(plus).some(isDrive)) {
+      if (beyond(minus).some((m) => m.pin.type === 'ground')) {
+        out.push(
+          verdict('SINK-ONLY', sinkLevel, SENTENCES.sinkOnly, [plus, sink], {
+            part: instance.name,
+            source: nameOf(sink),
+          }),
+        )
+      }
     }
     const source = drive(plus)
     if (seriesLevel && polarity.seriesResistor && source && ground(minus)) {

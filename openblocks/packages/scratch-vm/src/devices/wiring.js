@@ -48,7 +48,7 @@ const readingOf = function (diagram) {
  * and while the diagram is drawn for another board than the one the project uses.
  * @param {Runtime} runtime - the runtime
  * @param {?string} boardId - the id of the board the project uses
- * @returns {object} `{pins, buses, reserved, packs}`
+ * @returns {object} `{pins, buses, devices, reserved, packs}`
  */
 const wiringCode = function (runtime, boardId) {
     const diagram = runtime.wiring;
@@ -137,7 +137,8 @@ const partNames = function (runtime) {
  * @returns {Array.<{text: string, value: string}>} one item per missing reference
  */
 const missingPartItems = function (runtime, boardId) {
-    const offered = new Set(wiringCode(runtime, boardId).pins.map(pin => pin.ref));
+    const code = wiringCode(runtime, boardId);
+    const offered = new Set(code.pins.concat(code.expanderPins).map(pin => pin.ref));
     const names = partNames(runtime);
     const items = [];
     partReferenceFields(runtime, null).forEach(({field}) => {

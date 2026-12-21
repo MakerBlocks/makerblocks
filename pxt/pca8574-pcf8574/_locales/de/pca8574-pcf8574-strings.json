@@ -1,0 +1,22 @@
+{
+    "ioExpander|block": "I/O-Erweiterung",
+    "ioExpander.setup|block": "richte Erweiterung %n an Adresse %address ein",
+    "ioExpander.address|block": "Adresse von %chip mit Jumpern A2 %a2 A1 %a1 A0 %a0",
+    "ioExpander.found|block": "gefundene Erweiterungen",
+    "ioExpander.interrupt|block": "setze Erweiterung %n INT-Pin auf %pin",
+    "ioExpander.setMode|block": "setze Erweiterung %n Pin %pin als %mode",
+    "ioExpander.writePin|block": "setze Erweiterung %n Pin %pin auf %level",
+    "ioExpander.togglePin|block": "schalte Erweiterung %n Pin %pin um",
+    "ioExpander.readPin|block": "lies Erweiterung %n Pin %pin",
+    "ioExpander.pinReads|block": "Erweiterung %n Pin %pin liest %level",
+    "ioExpander.writeAll|block": "schreibe Erweiterung %n alle Pins %value",
+    "ioExpander.readAll|block": "lies Erweiterung %n alle Pins",
+    "ioExpander.pinChanges|block": "wenn sich Erweiterung %n Pin %pin ändert",
+    "ioExpander.inputChanges|block": "wenn sich ein Eingang von Erweiterung %n ändert",
+    "ioExpander.Mode.Output|block": "Ausgang",
+    "ioExpander.Mode.Input|block": "Eingang",
+    "ioExpander.Level.High|block": "HIGH",
+    "ioExpander.Level.Low|block": "LOW",
+    "ioExpander.Jumper.Low|block": "− (LOW)",
+    "ioExpander.Jumper.High|block": "+ (HIGH)"
+}

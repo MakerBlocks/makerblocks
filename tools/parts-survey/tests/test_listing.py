@@ -249,6 +249,17 @@ def test_a_bundled_part_is_a_route_on_its_boards():
     assert entries["ts1234"]["routes"][0] == {"kind": "part", "source": 0, "targets": ["bbc-microbit"]}
 
 
+def test_a_pack_for_the_esp32_boards_by_their_ids_makes_the_part_ready_on_the_esp32():
+    # the bundled ESP32 boards keep their makers' ids (spotpear-*, makergo-*): any board but the micro:bit is one
+    parts = {"ts1234": part("ts1234", packs=["p"], boards=["spotpear-c3-minitv-144"]),
+             "ts5678": part("ts5678", packs=["q"], boards=["makergo-esp32c3-supermini", "bbc-microbit"]),
+             "ts9012": part("ts9012", packs=["r"], boards=["bbc-microbit"])}
+    entries, _ = run(parts=parts, with_sources=False)
+    assert entries["ts1234"]["boards"] == {"bbc-microbit": "no", "esp32": "yes"}
+    assert entries["ts5678"]["boards"] == {"bbc-microbit": "yes", "esp32": "yes"}
+    assert entries["ts9012"]["boards"] == {"bbc-microbit": "yes", "esp32": "no"}
+
+
 def test_an_extension_that_does_not_import_is_no_route():
     exts = {"acme/pxt-bad-board": ext("acme/pxt-bad-board", description="Expansion board for servos",
                                       outcome="not imported", error="unsupported syntax", blocks=0,

@@ -1,0 +1,22 @@
+{
+    "ioExpander|block": "I/O 扩展器",
+    "ioExpander.setup|block": "设置扩展器 %n 地址为 %address",
+    "ioExpander.address|block": "%chip 跳线 A2 %a2 A1 %a1 A0 %a0 的地址",
+    "ioExpander.found|block": "找到的扩展器",
+    "ioExpander.interrupt|block": "将扩展器 %n 的 INT 引脚设为 %pin",
+    "ioExpander.setMode|block": "将扩展器 %n 引脚 %pin 设为 %mode",
+    "ioExpander.writePin|block": "将扩展器 %n 引脚 %pin 设为 %level",
+    "ioExpander.togglePin|block": "翻转扩展器 %n 引脚 %pin",
+    "ioExpander.readPin|block": "读取扩展器 %n 引脚 %pin",
+    "ioExpander.pinReads|block": "扩展器 %n 引脚 %pin 读到 %level",
+    "ioExpander.writeAll|block": "向扩展器 %n 所有引脚写入 %value",
+    "ioExpander.readAll|block": "读取扩展器 %n 所有引脚",
+    "ioExpander.pinChanges|block": "当扩展器 %n 引脚 %pin 变化时",
+    "ioExpander.inputChanges|block": "当扩展器 %n 的输入变化时",
+    "ioExpander.Mode.Output|block": "输出",
+    "ioExpander.Mode.Input|block": "输入",
+    "ioExpander.Level.High|block": "高电平",
+    "ioExpander.Level.Low|block": "低电平",
+    "ioExpander.Jumper.Low|block": "−（低）",
+    "ioExpander.Jumper.High|block": "+（高）"
+}

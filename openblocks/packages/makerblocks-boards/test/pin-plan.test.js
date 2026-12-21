@@ -24,6 +24,8 @@ describe('planMeta', () => {
       engines: {},
       provides: null,
       needs: null,
+      // it also sets a pin an I/O expander adds
+      pinAccess: 'PIN',
     })
     expect(meta[op('sound', 'playTone')]).toMatchObject({ needs: 'audio' })
     expect(meta[op('sound', 'soundOutput')]).toMatchObject({ engines: { OUTPUT: 'audio' } })

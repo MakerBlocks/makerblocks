@@ -33,6 +33,17 @@ export function alongLine(nets: Nets, from: NetPin): NetPin[] {
 }
 
 /**
+ * The one pin among some that a part adds to the board (`expands`: an I/O expander's P3).
+ * @param members - the pins a line reaches
+ * @param self - the instance the line starts at, left out
+ * @returns that pin, or null when there is none or more than one
+ */
+function expanderPinOf(members: NetPin[], self: string): { instance: string; pin: string } | null {
+  const found = members.filter((m) => m.instance.id !== self && (m.part.expands?.pins ?? []).includes(m.pin.id))
+  return found.length === 1 ? { instance: found[0].instance.id, pin: found[0].pin.id } : null
+}
+
+/**
  * Resolves a diagram against the programmable board (the first placed part of kind `board`).
  * @param diagram - the placed parts and wires
  * @param catalogue - the part definitions by id
@@ -52,7 +63,9 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
     // A signal that reaches two processor pins has no single pin to program: leave it unbound.
     const target = onBoard.length === 1 ? onBoard[0] : null
     if (target) landed.set(p.ref, target)
+    const expanderPin = onBoard.length ? null : expanderPinOf(membersOf(nets, netAt(nets, p.ref)), p.instance.id)
     pins.push({
+      ...(expanderPin && { expanderPin }),
       instance: p.instance.id,
       pin: p.pin.id,
       role: p.pin.role,
@@ -78,7 +91,14 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
       end ? alongLine(nets, end).filter((m) => m.instance.id === board?.id && m.pin.caps !== undefined) : [],
     )
     const target = onBoard.length === 1 ? onBoard[0] : null
+    const expanderPin = onBoard.length
+      ? null
+      : expanderPinOf(
+          [plus, minus].flatMap((end) => (end ? alongLine(nets, end) : [])),
+          instance.id,
+        )
     pins.push({
+      ...(expanderPin && { expanderPin }),
       instance: instance.id,
       pin: plus.pin.id,
       role: SWITCHED_ROLE,

@@ -1,0 +1,37 @@
+address 0x38 0x27 0x3c
+found ['0x38', '0x3c'] ['0x20']
+after setup 0b11111111 0b11111111
+P0 and P3 low 0b11110110
+P0 high again, P3 stays low, P5 untouched 0b11110111
+read P5 0 read P6 1 all 0b11010111
+P3 as input goes high 0b11111111
+all low, input P3 stays high 0b1000
+toggle P7 0b10001000
+writing P3 makes it an output again 0b10000000
+set up again the same way: kept 0b10000000
+expander 2 untouched 0b11111111
+expander 2 P1 low 0b11111101 expander 1 still 0b10000000
+changed first ask False
+changed, nothing new False
+changed after press True False
+changed after release True
+input first ask False
+input after press True False
+an output written low is not an input change False
+nor written high again False
+INT pin made [(6, 1, 2)]
+first ask reads False True True
+INT high: no change, no read False False 0
+INT low: the change is seen True 1
+then nothing more False 1
+a write reads again next time False 2
+not set up ValueError expander 5 is not set up: put a "set up expander 5" block first
+pin 8 ValueError an expander has pins P0 to P7, not P8
+bad address ValueError 0x48 is not a PCF8574 address (0x20-0x27) or a PCF8574A one (0x38-0x3F)
+nobody there OSError no I/O expander answers at 0x21 ([Errno 19] ENODEV): check its wiring and address jumpers
+micro:bit bus 0b11111011 found ['0x27']
+micro:bit I2C #2 the micro:bit has one I2C bus, I2C #1, not #2
+micro:bit INT on pin8 pulled up True
+micro:bit first ask False
+INT still high: not read yet False
+INT low True

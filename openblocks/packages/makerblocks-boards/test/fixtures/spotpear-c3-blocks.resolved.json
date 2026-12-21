@@ -15,7 +15,10 @@
             "PIN": { "type": "number", "menu": "pins", "default": "0" },
             "LEVEL": { "type": "string", "menu": "level", "default": "1" }
           },
-          "python": { "code": "set_pin(${PIN=0}, ${LEVEL=0})\n" }
+          "python": {
+            "code": "set_pin(${PIN=0}, ${LEVEL=0})\n",
+            "pinAccess": { "pin": "PIN", "does": "write", "level": "LEVEL" }
+          }
         },
         {
           "opcode": "setPwmOutput",
@@ -33,7 +36,7 @@
           "blockType": "reporter",
           "text": "read digital pin [PIN]",
           "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "0" } },
-          "python": { "code": "read_pin(${PIN=0})", "order": "ATOMIC" }
+          "python": { "code": "read_pin(${PIN=0})", "order": "ATOMIC", "pinAccess": { "pin": "PIN", "does": "read" } }
         },
         {
           "opcode": "digitalPinReads",
