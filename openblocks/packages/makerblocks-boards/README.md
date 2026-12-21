@@ -685,7 +685,19 @@ board block says what it does with its pin (`"pinAccess": { "pin": "PIN", "does"
 in its `python`). Once the part is on the wiring diagram the board's menus of any pin or digital pins end with
 its pins ("Expander 1 P3"), a part wired to one is offered by name ("LED 1 (Expander 1 P3)"), and the generator
 writes the pack's code with the part's number, its address and the I2C bus the wires put it on, and sets the
-part up in the program's setup. Other blocks that take a pin are told they cannot use it. Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
+part up in the program's setup. Other blocks that take a pin are told they cannot use it.
+
+A pack whose part sits on the wiring diagram names the block that sets it up (`"parts"` at the top of its
+`blocks.json`, a list): `{ "category": "ioExpander", "setup": "setup", "part": "pcf8574-module", "key": "N",
+"params": { "N": "expander" }, "address": "ADDRESS", "bus": "ENGINE" }`, or NeoPixel's `{ "category": "pixels",
+"setup": "init", "part": "neopixel", "pins": { "PIN": "DIN" } }`. `key` is the
+argument by which the pack's other blocks name the part (an argument of `params`, `pins` or the `bus`); without
+one the pack has one such part. `params` maps arguments to the part's number parameters, `address` to its I2C
+address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL are wired to, `pins` to its
+pins. The editor keeps the block and the part in step, and greys out blocks that name a part no running
+setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
+
+Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
 (`python.hoist: "engines"` sends its line to the program's setup); `engine: { "needs": "audio" }`
 marks a block that needs a sound output in the workspace.
 

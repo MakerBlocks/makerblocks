@@ -448,3 +448,72 @@ describe('menu sources filled at run time (TODO 27, 66)', () => {
     expect(ok('enabled:i2c')[0]).toContain('menus.pins.source')
   })
 })
+
+describe('setup blocks linked to parts (blocks.parts)', () => {
+  const blocks = () => ({
+    categories: [
+      {
+        id: 'thing',
+        name: 'Thing',
+        color1: '#000000',
+        color2: '#000000',
+        color3: '#000000',
+        blocks: [
+          {
+            opcode: 'setup',
+            blockType: 'command',
+            text: 'set up thing [N] at [ADDRESS] on I2C [ENGINE] alarm [PIN]',
+            arguments: {
+              N: { type: 'string', default: '1' },
+              ADDRESS: { type: 'number', default: '0x20' },
+              ENGINE: { type: 'string', default: '1' },
+              PIN: { type: 'number', default: '4' },
+            },
+            python: { code: 'thing.setup(${N}, ${ADDRESS}, ${ENGINE}, ${PIN})\n' },
+          },
+        ],
+      },
+    ],
+    parts: [
+      {
+        category: 'thing',
+        setup: 'setup',
+        part: 'pcf8574-module',
+        key: 'N',
+        params: { N: 'expander' },
+        address: 'ADDRESS',
+        bus: 'ENGINE',
+        pins: { PIN: 'INT' },
+      },
+    ],
+  })
+  const paths = (input) => validateBlocks(input).errors.map((e) => `${e.path}: ${e.message}`)
+
+  test('a link to a setup block of the file, with its arguments, is valid and kept', () => {
+    const result = validateBlocks(blocks())
+    expect(result.errors).toEqual([])
+    expect(result.value.parts[0]).toEqual(blocks().parts[0])
+  })
+
+  test('the block, the category and the arguments must be there; the key must tell parts apart', () => {
+    expect(paths(setAt(blocks(), 'parts[0].category', 'other'))).toEqual([
+      'blocks.parts[0].category: no category "other" in this file',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].setup', 'begin'))).toEqual([
+      'blocks.parts[0].setup: no block "begin" in category "thing"',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].bus', 'BUS'))).toEqual([
+      'blocks.parts[0].bus: "BUS" is not an argument of "setup"',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].pins', { ALARM: 'INT' }))).toEqual([
+      'blocks.parts[0].pins.ALARM: "ALARM" is not an argument of "setup"',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].key', 'ADDRESS'))).toEqual([
+      'blocks.parts[0].key: must be the bus argument, or an argument in "params" or "pins"',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].part', 'Not A Part'))).toEqual([
+      'blocks.parts[0].part: expected a part id',
+    ])
+    expect(paths(setAt(blocks(), 'parts[0].colour', 'red'))[0]).toContain('blocks.parts[0]')
+  })
+})

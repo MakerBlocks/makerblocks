@@ -83,6 +83,39 @@ export function i2cAddress(part: PartDefinition, config?: DiagramPart['config'])
 }
 
 /**
+ * The settings that give a part an I2C address, the reverse of `i2cAddress`: the chip and the jumpers when its
+ * settings pick the address (`i2c.base`, `i2c.add`), else its `address` setting.
+ * @param part - the part definition
+ * @param address - the address wanted
+ * @returns the settings to change (`{chip: 'PCF8574A, PCA8574A', a2: false, a1: false, a0: true}`), or null when the
+ *     part cannot have that address (or has no I2C)
+ */
+export function addressSettings(
+  part: PartDefinition,
+  address: number,
+): Record<string, number | string | boolean> | null {
+  const i2c = part.i2c
+  if (!i2c?.addresses.includes(address)) return null
+  if (!i2c.base && !i2c.add) return { address }
+  const params = part.params ?? {}
+  const bases: [string | null, number][] = i2c.base ? Object.entries(i2c.base.values) : [[null, i2c.addresses[0]]]
+  const adds = Object.entries(i2c.add ?? {}).filter(([id]) => Object.hasOwn(params, id))
+  for (const [option, base] of bases) {
+    let rest = address - base
+    if (rest < 0) continue
+    const settings: Record<string, number | string | boolean> = {}
+    if (i2c.base && option !== null) settings[i2c.base.param] = option
+    // The largest step first: A2 (4), then A1 (2), then A0 (1).
+    for (const [id, n] of [...adds].sort((x, y) => y[1] - x[1])) {
+      settings[id] = rest >= n
+      if (rest >= n) rest -= n
+    }
+    if (rest === 0) return settings
+  }
+  return null
+}
+
+/**
  * A number with the unit that reads best: 4700 with `{Ω: 1, kΩ: 1000}` is "4.7 kΩ".
  * @param value - the value in the base unit
  * @param units - unit name -> how many base units it is

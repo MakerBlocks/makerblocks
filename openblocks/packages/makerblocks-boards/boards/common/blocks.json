@@ -92,7 +92,12 @@
           },
           "python": {
             "code": "read_pin(${PIN=0}) == ${LEVEL=1}",
-            "order": "RELATIONAL"
+            "order": "RELATIONAL",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "read",
+              "level": "LEVEL"
+            }
           }
         },
         {

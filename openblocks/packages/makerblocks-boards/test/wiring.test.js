@@ -16,6 +16,7 @@ import {
   findingSentences,
   flipLayout,
   formatParam,
+  addressSettings,
   i2cAddress,
   insideOutline,
   layoutPart,
@@ -601,6 +602,21 @@ pins:
     expect(i2cAddress(sensor)).toBe(0x76)
     expect(i2cAddress(sensor, { address: 0x77 })).toBe(0x77)
     expect(i2cAddress(SUPPLY)).toBeNull()
+  })
+  test('the settings that give a part an address: the chip and the jumpers, or the address setting', () => {
+    const expander = loadBundledParts()['pcf8574-module']
+    expect(addressSettings(expander, 0x20)).toEqual({ chip: 'PCF8574, PCA8574', a2: false, a1: false, a0: false })
+    expect(addressSettings(expander, 0x39)).toEqual({ chip: 'PCF8574A, PCA8574A', a2: false, a1: false, a0: true })
+    expect(addressSettings(expander, 0x26)).toEqual({ chip: 'PCF8574, PCA8574', a2: true, a1: true, a0: false })
+    for (const address of [0x20, 0x23, 0x27, 0x38, 0x3c, 0x3f]) {
+      expect(i2cAddress(expander, addressSettings(expander, address))).toBe(address)
+    }
+    // an address the module cannot have
+    expect(addressSettings(expander, 0x30)).toBeNull()
+    const sensor = loadBundledParts()['bmp280-aht20']
+    expect(addressSettings(sensor, 0x77)).toEqual({ address: 0x77 })
+    expect(addressSettings(sensor, 0x20)).toBeNull()
+    expect(addressSettings(SUPPLY, 0x20)).toBeNull()
   })
   test('the address settings must name a choice and booleans, and give only listed addresses', () => {
     const errors = (i2c) =>

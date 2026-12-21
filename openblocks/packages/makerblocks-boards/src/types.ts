@@ -530,7 +530,8 @@ export interface BoardBlockPython {
   hat?: BoardHatPython
   /**
    * What the block does with one pin, so that it also works on a pin another chip adds (an I/O expander's, see
-   * `PinProvider`): the argument holding the pin, `write` or `read`, and for `write` the argument with the level.
+   * `PinProvider`): the argument holding the pin, `write` or `read`, and the argument with the level: the level
+   * written, or for `read` the level the pin is compared with ("digital pin [PIN] reads [LEVEL]").
    */
   pinAccess?: { pin: string; does: 'write' | 'read'; level?: string }
 }
@@ -620,11 +621,40 @@ export interface BoardCategorySource extends Omit<BoardCategory, 'blocks'> {
   blocks: (BoardBlock | '---' | BoardBlockInclude)[]
 }
 
+/**
+ * A pack's setup block and the part it stands for on the wiring diagram (docs/design-wiring.md, "setup blocks"):
+ * placing the block places the part, wired; changing either changes the other; removing either removes both. The
+ * pack's other blocks name the part through `key`, and are greyed out while no setup block in use names it.
+ */
+export interface PartLink {
+  /** The category the setup block is in. */
+  category: string
+  /** The setup block's opcode. */
+  setup: string
+  /** The part placed for it (its id in the catalogue). */
+  part: string
+  /**
+   * The argument the setup block and the pack's other blocks share to name one part among several (`N` of "set
+   * up expander [N]"): a setting (`params`), the I2C bus (`bus`) or a pin (`pins`). Without it the pack has one
+   * such part, and all its other blocks use it.
+   */
+  key?: string
+  /** Arguments that are settings of the part: argument -> the part's parameter id, the same value both ways. */
+  params?: Record<string, string>
+  /** The argument with the part's I2C address: the part's settings (chip, jumpers) follow it, and it them. */
+  address?: string
+  /** The argument with the I2C bus number: the part's SDA and SCL are wired to that bus's pins. */
+  bus?: string
+  /** Arguments with a pin of the board: argument -> the part's pin wired to it. */
+  pins?: Record<string, string>
+}
+
 /** A `blocks.json` as written (may reference shared block sets). */
 export interface BoardBlocksSource {
   categories: (BoardCategorySource | BoardCategoryInclude)[]
   hats?: BoardBlock[]
   pinProvider?: PinProvider
+  parts?: PartLink[]
 }
 
 /** A resolved catalogue: what `validateBlocks` returns and every consumer reads. */
@@ -634,6 +664,8 @@ export interface BoardBlocks {
   hats?: BoardBlock[]
   /** A pack's code for the pins its parts add to the board. */
   pinProvider?: PinProvider
+  /** A pack's setup blocks and the parts they place on the wiring diagram. */
+  parts?: PartLink[]
 }
 
 /** A shared block set: a validated, include-free catalogue without hats, referenced as `<id>:<category>`. */

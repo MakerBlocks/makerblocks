@@ -185,6 +185,7 @@ export function resolveIncludes(c: Checker, source: BoardBlocksSource, sets: rea
   const resolved: BoardBlocks = { categories }
   if (source.hats !== undefined) resolved.hats = source.hats
   if (source.pinProvider !== undefined) resolved.pinProvider = source.pinProvider
+  if (source.parts !== undefined) resolved.parts = source.parts
   return resolved
 }
 
