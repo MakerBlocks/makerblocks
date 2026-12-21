@@ -26,6 +26,8 @@ export interface ExtensionSource {
   owner?: string
   repo?: string
   ref?: string
+  /** The extension's folder in the repository (`pxt/pca8574-pcf8574`); absent for the repository's root. */
+  path?: string
 }
 
 /**
@@ -36,7 +38,7 @@ export interface ExtensionSource {
 export type ImportProgress =
   | {
       stage: 'fetch'
-      /** `owner/repo` */
+      /** `owner/repo`, or `owner/repo/path` for an extension in a folder of the repository. */
       repo: string
       /** Branch, tag or commit; null for the default branch. */
       ref: string | null

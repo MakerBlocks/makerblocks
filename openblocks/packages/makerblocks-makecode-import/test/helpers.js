@@ -8,8 +8,14 @@ const fixtures = path.join(import.meta.dirname, 'fixtures')
  * @param {string} dir - folder under test/fixtures
  * @returns {Record<string, string>} the files
  */
-export const readFixture = (dir) => {
-  const root = path.join(fixtures, dir)
+export const readFixture = (dir) => readFolder(path.join(fixtures, dir))
+
+/**
+ * Every file of a folder by relative path.
+ * @param {string} root - the absolute path of the folder
+ * @returns {Record<string, string>} the files
+ */
+export const readFolder = (root) => {
   const files = {}
   const walk = (rel) => {
     for (const entry of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {

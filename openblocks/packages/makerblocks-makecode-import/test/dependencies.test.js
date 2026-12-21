@@ -53,6 +53,7 @@ describe('dependenciesOf', () => {
         radio: '*',
         neopixel: 'github:microsoft/pxt-neopixel',
         a: 'github:a/b',
+        sub: 'github:a/b/libs/sub#v1',
         b: 'file:../b',
       },
     })
@@ -61,6 +62,7 @@ describe('dependenciesOf', () => {
       ['radio', 'mapped'],
       ['neopixel', 'mapped'],
       ['a', 'github'],
+      ['sub', 'github'],
       ['b', 'other'],
     ])
   })
@@ -140,5 +142,74 @@ describe('importFromGitHub', () => {
     const few = await importFromGitHub('me/a', { ...options, maxPackages: 0 })
     expect(few.main.report.dependencies[0].note).toMatch(/more than 0 dependencies/)
     expect(few.requests.raw).toBe(2)
+  })
+})
+
+describe('importFromGitHub with extensions in folders of a repository', () => {
+  /**
+   * Files under a folder of a repository.
+   * @param {string} folder - the folder in the repository (`pxt/clock`)
+   * @param {Record<string, string>} files - the files by path relative to it
+   * @returns {Record<string, string>} the files by repository path
+   */
+  const inFolder = (folder, files) =>
+    Object.fromEntries(Object.entries(files).map(([path, text]) => [`${folder}/${path}`, text]))
+  const alarmNeeding = (spec) => extension('alarm', alarm['main.ts'], { core: '*', clock: spec })
+
+  test('a github:<owner>/<repo>/<path> dependency in a folder of the same repository is imported', async () => {
+    const kit = { ...inFolder('pxt/alarm', alarmNeeding('github:me/kit/pxt/clock')), ...inFolder('pxt/clock', clock) }
+    const calls = []
+    const fetch = fakeGitHub({ 'me/kit': kit })
+    const result = await importFromGitHub('github:me/kit/pxt/alarm', {
+      fetch: (url) => {
+        calls.push(url)
+        return fetch(url)
+      },
+      typescript: ts,
+      listLocales: false,
+    })
+    expect(result.dependencies.map((d) => d.pack.id)).toEqual(['makecode-clock'])
+    expect(result.dependencies[0].fetched.source.path).toBe('pxt/clock')
+    expect(result.main.driver).toContain('mc_clock.hour() + 1')
+    expect(result.main.report.dependencies).toContainEqual(
+      expect.objectContaining({ name: 'clock', status: 'imported', pack: 'makecode-clock' }),
+    )
+    expect(calls).toContain('https://raw.githubusercontent.com/me/kit/HEAD/pxt/clock/pxt.json')
+  })
+
+  test('file:../<folder> next to an extension in a folder is fetched from the same repository and ref', async () => {
+    const kit = { ...inFolder('pxt/alarm', alarmNeeding('file:../clock')), ...inFolder('pxt/clock', clock) }
+    const calls = []
+    const fetch = fakeGitHub({ 'me/kit': kit })
+    const result = await importFromGitHub('https://github.com/me/kit/tree/v2/pxt/alarm', {
+      fetch: (url) => {
+        calls.push(url)
+        return fetch(url)
+      },
+      typescript: ts,
+      listLocales: false,
+    })
+    expect(result.dependencies.map((d) => d.pack.id)).toEqual(['makecode-clock'])
+    expect(result.dependencies[0].fetched.source).toMatchObject({ ref: 'v2', path: 'pxt/clock' })
+    expect(calls).toContain('https://raw.githubusercontent.com/me/kit/v2/pxt/clock/pxt.json')
+    expect(result.main.report.dependencies).toContainEqual(
+      expect.objectContaining({ name: 'clock', spec: 'file:../clock', status: 'imported', pack: 'makecode-clock' }),
+    )
+  })
+
+  test('a file: dependency outside the repository is not fetched', async () => {
+    const fetch = fakeGitHub({
+      'me/kit': inFolder('alarm', alarmNeeding('file:../../clock')),
+      'me/alarm': alarmNeeding('file:../clock'),
+    })
+    for (const url of ['github:me/kit/alarm', 'me/alarm']) {
+      const result = await importFromGitHub(url, { fetch, typescript: ts, listLocales: false })
+      expect(result.dependencies).toEqual([])
+      expect(result.main.report.dependencies.find((d) => d.name === 'clock')).toMatchObject({
+        status: 'not imported',
+        note: 'not on GitHub: a file or workspace path',
+      })
+      expect(result.requests.raw).toBe(2)
+    }
   })
 })
