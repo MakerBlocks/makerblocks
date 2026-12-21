@@ -1551,6 +1551,7 @@
         "set digital pin [PIN] out [LEVEL]": "set digital pin [PIN] out [LEVEL]",
         "set pwm pin [PIN] out [OUT]": "set pwm pin [PIN] out [OUT]",
         "read digital pin [PIN]": "read digital pin [PIN]",
+        "digital pin [PIN] reads [LEVEL]": "digital pin [PIN] reads [LEVEL]",
         "read analog pin [PIN]": "read analog pin [PIN]",
         "pin [PIN] is touched": "pin [PIN] is touched",
         "high": "high",

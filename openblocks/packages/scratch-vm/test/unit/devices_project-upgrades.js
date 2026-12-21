@@ -120,6 +120,39 @@ test('a project at an older blocks version loads upgraded and saves stamped', as
     t.end();
 });
 
+test('a C3 project of blocks version 2: "read digital pin" in an if loads as "digital pin reads high"', async t => {
+    const vm = newVM();
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('makerblocks');
+    const old = await saveSb3(vm, json => {
+        json.device.blocksVersion = 2;
+        const inside = (opcode, parent, props) => ({...savedBlock(opcode), parent, topLevel: false, ...props});
+        const pins = parent => inside('makerblocks_pin_menu_pins', parent, {shadow: true, fields: {pins: ['9', null]}});
+        Object.assign(json.targets[1].blocks, {
+            if: {...savedBlock('control_if'), inputs: {CONDITION: [2, 'read']}},
+            read: inside('makerblocks_pin_readDigitalPin', 'if', {inputs: {PIN: [1, 'pin']}}),
+            pin: pins('read'),
+            say: {...savedBlock('looks_say'), inputs: {MESSAGE: [3, 'value', 'text']}},
+            value: inside('makerblocks_pin_readDigitalPin', 'say', {inputs: {PIN: [1, 'pin2']}}),
+            pin2: pins('value'),
+            text: inside('text', 'say', {shadow: true, fields: {TEXT: ['', null]}})
+        });
+    });
+
+    const loaded = newVM();
+    await loaded.loadProject(old);
+    t.same(loaded.lastProjectUpgrade.applied.map(a => `${a.scope} ${a.from}->${a.to} ${a.changes}`),
+        ['board 2->3 1']);
+    const blocks = loaded.runtime.targets.find(target => target.getName() === 'Sprite1').blocks;
+    const condition = blocks.getBlock(blocks.getBlock('if').inputs.CONDITION.block);
+    t.equal(condition.opcode, 'makerblocks_pin_digitalPinReads', 'the condition became "digital pin reads"');
+    const level = blocks.getBlock(condition.inputs.LEVEL.shadow);
+    t.same([level.opcode, level.fields.level.value], ['makerblocks_pin_menu_level', '1'], 'reads high');
+    t.equal(blocks.getBlock('value').opcode, 'makerblocks_pin_readDigitalPin', 'a value stays a reporter');
+    t.equal(JSON.parse(loaded.toJSON()).device.blocksVersion, 3, 'saved at the C3\'s blocks version');
+    t.end();
+});
+
 test('a project newer than the editor loads as it is and is reported', async t => {
     const vm = newVM();
     await vm.loadProject(readFileToBuffer(defaultProject));
@@ -153,7 +186,7 @@ test('a sprite is stamped on export and upgraded on import', async t => {
     await vm.extensionManager.loadDeviceURL('makerblocks');
     const c3Sprite = vm.runtime.targets.find(target => !target.isStage);
     t.same(JSON.parse(vm.toJSON(c3Sprite.id)).makerblocks,
-        {format: EDITOR_FORMAT, deviceId: 'makerblocks', blocksVersion: 2}, 'the C3\'s blocks version');
+        {format: EDITOR_FORMAT, deviceId: 'makerblocks', blocksVersion: 3}, 'the C3\'s blocks version');
 
     const other = newVM();
     await other.loadProject(readFileToBuffer(defaultProject));

@@ -30,10 +30,20 @@
         "---",
         {
           "opcode": "readDigitalPin",
-          "blockType": "boolean",
+          "blockType": "reporter",
           "text": "read digital pin [PIN]",
           "arguments": { "PIN": { "type": "number", "menu": "pins", "default": "0" } },
           "python": { "code": "read_pin(${PIN=0})", "order": "ATOMIC" }
+        },
+        {
+          "opcode": "digitalPinReads",
+          "blockType": "boolean",
+          "text": "digital pin [PIN] reads [LEVEL]",
+          "arguments": {
+            "PIN": { "type": "number", "menu": "pins", "default": "0" },
+            "LEVEL": { "type": "string", "menu": "level", "default": "1" }
+          },
+          "python": { "code": "read_pin(${PIN=0}) == ${LEVEL=1}", "order": "RELATIONAL" }
         },
         {
           "opcode": "readAnalogPin",

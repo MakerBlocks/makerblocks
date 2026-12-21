@@ -48,12 +48,18 @@ the decisions are updated to say what holds now.
 |---|---|---|
 | editor format | 0 | Unstamped: a plain Scratch project |
 | | 1 | The first stamped format (2026-12-13), current |
-| C3 blocks | 2 | The first stamped C3 block set, current: `PIN` an input with the `pins`/`touchPins` menu, `TIMER` a field "1".."5", `FONT` a field `Montserrat-14` … (0 and 1 were the 2025 site and SpotPear Blocks before the stamp, no longer opened) |
-| AMOLED, BOX, AI Dog | 1 | Their block sets as they are |
+| C3 blocks | 2 | The first stamped C3 block set: `PIN` an input with the `pins`/`touchPins` menu, `TIMER` a field "1".."5", `FONT` a field `Montserrat-14` … (0 and 1 were the 2025 site and SpotPear Blocks before the stamp, no longer opened) |
+| | 3 | "read digital pin" a reporter, with the boolean "digital pin [PIN] reads [LEVEL]" (2026-12-21), current |
+| SuperMini, BOX, micro:bit blocks | 1 | Their first block sets |
+| | 2 | "read digital pin" a reporter, as the C3's 3 (2026-12-21), current |
+| AMOLED, AI Dog | 1 | Their block sets as they are |
 
 ## The steps
 
-None at present: neither the editor nor any bundled board has a step. A step is added with the next change to a
+The editor has none. The boards with the pin blocks have one: C3 2 → 3, SuperMini, BOX and micro:bit 1 → 2. "read
+digital pin [PIN]" became a reporter (0 or 1), so it no longer fits a condition; `inBooleanSlot` turns each one
+that fills a boolean slot (an `if`, a `wait until`, `not` …) into "digital pin [PIN] reads [high]", which means
+the same. One used as a value (in `say`, `join` …) stays a reporter. A step is added with the next change to a
 block set that saved projects must follow (a field that becomes an input, a renamed opcode, a changed menu value).
 
 ## The rule vocabulary (applied to every target's `blocks` in the saved JSON)
@@ -65,6 +71,7 @@ block set that saved projects must follow (a field that becomes an input, a rena
 | `inputToField` `{opcode, input, field, map?}` | a block of `opcode` whose input `input` holds only a shadow: the shadow's (single) field value, mapped, becomes field `field`; the input and the shadow go. An input with a reporter dropped on it is left alone |
 | `renameField` `{opcode, from, to}` | the field `from` of blocks of `opcode` is renamed, unless `to` exists already |
 | `mapField` `{opcode, field, map, otherwise?}` | the field's value is replaced through `map` (`otherwise` for values not in it; kept when absent) |
+| `inBooleanSlot` `{opcode, to, input, shadow: {opcode, field, value}}` | a block of `opcode` that fills a boolean slot (its parent's input holds it with no shadow: `[2, id]`) becomes `to`, with a new shadow of `value` plugged into `input`. Elsewhere (in a reporter slot, or loose) it is left alone |
 
 Steps live in `@makerblocks/boards`: the editor steps in `src/editor-upgrades.json`, a board's in
 `boards/<id>/upgrades.json` named by the manifest (`"upgrades": "upgrades.json"`, with the manifest's
@@ -72,13 +79,14 @@ Steps live in `@makerblocks/boards`: the editor steps in `src/editor-upgrades.js
 manifest's `blocksVersion`. They start at the oldest version the board upgrades from, which need not be 0. The
 engine (`upgradeProject`) is pure: JSON in, JSON and a report of the steps applied out.
 
-## As implemented (2026-12-13, amended 2026-12-20)
+## As implemented (2026-12-13, amended 2026-12-20 and 2026-12-21)
 
 - **Engine** `@makerblocks/boards` `src/upgrades.ts`: `applyRules`, `projectVersions`, `upgradeProject`,
   `upgradeSprite`, `stampProject`, `stampSprite`, `assertUpgrades`, `EDITOR_FORMAT` (1, raised by each step in
   `src/editor-upgrades.json`, which has none). A bundled board's steps are `boards/<id>/upgrades.json` (loaded with
-  the board as `upgrades`, checked against the manifest's `blocksVersion`); no bundled board has any. The C3
-  manifest says `"blocksVersion": 2`; the S3 boards stay at 1. `renameField` carries the value map itself (applied
+  the board as `upgrades`, checked against the manifest's `blocksVersion`); the boards with the pin blocks have the
+  step of "read digital pin" (2026-12-21). The C3 manifest says `"blocksVersion": 3`, the SuperMini, BOX and
+  micro:bit 2; the AMOLED and AI Dog stay at 1. `renameField` carries the value map itself (applied
   only to the values it moves), so re-running a step on a file that already has the new field changes nothing;
   `mapField` (every value) is for stamped steps only. A saved `device` is a descriptor object; anything else is no
   device.

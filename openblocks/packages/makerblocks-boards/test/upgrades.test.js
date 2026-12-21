@@ -208,6 +208,42 @@ describe('rules', () => {
     expect(blocksOf(p).b.fields.pins).toEqual(['7', null])
   })
 
+  test('inBooleanSlot: a block in a slot without a shadow becomes `to` with a new shadow; elsewhere it stays', () => {
+    const p = project({
+      if: block('control_if', { inputs: { CONDITION: [2, 'a'] } }),
+      a: block('makerblocks_pin_readDigitalPin', { parent: 'if', inputs: { PIN: [1, 'pa'] } }),
+      pa: block('makerblocks_pin_menu_pins', { parent: 'a', shadow: true, fields: { pins: ['4', null] } }),
+      say: block('looks_say', { inputs: { MESSAGE: [3, 'b', 'txt'] } }),
+      b: block('makerblocks_pin_readDigitalPin', { parent: 'say', inputs: { PIN: [1, 'pb'] } }),
+      pb: block('makerblocks_pin_menu_pins', { parent: 'b', shadow: true, fields: { pins: ['5', null] } }),
+      txt: block('text', { parent: 'say', shadow: true, fields: { TEXT: ['', null] } }),
+      c: block('makerblocks_pin_readDigitalPin', { topLevel: true }),
+    })
+    const rule = {
+      rule: 'inBooleanSlot',
+      opcode: 'makerblocks_pin_readDigitalPin',
+      to: 'makerblocks_pin_digitalPinReads',
+      input: 'LEVEL',
+      shadow: { opcode: 'makerblocks_pin_menu_level', field: 'level', value: '1' },
+    }
+    expect(applyRules(p.targets, [rule])).toBe(1)
+    const a = blocksOf(p).a
+    expect(a.opcode).toBe('makerblocks_pin_digitalPinReads')
+    expect(a.inputs.PIN).toEqual([1, 'pa'])
+    expect(a.inputs.LEVEL[0]).toBe(1)
+    expect(blocksOf(p)[a.inputs.LEVEL[1]]).toMatchObject({
+      opcode: 'makerblocks_pin_menu_level',
+      parent: 'a',
+      shadow: true,
+      topLevel: false,
+      fields: { level: ['1', null] },
+    })
+    expect(blocksOf(p).if.inputs.CONDITION).toEqual([2, 'a'])
+    expect(blocksOf(p).b.opcode).toBe('makerblocks_pin_readDigitalPin')
+    expect(blocksOf(p).c.opcode).toBe('makerblocks_pin_readDigitalPin')
+    expect(applyRules(p.targets, [rule])).toBe(0)
+  })
+
   test('primitive entries of a blocks map (top-level variables) are skipped', () => {
     const p = project({ v: [12, 'score', 'id', 10, 10] })
     expect(applyRules(p.targets, [{ rule: 'renameOpcode', from: 'x', to: 'y' }])).toBe(0)
@@ -292,10 +328,27 @@ describe('the chains', () => {
     expect(report.project.makerblocks.format).toBe(EDITOR_FORMAT)
   })
 
-  test('a board without steps: nothing runs, and the project is stamped with its blocks version', () => {
-    const report = upgradeProject(old(2), C3)
+  test("a project at the board's blocks version: nothing runs, and the project is stamped with it", () => {
+    const report = upgradeProject(old(c3.manifest.blocksVersion), C3)
     expect(report.applied).toEqual([])
     expect(report.project.device.blocksVersion).toBe(c3.manifest.blocksVersion)
+  })
+
+  test('a C3 project of blocks version 2: "read digital pin" in an if becomes "digital pin reads high"', () => {
+    const p = project(
+      {
+        if: block('control_if', { inputs: { CONDITION: [2, 'r'] }, topLevel: true }),
+        r: block('makerblocks_pin_readDigitalPin', { parent: 'if', inputs: { PIN: [1, 'pm'] } }),
+        pm: block('makerblocks_pin_menu_pins', { parent: 'r', shadow: true, fields: { pins: ['9', null] } }),
+      },
+      { device: { deviceId: 'makerblocks', type: 'makerblocks', blocksVersion: 2 }, makerblocks: { format: 1 } },
+    )
+    const report = upgradeProject(p, C3)
+    expect(report.applied).toMatchObject([{ scope: 'board', from: 2, to: 3, changes: 1 }])
+    const blocks = blocksOf(report.project)
+    expect(blocks.r.opcode).toBe('makerblocks_pin_digitalPinReads')
+    expect(blocks[blocks.r.inputs.LEVEL[1]].fields.level).toEqual(['1', null])
+    expect(report.project.device.blocksVersion).toBe(3)
   })
 
   test('a plain Scratch project gets no board steps and no stamp', () => {
@@ -367,11 +420,28 @@ describe('upgrades.json', () => {
     expect(assertUpgrades({ upgradesVersion: 1, steps: [step(2, 3)] }, 3, 'x').steps).toHaveLength(1)
     expect(assertUpgrades({ upgradesVersion: 1, steps: [] }, 2, 'x').steps).toEqual([])
   })
-  test('the bundled boards have no steps: the C3 is at blocks version 2, the others at 1', () => {
-    expect(c3.manifest.blocksVersion).toBe(2)
+  test('the boards with the pin blocks have the step that made "read digital pin" a reporter; the others none', () => {
+    const versions = {}
     for (const board of loadBundledBoards()) {
-      expect(board.upgrades, board.id).toBeNull()
-      if (board.id !== c3.id) expect(board.manifest.blocksVersion ?? 1, board.id).toBe(1)
+      const steps = board.upgrades?.steps ?? []
+      versions[board.id] = [board.manifest.blocksVersion ?? 1, steps.map((s) => `${s.from}→${s.to}`).join(' ')]
+      const reads = steps.flatMap((s) => s.rules).filter((r) => r.rule === 'inBooleanSlot')
+      for (const rule of reads) {
+        const prefix = `${board.manifest.deviceId}_pin_`
+        expect(rule, board.id).toMatchObject({
+          opcode: `${prefix}readDigitalPin`,
+          to: `${prefix}digitalPinReads`,
+          input: 'LEVEL',
+          shadow: { opcode: `${prefix}menu_level`, field: 'level', value: '1' },
+        })
+      }
     }
+    expect(versions).toMatchObject({
+      'spotpear-c3-minitv-144': [3, '2→3'],
+      'makergo-esp32c3-supermini': [2, '1→2'],
+      'spotpear-s3-lcd-128-box': [2, '1→2'],
+      'bbc-microbit': [2, '1→2'],
+      'spotpear-s3-amoled-143': [1, ''],
+    })
   })
 })

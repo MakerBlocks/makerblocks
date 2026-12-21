@@ -14,7 +14,7 @@ for count in range(10):
   sleep(0.1 * 1000)
 if get_button(1, 'pressed'):
   set_led(1)
-if read_pin(2):
+if read_pin(2) == 1:
   print('high')
 else:
   print('low')

@@ -88,8 +88,8 @@ describe('validateBlocks: good catalogues', () => {
   })
 })
 
-// Paths below the C3 catalogue: categories[0] = pin (setDigitalOutput, setPwmOutput, ---, readDigitalPin, ---,
-// pinTouched), categories[2] = display (setLED, drawPixel, ...), hats[1] = button hat, hats[2] = timer hat.
+// Paths below the C3 catalogue: categories[0] = pin (setDigitalOutput, setPwmOutput, ---, readDigitalPin,
+// digitalPinReads, readAnalogPin, ---, pinTouched), categories[2] = display (setLED, drawPixel, ...), hats[1] = button hat, hats[2] = timer hat.
 const B0 = 'categories[0].blocks[0]'
 const BAD_CASES = [
   ['not an object', null, [], 'blocks', 'expected an object'],

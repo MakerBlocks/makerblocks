@@ -857,6 +857,7 @@
         "set digital pin [PIN] out [LEVEL]": "将数字引脚 [PIN] 输出设为 [LEVEL]",
         "set pwm pin [PIN] out [OUT]": "将 PWM 引脚 [PIN] 输出设为 [OUT]",
         "read digital pin [PIN]": "读取数字引脚 [PIN]",
+        "digital pin [PIN] reads [LEVEL]": "数字引脚 [PIN] 为 [LEVEL]",
         "read analog pin [PIN]": "读取模拟引脚 [PIN]",
         "pin [PIN] is touched": "引脚 [PIN] 被触摸",
         "high": "高电平",

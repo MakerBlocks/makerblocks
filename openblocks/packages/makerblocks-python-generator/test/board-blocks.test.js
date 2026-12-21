@@ -214,6 +214,7 @@ describe('C3 blocks retargeted to the board API (intentional changes)', () => {
     makerblocks_pin_setDigitalOutput: 'set_pin(1, 1)\n',
     makerblocks_pin_setPwmOutput: 'set_pwm(1, 1023)\n',
     makerblocks_pin_readDigitalPin: 'print(read_pin(1))\n',
+    makerblocks_pin_digitalPinReads: 'print((read_pin(1) == 1))\n',
     makerblocks_pin_readAnalogPin: 'print(read_analog(1))\n',
     makerblocks_pin_pinTouched: 'print(pin_touched(0))\n',
     makerblocks_sensor_buttonIsPressed: "print(get_button(1, 'pressed'))\n",

@@ -28,8 +28,17 @@
       {
         "opcode": "readDigitalPin",
         "text": "read digital pin [PIN]",
-        "blockType": "Boolean",
+        "blockType": "reporter",
         "arguments": { "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" } }
+      },
+      {
+        "opcode": "digitalPinReads",
+        "text": "digital pin [PIN] reads [LEVEL]",
+        "blockType": "Boolean",
+        "arguments": {
+          "PIN": { "type": "number", "menu": "pins", "defaultValue": "1" },
+          "LEVEL": { "type": "string", "menu": "level", "defaultValue": "1" }
+        }
       },
       {
         "opcode": "readAnalogPin",

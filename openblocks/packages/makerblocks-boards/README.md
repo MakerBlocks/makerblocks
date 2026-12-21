@@ -803,8 +803,9 @@ A saved project records the board's `blocksVersion` (`device.blocksVersion`) and
 (`makerblocks.format`). When a board's blocks change shape in a way saved projects notice (an argument moves from a
 field to an input, an opcode or a menu value changes), bump `blocksVersion` in the manifest and add a step to the
 board's `upgrades.json` (named by `"upgrades"`); the steps must run without gaps up to `blocksVersion`, starting
-at the oldest version the board upgrades from. No bundled board has steps yet (the C3 is at `blocksVersion` 2, the
-others at 1). Before bumping, save a project at the old version into the fixtures. Steps are data, applied to the
+at the oldest version the board upgrades from. The boards with the pin blocks have one step, made when "read
+digital pin" became a reporter (the C3 is at `blocksVersion` 3, the SuperMini, BOX and micro:bit at 2, the others
+at 1). Before bumping, save a project at the old version into the fixtures. Steps are data, applied to the
 saved JSON:
 
 ```json
@@ -830,7 +831,9 @@ saved JSON:
 ```
 
 Rules: `renameOpcode`, `fieldToInput`, `inputToField` (with `map`), `renameField` (with `map`/`otherwise`, applied
-to the values it moves), `mapField`. All but `mapField` act only where the old shape is present. The engine is
+to the values it moves), `mapField`, `inBooleanSlot` (a block that fills a boolean slot becomes `to`, with a new
+input holding a `shadow` of `value`: how a boolean block that became a reporter keeps its conditions). All but
+`mapField` act only where the old shape is present. The engine is
 `upgradeProject` / `upgradeSprite` (stamping: `stampProject` / `stampSprite`); the editor's own steps (Scratch and
 OpenBlock opcodes, none yet) are `src/editor-upgrades.json`. Design and history: `docs/design-project-upgrades.md`.
 

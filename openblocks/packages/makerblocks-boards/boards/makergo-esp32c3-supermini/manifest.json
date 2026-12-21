@@ -21,6 +21,8 @@
     "recovery": ["reset-pulse", "reacquire"]
   },
   "blocks": "blocks.json",
+  "blocksVersion": 2,
+  "upgrades": "upgrades.json",
   "python": {
     "module": "makerblocks",
     "imports": ["from makerblocks import *"],

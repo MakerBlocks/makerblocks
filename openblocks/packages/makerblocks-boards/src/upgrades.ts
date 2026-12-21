@@ -6,7 +6,11 @@
  */
 import editorUpgrades from './editor-upgrades.json'
 
-/** One rule of a step. Every rule acts only where the shape it converts from is present, except `mapField`. */
+/**
+ * One rule of a step. Every rule acts only where the shape it converts from is present, except `mapField`.
+ * `inBooleanSlot` turns a block that fills a boolean slot into `to`, giving it a new input with a shadow: how a
+ * boolean block that became a reporter keeps the projects that used it as a condition.
+ */
 export type UpgradeRule =
   | { rule: 'renameOpcode'; from: string; to: string }
   | { rule: 'fieldToInput'; opcode: string; field: string; input: string; shadow: { opcode: string; field: string } }
@@ -20,6 +24,13 @@ export type UpgradeRule =
       otherwise?: string
     }
   | { rule: 'mapField'; opcode: string; field: string; map: Record<string, string> }
+  | {
+      rule: 'inBooleanSlot'
+      opcode: string
+      to: string
+      input: string
+      shadow: { opcode: string; field: string; value: string }
+    }
 
 /** One version to the next. */
 export interface UpgradeStep {
@@ -69,6 +80,7 @@ const RULE_FIELDS: Record<UpgradeRule['rule'], string[]> = {
   inputToField: ['opcode', 'input', 'field'],
   renameField: ['opcode', 'from', 'to'],
   mapField: ['opcode', 'field', 'map'],
+  inBooleanSlot: ['opcode', 'to', 'input', 'shadow'],
 }
 
 /**
@@ -203,6 +215,26 @@ export function applyRules(targets: SavedTarget[], rules: UpgradeRule[]): number
             const mapped = !rule.map ? value : value in rule.map ? rule.map[value] : (rule.otherwise ?? value)
             fields[rule.to] = [mapped, field[1] ?? null]
             delete fields[rule.from]
+            changes++
+            break
+          }
+          case 'inBooleanSlot': {
+            // A boolean slot holds its block with no shadow under it (`[2, id]`); a reporter slot keeps a shadow.
+            const parent = block.opcode === rule.opcode && block.parent ? all[block.parent] : undefined
+            const slots = parent && !Array.isArray(parent) ? Object.values(parent.inputs ?? {}) : []
+            if (!slots.some((slot) => slot?.[1] === id && slot.length === 2 && slot[0] === 2)) break
+            const shadowId = freeId(all, `${id}-${rule.input}`)
+            all[shadowId] = {
+              opcode: rule.shadow.opcode,
+              next: null,
+              parent: id,
+              inputs: {},
+              fields: { [rule.shadow.field]: [rule.shadow.value, null] },
+              shadow: true,
+              topLevel: false,
+            }
+            block.opcode = rule.to
+            block.inputs = { ...block.inputs, [rule.input]: [1, shadowId] }
             changes++
             break
           }
