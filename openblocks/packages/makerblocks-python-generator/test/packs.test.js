@@ -77,7 +77,7 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3', () => {
-  test('the six header packs, the five fetched-driver packs and the example are bundled', () => {
+  test('the six header packs, the five fetched-driver packs, the example and our own MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
@@ -91,6 +91,7 @@ describe('bundled packs on the C3', () => {
       'drv-ssd1306',
       'drv-vl53l0x',
       'example-led-strip',
+      'pxt-pca8574-pcf8574',
     ])
   })
 

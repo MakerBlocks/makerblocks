@@ -85,6 +85,7 @@ describe('bundled parts', () => {
       'npn-transistor-ebc',
       'ntc-thermistor',
       'pc817-optocoupler',
+      'pcf8574-module',
       'photoresistor',
       'pir-motion-sensor',
       'pnp-transistor-cbe',

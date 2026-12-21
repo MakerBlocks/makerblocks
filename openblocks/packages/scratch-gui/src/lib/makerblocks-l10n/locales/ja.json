@@ -1352,6 +1352,24 @@
         "power hold": "電源保持",
         "Button A pulls this pin low while it is pressed.": "ボタン A を押している間、このピンは LOW になります。",
         "Button B pulls this pin low while it is pressed.": "ボタン B を押している間、このピンは LOW になります。",
-        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 自身の I2C バス（モーションセンサーとコンパスがつながっています）：I2C の部品だけに使ってください"
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 自身の I2C バス（モーションセンサーとコンパスがつながっています）：I2C の部品だけに使ってください",
+        "I/O expander (PCF8574, PCA8574)": "I/Oエキスパンダー（PCF8574、PCA8574）",
+        "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.": "I2CバスにつないだI/Oエキスパンダー（PCF8574、PCF8574A、PCA8574、PCA8574A）でデジタルピンを8本増やします。エキスパンダーは1〜8の番号で8台まで使えます。MakeCode用の同じブロックはMakerBlocksリポジトリのpxt/pca8574-pcf8574にあります。",
+        "I/O expander": "I/Oエキスパンダー",
+        "set up expander [N] at address [ADDRESS] on I2C [ENGINE]": "エキスパンダー [N] を I2C [ENGINE] のアドレス [ADDRESS] で使う",
+        "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] のジャンパー A2 [A2] A1 [A1] A0 [A0] のアドレス",
+        "expanders found on I2C [ENGINE]": "I2C [ENGINE] で見つかったエキスパンダー",
+        "set expander [N] pin [PIN] as [MODE]": "エキスパンダー [N] のピン [PIN] を [MODE] にする",
+        "set expander [N] pin [PIN] to [LEVEL]": "エキスパンダー [N] のピン [PIN] を [LEVEL] にする",
+        "toggle expander [N] pin [PIN]": "エキスパンダー [N] のピン [PIN] を反転する",
+        "read expander [N] pin [PIN]": "エキスパンダー [N] のピン [PIN] を読む",
+        "expander [N] pin [PIN] reads [LEVEL]": "エキスパンダー [N] のピン [PIN] が [LEVEL]",
+        "write expander [N] all pins [VALUE]": "エキスパンダー [N] の全ピンに [VALUE] を書く",
+        "read expander [N] all pins": "エキスパンダー [N] の全ピンを読む",
+        "output": "出力",
+        "input": "入力",
+        "− (low)": "−（LOW）",
+        "+ (high)": "+（HIGH）",
+        "when expander [N] pin [PIN] changes": "エキスパンダー [N] のピン [PIN] が変わったとき"
     }
 }

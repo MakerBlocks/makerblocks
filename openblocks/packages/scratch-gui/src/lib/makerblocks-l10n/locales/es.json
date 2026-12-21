@@ -1352,6 +1352,24 @@
         "power hold": "retención de energía",
         "Button A pulls this pin low while it is pressed.": "El botón A pone este pin a nivel bajo mientras está pulsado.",
         "Button B pulls this pin low while it is pressed.": "El botón B pone este pin a nivel bajo mientras está pulsado.",
-        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "El bus I2C propio de la micro:bit (su sensor de movimiento y su brújula): úsalo solo para piezas I2C"
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "El bus I2C propio de la micro:bit (su sensor de movimiento y su brújula): úsalo solo para piezas I2C",
+        "I/O expander (PCF8574, PCA8574)": "Expansor de E/S (PCF8574, PCA8574)",
+        "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.": "Ocho pines digitales más de un expansor de E/S PCF8574, PCF8574A, PCA8574 o PCA8574A en un bus I2C, hasta ocho expansores numerados del 1 al 8. Los mismos bloques para MakeCode están en pxt/pca8574-pcf8574 del repositorio de MakerBlocks.",
+        "I/O expander": "Expansor de E/S",
+        "set up expander [N] at address [ADDRESS] on I2C [ENGINE]": "configurar expansor [N] en la dirección [ADDRESS] en I2C [ENGINE]",
+        "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "dirección de [CHIP] con puentes A2 [A2] A1 [A1] A0 [A0]",
+        "expanders found on I2C [ENGINE]": "expansores encontrados en I2C [ENGINE]",
+        "set expander [N] pin [PIN] as [MODE]": "poner pin [PIN] del expansor [N] como [MODE]",
+        "set expander [N] pin [PIN] to [LEVEL]": "poner pin [PIN] del expansor [N] a [LEVEL]",
+        "toggle expander [N] pin [PIN]": "invertir pin [PIN] del expansor [N]",
+        "read expander [N] pin [PIN]": "leer pin [PIN] del expansor [N]",
+        "expander [N] pin [PIN] reads [LEVEL]": "pin [PIN] del expansor [N] lee [LEVEL]",
+        "write expander [N] all pins [VALUE]": "escribir todos los pines del expansor [N] [VALUE]",
+        "read expander [N] all pins": "leer todos los pines del expansor [N]",
+        "output": "salida",
+        "input": "entrada",
+        "− (low)": "− (bajo)",
+        "+ (high)": "+ (alto)",
+        "when expander [N] pin [PIN] changes": "cuando cambie el pin [PIN] del expansor [N]"
     }
 }

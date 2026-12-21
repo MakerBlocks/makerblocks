@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>I/O expander</title>
+  <rect width="300" height="186" rx="12" fill="#2b2f3a"/>
+  <rect x="112" y="52" width="76" height="76" rx="6" fill="#122338" stroke="rgba(255,255,255,0.75)" stroke-width="3"/>
+  <text x="150" y="96" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#e8ebf2" text-anchor="middle">8574</text>
+  <rect x="96" y="62" width="16" height="6" rx="1.5" fill="#c1ccda"/>
+  <rect x="96" y="80" width="16" height="6" rx="1.5" fill="#c1ccda"/>
+  <rect x="96" y="98" width="16" height="6" rx="1.5" fill="#c1ccda"/>
+  <rect x="96" y="116" width="16" height="6" rx="1.5" fill="#c1ccda"/>
+  <line x1="188" y1="90" x2="226" y2="54" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="54" r="4.5" fill="#ea5378"/>
+  <line x1="188" y1="90" x2="226" y2="65" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="65" r="4.5" fill="#2E9E6B"/>
+  <line x1="188" y1="90" x2="226" y2="76" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="76" r="4.5" fill="#2E9E6B"/>
+  <line x1="188" y1="90" x2="226" y2="87" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="87" r="4.5" fill="#ea5378"/>
+  <line x1="188" y1="90" x2="226" y2="98" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="98" r="4.5" fill="#2E9E6B"/>
+  <line x1="188" y1="90" x2="226" y2="109" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="109" r="4.5" fill="#2E9E6B"/>
+  <line x1="188" y1="90" x2="226" y2="120" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="120" r="4.5" fill="#ea5378"/>
+  <line x1="188" y1="90" x2="226" y2="131" stroke="#4285fa" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="232" cy="131" r="4.5" fill="#2E9E6B"/>
+  <text x="150" y="168" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#e8ebf2" text-anchor="middle">PCF8574 / PCA8574</text>
+</svg>

@@ -1,0 +1,20 @@
+{
+    "ioExpander|block": "I/Oエキスパンダー",
+    "ioExpander.setup|block": "エキスパンダー %n をアドレス %address で使う",
+    "ioExpander.address|block": "%chip のジャンパー A2 %a2 A1 %a1 A0 %a0 のアドレス",
+    "ioExpander.found|block": "見つかったエキスパンダー",
+    "ioExpander.setMode|block": "エキスパンダー %n のピン %pin を %mode にする",
+    "ioExpander.writePin|block": "エキスパンダー %n のピン %pin を %level にする",
+    "ioExpander.togglePin|block": "エキスパンダー %n のピン %pin を反転する",
+    "ioExpander.readPin|block": "エキスパンダー %n のピン %pin を読む",
+    "ioExpander.pinReads|block": "エキスパンダー %n のピン %pin が %level",
+    "ioExpander.writeAll|block": "エキスパンダー %n の全ピンに %value を書く",
+    "ioExpander.readAll|block": "エキスパンダー %n の全ピンを読む",
+    "ioExpander.pinChanges|block": "エキスパンダー %n のピン %pin が変わったとき",
+    "ioExpander.Mode.Output|block": "出力",
+    "ioExpander.Mode.Input|block": "入力",
+    "ioExpander.Level.High|block": "HIGH",
+    "ioExpander.Level.Low|block": "LOW",
+    "ioExpander.Jumper.Low|block": "−（LOW）",
+    "ioExpander.Jumper.High|block": "+（HIGH）"
+}

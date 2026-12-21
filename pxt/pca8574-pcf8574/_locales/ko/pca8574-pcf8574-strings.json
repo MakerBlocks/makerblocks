@@ -1,0 +1,20 @@
+{
+    "ioExpander|block": "I/O 확장기",
+    "ioExpander.setup|block": "확장기 %n 을(를) 주소 %address 에 설정",
+    "ioExpander.address|block": "%chip 점퍼 A2 %a2 A1 %a1 A0 %a0 의 주소",
+    "ioExpander.found|block": "찾은 확장기",
+    "ioExpander.setMode|block": "확장기 %n 핀 %pin 을(를) %mode 로 설정",
+    "ioExpander.writePin|block": "확장기 %n 핀 %pin 을(를) %level 로 설정",
+    "ioExpander.togglePin|block": "확장기 %n 핀 %pin 반전",
+    "ioExpander.readPin|block": "확장기 %n 핀 %pin 읽기",
+    "ioExpander.pinReads|block": "확장기 %n 핀 %pin 이(가) %level",
+    "ioExpander.writeAll|block": "확장기 %n 모든 핀에 %value 쓰기",
+    "ioExpander.readAll|block": "확장기 %n 모든 핀 읽기",
+    "ioExpander.pinChanges|block": "확장기 %n 핀 %pin 이(가) 바뀔 때",
+    "ioExpander.Mode.Output|block": "출력",
+    "ioExpander.Mode.Input|block": "입력",
+    "ioExpander.Level.High|block": "HIGH",
+    "ioExpander.Level.Low|block": "LOW",
+    "ioExpander.Jumper.Low|block": "−(LOW)",
+    "ioExpander.Jumper.High|block": "+(HIGH)"
+}

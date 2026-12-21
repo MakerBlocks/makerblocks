@@ -1352,6 +1352,24 @@
         "power hold": "전원 유지",
         "Button A pulls this pin low while it is pressed.": "버튼 A를 누르고 있는 동안 이 핀은 LOW가 돼요.",
         "Button B pulls this pin low while it is pressed.": "버튼 B를 누르고 있는 동안 이 핀은 LOW가 돼요.",
-        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 자체의 I2C 버스(움직임 센서와 나침반이 연결됨): I2C 부품에만 쓰세요"
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 자체의 I2C 버스(움직임 센서와 나침반이 연결됨): I2C 부품에만 쓰세요",
+        "I/O expander (PCF8574, PCA8574)": "I/O 확장기(PCF8574, PCA8574)",
+        "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.": "I2C 버스에 연결한 I/O 확장기(PCF8574, PCF8574A, PCA8574, PCA8574A)로 디지털 핀을 8개 더 만들어요. 확장기는 1~8번으로 8개까지 쓸 수 있어요. MakeCode용 같은 블록은 MakerBlocks 저장소의 pxt/pca8574-pcf8574에 있어요.",
+        "I/O expander": "I/O 확장기",
+        "set up expander [N] at address [ADDRESS] on I2C [ENGINE]": "확장기 [N] 을(를) I2C [ENGINE] 의 주소 [ADDRESS] 에 설정",
+        "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] 점퍼 A2 [A2] A1 [A1] A0 [A0] 의 주소",
+        "expanders found on I2C [ENGINE]": "I2C [ENGINE] 에서 찾은 확장기",
+        "set expander [N] pin [PIN] as [MODE]": "확장기 [N] 핀 [PIN] 을(를) [MODE] 로 설정",
+        "set expander [N] pin [PIN] to [LEVEL]": "확장기 [N] 핀 [PIN] 을(를) [LEVEL] 로 설정",
+        "toggle expander [N] pin [PIN]": "확장기 [N] 핀 [PIN] 반전",
+        "read expander [N] pin [PIN]": "확장기 [N] 핀 [PIN] 읽기",
+        "expander [N] pin [PIN] reads [LEVEL]": "확장기 [N] 핀 [PIN] 이(가) [LEVEL]",
+        "write expander [N] all pins [VALUE]": "확장기 [N] 모든 핀에 [VALUE] 쓰기",
+        "read expander [N] all pins": "확장기 [N] 모든 핀 읽기",
+        "output": "출력",
+        "input": "입력",
+        "− (low)": "−(LOW)",
+        "+ (high)": "+(HIGH)",
+        "when expander [N] pin [PIN] changes": "확장기 [N] 핀 [PIN] 이(가) 바뀔 때"
     }
 }

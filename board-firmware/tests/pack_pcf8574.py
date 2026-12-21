@@ -1,0 +1,145 @@
+# board: SPOTPEARC3
+# The pxt-pca8574-pcf8574 pack's driver (openblocks/packages/makerblocks-boards/packs/pxt-pca8574-pcf8574/pcf8574.py)
+# against fake expanders: the address from the jumpers, the kept output byte, inputs kept high, a pin change seen
+# once, two expanders on two buses, and the errors a person would meet.
+import sys
+
+sys.path.append(__file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/pxt-pca8574-pcf8574")
+
+
+class FakeExpander:
+    """A PCF8574: what was written, and the levels outside parts pull the pins to (None: not pulled)."""
+
+    def __init__(self):
+        self.written = 0xFF
+        self.pulled = [None] * 8
+
+    def levels(self):
+        value = 0
+        for pin in range(8):
+            bit = 1 << pin
+            if not self.written & bit:
+                continue  # written low: strongly low
+            if self.pulled[pin] == 0:
+                continue  # weakly high, pulled low from outside (a button to GND)
+            value |= bit
+        return value
+
+
+class FakeI2C:
+    def __init__(self, devices):
+        self.devices = devices
+        self.log = []
+
+    def scan(self):
+        return sorted(self.devices)
+
+    def writeto(self, addr, buf):
+        if addr not in self.devices:
+            raise OSError(19)
+        self.devices[addr].written = buf[0]
+        self.log.append("w 0x%02x %s" % (addr, bin(buf[0])))
+
+    def readfrom(self, addr, n):
+        if addr not in self.devices:
+            raise OSError(19)
+        return bytes([self.devices[addr].levels()])
+
+
+a = FakeExpander()
+b = FakeExpander()
+buses = {1: FakeI2C({0x38: a, 0x3C: FakeExpander()}), 2: FakeI2C({0x20: b, 0x48: FakeExpander()})}
+
+
+class FakeMakerBlocks:
+    @staticmethod
+    def i2c(n):
+        return buses[n]
+
+
+sys.modules["makerblocks"] = FakeMakerBlocks
+import pcf8574
+
+print("address", hex(pcf8574.address(pcf8574.PCF8574A, 0, 0, 0)), hex(pcf8574.address(0x20, 1, 1, 1)),
+      hex(pcf8574.address(0x38, 1, 0, 0)))
+print("found", [hex(x) for x in pcf8574.found(1)], [hex(x) for x in pcf8574.found(2)])
+
+pcf8574.setup(1, 0x38, 1)
+pcf8574.setup(2, pcf8574.address(0x20, 0, 0, 0), 2)
+print("after setup", bin(a.written), bin(b.written))
+
+pcf8574.write_pin(1, 0, 0)
+pcf8574.write_pin(1, 3, 0)
+print("P0 and P3 low", bin(a.written))
+a.pulled[5] = 0  # a button on P5 held down: reading must not turn P5 into a low output
+pcf8574.write_pin(1, 0, 1)
+print("P0 high again, P3 stays low, P5 untouched", bin(a.written))
+print("read P5", pcf8574.read_pin(1, 5), "read P6", pcf8574.read_pin(1, 6), "all", bin(pcf8574.read_all(1)))
+
+pcf8574.mode(1, 3, "in")
+print("P3 as input goes high", bin(a.written))
+pcf8574.write_all(1, 0)
+print("all low, input P3 stays high", bin(a.written))
+pcf8574.toggle_pin(1, 7)
+print("toggle P7", bin(a.written))
+pcf8574.write_pin(1, 3, 0)
+print("writing P3 makes it an output again", bin(a.written))
+
+print("expander 2 untouched", bin(b.written))
+pcf8574.write_pin(2, 1, 0)
+print("expander 2 P1 low", bin(b.written), "expander 1 still", bin(a.written))
+
+pcf8574.mode(1, 6, "in")
+a.pulled[6] = None
+print("changed first ask", pcf8574.changed(1, 6))
+print("changed, nothing new", pcf8574.changed(1, 6))
+a.pulled[6] = 0
+print("changed after press", pcf8574.changed(1, 6), pcf8574.changed(1, 6))
+a.pulled[6] = None
+print("changed after release", pcf8574.changed(1, 6))
+
+for label, call in [
+    ("not set up", lambda: pcf8574.write_pin(5, 0, 1)),
+    ("pin 8", lambda: pcf8574.write_pin(1, 8, 1)),
+    ("bad address", lambda: pcf8574.setup(3, 0x48, 2)),
+    ("nobody there", lambda: pcf8574.setup(4, 0x21, 1)),
+]:
+    try:
+        call()
+        print(label, "no error")
+    except (OSError, ValueError) as error:
+        print(label, type(error).__name__, error)
+
+# as on the micro:bit: no board module
+del sys.modules["makerblocks"]
+sys.path[:] = [p for p in sys.path if "/boards/" not in p]
+
+
+class FakeMicrobitI2C:
+    def __init__(self, device):
+        self.device = device
+
+    def scan(self):
+        return [0x27]
+
+    def write(self, addr, buf):
+        self.device.written = buf[0]
+
+    def read(self, addr, n):
+        return bytes([self.device.levels()])
+
+
+class FakeMicrobit:
+    pass
+
+
+c = FakeExpander()
+FakeMicrobit.i2c = FakeMicrobitI2C(c)
+sys.modules["microbit"] = FakeMicrobit
+pcf8574.setup(6, 0x27, 1)
+pcf8574.write_pin(6, 2, 0)
+print("micro:bit bus", bin(c.written), "found", [hex(x) for x in pcf8574.found(1)])
+try:
+    pcf8574.setup(7, 0x27, 2)
+except ValueError as error:
+    print("micro:bit I2C #2", error)

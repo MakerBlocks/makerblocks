@@ -1,0 +1,537 @@
+{
+  "categories": [
+    {
+      "id": "ioExpander",
+      "name": "I/O expander",
+      "color1": "#2E9E6B",
+      "color2": "#25855A",
+      "color3": "#1E6E4A",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up expander [N] at address [ADDRESS] on I2C [ENGINE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "ADDRESS": {
+              "type": "number",
+              "menu": "addresses",
+              "default": "0x20"
+            },
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "pcf8574.setup(${N:field}, ${ADDRESS=0x20}, ${ENGINE:field})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
+        {
+          "opcode": "address",
+          "blockType": "reporter",
+          "text": "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]",
+          "arguments": {
+            "CHIP": {
+              "type": "string",
+              "menu": "chips",
+              "default": "0x20"
+            },
+            "A2": {
+              "type": "string",
+              "menu": "jumpers",
+              "default": "0"
+            },
+            "A1": {
+              "type": "string",
+              "menu": "jumpers",
+              "default": "0"
+            },
+            "A0": {
+              "type": "string",
+              "menu": "jumpers",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pcf8574.address(${CHIP:field}, ${A2:field}, ${A1:field}, ${A0:field})",
+            "imports": ["import pcf8574"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "found",
+          "blockType": "reporter",
+          "text": "expanders found on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "pcf8574.found(${ENGINE:field})",
+            "imports": ["import pcf8574"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "setMode",
+          "blockType": "command",
+          "text": "set expander [N] pin [PIN] as [MODE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "0"
+            },
+            "MODE": {
+              "type": "string",
+              "menu": "modes",
+              "default": "out"
+            }
+          },
+          "python": {
+            "code": "pcf8574.mode(${N:field}, ${PIN:field}, ${MODE:field|quote})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
+        {
+          "opcode": "writePin",
+          "blockType": "command",
+          "text": "set expander [N] pin [PIN] to [LEVEL]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "0"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "levels",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "pcf8574.write_pin(${N:field}, ${PIN:field}, ${LEVEL=1})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
+        {
+          "opcode": "togglePin",
+          "blockType": "command",
+          "text": "toggle expander [N] pin [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pcf8574.toggle_pin(${N:field}, ${PIN:field})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
+        {
+          "opcode": "readPin",
+          "blockType": "reporter",
+          "text": "read expander [N] pin [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "pcf8574.read_pin(${N:field}, ${PIN:field})",
+            "imports": ["import pcf8574"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "pinReads",
+          "blockType": "boolean",
+          "text": "expander [N] pin [PIN] reads [LEVEL]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "0"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "levels",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "pcf8574.read_pin(${N:field}, ${PIN:field}) == ${LEVEL=1}",
+            "order": "RELATIONAL",
+            "imports": ["import pcf8574"]
+          }
+        },
+        "---",
+        {
+          "opcode": "writeAll",
+          "blockType": "command",
+          "text": "write expander [N] all pins [VALUE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "VALUE": {
+              "type": "number",
+              "min": 0,
+              "max": 255,
+              "default": "255"
+            }
+          },
+          "python": {
+            "code": "pcf8574.write_all(${N:field}, ${VALUE=255})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
+        {
+          "opcode": "readAll",
+          "blockType": "reporter",
+          "text": "read expander [N] all pins",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "pcf8574.read_all(${N:field})",
+            "imports": ["import pcf8574"]
+          },
+          "disableMonitor": true
+        }
+      ],
+      "menus": {
+        "expanders": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            }
+          ]
+        },
+        "pins": {
+          "items": [
+            {
+              "text": "P0",
+              "value": "0"
+            },
+            {
+              "text": "P1",
+              "value": "1"
+            },
+            {
+              "text": "P2",
+              "value": "2"
+            },
+            {
+              "text": "P3",
+              "value": "3"
+            },
+            {
+              "text": "P4",
+              "value": "4"
+            },
+            {
+              "text": "P5",
+              "value": "5"
+            },
+            {
+              "text": "P6",
+              "value": "6"
+            },
+            {
+              "text": "P7",
+              "value": "7"
+            }
+          ]
+        },
+        "levels": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "high",
+              "value": "1"
+            },
+            {
+              "text": "low",
+              "value": "0"
+            }
+          ]
+        },
+        "modes": {
+          "items": [
+            {
+              "text": "output",
+              "value": "out"
+            },
+            {
+              "text": "input",
+              "value": "in"
+            }
+          ]
+        },
+        "addresses": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "0x20",
+              "value": "0x20"
+            },
+            {
+              "text": "0x21",
+              "value": "0x21"
+            },
+            {
+              "text": "0x22",
+              "value": "0x22"
+            },
+            {
+              "text": "0x23",
+              "value": "0x23"
+            },
+            {
+              "text": "0x24",
+              "value": "0x24"
+            },
+            {
+              "text": "0x25",
+              "value": "0x25"
+            },
+            {
+              "text": "0x26",
+              "value": "0x26"
+            },
+            {
+              "text": "0x27",
+              "value": "0x27"
+            },
+            {
+              "text": "0x38",
+              "value": "0x38"
+            },
+            {
+              "text": "0x39",
+              "value": "0x39"
+            },
+            {
+              "text": "0x3A",
+              "value": "0x3A"
+            },
+            {
+              "text": "0x3B",
+              "value": "0x3B"
+            },
+            {
+              "text": "0x3C",
+              "value": "0x3C"
+            },
+            {
+              "text": "0x3D",
+              "value": "0x3D"
+            },
+            {
+              "text": "0x3E",
+              "value": "0x3E"
+            },
+            {
+              "text": "0x3F",
+              "value": "0x3F"
+            }
+          ]
+        },
+        "chips": {
+          "items": [
+            {
+              "text": "PCF8574 / PCA8574 (0x20)",
+              "value": "0x20"
+            },
+            {
+              "text": "PCF8574A / PCA8574A (0x38)",
+              "value": "0x38"
+            }
+          ]
+        },
+        "jumpers": {
+          "items": [
+            {
+              "text": "− (low)",
+              "value": "0"
+            },
+            {
+              "text": "+ (high)",
+              "value": "1"
+            }
+          ]
+        },
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_ioExpander_pinChanges",
+      "blockType": "hat",
+      "text": "when expander [N] pin [PIN] changes",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            }
+          ]
+        },
+        "PIN": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "P0",
+              "value": "0"
+            },
+            {
+              "text": "P1",
+              "value": "1"
+            },
+            {
+              "text": "P2",
+              "value": "2"
+            },
+            {
+              "text": "P3",
+              "value": "3"
+            },
+            {
+              "text": "P4",
+              "value": "4"
+            },
+            {
+              "text": "P5",
+              "value": "5"
+            },
+            {
+              "text": "P6",
+              "value": "6"
+            },
+            {
+              "text": "P7",
+              "value": "7"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_expander_${N:field}_pin_${PIN:field}_changes",
+          "condition": "pcf8574.changed(${N:field}, ${PIN:field})"
+        },
+        "imports": ["import pcf8574"]
+      }
+    }
+  ]
+}

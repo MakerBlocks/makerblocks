@@ -22536,10 +22536,9 @@
       "status": "ready",
       "part": "neopixel",
       "boards": {
-        "bbc-microbit": "maybe",
+        "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
         {
           "kind": "makerblocks",
@@ -22667,6 +22666,7 @@
           "kind": "part",
           "source": 0,
           "targets": [
+            "bbc-microbit",
             "esp32"
           ]
         },
@@ -23748,37 +23748,62 @@
       "routes": []
     },
     {
-      "id": "pcf8574",
-      "name": "PCF8574",
+      "id": "pcf8574-module",
+      "name": "I/O expander module (PCF8574, PCA8574)",
       "title": "GPIO expander",
-      "description": "Python library for PCF8574 GPIO expander",
+      "description": "Eight more digital pins over I2C. The jumpers A0-A2 set its address: 0x20-0x27 (PCF8574, PCA8574) or 0x38-0x3F (the A versions). Feed it 3.3 V on a 3.3 V board.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_PCF8574/1.0.17/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/pcf8574-module/part.yaml"
       },
       "category": "other",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
-        "PCF8574"
+        "PCF8574",
+        "PCF8574A",
+        "PCA8574",
+        "PCA8574A"
       ],
       "bus": [
         "gpio",
         "i2c"
       ],
       "i2cAddresses": [
-        "0x20"
+        "0x20",
+        "0x21",
+        "0x22",
+        "0x23",
+        "0x24",
+        "0x25",
+        "0x26",
+        "0x27",
+        "0x38",
+        "0x39",
+        "0x3A",
+        "0x3B",
+        "0x3C",
+        "0x3D",
+        "0x3E",
+        "0x3F"
       ],
       "keywords": [
-        "gpio expander"
+        "gpio expander",
+        "led"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "pcf8574-module",
       "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "bbc-microbit": "yes",
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_pcf8574 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
       "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "pcf8574-module",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/pcf8574-module"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_pcf8574",
@@ -23792,7 +23817,16 @@
           "version": "1.0.17"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "pcf8575",

@@ -1,0 +1,67 @@
+// @ts-check
+const {test, expect} = require('@playwright/test');
+
+/**
+ * OpenBlock / MakerBlocks: the I/O expander (pxt/pca8574-pcf8574 for MakeCode, the pack pxt-pca8574-pcf8574 here).
+ * Placing its module on the wiring diagram loads the pack, so the "I/O expander" blocks are in the palette; the
+ * blocks, the "when pin changes" hat with them, make the Python the driver expects.
+ */
+
+const XML = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+    '<block type="event_whenmakerblocksbegin" x="40" y="40"><next>' +
+    '<block type="makerblocks_ioExpander_setup"><field name="N">2</field>' +
+    '<value name="ADDRESS"><shadow type="makerblocks_ioExpander_menu_addresses"><field name="addresses">0x20</field>' +
+    '</shadow><block type="makerblocks_ioExpander_address"><field name="CHIP">0x38</field><field name="A2">0</field>' +
+    '<field name="A1">0</field><field name="A0">1</field></block></value><field name="ENGINE">1</field><next>' +
+    '<block type="makerblocks_ioExpander_setMode"><field name="N">2</field><field name="PIN">5</field>' +
+    '<field name="MODE">in</field><next>' +
+    '<block type="makerblocks_ioExpander_writePin"><field name="N">2</field><field name="PIN">0</field>' +
+    '<value name="LEVEL"><shadow type="makerblocks_ioExpander_menu_levels"><field name="levels">0</field></shadow>' +
+    '</value></block></next></block></next></block></next></block>' +
+    '<block type="event_ioExpander_pinChanges" x="40" y="300"><field name="N">2</field><field name="PIN">5</field>' +
+    '<next><block type="makerblocks_ioExpander_togglePin"><field name="N">2</field><field name="PIN">0</field>' +
+    '</block></next></block></xml>';
+
+test.describe('I/O expander (PCF8574, PCA8574)', () => {
+    test('placing the module brings its blocks, and they make the driver\'s Python', async ({page}) => {
+        const pageErrors = [];
+        page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
+        await page.goto('index.html');
+        await page.getByText('No device selected').click();
+        await page.locator('button#makerblocks').first()
+            .click();
+        await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
+
+        // no expander blocks before the part is placed
+        await expect(page.getByRole('treeitem', {name: 'I/O expander'})).toHaveCount(0);
+        await page.evaluate(() => {
+            window.__makerblocksTestHooks.vm.setWiring({
+                version: 1,
+                parts: [
+                    {id: 'board', part: 'spotpear-c3-minitv-144', name: 'C3', x: 0, y: 0},
+                    {id: 'exp-1', part: 'pcf8574-module', name: 'Expander 1', x: 40, y: 0}
+                ],
+                wires: []
+            });
+        });
+        await expect.poll(() => page.evaluate(() =>
+            window.__makerblocksTestHooks.vm.runtime.packs.has('pxt-pca8574-pcf8574')), {timeout: 10000}).toBe(true);
+        await expect(page.getByRole('treeitem', {name: 'I/O expander'})).toHaveCount(1);
+
+        await page.evaluate(xml => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const ws = ScratchBlocks.getMainWorkspace();
+            ws.clear();
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ws);
+        }, XML);
+        const code = page.locator('.cm-content').first();
+        await expect(code).toContainText('import pcf8574');
+        await expect(code).toContainText('pcf8574.setup(2, pcf8574.address(0x38, 0, 0, 1), 1)');
+        await expect(code).toContainText('pcf8574.mode(2, 5, \'in\')');
+        await expect(code).toContainText('pcf8574.write_pin(2, 0, 0)');
+        await expect(code).toContainText('def on_expander_2_pin_5_changes():');
+        await expect(code).toContainText('pcf8574.toggle_pin(2, 0)');
+        await expect(code).toContainText('if pcf8574.changed(2, 5):');
+        expect(pageErrors).toEqual([]);
+    });
+});

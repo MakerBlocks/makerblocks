@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A PCF8574 / PCA8574 I/O expander module, as RobotDyn and others make it (from the user's photo of 2026-12-21, a
+# PCA8574AD board): INT and P7-P0 on the top header; SCL, SDA, GND and +5V on the left, and again on the right to
+# pass the bus on to the next module; three jumpers A0, A1, A2 ("-" low, "+" high) set the address; a power LED and
+# pull-up resistors (472, 4.7 kΩ) on the board.
+# NXP datasheets PCF8574/PCF8574A (rev. 5) and PCA8574/PCA8574A (rev. 5): PCF8574 2.5-6 V, PCA8574 1.65-5.5 V;
+# PCF8574/PCA8574 at 0x20-0x27, the A versions at 0x38-0x3F (the base plus A2 x 4 + A1 x 2 + A0). Each P pin is
+# quasi-bidirectional: written 1 it is held high by a weak current (about 0.1 mA) and reads what drives it; written 0
+# it sinks up to 25 mA. So an LED goes from VCC through a resistor to the pin, lit by a low. INT is open-drain and goes
+# low when an input changes (cleared by a read). The pull-ups go to the module's own supply (not checked on the
+# schematic; true of such boards): on a 3.3 V board feed it 3.3 V, or it pulls SDA and SCL to 5 V.
+# Its blocks: the pxt-pca8574-pcf8574 pack (pxt/pca8574-pcf8574 holds the same blocks for MakeCode).
+part: 1
+id: pcf8574-module
+name: I/O expander module (PCF8574, PCA8574)
+kind: module
+category: other
+description: 'Eight more digital pins over I2C. The jumpers A0-A2 set its address: 0x20-0x27 (PCF8574, PCA8574) or 0x38-0x3F (the A versions). Feed it 3.3 V on a 3.3 V board. An LED goes from VCC to a pin, lit by low.'
+art: art.svg
+pack: pxt-pca8574-pcf8574
+onboard: [i2c-pullups, pullup]
+i2c:
+  addresses: [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]
+outline: { shape: rect, width: 11, height: 9 }
+headers:
+  - { id: io, side: top, pins: [INT, P7, P6, P5, P4, P3, P2, P1, P0] }
+  - { id: bus, side: left, pins: [SCL, SDA, GND, VCC] }
+  - { id: next, side: right, pins: [SCL2, SDA2, GND2, VCC2] }
+pins:
+  INT:
+    { type: open-drain, mustConnect: false, note: 'Goes low when an input pin changes; reading the pins clears it.' }
+  P7:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P6:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P5:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P4:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P3:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P2:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P1:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  P0:
+    {
+      type: open-drain,
+      mustConnect: false,
+      note: 'Written high: weakly high, and an input. Written low: sinks up to 25 mA.',
+    }
+  SCL: { type: open-drain, role: i2c.scl }
+  SDA: { type: open-drain, role: i2c.sda }
+  GND: { type: ground }
+  VCC:
+    {
+      type: power-in,
+      silk: '+5V',
+      needs: [2.5, 5.5],
+      current: 1,
+      note: "The module's supply: 3.3 V on a 3.3 V board.",
+    }
+  SCL2: { type: open-drain, role: i2c.scl, label: SCL, mustConnect: false, note: To the next module. }
+  SDA2: { type: open-drain, role: i2c.sda, label: SDA, mustConnect: false, note: To the next module. }
+  GND2: { type: ground, label: GND, mustConnect: false }
+  VCC2: { type: power-in, label: VCC, silk: '+5V', needs: [2.5, 5.5], mustConnect: false, note: To the next module. }
+internal:
+  - [SCL, SCL2]
+  - [SDA, SDA2]
+  - [GND, GND2]
+  - [VCC, VCC2]
+# The part in other languages. Machine-drafted on 2026-12-21 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'I/O-Erweiterungsmodul (PCF8574, PCA8574)'
+    description: 'Acht weitere digitale Pins über I2C. Die Jumper A0-A2 wählen die Adresse: 0x20-0x27 (PCF8574, PCA8574) oder 0x38-0x3F (die A-Versionen). An einem 3,3-V-Board mit 3,3 V versorgen. Eine LED geht von VCC an einen Pin und leuchtet bei Low.'
+  es:
+    name: 'Módulo expansor de E/S (PCF8574, PCA8574)'
+    description: 'Ocho pines digitales más por I2C. Los puentes A0-A2 eligen la dirección: 0x20-0x27 (PCF8574, PCA8574) o 0x38-0x3F (las versiones A). En una placa de 3.3 V, aliméntalo con 3.3 V. Un LED va de VCC a un pin y se enciende con nivel bajo.'
+  ja:
+    name: 'I/Oエキスパンダーモジュール（PCF8574、PCA8574）'
+    description: 'I2Cでデジタルピンを8本増やします。ジャンパーA0〜A2でアドレスを選びます：0x20〜0x27（PCF8574、PCA8574）または0x38〜0x3F（Aがつく型番）。3.3 Vのボードでは3.3 Vで動かしてください。LEDはVCCからピンへつなぎ、LOWで点灯します。'
+  ko:
+    name: 'I/O 확장 모듈(PCF8574, PCA8574)'
+    description: 'I2C로 디지털 핀을 8개 더 만들어요. 점퍼 A0-A2로 주소를 골라요: 0x20-0x27(PCF8574, PCA8574) 또는 0x38-0x3F(A 버전). 3.3 V 보드에서는 3.3 V로 전원을 주세요. LED는 VCC에서 핀으로 연결하고 LOW일 때 켜져요.'
+  zh-cn:
+    name: 'I/O 扩展模块（PCF8574、PCA8574）'
+    description: '通过 I2C 再多出 8 个数字引脚。跳线 A0-A2 选择地址：0x20-0x27（PCF8574、PCA8574）或 0x38-0x3F（带 A 的型号）。在 3.3 V 开发板上用 3.3 V 供电。LED 从 VCC 接到引脚，低电平点亮。'
+  zh-tw:
+    name: 'I/O 擴充模組（PCF8574、PCA8574）'
+    description: '透過 I2C 再多出 8 個數位腳位。跳線 A0-A2 選擇位址：0x20-0x27（PCF8574、PCA8574）或 0x38-0x3F（帶 A 的型號）。在 3.3 V 開發板上用 3.3 V 供電。LED 從 VCC 接到腳位，低電位點亮。'

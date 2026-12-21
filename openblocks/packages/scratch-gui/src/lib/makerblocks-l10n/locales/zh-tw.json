@@ -1352,6 +1352,24 @@
         "power hold": "電源保持",
         "Button A pulls this pin low while it is pressed.": "按下按鈕 A 時，這個腳位會被拉低。",
         "Button B pulls this pin low while it is pressed.": "按下按鈕 B 時，這個腳位會被拉低。",
-        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 自己的 I2C 匯流排（動作感測器和指南針在上面）：只用來接 I2C 元件"
+        "The micro:bit's own I2C bus (its motion sensor and compass): use it for I2C parts only": "micro:bit 自己的 I2C 匯流排（動作感測器和指南針在上面）：只用來接 I2C 元件",
+        "I/O expander (PCF8574, PCA8574)": "I/O 擴充器（PCF8574、PCA8574）",
+        "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.": "用接在 I2C 匯流排上的 I/O 擴充器（PCF8574、PCF8574A、PCA8574 或 PCA8574A）再多出 8 個數位腳位，最多 8 個擴充器，編號 1 到 8。MakeCode 用的同樣積木在 MakerBlocks 儲存庫的 pxt/pca8574-pcf8574。",
+        "I/O expander": "I/O 擴充器",
+        "set up expander [N] at address [ADDRESS] on I2C [ENGINE]": "設定擴充器 [N] 在 I2C [ENGINE] 的位址 [ADDRESS]",
+        "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] 跳線 A2 [A2] A1 [A1] A0 [A0] 的位址",
+        "expanders found on I2C [ENGINE]": "I2C [ENGINE] 上找到的擴充器",
+        "set expander [N] pin [PIN] as [MODE]": "將擴充器 [N] 腳位 [PIN] 設為 [MODE]",
+        "set expander [N] pin [PIN] to [LEVEL]": "將擴充器 [N] 腳位 [PIN] 設為 [LEVEL]",
+        "toggle expander [N] pin [PIN]": "反轉擴充器 [N] 腳位 [PIN]",
+        "read expander [N] pin [PIN]": "讀取擴充器 [N] 腳位 [PIN]",
+        "expander [N] pin [PIN] reads [LEVEL]": "擴充器 [N] 腳位 [PIN] 讀到 [LEVEL]",
+        "write expander [N] all pins [VALUE]": "向擴充器 [N] 所有腳位寫入 [VALUE]",
+        "read expander [N] all pins": "讀取擴充器 [N] 所有腳位",
+        "output": "輸出",
+        "input": "輸入",
+        "− (low)": "−（低）",
+        "+ (high)": "+（高）",
+        "when expander [N] pin [PIN] changes": "當擴充器 [N] 腳位 [PIN] 變化時"
     }
 }
