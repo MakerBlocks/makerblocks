@@ -40,13 +40,15 @@ const HardwareComponent = props => {
             data-testid="hardware-panel"
             style={{width}}
         >
-            <Splitter
-                label="Resize the code panel"
-                orientation="vertical"
-                testId="hardware-panel-splitter"
-                onDrag={onDragPanelEdge}
-                onDragEnd={onDragEnd}
-            />
+            <div className={styles.panelEdge}>
+                <Splitter
+                    label="Resize the code panel"
+                    orientation="vertical"
+                    testId="hardware-panel-splitter"
+                    onDrag={onDragPanelEdge}
+                    onDragEnd={onDragEnd}
+                />
+            </div>
             <BoardBanner />{/* OpenBlock / MakerBlocks: connect-policy banner (docs section 3) */}
             <Box className={classNames(styles.codeEditorWrapper)}>
                 <button
@@ -68,11 +70,7 @@ const HardwareComponent = props => {
                     onReadOnlyEditAttempt={onCodeEditorReadOnlyEditAttempt}
                 />
             </Box>
-            <Box
-                className={classNames(styles.hardwareConsoleWrapper)}
-                data-testid="hardware-console-panel"
-                style={consoleHeight ? {'--makerblocks-console-height': `${consoleHeight}px`} : null}
-            >
+            <div className={styles.consoleEdge}>
                 <Splitter
                     label="Resize the console"
                     orientation="horizontal"
@@ -80,6 +78,12 @@ const HardwareComponent = props => {
                     onDrag={onDragConsoleEdge}
                     onDragEnd={onDragEnd}
                 />
+            </div>
+            <Box
+                className={classNames(styles.hardwareConsoleWrapper)}
+                data-testid="hardware-console-panel"
+                style={consoleHeight ? {'--makerblocks-console-height': `${consoleHeight}px`} : null}
+            >
                 <HardwareConsole />
             </Box>
         </Box>
