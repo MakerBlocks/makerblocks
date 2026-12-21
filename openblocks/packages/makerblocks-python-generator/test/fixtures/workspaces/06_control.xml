@@ -27,7 +27,7 @@
             <next>
               <block type="control_if_else">
                 <value name="CONDITION">
-                  <block type="makerblocks_pin_readDigitalPin"><value name="PIN"><shadow type="makerblocks_pin_menu_pins"><field name="pins">2</field></shadow></value></block>
+                  <block type="makerblocks_pin_digitalPinReads"><value name="PIN"><shadow type="makerblocks_pin_menu_pins"><field name="pins">2</field></shadow></value><value name="LEVEL"><shadow type="makerblocks_pin_menu_level"><field name="level">1</field></shadow></value></block>
                 </value>
                 <statement name="SUBSTACK">
                   <block type="makerblocks_console_consolePrint">

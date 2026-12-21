@@ -183,7 +183,8 @@ output. Discussed with the user on 2026-09-10.
   re-badges flagged blocks ✗ with the reasons as tooltip and adds the reasons to the upload gate.
   Two Pins blocks may share a pad; an engine's pad is exclusive; the implicit I2C #1 claims the
   default pads as soon as a block refers to it.
-* **Packs**: format 2 accepted next to 1 (`example-led-strip` stays at 1 as the reference). The
+* **Packs**: format 2 accepted next to 1 (`example-led-strip` stayed at 1 as the reference; it was removed on
+  2026-12-21 as a duplicate of the NeoPixel pack, and format 1 is now covered by the tests' own packs). The
   five pin packs call `makerblocks.pin_gpio`; `c3-header-bmp280-aht20` is the engine-bound example.
   `provides.engines` is validated; a pack's own "sound output is <engine>" block routes to it
   (`set_sound_output(kind, n)`), the built-in outputs menu lists the board's only. The API audit

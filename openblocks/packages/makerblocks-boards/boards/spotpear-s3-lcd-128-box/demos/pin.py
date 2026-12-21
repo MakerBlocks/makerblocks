@@ -20,7 +20,7 @@ while True:
   set_pwm(1, 0)
   clear_screen()
   display_text_at_position((str('P9 analog ') + str(read_analog(2))), 20, 90, 0x3ad1ff, 16, 'Montserrat')
-  if read_pin(5):
+  if read_pin(5) == 1:
     display_text_at_position('BOOT up', 60, 130, 0x59c059, 16, 'Montserrat')
   else:
     display_text_at_position('BOOT down', 50, 130, 0xff4f4f, 16, 'Montserrat')

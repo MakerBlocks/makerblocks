@@ -82,6 +82,8 @@
     ]
   },
   "blocks": "blocks.json",
+  "blocksVersion": 2,
+  "upgrades": "upgrades.json",
   "python": {
     "module": "microbit",
     "imports": [

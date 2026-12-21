@@ -269,7 +269,7 @@ export function assertPackIndex(input: unknown): PackIndex {
 }
 
 /**
- * The MicroPython module name of a pack's driver (`ledstrip.py` -> `ledstrip`).
+ * The MicroPython module name of a pack's driver (`pixels.py` -> `pixels`).
  * @param driver - the pack's `driver` path
  * @returns the name the blocks import
  */

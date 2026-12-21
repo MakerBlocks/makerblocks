@@ -4,14 +4,11 @@ import bindAll from 'lodash.bindall';
 
 import {connect} from 'react-redux';
 import {compose} from 'redux';
-import {injectIntl} from 'react-intl';
 
 import VM from '@scratch/scratch-vm';
 import * as ScratchBlocks from 'scratch-blocks';
 
-import intlShape from '../lib/intlShape.js';
-import {setStageSize} from '../reducers/stage-size';
-import {STAGE_SIZE_MODES, STAGE_DISPLAY_SIZES} from '../lib/layout-constants';
+import {STAGE_DISPLAY_SIZES} from '../lib/layout-constants';
 import {openUploadProgress} from '../reducers/modals';
 import {showAlertWithTimeout} from '../reducers/alerts';
 
@@ -65,11 +62,7 @@ class HardwareHeader extends React.Component {
     render () {
         return (
             <HardwareHeaderComponent
-                intl={this.props.intl}
                 stageSize={this.props.stageSize}
-                onSetStageLarge={this.props.onSetStageLarge}
-                onSetStageSmall={this.props.onSetStageSmall}
-                onSetStageHide={this.props.onSetStageHide}
                 onUpload={this.handleUpload}
             />
         );
@@ -79,16 +72,12 @@ class HardwareHeader extends React.Component {
 HardwareHeader.propTypes = {
     codeEditorValue: PropTypes.string,
     deviceId: PropTypes.string,
-    intl: intlShape.isRequired,
     isFirmwareUpdateRequired: PropTypes.bool,
     isWorkspaceEmpty: PropTypes.bool,
     onFirmwareUpdateRequired: PropTypes.func.isRequired,
     onNoPeripheralIsConnected: PropTypes.func.isRequired,
     onUploadBlocked: PropTypes.func.isRequired,
     onOpenUploadProgress: PropTypes.func.isRequired,
-    onSetStageHide: PropTypes.func.isRequired,
-    onSetStageLarge: PropTypes.func.isRequired,
-    onSetStageSmall: PropTypes.func.isRequired,
     onWorkspaceIsEmpty: PropTypes.func.isRequired,
     peripheralName: PropTypes.string,
     stageSize: PropTypes.oneOf(Object.keys(STAGE_DISPLAY_SIZES)).isRequired,
@@ -107,15 +96,11 @@ const mapDispatchToProps = dispatch => ({
     onFirmwareUpdateRequired: () => showAlertWithTimeout(dispatch, 'firmwareUpdateRequired'),
     onUploadBlocked: () => showAlertWithTimeout(dispatch, 'uploadBlocked'), // OpenBlock / MakerBlocks
     onNoPeripheralIsConnected: () => showAlertWithTimeout(dispatch, 'connectAPeripheralFirst'),
-    onSetStageLarge: () => dispatch(setStageSize(STAGE_SIZE_MODES.large)),
-    onSetStageSmall: () => dispatch(setStageSize(STAGE_SIZE_MODES.small)),
-    onSetStageHide: () => dispatch(setStageSize(STAGE_SIZE_MODES.hide)),
     onOpenUploadProgress: () => dispatch(openUploadProgress()),
     onWorkspaceIsEmpty: () => showAlertWithTimeout(dispatch, 'workspaceIsEmpty')
 });
 
 export default compose(
-    injectIntl,
     connect(
         mapStateToProps,
         mapDispatchToProps

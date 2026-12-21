@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import Switch from 'react-switch';
 
 import Divider from '../divider/divider.jsx';
@@ -12,6 +12,20 @@ import styles from './device-menu.css';
 import deviceIcon from './icon--device.svg';
 import connectedIcon from './icon--connected.svg';
 import unconnectedIcon from './icon--unconnected.svg';
+import codeIcon from './icon--code.svg';
+
+const messages = defineMessages({
+    showCode: {
+        id: 'gui.makerblocks.code.showPanel',
+        defaultMessage: 'Show the code and the console',
+        description: 'Menu bar button (upload mode) that shows the Python code panel and the board console'
+    },
+    hideCode: {
+        id: 'gui.makerblocks.code.hidePanel',
+        defaultMessage: 'Hide the code and the console',
+        description: 'Menu bar button (upload mode) that hides the Python code panel and the board console'
+    }
+});
 
 /*
  * Menu-bar button showing the selected device (or "No device selected") that
@@ -136,6 +150,41 @@ ProgramModeSwitch.defaultProps = {
 };
 
 /*
+ * MakerBlocks: the button next to the program mode switch that shows or hides the code panel (the Python code
+ * and the board's console) in upload mode.
+ * @param {object} props - see propTypes.
+ * @returns {React.ReactElement} the button.
+ */
+const CodePanelButton = ({isCodePanelVisible, onToggleCodePanel}) => {
+    const intl = useIntl();
+    const label = intl.formatMessage(isCodePanelVisible ? messages.hideCode : messages.showCode);
+    return (
+        <button
+            className={classNames(menuBarStyles.menuBarItem, menuBarStyles.hoverable, styles.codePanelButton, {
+                [menuBarStyles.active]: isCodePanelVisible
+            })}
+            aria-label={label}
+            aria-pressed={isCodePanelVisible}
+            data-testid="code-panel-button"
+            title={label}
+            onClick={onToggleCodePanel}
+        >
+            <img
+                alt=""
+                className={styles.codePanelIcon}
+                draggable={false}
+                src={codeIcon}
+            />
+        </button>
+    );
+};
+
+CodePanelButton.propTypes = {
+    isCodePanelVisible: PropTypes.bool,
+    onToggleCodePanel: PropTypes.func
+};
+
+/*
  * The OpenBlock hardware controls for the menu bar: device selector,
  * connection status, program-mode switch and upload-firmware button.
  * Purely presentational; the menu bar supplies state and callbacks.
@@ -144,11 +193,13 @@ ProgramModeSwitch.defaultProps = {
  */
 const DeviceMenu = ({
     deviceName,
+    isCodePanelVisible,
     isRealtimeMode,
     isSupportSwitchMode,
     isToolboxUpdating,
     onOpenConnectionModal,
     onOpenDeviceLibrary,
+    onToggleCodePanel,
     onToggleProgramMode,
     peripheralName
 }) => (
@@ -171,16 +222,24 @@ const DeviceMenu = ({
             isToolboxUpdating={isToolboxUpdating}
             onToggleProgramMode={onToggleProgramMode}
         />
+        {isRealtimeMode === false && onToggleCodePanel ? (
+            <CodePanelButton
+                isCodePanelVisible={isCodePanelVisible}
+                onToggleCodePanel={onToggleCodePanel}
+            />
+        ) : null}
     </React.Fragment>
 );
 
 DeviceMenu.propTypes = {
     deviceName: PropTypes.string,
+    isCodePanelVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     isSupportSwitchMode: PropTypes.bool,
     isToolboxUpdating: PropTypes.bool,
     onOpenConnectionModal: PropTypes.func,
     onOpenDeviceLibrary: PropTypes.func,
+    onToggleCodePanel: PropTypes.func,
     onToggleProgramMode: PropTypes.func,
     peripheralName: PropTypes.string
 };
@@ -188,6 +247,7 @@ DeviceMenu.propTypes = {
 export {
     DeviceMenu as default,
     DeviceSelectorButton,
+    CodePanelButton,
     ConnectionStatusButton,
     ProgramModeSwitch
 };

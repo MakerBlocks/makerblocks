@@ -163,6 +163,7 @@ const COMMON_PIN_GOLDEN = {
   pin_setDigitalOutput: 'set_pin(1, 1)\n',
   pin_setPwmOutput: 'set_pwm(1, 1023)\n',
   pin_readDigitalPin: 'read_pin(1)',
+  pin_digitalPinReads: '(read_pin(1) == 1)', // printed here, so in brackets (an `if` has none)
   pin_readAnalogPin: 'read_analog(1)',
   pin_pinTouched: 'pin_touched(0)',
 }

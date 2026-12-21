@@ -9,8 +9,9 @@ import { resolveMenuItems } from '../device-info'
 import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
 import type { BoardManifest, BoardMenu, BoardMenuItem, PinProvider } from '../types'
-import { resolveBindings } from './bindings'
+import { alongLine, resolveBindings } from './bindings'
 import { partFromSource } from './library'
+import { buildNets, type NetPin } from './nets'
 import { i2cAddress, paramValue } from './params'
 import type { Catalogue, Diagram, PartDefinition, RuleSet } from './types'
 
@@ -71,8 +72,23 @@ export interface CodeDevice {
   settings: Record<string, number | string | boolean>
 }
 
+/** A pin of a placed part wired to a board pin, whatever it is for: a pin menu says `TRIG@555 timer 1`. */
+export interface CodePinUser {
+  instance: string
+  /** The pin's id and its label (`TRIG`, `DIN`, `+`). */
+  pin: string
+  label: string
+  /** The part's name on the diagram. */
+  name: string
+}
+
 export interface CodeWiring {
   pins: CodePartPin[]
+  /**
+   * Pin menu value -> the pins of the parts wired to that board pin: on its wire, or beyond a resistor in the
+   * line. Every part counts (a 555's TRIG as much as a NeoPixel's DIN); breadboards and junctions only join wires.
+   */
+  users: Record<string, CodePinUser[]>
   buses: CodeBus[]
   /** The placed parts that ask for a pack, in the diagram's order. */
   devices: CodeDevice[]
@@ -136,7 +152,7 @@ export function diagramCatalogue(diagram: Diagram, bundled: Catalogue): Catalogu
  * @returns the part pins to offer, the implied buses, the pins that are spoken for and the packs
  */
 export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules: RuleSet): CodeWiring {
-  const out: CodeWiring = { pins: [], buses: [], devices: [], expanderPins: [], reserved: {}, packs: [] }
+  const out: CodeWiring = { pins: [], users: {}, buses: [], devices: [], expanderPins: [], reserved: {}, packs: [] }
   if (!diagram) return out
   for (const placed of diagram.parts) {
     const part = catalogue[placed.part]
@@ -214,28 +230,85 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
     out.buses.push({ protocol: bus.protocol, pins, names, instances: [...bus.parts] })
   }
   out.packs = bindings.packs
+  if (board && boardPart) out.users = pinUsers(diagram, catalogue, board.id, valueOf)
   return out
 }
 
 /**
- * What is wired to each board pin, by menu value: the parts on a signal pin and the parts on a bus.
+ * Whether a pin belongs to a part that only joins wires: a breadboard's holes and rails (pins joined inside it),
+ * a junction.
+ * @param m - a pin on a board pin's line
+ * @returns true for such a part, which a menu does not name
+ */
+const joinsWires = (m: NetPin): boolean =>
+  m.part.kind === 'passive' && !m.part.element && (m.group >= 0 || Object.keys(m.part.pins).length === 1)
+
+/**
+ * The pins of the parts on each board pin's line.
+ * @param diagram - the placed parts and wires
+ * @param catalogue - the part definitions by id
+ * @param boardId - the programmable board's instance id
+ * @param valueOf - a board pin id -> its pin menu value, null for a pin no block can name
+ * @returns pin menu value -> the part pins on its line, in the diagram's order
+ */
+function pinUsers(
+  diagram: Diagram,
+  catalogue: Catalogue,
+  boardId: string,
+  valueOf: (pinId: string) => string | null,
+): Record<string, CodePinUser[]> {
+  const nets = buildNets(diagram, catalogue)
+  const out: Record<string, CodePinUser[]> = {}
+  for (const from of nets.pins.values()) {
+    const value = from.instance.id === boardId ? valueOf(from.pin.id) : null
+    if (value === null) continue
+    const users = (out[value] ??= [])
+    for (const m of alongLine(nets, from)) {
+      if (m.part.element === 'resistor' || joinsWires(m)) continue
+      if (users.some((u) => u.instance === m.instance.id && u.pin === m.pin.id)) continue
+      users.push({ instance: m.instance.id, pin: m.pin.id, label: m.pin.label, name: m.instance.name })
+    }
+    if (!users.length) delete out[value]
+  }
+  // In the diagram's order of parts, and each part's pins in its own order, however the wires join them.
+  const partOrder = (id: string): number => diagram.parts.findIndex((p) => p.id === id)
+  const pinOrder = (u: CodePinUser): number => {
+    const placed = diagram.parts.find((p) => p.id === u.instance)
+    return Object.keys((placed && catalogue[placed.part]?.pins) ?? {}).indexOf(u.pin)
+  }
+  for (const users of Object.values(out)) {
+    users.sort((a, b) => partOrder(a.instance) - partOrder(b.instance) || pinOrder(a) - pinOrder(b))
+  }
+  return out
+}
+
+/**
+ * What is wired to each board pin, by menu value: the names of the parts on its line, whatever they are.
  * @param code - the diagram as the Code tab reads it
  * @returns menu value -> the names of the parts wired to the pin
  */
 export function wiredPartNames(code: CodeWiring): Map<string, string[]> {
-  const users = new Map<string, string[]>()
-  const use = (value: string, name: string): void => {
-    const names = users.get(value) ?? []
-    if (!names.includes(name)) names.push(name)
-    users.set(value, names)
+  const names = new Map<string, string[]>()
+  for (const [value, users] of Object.entries(code.users)) {
+    names.set(value, [...new Set(users.map((u) => u.name))])
   }
+  // A part wired to a pin an I/O expander adds is named under that pin's reference.
   for (const p of code.pins) {
-    if (p.boardPin !== null) use(p.boardPin, p.name)
-    else if (p.expanderPin) use(p.expanderPin, p.name)
+    if (p.boardPin !== null || !p.expanderPin) continue
+    const list = names.get(p.expanderPin) ?? []
+    if (!list.includes(p.name)) list.push(p.name)
+    names.set(p.expanderPin, list)
   }
-  for (const bus of code.buses) for (const value of Object.values(bus.pins)) bus.names.forEach((n) => use(value, n))
-  return users
+  return names
 }
+
+/**
+ * How a pin menu names what is wired to a board pin: each part pin as `<pin>@<part>`.
+ * @param users - the part pins on the board pin's line
+ * @returns `DIN@NeoPixel 1`, `TRIG@555 timer 1, OUT@LED 1`
+ */
+export const pinUsersText = (users: readonly CodePinUser[]): string =>
+  users.map((u) => `${u.label}@${u.name}`).join(', ')
 
 /**
  * The items of a pin menu with the diagram taken into account: the placed parts by name (in a pack's menu the
@@ -275,15 +348,15 @@ export function wiringMenuItems(
     const kept = code.reserved[value]
     return capability === '' ? !BUS_CAPABILITIES.includes(kept) : kept === capability
   }
-  const users = wiredPartNames(code)
   const pinName = (value: string): string => manifest.pins?.find((p) => String(p.id) === value)?.name ?? value
-  // A pin says what is wired to it: "IO7 (NeoPixel 1)".
+  // A pin says what is wired to it, every part pin on its line: "IO7 : DIN@NeoPixel 1".
   const boardItems = resolveMenuItems(manifest, menu)
     .filter((item) => item.value === '' || fits(item.value))
     .map((item) => {
-      const names = users.get(item.value)
-      return names ? { ...item, text: `${item.text} (${names.join(', ')})` } : item
+      const users = Object.hasOwn(code.users, item.value) ? code.users[item.value] : []
+      return users.length ? { ...item, text: `${item.text} : ${pinUsersText(users)}` } : item
     })
+  const wiredTo = wiredPartNames(code)
   // Only the menus of ordinary blocks name parts; an enable block sets up the board's own pins. A wired part says
   // its pin: "NeoPixel 1 (IO7)".
   const expanderName = new Map(code.expanderPins.map((x) => [x.ref, x.name]))
@@ -300,7 +373,7 @@ export function wiringMenuItems(
   const expanderItems =
     menu.acceptReporters && pack === null && (capability === '' || capability === 'digital')
       ? code.expanderPins.map((x) => {
-          const names = users.get(x.ref)
+          const names = wiredTo.get(x.ref)
           return { text: names ? `${x.name} (${names.join(', ')})` : x.name, value: x.ref }
         })
       : []

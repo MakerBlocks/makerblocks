@@ -154,12 +154,12 @@ test('a pin menu of the servo pack names the placed servo; the board\'s own menu
     vm.on(Runtime.WIRING_CHANGED, diagram => changes.push(diagram));
     vm.setWiring(POWERED);
     t.same(changes, [POWERED]);
-    // The placed parts with their pins, a dividing line, then the pins with what is wired to them.
+    // The placed parts with their pins, a dividing line, then the pins with the part pins wired to them.
     const said = items => items.map(item => (typeof item === 'string' ? item : item.text));
     t.same(menuOf('servo', 'pins')[0], {text: 'Servo 1 (IO6)', value: '@servo1:SIG'});
     t.same(said(menuOf('servo', 'pins')),
-        ['Servo 1 (IO6)', 'separator', 'IO1', 'IO6 (Servo 1)', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
-    t.same(said(menuOf('pin', 'pins')), ['IO1', 'IO6 (Servo 1)', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'],
+        ['Servo 1 (IO6)', 'separator', 'IO1', 'IO6 : SIG@Servo 1', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠']);
+    t.same(said(menuOf('pin', 'pins')), ['IO1', 'IO6 : SIG@Servo 1', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'],
         'no parts: no line');
     t.same(vm.wiringCode().packs, ['c3-header-servo']);
     t.same(vm.wiringBlockers(), []);

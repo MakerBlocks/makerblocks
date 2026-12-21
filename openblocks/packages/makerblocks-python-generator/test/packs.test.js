@@ -1,5 +1,5 @@
 /**
- * The bundled block packs (packs/c3-header-*, packs/drv-*, example-led-strip) on the C3: every pack's blocks get a
+ * The bundled block packs (packs/c3-header-*, packs/drv-*) on the C3: every pack's blocks get a
  * generator handler, a fixture program per pack (test/fixtures/packs/<id>.xml, built from the palette defaults of
  * every block of the pack) produces the checked-in Python (<id>.expected.py) byte for byte, and the driver module
  * each block imports is the pack's: its own driver.py, or the module it fetches (`fetch.module`), which it may
@@ -77,7 +77,7 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3', () => {
-  test('the six header packs, the five fetched-driver packs, the example and our own MakeCode ones are bundled', () => {
+  test('the six header packs, the five fetched-driver packs and our own MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
@@ -90,7 +90,6 @@ describe('bundled packs on the C3', () => {
       'drv-sht3x',
       'drv-ssd1306',
       'drv-vl53l0x',
-      'example-led-strip',
       'pxt-pca8574-pcf8574',
     ])
   })

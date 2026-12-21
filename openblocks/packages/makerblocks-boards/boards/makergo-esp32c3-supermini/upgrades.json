@@ -1,0 +1,23 @@
+{
+  "upgradesVersion": 1,
+  "steps": [
+    {
+      "from": 1,
+      "to": 2,
+      "description": "\"read digital pin\" became a reporter; where it was a condition it becomes \"digital pin reads high\"",
+      "rules": [
+        {
+          "rule": "inBooleanSlot",
+          "opcode": "makergoc3supermini_pin_readDigitalPin",
+          "to": "makergoc3supermini_pin_digitalPinReads",
+          "input": "LEVEL",
+          "shadow": {
+            "opcode": "makergoc3supermini_pin_menu_level",
+            "field": "level",
+            "value": "1"
+          }
+        }
+      ]
+    }
+  ]
+}

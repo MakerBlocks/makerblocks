@@ -41,6 +41,25 @@
     overflow: hidden;
 }
 
+/*
+ * Where the drag handles sit: on the middle of the gap between the blocks and the panel, and of the gap
+ * between the editor and the console (outside the console box, whose overflow is clipped). Both take no room.
+ */
+.panel-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc($space / 2);
+    width: 0;
+}
+
+.console-edge {
+    position: relative;
+    flex: 0 0 0;
+    height: 0;
+    top: calc($space / 2);
+}
+
 .button:hover {
     cursor: pointer;
 }

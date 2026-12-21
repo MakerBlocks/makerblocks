@@ -1,11 +1,11 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import styles from './menu-bar.css';
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
 
 import fileIcon from './icon--file.svg';
-import {useIntl, FormattedMessage, defineMessage} from 'react-intl';
+import {useIntl, FormattedMessage, defineMessage, defineMessages} from 'react-intl';
 import MenuBarMenu from './menu-bar-menu.jsx';
 import {MenuItem, MenuSection} from '../menu/menu.jsx';
 import SB3Downloader from '../../containers/sb3-downloader.jsx';
@@ -13,13 +13,45 @@ import dropdownCaret from './dropdown-caret.svg';
 import useMenuNavigation from '../../hooks/use-menu-navigation';
 
 import sharedMessages from '../../lib/shared-messages';
+import log from '../../lib/log';
 
 import {saveProjectAsCopy} from '../../reducers/project-state';
+import {editCode, toggleLock} from '../../reducers/code';
+import {choosePythonFile, rememberPythonName, savePythonFile} from '../../lib/makerblocks-python-file';
 
 const fileMenu = defineMessage({
     id: 'gui.aria.fileMenu',
     defaultMessage: 'File menu',
     description: 'accessibility label for file menu'
+});
+
+// MakerBlocks: the code panel's own file items
+const pythonMessages = defineMessages({
+    load: {
+        id: 'gui.makerblocks.code.loadPython',
+        defaultMessage: 'Load Python code from your computer',
+        description: 'File menu item (upload mode, code panel shown): put a .py file into the code editor'
+    },
+    save: {
+        id: 'gui.makerblocks.code.savePython',
+        defaultMessage: 'Save Python code to your computer',
+        description: 'File menu item (upload mode, code panel shown): download the code editor\'s code as a .py file'
+    },
+    saveAs: {
+        id: 'gui.makerblocks.code.saveAs',
+        defaultMessage: 'Save the Python code as:',
+        description: 'Asks for the file name when saving the code editor\'s code (browsers without a save dialog)'
+    },
+    fileType: {
+        id: 'gui.makerblocks.code.fileType',
+        defaultMessage: 'Python code',
+        description: 'The .py file type, as the browser\'s save dialog names it'
+    },
+    replaceEdits: {
+        id: 'gui.makerblocks.code.replaceEdits',
+        defaultMessage: 'Replace the code in the editor with this file? Your changes to the code will be lost.',
+        description: 'Asked when a Python file is loaded while the code editor holds code the person changed'
+    }
 });
 
 const FileMenu = ({
@@ -34,9 +66,33 @@ const FileMenu = ({
     onStartSelectingFileUpload,
     getSaveToComputerHandler,
     remixMessage,
-    depth
+    depth,
+    codeEditorValue,
+    isCodeEdited,
+    isCodeEditorLocked,
+    onLoadPythonCode,
+    projectTitle,
+    showPythonItems
 }) => {
     const intl = useIntl();
+
+    // MakerBlocks: the code goes into the editor unlocked, so that it stays (see lib/makerblocks-python-file.js)
+    const handleLoadPython = useCallback(() => {
+        choosePythonFile().then(file => {
+            if (file === null) return;
+            if (!isCodeEditorLocked && isCodeEdited &&
+                !window.confirm(intl.formatMessage(pythonMessages.replaceEdits))) { // eslint-disable-line no-alert
+                return;
+            }
+            onLoadPythonCode(file.code, isCodeEditorLocked);
+            rememberPythonName(file.name);
+        });
+    }, [intl, isCodeEdited, isCodeEditorLocked, onLoadPythonCode]);
+    // asks for the file's name, offering the last one used (see lib/makerblocks-python-file.js)
+    const handleSavePython = useCallback(() => savePythonFile(codeEditorValue, projectTitle, {
+        promptMessage: intl.formatMessage(pythonMessages.saveAs),
+        description: intl.formatMessage(pythonMessages.fileType)
+    }).catch(error => log.warn('saving the Python code failed', error)), [codeEditorValue, intl, projectTitle]);
 
     const {
         menuRef,
@@ -161,6 +217,24 @@ const FileMenu = ({
                         </MenuItem>
                     )}</SB3Downloader>
                 </MenuSection>
+                {showPythonItems && (
+                    <MenuSection>
+                        <MenuItem
+                            onClick={handleLoadPython}
+                            isDataMenuItem
+                            onParentKeyDown={handleKeyDownOpenMenu}
+                        >
+                            {intl.formatMessage(pythonMessages.load)}
+                        </MenuItem>
+                        <MenuItem
+                            onClick={handleSavePython}
+                            isDataMenuItem
+                            onParentKeyDown={handleKeyDownOpenMenu}
+                        >
+                            {intl.formatMessage(pythonMessages.save)}
+                        </MenuItem>
+                    </MenuSection>
+                )}
             </MenuBarMenu>
         </button>
     );
@@ -178,15 +252,32 @@ FileMenu.propTypes = {
     onClickNew: PropTypes.func.isRequired,
     getSaveToComputerHandler: PropTypes.func.isRequired,
     remixMessage: PropTypes.node,
-    depth: PropTypes.number
+    depth: PropTypes.number,
+    codeEditorValue: PropTypes.string,
+    isCodeEdited: PropTypes.bool,
+    isCodeEditorLocked: PropTypes.bool,
+    onLoadPythonCode: PropTypes.func,
+    projectTitle: PropTypes.string,
+    showPythonItems: PropTypes.bool
 };
 
 const mapStateToProps = state => ({
-    isRtl: state.locales.isRtl
+    isRtl: state.locales.isRtl,
+    // MakerBlocks: the Python items while the code panel shows in upload mode
+    showPythonItems: state.scratchGui.programMode?.isRealtimeMode === false &&
+        Boolean(state.scratchGui.code?.isCodePanelVisible),
+    codeEditorValue: state.scratchGui.code?.codeEditorValue ?? '',
+    isCodeEdited: state.scratchGui.code?.isCodeEdited ?? false,
+    isCodeEditorLocked: state.scratchGui.code?.isCodeEditorLocked ?? true,
+    projectTitle: state.scratchGui.projectTitle
 });
 
 const mapDispatchToProps = dispatch => ({
-    onClickSaveAsCopy: () => dispatch(saveProjectAsCopy())
+    onClickSaveAsCopy: () => dispatch(saveProjectAsCopy()),
+    onLoadPythonCode: (code, locked) => {
+        if (locked) dispatch(toggleLock());
+        dispatch(editCode(code));
+    }
 });
 
 export default connect(

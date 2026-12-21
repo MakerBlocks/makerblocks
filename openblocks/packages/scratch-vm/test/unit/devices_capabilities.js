@@ -15,7 +15,7 @@ const makeTestStorage = require('../fixtures/make-test-storage');
 const readFileToBuffer = require('../fixtures/readProjectFile').readFileToBuffer;
 
 const defaultProject = path.resolve(__dirname, '../fixtures/default.sb3');
-const example = getBundledPack('example-led-strip');
+const neopixel = getBundledPack('c3-header-neopixel');
 const C3_API = getBundledBoard('spotpear-c3-minitv-144').api;
 const C3 = 'spotpear-c3-minitv-144';
 
@@ -315,16 +315,16 @@ test('the upload gate: only ✗ blocks the project uses block the upload', async
 
 test('driversForProgram: the drivers of the packs a program imports, in /lib/', async t => {
     const vm = await loadC3();
-    vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', driver: example.driver});
+    vm.addBlockPack(neopixel.pack, neopixel.blocks, {source: 'bundled', driver: neopixel.driver});
     addSensors(vm);
-    const program = 'from makerblocks import *\nimport ledstrip\n\nledstrip.strip_show()\n';
+    const program = 'from makerblocks import *\nimport pixels\n\npixels.px_show()\n';
     t.same(driversForProgram(vm.runtime, C3, program),
-        [{path: '/lib/ledstrip.py', module: 'ledstrip', pack: 'example-led-strip', text: example.driver}]);
-    t.same(driversForProgram(vm.runtime, C3, 'import sensors, ledstrip as l\n').map(d => d.path),
-        ['/lib/ledstrip.py', '/lib/sensors.py']);
+        [{path: '/lib/pixels.py', module: 'pixels', pack: 'c3-header-neopixel', text: neopixel.driver}]);
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors, pixels as l\n').map(d => d.path),
+        ['/lib/pixels.py', '/lib/sensors.py']);
     t.same(driversForProgram(vm.runtime, C3, 'print(1)\n'), []);
-    t.same(driversForProgram(vm.runtime, 'spotpear-s3-amoled-143', 'import ledstrip\nimport sensors\n')
-        .map(d => d.pack), ['example-led-strip'], 'only packs for that board');
+    t.same(driversForProgram(vm.runtime, 'spotpear-s3-amoled-143', 'import pixels\nimport sensors\n')
+        .map(d => d.pack), ['c3-header-neopixel'], 'only packs for that board');
     t.equal(programImports('from sensors.sub import x', 'sensors'), true);
     t.equal(programImports('import sensorsx', 'sensors'), false);
     t.equal(programImports('# import sensors', 'sensors'), false);
@@ -334,12 +334,12 @@ test('driversForProgram: the drivers of the packs a program imports, in /lib/', 
 
 test('driversForProgram: a driver brings the drivers it imports', async t => {
     const vm = await loadC3();
-    vm.addBlockPack(example.pack, example.blocks, {source: 'bundled', driver: example.driver});
+    vm.addBlockPack(neopixel.pack, neopixel.blocks, {source: 'bundled', driver: neopixel.driver});
     const sensors = sensorPack();
-    vm.addBlockPack(sensors.pack, sensors.blocks, {driver: 'import ledstrip\n\ndef read():\n    return 1\n'});
+    vm.addBlockPack(sensors.pack, sensors.blocks, {driver: 'import pixels\n\ndef read():\n    return 1\n'});
     t.same(driversForProgram(vm.runtime, C3, 'import sensors\n').map(d => d.path),
-        ['/lib/ledstrip.py', '/lib/sensors.py']);
-    t.same(driversForProgram(vm.runtime, C3, 'import ledstrip\n').map(d => d.path), ['/lib/ledstrip.py'],
+        ['/lib/pixels.py', '/lib/sensors.py']);
+    t.same(driversForProgram(vm.runtime, C3, 'import pixels\n').map(d => d.path), ['/lib/pixels.py'],
         'not the drivers that import it');
     t.end();
 });

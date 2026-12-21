@@ -466,15 +466,15 @@ Legs are numbered 1 front left, 2 front right, 3 back left, 4 back right. Its ma
 
 A **pack** is a `blocks.json` category set that attaches to one or more boards (TODO 39): a folder with a
 `pack.json`, a `blocks.json` (the same shape as a board's, `include` references allowed), an optional icon and
-an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`example-led-strip` is the proof that a
-folder shows up: a WS2812 strip over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
+an optional MicroPython driver. Bundled packs live under `packs/<id>/` (`c3-header-neopixel`, for example: WS2812
+strips and rings over the `neopixel` module, on any board with pins); the editor's Extensions button in upload mode opens
 the pack library, and "Add from URL" takes a `pack.json` or an **index** that lists packs.
 
 ```jsonc
 {
   "packVersion": 2, // 1 and 2 are understood; 2 adds engines (below) and "provides"
-  "id": "example-led-strip", // kebab-case, unique across packs
-  "name": "LED strip",
+  "id": "c3-header-neopixel", // kebab-case, unique across packs
+  "name": "NeoPixel",
   "description": "...", // optional
   "version": "1.0.0", // optional, semver
   "icon": "icon.svg", // optional, relative to pack.json unless absolute
@@ -496,7 +496,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
     { "id": "ds18b20", "name": "DS18B20", "bus": "onewire", "family": "0x28" }, // OneWire family code (first ROM byte)
     { "id": "ws2812", "name": "WS2812 strip", "bus": "gpio" }, // bus: i2c | onewire | gpio | spi | uart
   ],
-  "driver": "ledstrip.py", // optional: uploaded to /lib/ (the top level without folders); blocks `import ledstrip`
+  "driver": "pixels.py", // optional: uploaded to /lib/ (the top level without folders); blocks `import pixels`
   "blocks": "blocks.json", // relative to pack.json unless absolute
   "provides": {
     // optional (format 2): engines the pack adds to the board, see "Engines" below
@@ -816,8 +816,9 @@ A saved project records the board's `blocksVersion` (`device.blocksVersion`) and
 (`makerblocks.format`). When a board's blocks change shape in a way saved projects notice (an argument moves from a
 field to an input, an opcode or a menu value changes), bump `blocksVersion` in the manifest and add a step to the
 board's `upgrades.json` (named by `"upgrades"`); the steps must run without gaps up to `blocksVersion`, starting
-at the oldest version the board upgrades from. No bundled board has steps yet (the C3 is at `blocksVersion` 2, the
-others at 1). Before bumping, save a project at the old version into the fixtures. Steps are data, applied to the
+at the oldest version the board upgrades from. The boards with the pin blocks have one step, made when "read
+digital pin" became a reporter (the C3 is at `blocksVersion` 3, the SuperMini, BOX and micro:bit at 2, the others
+at 1). Before bumping, save a project at the old version into the fixtures. Steps are data, applied to the
 saved JSON:
 
 ```json
@@ -843,7 +844,9 @@ saved JSON:
 ```
 
 Rules: `renameOpcode`, `fieldToInput`, `inputToField` (with `map`), `renameField` (with `map`/`otherwise`, applied
-to the values it moves), `mapField`. All but `mapField` act only where the old shape is present. The engine is
+to the values it moves), `mapField`, `inBooleanSlot` (a block that fills a boolean slot becomes `to`, with a new
+input holding a `shadow` of `value`: how a boolean block that became a reporter keeps its conditions). All but
+`mapField` act only where the old shape is present. The engine is
 `upgradeProject` / `upgradeSprite` (stamping: `stampProject` / `stampSprite`); the editor's own steps (Scratch and
 OpenBlock opcodes, none yet) are `src/editor-upgrades.json`. Design and history: `docs/design-project-upgrades.md`.
 

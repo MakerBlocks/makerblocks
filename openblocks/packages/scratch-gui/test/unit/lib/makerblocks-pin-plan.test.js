@@ -187,7 +187,7 @@ describe('a wired project', () => {
 
     test('every dropdown filled when it opens is read again after the diagram changed', () => {
         // A block that holds a part shows the part's new name; one that holds a pin shows what is wired to it now
-        // ("IO6 (Servo 1)"); another version of the board names its pins differently.
+        // ("IO6 : SIG@Servo 1"); another version of the board names its pins differently.
         const calls = [];
         const dropdown = value => ({
             isOptionListDynamic: () => true,

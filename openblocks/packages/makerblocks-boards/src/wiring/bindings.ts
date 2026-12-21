@@ -15,7 +15,7 @@ const SWITCHED_ROLE = 'digital.in'
  * @param from - the pin the line starts at
  * @returns the pins on its net and on the far side of every resistor on the way, those of its own part left out
  */
-function alongLine(nets: Nets, from: NetPin): NetPin[] {
+export function alongLine(nets: Nets, from: NetPin): NetPin[] {
   const seen = new Set<Net>()
   const out: NetPin[] = []
   const walk = (net: Net): void => {

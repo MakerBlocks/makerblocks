@@ -49,3 +49,13 @@
         display: none;
     }
 }
+
+/* MakerBlocks: the code button next to the program mode switch (menu-bar's .active while the panel shows) */
+.code-panel-button {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+}
+
+.code-panel-icon {
+    height: 20px;
+}

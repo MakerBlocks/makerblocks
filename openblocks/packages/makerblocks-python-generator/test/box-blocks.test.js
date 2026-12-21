@@ -58,6 +58,7 @@ const GOLDEN = {
   pin_setDigitalOutput: { code: 'set_pin(1, 1)\n' },
   pin_setPwmOutput: { code: 'set_pwm(1, 1023)\n' },
   pin_readDigitalPin: { code: 'read_pin(1)' },
+  pin_digitalPinReads: { code: 'read_pin(1) == 1' },
   pin_readAnalogPin: { code: 'read_analog(1)' },
   pin_pinTouched: { code: 'pin_touched(0)' },
   engines_enableI2c: { code: 'enable_i2c(1, 2, 5, 100)\n', hoisted: true },
@@ -246,7 +247,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(101) // the AMOLED's 78 + common:pin (5) + common:engines (18)
+    expect(blocks).toHaveLength(102) // the AMOLED's 78 + common:pin (6) + common:engines (18)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {

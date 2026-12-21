@@ -1,0 +1,23 @@
+{
+  "upgradesVersion": 1,
+  "steps": [
+    {
+      "from": 2,
+      "to": 3,
+      "description": "\"read digital pin\" became a reporter; where it was a condition it becomes \"digital pin reads high\"",
+      "rules": [
+        {
+          "rule": "inBooleanSlot",
+          "opcode": "makerblocks_pin_readDigitalPin",
+          "to": "makerblocks_pin_digitalPinReads",
+          "input": "LEVEL",
+          "shadow": {
+            "opcode": "makerblocks_pin_menu_level",
+            "field": "level",
+            "value": "1"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the BBC micro:bit (docs/design-microbit.md) over device-link's fake board in its `flat`
  * mode, which answers as a micro:bit's own MicroPython does: no `makerblocks_board`, no `binascii`, a filesystem
@@ -231,7 +242,7 @@ test.describe('BBC micro:bit', () => {
             return menu.getField('pins').getOptions(false)
                 .map(option => (Array.isArray(option) ? option.join('=') : String(option)));
         });
-        expect(choices.slice(0, 4)).toEqual(['LED 1 (P1)=@led-1:A', 'separator', 'P0=0', 'P1 (LED 1)=1']);
+        expect(choices.slice(0, 4)).toEqual(['LED 1 (P1)=@led-1:A', 'separator', 'P0=0', 'P1 : +@LED 1=1']);
         await expect(page.locator('.cm-content').first()).toContainText('_pin(1).write_digital(');
         expect(pageErrors).toEqual([]);
     });

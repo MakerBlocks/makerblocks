@@ -55,7 +55,8 @@
     "release": "fw-spotpear-c3-minitv-144-1.9.0-cd8d9de6f5"
   },
   "blocks": "blocks.json",
-  "blocksVersion": 2,
+  "blocksVersion": 3,
+  "upgrades": "upgrades.json",
   "python": {
     "module": "makerblocks",
     "imports": ["from makerblocks import *"],

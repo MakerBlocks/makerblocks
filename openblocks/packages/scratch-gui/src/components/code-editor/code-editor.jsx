@@ -1,7 +1,8 @@
 import React, {useCallback, useEffect, useRef} from 'react';
 import PropTypes from 'prop-types';
 import {EditorState, Compartment} from '@codemirror/state';
-import {EditorView} from '@codemirror/view';
+import {EditorView, keymap} from '@codemirror/view';
+import {indentWithTab} from '@codemirror/commands';
 import {basicSetup} from 'codemirror';
 import {python} from '@codemirror/lang-python';
 
@@ -28,7 +29,9 @@ const isEditingKey = e => !e.ctrlKey && !e.metaKey && !e.altKey &&
 /**
  * Code editor for generated device code (CodeMirror 6). The editor fills its wrapper; the
  * `value` prop is the source of truth and is written into the document whenever it changes
- * from outside, while user edits are reported through `onChange`.
+ * from outside, while user edits are reported through `onChange` (not the writes of `value`).
+ * Tab and Shift-Tab indent and outdent (two spaces, as the code made from the blocks); Escape
+ * and then Tab leaves the editor (CodeMirror's keyboard rule for editors that take Tab).
  */
 const CodeEditorComponent = props => {
     const {
@@ -42,6 +45,7 @@ const CodeEditorComponent = props => {
     const hostRef = useRef(null);
     const viewRef = useRef(null);
     const readOnlyRef = useRef(readOnly);
+    const applyingValue = useRef(false); // writing `value` into the document: not an edit
     const readOnlyCompartment = useRef(new Compartment());
     const themeCompartment = useRef(new Compartment());
     const languageCompartment = useRef(new Compartment());
@@ -57,6 +61,7 @@ const CodeEditorComponent = props => {
             doc: value || '',
             extensions: [
                 basicSetup,
+                keymap.of([indentWithTab]),
                 languageCompartment.current.of((languages[language] || languages.python)()),
                 readOnlyCompartment.current.of([
                     EditorState.readOnly.of(readOnly),
@@ -64,7 +69,8 @@ const CodeEditorComponent = props => {
                 ]),
                 themeCompartment.current.of(readOnly ? lockedTheme : unlockedTheme),
                 EditorView.updateListener.of(update => {
-                    if (update.docChanged && !readOnlyRef.current && callbacks.current.onChange) {
+                    if (update.docChanged && !readOnlyRef.current && !applyingValue.current &&
+                        callbacks.current.onChange) {
                         callbacks.current.onChange(update.state.doc.toString());
                     }
                 }),
@@ -116,7 +122,12 @@ const CodeEditorComponent = props => {
         const current = view.state.doc.toString();
         const next = value || '';
         if (current !== next) {
-            view.dispatch({changes: {from: 0, to: current.length, insert: next}});
+            applyingValue.current = true;
+            try {
+                view.dispatch({changes: {from: 0, to: current.length, insert: next}});
+            } finally {
+                applyingValue.current = false;
+            }
         }
     }, [value]);
 
