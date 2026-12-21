@@ -57,6 +57,32 @@ export function resolvePart(part: PartDefinition, config?: DiagramPart['config']
 }
 
 /**
+ * The I2C address of a placed part: what its settings pick (`i2c.base` and `i2c.add`), else its `address`
+ * setting, else the first of its addresses.
+ * @param part - the part definition
+ * @param config - the instance's settings
+ * @returns the address, or null for a part without I2C
+ */
+export function i2cAddress(part: PartDefinition, config?: DiagramPart['config']): number | null {
+  const i2c = part.i2c
+  if (!i2c) return null
+  const params = part.params ?? {}
+  if (i2c.base || i2c.add) {
+    let address = i2c.addresses[0]
+    if (i2c.base && Object.hasOwn(params, i2c.base.param)) {
+      const option = paramValue(params[i2c.base.param], config)
+      if (typeof option === 'string' && Object.hasOwn(i2c.base.values, option)) address = i2c.base.values[option]
+    }
+    for (const [id, n] of Object.entries(i2c.add ?? {})) {
+      if (Object.hasOwn(params, id) && paramValue(params[id], config) === true) address += n
+    }
+    return address
+  }
+  const chosen = config?.address
+  return typeof chosen === 'number' ? chosen : i2c.addresses[0]
+}
+
+/**
  * A number with the unit that reads best: 4700 with `{Ω: 1, kΩ: 1000}` is "4.7 kΩ".
  * @param value - the value in the base unit
  * @param units - unit name -> how many base units it is

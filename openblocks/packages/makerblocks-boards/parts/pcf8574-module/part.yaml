@@ -19,8 +19,18 @@ description: 'Eight more digital pins over I2C. The jumpers A0-A2 set its addres
 art: art.svg
 pack: pxt-pca8574-pcf8574
 onboard: [i2c-pullups, pullup]
+# The chip and the jumpers on the module pick its address; the expander number is what the blocks call it.
+params:
+  chip:
+    { type: choice, label: Chip, default: 'PCF8574, PCA8574', options: ['PCF8574, PCA8574', 'PCF8574A, PCA8574A'] }
+  a2: { type: boolean, label: 'A2 jumper on +', default: false }
+  a1: { type: boolean, label: 'A1 jumper on +', default: false }
+  a0: { type: boolean, label: 'A0 jumper on +', default: false }
+  expander: { type: number, label: Expander number in the blocks, default: 1, min: 1, max: 8 }
 i2c:
   addresses: [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]
+  base: { param: chip, values: { 'PCF8574, PCA8574': 0x20, 'PCF8574A, PCA8574A': 0x38 } }
+  add: { a2: 4, a1: 2, a0: 1 }
 outline: { shape: rect, width: 11, height: 9 }
 headers:
   - { id: io, side: top, pins: [INT, P7, P6, P5, P4, P3, P2, P1, P0] }
@@ -107,18 +117,54 @@ i18n:
   de:
     name: 'I/O-Erweiterungsmodul (PCF8574, PCA8574)'
     description: 'Acht weitere digitale Pins über I2C. Die Jumper A0-A2 wählen die Adresse: 0x20-0x27 (PCF8574, PCA8574) oder 0x38-0x3F (die A-Versionen). An einem 3,3-V-Board mit 3,3 V versorgen. Eine LED geht von VCC an einen Pin und leuchtet bei Low.'
+    params:
+      chip: 'Chip'
+      a2: 'A2-Jumper auf +'
+      a1: 'A1-Jumper auf +'
+      a0: 'A0-Jumper auf +'
+      expander: 'Erweiterungsnummer in den Blöcken'
   es:
     name: 'Módulo expansor de E/S (PCF8574, PCA8574)'
     description: 'Ocho pines digitales más por I2C. Los puentes A0-A2 eligen la dirección: 0x20-0x27 (PCF8574, PCA8574) o 0x38-0x3F (las versiones A). En una placa de 3.3 V, aliméntalo con 3.3 V. Un LED va de VCC a un pin y se enciende con nivel bajo.'
+    params:
+      chip: 'Chip'
+      a2: 'Puente A2 en +'
+      a1: 'Puente A1 en +'
+      a0: 'Puente A0 en +'
+      expander: 'Número de expansor en los bloques'
   ja:
     name: 'I/Oエキスパンダーモジュール（PCF8574、PCA8574）'
     description: 'I2Cでデジタルピンを8本増やします。ジャンパーA0〜A2でアドレスを選びます：0x20〜0x27（PCF8574、PCA8574）または0x38〜0x3F（Aがつく型番）。3.3 Vのボードでは3.3 Vで動かしてください。LEDはVCCからピンへつなぎ、LOWで点灯します。'
+    params:
+      chip: 'チップ'
+      a2: 'A2ジャンパーを＋'
+      a1: 'A1ジャンパーを＋'
+      a0: 'A0ジャンパーを＋'
+      expander: 'ブロックでのエキスパンダー番号'
   ko:
     name: 'I/O 확장 모듈(PCF8574, PCA8574)'
     description: 'I2C로 디지털 핀을 8개 더 만들어요. 점퍼 A0-A2로 주소를 골라요: 0x20-0x27(PCF8574, PCA8574) 또는 0x38-0x3F(A 버전). 3.3 V 보드에서는 3.3 V로 전원을 주세요. LED는 VCC에서 핀으로 연결하고 LOW일 때 켜져요.'
+    params:
+      chip: '칩'
+      a2: 'A2 점퍼 +'
+      a1: 'A1 점퍼 +'
+      a0: 'A0 점퍼 +'
+      expander: '블록에서 쓰는 확장기 번호'
   zh-cn:
     name: 'I/O 扩展模块（PCF8574、PCA8574）'
     description: '通过 I2C 再多出 8 个数字引脚。跳线 A0-A2 选择地址：0x20-0x27（PCF8574、PCA8574）或 0x38-0x3F（带 A 的型号）。在 3.3 V 开发板上用 3.3 V 供电。LED 从 VCC 接到引脚，低电平点亮。'
+    params:
+      chip: '芯片'
+      a2: 'A2 跳线接 +'
+      a1: 'A1 跳线接 +'
+      a0: 'A0 跳线接 +'
+      expander: '积木中的扩展器编号'
   zh-tw:
     name: 'I/O 擴充模組（PCF8574、PCA8574）'
     description: '透過 I2C 再多出 8 個數位腳位。跳線 A0-A2 選擇位址：0x20-0x27（PCF8574、PCA8574）或 0x38-0x3F（帶 A 的型號）。在 3.3 V 開發板上用 3.3 V 供電。LED 從 VCC 接到腳位，低電位點亮。'
+    params:
+      chip: '晶片'
+      a2: 'A2 跳線接 +'
+      a1: 'A1 跳線接 +'
+      a0: 'A0 跳線接 +'
+      expander: '積木中的擴充器編號'

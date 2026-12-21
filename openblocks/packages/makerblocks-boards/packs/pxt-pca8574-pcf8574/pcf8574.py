@@ -150,18 +150,25 @@ def read_all(n):
 
 
 def _board_pin(pin):
-    """A board pin as an input with a pull-up, as a function that is True while the pin is low."""
-    pin = int(pin)
+    """A board pin as an input with a pull-up, as a function that is True while the pin is low. The pin is the
+    menu's value: the board's pin id, which the board module turns into the GPIO (makerblocks.pin_gpio)."""
     try:
         import machine
 
         make = machine.Pin  # the micro:bit's machine module has no Pin
     except (ImportError, AttributeError):
+        pin = int(pin)
         import microbit
 
         p = getattr(microbit, "pin%d" % pin)
         p.set_pull(p.PULL_UP)
         return lambda: p.read_digital() == 0
+    try:
+        from makerblocks import pin_gpio
+
+        pin = pin_gpio(pin)
+    except ImportError:
+        pin = int(pin)
     p = make(pin, make.IN, make.PULL_UP)
     return lambda: p.value() == 0
 

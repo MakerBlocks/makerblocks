@@ -18,7 +18,7 @@ input first ask False
 input after press True False
 an output written low is not an input change False
 nor written high again False
-INT pin made [(4, 1, 2)]
+INT pin made [(6, 1, 2)]
 first ask reads False True True
 INT high: no change, no read False False 0
 INT low: the change is seen True 1

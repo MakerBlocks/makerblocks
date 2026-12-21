@@ -222,6 +222,12 @@ export interface PartI2c {
   addresses: number[]
   /** Addresses of further chips on the module, always present (the AHT20 beside a BMP280). */
   fixed?: number[]
+  /**
+   * How the part's settings pick its address: a choice parameter whose options each give the base address (the
+   * first of `addresses` without it), plus what each boolean parameter adds when it is on (an address jumper).
+   */
+  base?: { param: string; values: Record<string, number> }
+  add?: Record<string, number>
 }
 
 export interface PartDefinition {

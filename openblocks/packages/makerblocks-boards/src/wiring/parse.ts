@@ -156,7 +156,8 @@ const PIN_DEFAULT_KEYS = PIN_KEYS.filter((key) => key !== 'type')
 const CONTROL_KEYS = ['kind', 'label', 'at', 'gpio', 'note']
 /** Parameter and control ids: also what a pin fact writes after the dollar sign. */
 const PARAM_ID = /^[a-z][A-Za-z0-9]*$/
-const I2C_KEYS = ['addresses', 'fixed']
+const I2C_KEYS = ['addresses', 'fixed', 'base', 'add']
+const I2C_BASE_KEYS = ['param', 'values']
 
 /**
  * A pin id written as a bare number in YAML (`34`) arrives as a number: say how to fix it.
@@ -568,6 +569,46 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
     if (param) params[paramId] = param
   }
   if (Object.keys(params).length) part.params = params
+
+  // The settings that pick the I2C address, once the parameters are known.
+  if (i2c && part.i2c) {
+    const hex = (n: number): string => `0x${n.toString(16)}`
+    const base = c.object('part.i2c.base', i2c.base, false)
+    if (base) {
+      c.onlyKeys('part.i2c.base', base, I2C_BASE_KEYS)
+      const param = c.string('part.i2c.base.param', base.param)
+      const values = c.object('part.i2c.base.values', base.values)
+      const choice = param !== null && Object.hasOwn(params, param) ? params[param] : null
+      if (param !== null && choice?.type !== 'choice') {
+        c.fail('part.i2c.base.param', `"${param}" names no choice in params`)
+      } else if (choice && values) {
+        const options = choice.options ?? []
+        const ok =
+          options.every((o) => typeof values[o] === 'number') && Object.keys(values).every((o) => options.includes(o))
+        if (ok) part.i2c.base = { param: choice.id, values: values as Record<string, number> }
+        else c.fail('part.i2c.base.values', `expected an address for each option of "${choice.id}" and no other`)
+      }
+    }
+    const add = c.object('part.i2c.add', i2c.add, false)
+    if (add) {
+      for (const [id, n] of Object.entries(add)) {
+        if (!(Object.hasOwn(params, id) && params[id].type === 'boolean'))
+          c.fail(`part.i2c.add.${id}`, `"${id}" names no boolean in params`)
+        else if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0)
+          c.fail(`part.i2c.add.${id}`, 'expected a whole number above 0')
+      }
+      part.i2c.add = add as Record<string, number>
+    }
+    // Every address the settings can give is one of `addresses`.
+    if (part.i2c.base || part.i2c.add) {
+      const bases = part.i2c.base ? Object.values(part.i2c.base.values) : [part.i2c.addresses[0]]
+      let all = bases
+      for (const n of Object.values(part.i2c.add ?? {})) all = all.concat(all.map((a) => a + n))
+      const missing = [...new Set(all)].filter((a) => !part.i2c?.addresses.includes(a))
+      if (missing.length)
+        c.fail('part.i2c.addresses', `the settings can give ${missing.map(hex).join(', ')}, not listed`)
+    }
+  }
 
   const outline = p.outline === undefined ? null : checkOutline(c, p.outline)
   if (outline) part.outline = outline

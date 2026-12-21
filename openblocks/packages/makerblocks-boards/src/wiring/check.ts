@@ -10,7 +10,7 @@
  * failure, and a diagram without findings is not a promise that the circuit is safe.
  */
 import { buildNets, membersOf, netAt, pinAt, type NetPin, type Nets } from './nets'
-import { paramValue } from './params'
+import { i2cAddress, paramValue } from './params'
 import type {
   Catalogue,
   CheckName,
@@ -516,6 +516,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   for (const p of nets.pins.values()) {
     if (p.pin.role !== 'i2c.sda' || p.part.kind === 'board' || !leavesPart(netOf(p), p, nets)) continue
     const bus = buses.get(netOf(p).id)
+    // A module that passes the bus on has two SDA pins on it: it is one part on the bus.
+    if (bus?.some((other) => other.instance.id === p.instance.id)) continue
     if (bus) bus.push(p)
     else buses.set(netOf(p).id, [p])
   }
@@ -523,9 +525,8 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   const pullupLevel = levelOf(rules, 'i2c-pullup')
   for (const [netId, sdaPins] of buses) {
     const addresses = (p: NetPin): number[] => {
-      if (!p.part.i2c) return []
-      const chosen = p.instance.config?.address
-      return [typeof chosen === 'number' ? chosen : p.part.i2c.addresses[0], ...(p.part.i2c.fixed ?? [])]
+      const address = i2cAddress(p.part, p.instance.config)
+      return address === null ? [] : [address, ...(p.part.i2c?.fixed ?? [])]
     }
     for (let i = 0; clashLevel && i < sdaPins.length; i++) {
       for (let j = i + 1; j < sdaPins.length; j++) {

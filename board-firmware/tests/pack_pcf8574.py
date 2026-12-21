@@ -58,6 +58,10 @@ class FakeMakerBlocks:
     def i2c(n):
         return buses[n]
 
+    @staticmethod
+    def pin_gpio(pin):
+        return {2: 6, 4: 4}[pin]  # as the MiniTV's header: pin 2 is IO6
+
 
 sys.modules["makerblocks"] = FakeMakerBlocks
 import pcf8574
@@ -111,7 +115,7 @@ print("nor written high again", pcf8574.input_changed(1))
 a.pulled[6] = None
 
 
-# INT on board pin 4, as an ESP32 board makes it: the chip is read only after INT went low
+# INT on the board's pin 2 (IO6), as an ESP32 board makes it: the chip is read only after INT went low
 class FakePin:
     IN = 1
     PULL_UP = 2
@@ -130,7 +134,7 @@ class FakeMachine:
 
 
 sys.modules["machine"] = FakeMachine
-pcf8574.interrupt(1, 4)
+pcf8574.interrupt(1, 2)
 print("INT pin made", FakePin.made)
 bus = buses[1]
 print("first ask reads", pcf8574.changed(1, 6), pcf8574.input_changed(1), bus.reads > 0)

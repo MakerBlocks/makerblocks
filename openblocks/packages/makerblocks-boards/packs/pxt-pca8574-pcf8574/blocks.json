@@ -367,6 +367,7 @@
         },
         "addresses": {
           "acceptReporters": true,
+          "source": "wiring:i2c-address",
           "items": [
             {
               "text": "0x20",

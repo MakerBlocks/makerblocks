@@ -48,7 +48,7 @@ const readingOf = function (diagram) {
  * and while the diagram is drawn for another board than the one the project uses.
  * @param {Runtime} runtime - the runtime
  * @param {?string} boardId - the id of the board the project uses
- * @returns {object} `{pins, buses, reserved, packs}`
+ * @returns {object} `{pins, buses, devices, reserved, packs}`
  */
 const wiringCode = function (runtime, boardId) {
     const diagram = runtime.wiring;

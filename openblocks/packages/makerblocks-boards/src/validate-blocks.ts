@@ -23,10 +23,11 @@ const ITEM_KEYS = ['text', 'value', 'python']
  * protocol (`engines:<protocol>`, every instance, for enable blocks; `engines:<protocol>:enabled`, only the
  * instances the workspace enabled, for the blocks that use one), the project's sprites, costumes, backdrops or
  * sounds
- * (`project:<kind>`, filled by the editor at run time).
+ * (`project:<kind>`, filled by the editor at run time), and the I2C addresses of the placed parts that ask for the
+ * menu's pack (`wiring:i2c-address`, listed before the menu's own items).
  */
 export const MENU_SOURCE =
-  /^(?:pins(?::[a-z0-9-]+)?|engines:[a-z0-9-]+(?::enabled)?|project:(?:sprites|costumes|backdrops|sounds))$/
+  /^(?:pins(?::[a-z0-9-]+)?|engines:[a-z0-9-]+(?::enabled)?|project:(?:sprites|costumes|backdrops|sounds)|wiring:i2c-address)$/
 const BLOCK_KEYS = ['opcode', 'blockType', 'text', 'arguments', 'disableMonitor', 'notes', 'engine', 'python']
 const ENGINE_KEYS = ['provides', 'number', 'needs']
 const ARGUMENT_KEYS = ['type', 'menu', 'options', 'default', 'min', 'max']
@@ -159,7 +160,7 @@ function checkMenus(c: Checker, path: string, value: unknown): Record<string, Js
       m.source,
       false,
       MENU_SOURCE,
-      'expected "pins" or "pins:<capability>"',
+      'expected "pins", "pins:<capability>", "engines:<protocol>[:enabled]", "project:<kind>" or "wiring:i2c-address"',
     )
     if (m.items === undefined && source === null && m.source === undefined) c.fail(`${menuPath}.items`, 'required')
     if (m.items !== undefined) checkItems(c, `${menuPath}.items`, m.items)

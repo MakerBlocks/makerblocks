@@ -2,7 +2,7 @@ const Buffer = require('buffer').Buffer;
 const formatMessage = require('format-message');
 const {
     parsePartReference, toDeviceInfo, toFirmwareDescriptor, toLibraryInfo, toLinkDescriptor, translateDeviceInfo,
-    wiringMenuDefault, wiringMenuItems
+    wiringAddressItems, wiringMenuDefault, wiringMenuItems
 } = require('@makerblocks/boards');
 
 const CommonPeripheral = require('./common/common-peripheral');
@@ -100,13 +100,17 @@ const dynamicMenuFunction = function (name, menu, pack = null) {
     if (source === 'pins' || source.startsWith('pins:')) {
         return {fn: `wiringPinsMenu_${(pack || 'board').replace(/\W/g, '_')}`, protocol: null, pins: true};
     }
+    if (source === 'wiring:i2c-address') {
+        const fn = `wiringAddressMenu_${(pack || 'board').replace(/\W/g, '_')}`;
+        return {fn, protocol: null, pins: false, addresses: true};
+    }
     return null;
 };
 
 /**
- * What the pin dropdowns of a device's blocks start with, as one text.
+ * What the pin and address dropdowns of a device's blocks start with, as one text.
  * @param {Array.<object>} info - category metadata with the dynamic menus installed
- * @returns {string} the default of every block argument with a pin menu
+ * @returns {string} the default of every block argument with a pin or address menu
  */
 const pinDefaultsOf = function (info) {
     const out = [];
@@ -114,7 +118,8 @@ const pinDefaultsOf = function (info) {
         Object.keys((block && block.arguments) || {}).forEach(name => {
             const argument = block.arguments[name];
             const menu = argument.menu && category.menus && category.menus[argument.menu];
-            if (menu && typeof menu.items === 'string' && menu.items.startsWith('wiringPinsMenu_')) {
+            if (menu && typeof menu.items === 'string' &&
+                (menu.items.startsWith('wiringPinsMenu_') || menu.items.startsWith('wiringAddressMenu_'))) {
                 out.push(`${category.id}.${block.opcode}.${name}=${argument.defaultValue}`);
             }
         });
@@ -357,6 +362,10 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
                         );
                         this.startOnWiredPins(target, name, wiringMenuItems(
                             wiringCode(this.runtime, manifest.id), manifest, menu, pack));
+                    } else if (dynamic.addresses) {
+                        dynamic.fn = `${dynamic.fn}_${category.id}_${name}`;
+                        this[dynamic.fn] = () => wiringAddressItems(wiringCode(this.runtime, manifest.id), menu, pack);
+                        this.startOnWiredAddress(target, name, wiringCode(this.runtime, manifest.id), menu, pack);
                     } else if (dynamic.protocol !== null && typeof this[dynamic.fn] !== 'function') {
                         this[dynamic.fn] = targetId => this.enabledEnginesMenu(dynamic.protocol, targetId);
                     }
@@ -382,6 +391,25 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
                         argument.defaultValue : String(argument.defaultValue);
                     const start = wiringMenuDefault(items, declared);
                     if (typeof start !== 'undefined') argument.defaultValue = start;
+                });
+            });
+        }
+
+        /**
+         * Make the blocks of a category start on the address of the first placed part that asks for the pack (a
+         * "set up expander" block dragged out names the expander on the diagram); without one, as declared.
+         * @param {object} category - the category's metadata (`toDeviceInfo`)
+         * @param {string} menuName - an address menu of the category (`source: wiring:i2c-address`)
+         * @param {object} code - the diagram as the Code tab reads it (`wiringCode`)
+         * @param {object} menu - the menu as declared
+         * @param {?string} pack - the pack the menu belongs to
+         */
+        startOnWiredAddress (category, menuName, code, menu, pack) {
+            if (!code.devices.some(device => device.pack === pack && device.address !== null)) return;
+            const first = wiringAddressItems(code, menu, pack)[0];
+            (category.blocks || []).forEach(block => {
+                Object.keys((block && block.arguments) || {}).forEach(name => {
+                    if (block.arguments[name].menu === menuName) block.arguments[name].defaultValue = first.value;
                 });
             });
         }

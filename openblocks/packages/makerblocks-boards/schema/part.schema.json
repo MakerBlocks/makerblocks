@@ -70,6 +70,25 @@
         "fixed": {
           "$ref": "#/$defs/i2cAddresses",
           "description": "Addresses of further chips on the module, always present (the AHT20 beside a BMP280)."
+        },
+        "base": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["param", "values"],
+          "description": "A choice in params whose options each give the base address (the chip type); without it the base is the first of addresses.",
+          "properties": {
+            "param": { "type": "string", "description": "The id of a choice parameter." },
+            "values": {
+              "type": "object",
+              "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 127 },
+              "description": "Option -> its base address."
+            }
+          }
+        },
+        "add": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1 },
+          "description": "Boolean parameters (address jumpers) -> what each adds to the address when it is on."
         }
       }
     },

@@ -177,6 +177,9 @@ export function resolveMenuItems(manifest: BoardManifest, menu: BoardMenu): Boar
       const count = Object.hasOwn(engines, protocol) ? engines[protocol].count : 0
       for (let n = 1; n <= count; n++) items.push({ text: `#${n}`, value: String(n) })
     }
+  } else if (kind === 'wiring') {
+    // The editor puts the placed parts' addresses first; the static catalogue has the menu's own items.
+    return declared.length ? declared : [{ text: 'none', value: '' }]
   } else if (kind === 'project' && qualifier !== null) {
     // The editor lists the project's names at run time; the static catalogue carries the placeholder.
     return [projectPlaceholder(qualifier)].concat(declared)

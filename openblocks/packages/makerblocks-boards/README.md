@@ -672,7 +672,9 @@ use one: the editor lists them from the enable blocks when the dropdown opens, a
 I2C #n first" with an empty value until one exists, which the pin plan flags), `engines:audio` /
 `engines:audio:enabled` (the sound outputs, value `kind:n`), `project:sprites`, `project:costumes`,
 `project:sounds` (the names in the project, filled when the dropdown opens; with `acceptReporters`
-a variable can be dropped on the menu, and the generator quotes the value). Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
+a variable can be dropped on the menu, and the generator quotes the value), `wiring:i2c-address` (with `items`:
+the I2C addresses of the placed parts that ask for the pack come first, named after the part, as their settings
+pick them; a new block starts on the first; the menu's own items follow). Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
 (`python.hoist: "engines"` sends its line to the program's setup); `engine: { "needs": "audio" }`
 marks a block that needs a sound output in the workspace.
 

@@ -11,6 +11,7 @@ import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlo
 import type { BoardManifest, BoardMenu, BoardMenuItem } from '../types'
 import { resolveBindings } from './bindings'
 import { partFromSource } from './library'
+import { i2cAddress, paramValue } from './params'
 import type { Catalogue, Diagram, PartDefinition, RuleSet } from './types'
 
 /** A signal pin of a placed part, as a pin dropdown offers it. */
@@ -39,9 +40,23 @@ export interface CodeBus {
   names: string[]
 }
 
+/** A placed part that asks for a block pack, with what its settings say. */
+export interface CodeDevice {
+  instance: string
+  /** The part's name on the diagram. */
+  name: string
+  pack: string
+  /** Its I2C address as its settings pick it (`i2cAddress`); null for a part without I2C. */
+  address: number | null
+  /** Its parameters' values (`paramValue`), the defaults filled in. */
+  settings: Record<string, number | string | boolean>
+}
+
 export interface CodeWiring {
   pins: CodePartPin[]
   buses: CodeBus[]
+  /** The placed parts that ask for a pack, in the diagram's order. */
+  devices: CodeDevice[]
   /** Pin menu value -> the capability the pin is kept for: a function chosen for it, or the wire on it. */
   reserved: Record<string, string>
   /** The block packs the placed parts ask for. */
@@ -100,8 +115,21 @@ export function diagramCatalogue(diagram: Diagram, bundled: Catalogue): Catalogu
  * @returns the part pins to offer, the implied buses, the pins that are spoken for and the packs
  */
 export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules: RuleSet): CodeWiring {
-  const out: CodeWiring = { pins: [], buses: [], reserved: {}, packs: [] }
+  const out: CodeWiring = { pins: [], buses: [], devices: [], reserved: {}, packs: [] }
   if (!diagram) return out
+  for (const placed of diagram.parts) {
+    const part = catalogue[placed.part]
+    if (!part?.pack || part.kind === 'board') continue
+    const settings: CodeDevice['settings'] = {}
+    for (const param of Object.values(part.params ?? {})) settings[param.id] = paramValue(param, placed.config)
+    out.devices.push({
+      instance: placed.id,
+      name: placed.name,
+      pack: part.pack,
+      address: i2cAddress(part, placed.config),
+      settings,
+    })
+  }
   const bindings = resolveBindings(diagram, catalogue)
   const board = diagram.parts.find((p) => p.id === bindings.board)
   const boardPart = board && catalogue[board.part]
@@ -222,6 +250,37 @@ export function wiringMenuItems(
         .map((p) => ({ text: p.boardPin === null ? p.name : `${p.name} (${pinName(p.boardPin)})`, value: p.ref }))
     : []
   const all = partItems.concat(boardItems.filter((item) => item.value !== '' || partItems.length === 0))
+  return all.length ? all : [{ text: 'none', value: '' }]
+}
+
+/**
+ * An I2C address as a menu value: `0x3A`, as the packs write them.
+ * @param address - a 7-bit address
+ * @returns the text
+ */
+const addressValue = (address: number): string => `0x${address.toString(16).toUpperCase().padStart(2, '0')}`
+
+/**
+ * The items of an address menu (`source: wiring:i2c-address`) with the diagram taken into account: the address
+ * of each placed part that asks for the menu's pack, as its settings pick it and with the part's name
+ * ("0x39 (Expander 1)"), then the menu's own items without those addresses.
+ * @param code - the diagram as the Code tab reads it
+ * @param menu - the menu as declared
+ * @param pack - the pack the menu belongs to
+ * @returns text/value pairs
+ */
+export function wiringAddressItems(code: CodeWiring, menu: BoardMenu, pack: string | null): BoardMenuItem[] {
+  const wired: BoardMenuItem[] = []
+  for (const device of code.devices) {
+    if (device.pack !== pack || device.address === null) continue
+    const value = addressValue(device.address)
+    const same = wired.find((item) => item.value === value)
+    if (same) same.text = `${same.text.slice(0, -1)}, ${device.name})`
+    else wired.push({ text: `${value} (${device.name})`, value })
+  }
+  const declared = (menu.items ?? []).map((item) => ({ text: item.text, value: item.value }))
+  const rest = declared.filter((item) => !wired.some((w) => w.value.toLowerCase() === item.value.toLowerCase()))
+  const all = wired.concat(rest)
   return all.length ? all : [{ text: 'none', value: '' }]
 }
 

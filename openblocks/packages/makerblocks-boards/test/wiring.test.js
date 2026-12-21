@@ -16,6 +16,7 @@ import {
   findingSentences,
   flipLayout,
   formatParam,
+  i2cAddress,
   insideOutline,
   layoutPart,
   loadBundledParts,
@@ -560,6 +561,45 @@ pins:
     expect(paramValue(SUPPLY.params.colour, { colour: 'blue' })).toBe('red')
     expect(paramValue(SUPPLY.params.polarised, { polarised: true })).toBe(true)
   })
+  test("a module's chip choice and address jumpers pick its I2C address", () => {
+    const expander = loadBundledParts()['pcf8574-module']
+    expect(i2cAddress(expander)).toBe(0x20)
+    expect(i2cAddress(expander, { chip: 'PCF8574A, PCA8574A', a0: true })).toBe(0x39)
+    expect(i2cAddress(expander, { a2: true, a1: true, a0: true })).toBe(0x27)
+    // a value the part does not offer is the default
+    expect(i2cAddress(expander, { chip: 'PCF9999', a1: 'yes' })).toBe(0x20)
+    // without settings that pick it: the "address" setting, else the first address
+    const sensor = loadBundledParts()['bmp280-aht20']
+    expect(i2cAddress(sensor)).toBe(0x76)
+    expect(i2cAddress(sensor, { address: 0x77 })).toBe(0x77)
+    expect(i2cAddress(SUPPLY)).toBeNull()
+  })
+  test('the address settings must name a choice and booleans, and give only listed addresses', () => {
+    const errors = (i2c) =>
+      validatePart(
+        parseYaml(
+          'part: 1\nid: x\nname: X\nkind: module\nheaders: [{ id: h, side: left, pins: [A] }]\n' +
+            'pins: { A: { type: io } }\n' +
+            'params:\n  chip: { type: choice, label: C, default: a, options: [a, b] }\n' +
+            '  j: { type: boolean, label: J, default: false }\n  n: { type: number, label: N, default: 1 }\n' +
+            `i2c: ${i2c}`,
+          't',
+        ),
+      ).errors.map((e) => e.message)
+    expect(
+      errors(
+        '{ addresses: [0x20, 0x21, 0x38, 0x39], base: { param: chip, values: { a: 0x20, b: 0x38 } }, add: { j: 1 } }',
+      ),
+    ).toEqual([])
+    expect(errors('{ addresses: [0x20, 0x21], base: { param: n, values: { a: 0x20 } } }').join()).toMatch(
+      /"n" names no choice/,
+    )
+    expect(errors('{ addresses: [0x20, 0x21], base: { param: chip, values: { a: 0x20 } } }').join()).toMatch(
+      /an address for each option/,
+    )
+    expect(errors('{ addresses: [0x20, 0x21], add: { n: 1 } }').join()).toMatch(/"n" names no boolean/)
+    expect(errors('{ addresses: [0x20], add: { j: 1 } }').join()).toMatch(/the settings can give 0x21, not listed/)
+  })
   test('a fact that names no number parameter is an error', () => {
     const result = validatePart(
       parseYaml(
@@ -725,6 +765,18 @@ describe('checkDiagram', () => {
     // The AHT20 half of the module has one fixed address, so a second module clashes whatever the BMP280 is set to.
     d.parts[2].config = { address: 0x77 }
     expect(checkDiagram(d, CATALOGUE, RULES)[0].message).toMatch(/address 0x38/)
+  })
+  test('two I/O expanders clash until a jumper moves one of them', () => {
+    const wires = []
+    for (const e of ['e1', 'e2']) {
+      wires.push([`${e}:SDA`, 'b:IO1'], [`${e}:SCL`, 'b:IO2'], [`${e}:VCC`, 'b:3V3'], [`${e}:GND`, 'b:GND'])
+    }
+    const d = diagram({ b: 'test-board', e1: 'pcf8574-module', e2: 'pcf8574-module' }, wires)
+    const clash = checkDiagram(d, CATALOGUE, RULES)
+    expect(codes(clash)).toEqual(['I2C-ADDRESS-CLASH'])
+    expect(clash[0].message).toMatch(/address 0x20/)
+    d.parts[2].config = { a0: true }
+    expect(codes(checkDiagram(d, CATALOGUE, RULES))).toEqual([])
   })
   test('a rail asked for more than it supplies', () => {
     const d = diagram({ b: 'test-board', s: 'sensor5' }, [

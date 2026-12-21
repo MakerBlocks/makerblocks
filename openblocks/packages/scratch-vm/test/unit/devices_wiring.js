@@ -262,6 +262,39 @@ test('a palette block starts on the placed part, and the palette is built again 
     t.end();
 });
 
+test('the expander address menu lists the placed expanders by name, and a new set-up block starts on one', async t => {
+    const vm = await wiredVM();
+    const expanderPack = getBundledPack('pxt-pca8574-pcf8574');
+    vm.addBlockPack(expanderPack.pack, expanderPack.blocks, {source: 'bundled'});
+    const device = vm.extensionManager.loadedDeviceObject();
+    const category = () => device.getInfo().find(c => c.id === 'ioExpander');
+    const menu = () => device[category().menus.addresses.items]();
+    const start = () => category().blocks.find(block => block && block.opcode === 'setup').arguments.ADDRESS
+        .defaultValue;
+    t.same(menu().slice(0, 2), [{text: '0x20', value: '0x20'}, {text: '0x21', value: '0x21'}]);
+    t.equal(start(), '0x20');
+    vm.setWiring({
+        version: 1,
+        parts: [
+            {id: 'board', part: 'spotpear-c3-minitv-144', name: 'Board', x: 0, y: 0},
+            {
+                id: 'exp1',
+                part: 'pcf8574-module',
+                name: 'Expander 1',
+                x: 20,
+                y: 0,
+                config: {chip: 'PCF8574A, PCA8574A', a0: true}
+            }
+        ],
+        wires: []
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    t.same(menu()[0], {text: '0x39 (Expander 1)', value: '0x39'});
+    t.equal(menu().length, 16);
+    t.equal(start(), '0x39');
+    t.end();
+});
+
 test('a block goes on naming a part that left the diagram, by the name the part had', async t => {
     const vm = await wiredVM();
     const device = vm.extensionManager.loadedDeviceObject();

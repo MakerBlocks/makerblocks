@@ -18,6 +18,7 @@ import {
   pinFunctions,
   planMeta,
   validateDiagram,
+  wiringAddressItems,
   wiringMenuDefault,
   wiringMenuItems,
 } from '../src/index.ts'
@@ -345,6 +346,61 @@ describe('the parts a project carries', () => {
     expect(catalogue['acme-motor']).toMatchObject({ id: 'acme-motor', name: 'Motor' })
     expect(catalogue.broken).toBeUndefined()
     expect(catalogue.servo).toBe(parts.servo)
+  })
+})
+
+describe('I2C addresses from the wiring', () => {
+  const expanderPack = getBundledPack('pxt-pca8574-pcf8574')
+  const ADDRESSES = expanderPack.blocks.categories[0].menus.addresses
+  const expanders = (configs) =>
+    codeWiring(
+      diagramOf(
+        configs.map((config, i) => ({
+          id: `exp-${i + 1}`,
+          part: 'pcf8574-module',
+          name: `Expander ${i + 1}`,
+          config,
+        })),
+        [],
+      ),
+      parts,
+      rules,
+    )
+  test('each placed part says its pack, its address as its settings pick it, and its settings', () => {
+    const code = expanders([{ chip: 'PCF8574A, PCA8574A', a0: true, expander: 2 }])
+    expect(code.devices).toEqual([
+      {
+        instance: 'exp-1',
+        name: 'Expander 1',
+        pack: 'pxt-pca8574-pcf8574',
+        address: 0x39,
+        settings: { chip: 'PCF8574A, PCA8574A', a2: false, a1: false, a0: true, expander: 2 },
+      },
+    ])
+  })
+  test("the address menu lists the placed expanders' addresses first, by name, then the other addresses", () => {
+    const items = wiringAddressItems(
+      expanders([{ chip: 'PCF8574A, PCA8574A', a0: true }, {}]),
+      ADDRESSES,
+      'pxt-pca8574-pcf8574',
+    )
+    expect(items.slice(0, 3)).toEqual([
+      { text: '0x39 (Expander 1)', value: '0x39' },
+      { text: '0x20 (Expander 2)', value: '0x20' },
+      { text: '0x21', value: '0x21' },
+    ])
+    expect(items).toHaveLength(16)
+    // two expanders at one address share the item (the wiring check reports the clash)
+    expect(wiringAddressItems(expanders([{}, {}]), ADDRESSES, 'pxt-pca8574-pcf8574')[0]).toEqual({
+      text: '0x20 (Expander 1, Expander 2)',
+      value: '0x20',
+    })
+    // without the part the menu is its own items; another pack's menu does not list it
+    expect(wiringAddressItems(codeWiring(null, parts, rules), ADDRESSES, 'pxt-pca8574-pcf8574')[0]).toEqual({
+      text: '0x20',
+      value: '0x20',
+    })
+    expect(wiringAddressItems(expanders([{ a2: true }]), ADDRESSES, 'drv-bme280')[0].value).toBe('0x20')
   })
 })
 
