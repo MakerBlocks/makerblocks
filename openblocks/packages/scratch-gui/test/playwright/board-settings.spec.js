@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the Board settings dialog (the micro:bit's Bluetooth security) over device-link's fake
  * micro:bit V2. A board whose firmware has the `makerblocks_ble` module gets the setting at every upload, before the

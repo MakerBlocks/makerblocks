@@ -289,12 +289,14 @@ class VirtualMachine extends EventEmitter {
 
     /**
      * Clear out current running project data.
+     * @param {object} [options] - OpenBlock / MakerBlocks: `keepConnection` leaves the board connected for the
+     * device the next project loads (the same board)
      */
-    clear () {
+    clear (options = {}) {
         this.runtime.dispose();
         this.editingTarget = null;
         this.emitTargetsUpdate(false /* Don't emit project change */);
-        this.extensionManager.clearDevice();
+        this.extensionManager.clearDevice(options);
     }
 
     /**
@@ -603,6 +605,18 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / MakerBlocks: whether a project's device is the board loaded now.
+     * @param {?object} device - the project's device descriptor (`deviceId`)
+     * @returns {boolean} true for the same board
+     * @private
+     */
+    _isLoadedBoard (device) {
+        const loaded = this.runtime.getDevice().deviceId;
+        if (!loaded || !device || !device.deviceId || device.deviceId === 'null') return false;
+        return this.runtime.analysisRealDeviceId(device.deviceId) === this.runtime.analysisRealDeviceId(loaded);
+    }
+
+    /**
      * Export project or sprite as a Scratch 3.0 JSON representation.
      * @param {string=} optTargetId - Optional id of a sprite to serialize
      * @returns {string} Serialized state of the runtime.
@@ -631,8 +645,9 @@ class VirtualMachine extends EventEmitter {
      * @returns {Promise} Promise that resolves after the project has loaded
      */
     deserializeProject (projectJSON, zip) {
-        // Clear the current runtime
-        this.clear();
+        // Clear the current runtime. OpenBlock / MakerBlocks: a project for the board that is loaded keeps its
+        // connection, so the board is not reset by a reconnect (its device takes the connection over).
+        this.clear({keepConnection: this._isLoadedBoard(projectJSON.device)});
         // OpenBlock / MakerBlocks: the Wiring tab's diagram comes and goes with the project
         this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
         this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);

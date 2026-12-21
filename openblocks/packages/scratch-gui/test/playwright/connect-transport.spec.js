@@ -1,6 +1,17 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: by USB cable or Bluetooth (docs/design-connect-flow.md decisions 35-39). A board with
  * Bluetooth of its own (the AMOLED) gets the question; the C3 does not, unless the person uses a Bluetooth bridge.

@@ -758,7 +758,8 @@ class Blocks extends React.Component {
                 this.props.vm.runtime.setRealtimeMode(!supportUploadMode);
             }
             this.deviceFakeToolboxHead = this.deviceFakeToolboxHead ? '' : ' ';
-            if (dev.launchPeripheralConnectionFlow) {
+            // OpenBlock / MakerBlocks: a project for the connected board loaded with the board still connected
+            if (dev.launchPeripheralConnectionFlow && !this.props.vm.getPeripheralIsConnected(dev.deviceId)) {
                 this.handleConnectionModalStart(dev.deviceId);
             }
         }

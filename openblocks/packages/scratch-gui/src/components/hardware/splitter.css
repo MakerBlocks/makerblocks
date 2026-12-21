@@ -1,6 +1,11 @@
 @import "../../css/colors.css";
 
-/* A drag handle: a 14px hit area with a crosshatched grip in the middle so it reads as "resize". */
+/*
+ * A drag handle between two panes, drawn as editors such as VS Code draw theirs: a 1px line on the edge with
+ * three small dots in the middle. The 8px hit area around the line is transparent, so the handle takes no room
+ * and hides nothing; on hover (after a moment, so passing over it does not flash) and while dragging, the line
+ * thickens in the accent colour.
+ */
 .splitter {
     position: absolute;
     display: flex;
@@ -11,54 +16,93 @@
     user-select: none;
 }
 
+/* the line */
+.splitter::before {
+    content: "";
+    position: absolute;
+    background-color: $ui-black-transparent;
+    transition: background-color 0.1s, width 0.1s, height 0.1s;
+}
+
+/* the three dots */
 .grip {
-    border-radius: 4px;
-    border: 1px solid $ui-black-transparent;
-    background-color: $ui-white;
-    background-image:
-        repeating-linear-gradient(45deg, $ui-black-transparent 0 1px, transparent 1px 5px),
-        repeating-linear-gradient(-45deg, $ui-black-transparent 0 1px, transparent 1px 5px);
-    box-shadow: 0 0 0 2px $ui-white;
-    opacity: 0.85;
-    transition: background-color 0.15s, opacity 0.15s, border-color 0.15s;
+    position: relative;
+    background-image: radial-gradient(circle, $text-primary-transparent 1.25px, transparent 1.75px);
+    transition: opacity 0.1s;
+}
+
+.splitter:hover::before,
+.dragging::before {
+    background-color: $motion-primary;
+    transition-delay: 0.2s;
+}
+
+.dragging::before {
+    transition-delay: 0s;
 }
 
 .splitter:hover .grip,
 .dragging .grip {
-    opacity: 1;
-    border-color: $motion-primary;
-    background-image:
-        repeating-linear-gradient(45deg, $motion-primary 0 1px, transparent 1px 5px),
-        repeating-linear-gradient(-45deg, $motion-primary 0 1px, transparent 1px 5px);
+    opacity: 0;
+    transition-delay: 0.2s;
 }
 
-.splitter:hover,
-.dragging {
-    background-color: hsla(215, 100%, 65%, 0.15);
+.dragging .grip {
+    transition-delay: 0s;
 }
 
 .vertical {
     top: 0;
     bottom: 0;
-    left: -7px;
-    width: 14px;
+    left: -4px;
+    width: 8px;
     cursor: col-resize;
 }
 
+.vertical::before {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-50%);
+}
+
+.vertical:hover::before,
+.vertical.dragging::before {
+    width: 3px;
+}
+
 .vertical .grip {
-    width: 10px;
-    height: 72px;
+    width: 4px;
+    height: 16px;
+    background-size: 4px 6px;
+    background-repeat: repeat-y;
 }
 
 .horizontal {
     left: 0;
     right: 0;
-    top: 0;
-    height: 14px;
+    top: -4px;
+    height: 8px;
     cursor: row-resize;
 }
 
+.horizontal::before {
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    transform: translateY(-50%);
+}
+
+.horizontal:hover::before,
+.horizontal.dragging::before {
+    height: 3px;
+}
+
 .horizontal .grip {
-    height: 10px;
-    width: 72px;
+    height: 4px;
+    width: 16px;
+    background-size: 6px 4px;
+    background-repeat: repeat-x;
 }

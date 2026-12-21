@@ -223,6 +223,7 @@ const mapStateToProps = (state, ownProps) => {
         deviceLibraryVisible: state.scratchGui.modals.deviceLibrary,
         uploadProgressVisible: state.scratchGui.modals.uploadProgress,
         isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true,
+        isCodePanelVisible: state.scratchGui.code?.isCodePanelVisible ?? false,
         isFirmwareUpdateRequired: state.scratchGui.programMode?.isFirmwareUpdateRequired ?? false,
         error: state.scratchGui.projectState.error,
         isError: getIsError(loadingState),

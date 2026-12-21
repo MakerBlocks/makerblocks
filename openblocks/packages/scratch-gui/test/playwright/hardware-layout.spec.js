@@ -1,5 +1,16 @@
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 test.describe('hardware panel layout', () => {
     test('the block palette has a drag handle: dragging widens the flyout, it persists, double-click resets', async ({page}) => {
         await page.goto('index.html');
@@ -110,5 +121,29 @@ test.describe('hardware panel layout', () => {
         await expect(page.getByTestId('hardware-panel')).toBeVisible({timeout: 15000});
         const reloaded = await page.getByTestId('hardware-panel').boundingBox();
         expect(Math.round(reloaded.width)).toBe(Math.round(before.width) + 120);
+    });
+
+    test('the header has no stage layout buttons, and in a narrow window its buttons stay in it', async ({page}) => {
+        // The drag handles size the panel and the code button shows or hides it: no small/large/hide stage buttons.
+        await page.goto('index.html');
+        await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
+        await page.getByText('No device selected').click();
+        await page.locator('button#makerblocks').first()
+            .click();
+        await expect(page.getByTestId('hardware-panel')).toBeVisible({timeout: 15000});
+        const overlay = page.locator('.ReactModal__Overlay');
+        for (let attempt = 0; attempt < 5 && await overlay.count() > 0; attempt++) {
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(250);
+        }
+        const header = page.locator('[class*="hardware-header-wrapper"]');
+        await expect(header.getByRole('button', {name: /stage/i})).toHaveCount(0);
+        await page.setViewportSize({width: 1024, height: 768});
+        await expect.poll(() => header.evaluate(wrapper => {
+            const box = wrapper.getBoundingClientRect();
+            const buttons = Array.from(wrapper.querySelectorAll('button'));
+            return buttons.length > 0 && box.right <= window.innerWidth &&
+                buttons.every(b => b.getBoundingClientRect().right <= box.right);
+        })).toBe(true);
     });
 });

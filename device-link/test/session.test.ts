@@ -124,6 +124,13 @@ describe('SerialSession', () => {
     expect(session.isOpen).toBe(true)
   })
 
+  test('setBaudRate with the rate the port already has leaves it open (a reopen can reset the board)', async () => {
+    const { session, port } = await createRig()
+    await session.setBaudRate(115200)
+    expect(port.openCount).toBe(1)
+    expect(session.isOpen).toBe(true)
+  })
+
   test('old bytes are trimmed past maxQueued while nobody is reading', async () => {
     const clock = new VirtualClock()
     const port = new FakeSerialPort({ clock, rttMs: 20 })

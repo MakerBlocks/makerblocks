@@ -160,6 +160,7 @@ const GUIComponent = props => {
         deviceLibraryVisible,
         uploadProgressVisible,
         isRealtimeMode,
+        isCodePanelVisible,
         isFirmwareUpdateRequired,
         onRequestCloseDeviceLibrary,
         onDeviceSelected,
@@ -273,6 +274,8 @@ const GUIComponent = props => {
     }
 
     const uploadModeLayout = uploadLayout({isRealtimeMode, activeTabIndex}); // OpenBlock / MakerBlocks
+    // MakerBlocks: the code panel shows once the code button in the menu bar shows it
+    const showCodePanel = uploadModeLayout.hardware && isCodePanelVisible && stageSizeMode !== STAGE_SIZE_MODES.hide;
     return (<MediaQuery minWidth={layout.fullSizeMinWidth}>{isFullSize => {
         const stageSize = resolveStageSize(stageSizeMode, isFullSize);
         const boxStyles = classNames(styles.bodyWrapper, {
@@ -631,7 +634,7 @@ const GUIComponent = props => {
                             </Box>
                         </Box>
                         {/* OpenBlock: in upload mode the hardware panel (code editor + console) replaces the stage */}
-                        {(uploadModeLayout.hardware && stageSizeMode !== STAGE_SIZE_MODES.hide) ? (
+                        {showCodePanel ? (
                             <Hardware
                                 vm={vm}
                                 stageSize={stageSize}
@@ -697,6 +700,7 @@ GUIComponent.propTypes = {
     deviceLibraryVisible: PropTypes.bool,
     uploadProgressVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
+    isCodePanelVisible: PropTypes.bool,
     isFirmwareUpdateRequired: PropTypes.bool,
     onRequestCloseDeviceLibrary: PropTypes.func,
     onDeviceSelected: PropTypes.func,

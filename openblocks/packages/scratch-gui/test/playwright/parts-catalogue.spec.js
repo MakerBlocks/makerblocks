@@ -3,6 +3,17 @@ const fs = require('fs');
 const path = require('path');
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the parts catalogue in the Wiring tab's parts library (docs/design-parts-catalogue.md, "In
  * the editor"). The search goes over the bundled parts and the parts listing; filters by status and target narrow

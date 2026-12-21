@@ -2,6 +2,17 @@
 const {createHash} = require('crypto');
 const {test, expect} = require('@playwright/test');
 
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
 /**
  * OpenBlock / MakerBlocks: the flash dialog's fallback (docs/design-repo-migration.md decision 7, mock-up approved on
  * 2026-12-13). The page runs from file://, where the browser cannot fetch the firmware images: the real flash path
