@@ -10,6 +10,8 @@ import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../../../
 import {buildPackCatalogue} from '../../../src/lib/packs/catalogue';
 
 const FIXTURES = path.join(__dirname, '../../../../makerblocks-makecode-import/test/fixtures');
+/** The repository's own MakeCode extensions, one per folder. */
+const PXT = path.join(__dirname, '../../../../../../pxt');
 
 /**
  * A fetch serving a fixture folder as raw.githubusercontent.com does.
@@ -51,6 +53,17 @@ describe('isMakeCodeUrl', () => {
         expect(isMakeCodeUrl('https://packs.example.org/index.json')).toBe(false);
         expect(isMakeCodeUrl('packs/index.json')).toBe(false);
         expect(isMakeCodeUrl('static/packs/example-led-strip/pack.json')).toBe(false);
+    });
+
+    test('an extension in a folder of a repository, as MakeCode and the browser name it', () => {
+        expect(isMakeCodeUrl('github:MakerBlocks/makerblocks/pxt/pca8574-pcf8574')).toBe(true);
+        expect(isMakeCodeUrl('github:MakerBlocks/makerblocks/pxt/pca8574-pcf8574#v1.0.0')).toBe(true);
+        expect(isMakeCodeUrl('https://github.com/MakerBlocks/makerblocks/tree/main/pxt/pca8574-pcf8574')).toBe(true);
+        expect(isMakeCodeUrl('github.com/MakerBlocks/makerblocks/blob/main/pxt/pca8574-pcf8574/pxt.json'))
+            .toBe(true);
+        expect(isMakeCodeUrl('github:MakerBlocks/makerblocks/pxt/../secret')).toBe(false);
+        // Without github: or github.com it cannot be told from a pack's path.
+        expect(isMakeCodeUrl('MakerBlocks/makerblocks/pxt/pca8574-pcf8574')).toBe(false);
     });
 });
 
@@ -100,6 +113,28 @@ describe('importMakeCodeExtension', () => {
             ['core', 'core'], ['clock', 'imported'], ['gone', 'not imported']
         ]);
         expect(requests).toBe(fetch.mock.calls.length);
+    });
+
+    test('an extension in a folder of a repository: the draft links to the folder', async () => {
+        const folder = path.join(PXT, 'pca8574-pcf8574');
+        const files = {};
+        const walk = rel => fs.readdirSync(path.join(folder, rel), {withFileTypes: true}).forEach(entry => {
+            const p = rel ? `${rel}/${entry.name}` : entry.name;
+            if (entry.isDirectory()) walk(p);
+            else files[`pxt/pca8574-pcf8574/${p}`] = fs.readFileSync(path.join(folder, p), 'utf8');
+        });
+        walk('');
+        const fetch = fakeRepos({'MakerBlocks/makerblocks': files});
+        const {record, report} = await importMakeCodeExtension('github:MakerBlocks/makerblocks/pxt/pca8574-pcf8574',
+            {fetch});
+        const url = 'https://github.com/MakerBlocks/makerblocks/tree/HEAD/pxt/pca8574-pcf8574';
+        expect(record).toMatchObject({id: 'makecode-pca8574-pcf8574', source: MAKECODE_SOURCE, url, baseUrl: url});
+        expect(validatePack(record.pack).ok).toBe(true);
+        expect(report.source).toMatchObject({path: 'pxt/pca8574-pcf8574', url});
+        expect(Object.keys(record.translations)).toEqual(expect.arrayContaining(['de', 'ja', 'zh-cn']));
+        expect(fetch.mock.calls.every(([u]) =>
+            u.startsWith('https://raw.githubusercontent.com/MakerBlocks/makerblocks/HEAD/pxt/pca8574-pcf8574/')))
+            .toBe(true);
     });
 
     test('GitHub and import failures are PackLoadErrors with the reason', async () => {
