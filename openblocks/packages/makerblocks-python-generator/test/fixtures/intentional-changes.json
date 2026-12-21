@@ -5,6 +5,7 @@
     { "opcode": "makerblocks_pin_setDigitalOutput", "reason": "pin0.write_digital(level) -> set_pin(pin, level); the pin is a numeric input listing the manifest's pins" },
     { "opcode": "makerblocks_pin_setPwmOutput", "reason": "pin0.write_analog(duty) -> set_pwm(pin, duty)" },
     { "opcode": "makerblocks_pin_readDigitalPin", "reason": "pin0.read_digital() -> read_pin(pin)" },
+    { "opcode": "makerblocks_pin_digitalPinReads", "reason": "new block, read_pin(pin) == level: the condition, now that read digital pin is a reporter; the OLD generator has no equivalent" },
     { "opcode": "makerblocks_pin_readAnalogPin", "reason": "new block, read_analog(pin); the OLD generator has no equivalent" },
     { "opcode": "makerblocks_pin_pinTouched", "reason": "pin0.is_touched() -> pin_touched(pin)" },
     { "opcode": "makerblocks_sensor_buttonIsPressed", "reason": "button_a.is_pressed() -> get_button(1, 'pressed'); the menu keeps a/b, the item maps to the button number; the EVENT dropdown (pressed | released) is a debounced change of state, API 1.7.0" },

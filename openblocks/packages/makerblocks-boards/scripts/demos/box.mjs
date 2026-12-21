@@ -98,7 +98,7 @@ export const demos = {
             '16',
           ),
           ifElse(
-            boolean(op('pin', 'readDigitalPin'), { PIN: pinMenu('pins', 5) }),
+            boolean(op('pin', 'digitalPinReads'), { PIN: pinMenu('pins', 5), LEVEL: pinMenu('level', 1) }),
             [show('BOOT up', 60, 130, '#59c059', '16')],
             [show('BOOT down', 50, 130, '#ff4f4f', '16')],
           ),

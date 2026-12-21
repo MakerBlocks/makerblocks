@@ -854,6 +854,7 @@
         "set digital pin [PIN] out [LEVEL]": "poner salida digital del pin [PIN] en [LEVEL]",
         "set pwm pin [PIN] out [OUT]": "poner salida pwm del pin [PIN] en [OUT]",
         "read digital pin [PIN]": "leer pin digital [PIN]",
+        "digital pin [PIN] reads [LEVEL]": "pin digital [PIN] en [LEVEL]",
         "read analog pin [PIN]": "leer pin analógico [PIN]",
         "pin [PIN] is touched": "pin [PIN] tocado",
         "high": "alto",

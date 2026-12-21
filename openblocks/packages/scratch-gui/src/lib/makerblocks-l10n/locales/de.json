@@ -854,6 +854,7 @@
         "set digital pin [PIN] out [LEVEL]": "setze digitalen Pin [PIN] auf [LEVEL]",
         "set pwm pin [PIN] out [OUT]": "setze PWM-Pin [PIN] auf [OUT]",
         "read digital pin [PIN]": "lies digitalen Pin [PIN]",
+        "digital pin [PIN] reads [LEVEL]": "digitaler Pin [PIN] ist [LEVEL]",
         "read analog pin [PIN]": "lies analogen Pin [PIN]",
         "pin [PIN] is touched": "Pin [PIN] wird berührt",
         "high": "HIGH",

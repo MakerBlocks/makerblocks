@@ -854,6 +854,7 @@
         "set digital pin [PIN] out [LEVEL]": "디지털 핀 [PIN]의 출력을 [LEVEL](으)로 정하기",
         "set pwm pin [PIN] out [OUT]": "PWM 핀 [PIN]의 출력을 [OUT](으)로 정하기",
         "read digital pin [PIN]": "디지털 핀 [PIN] 읽기",
+        "digital pin [PIN] reads [LEVEL]": "디지털 핀 [PIN]이(가) [LEVEL]인가",
         "read analog pin [PIN]": "아날로그 핀 [PIN] 읽기",
         "pin [PIN] is touched": "핀 [PIN]을(를) 터치했는가",
         "high": "HIGH",

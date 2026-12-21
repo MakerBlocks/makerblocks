@@ -28,6 +28,7 @@ const EXPECTED_OPCODES = [
     'makerblocks_pin_setDigitalOutput',
     'makerblocks_pin_setPwmOutput',
     'makerblocks_pin_readDigitalPin',
+    'makerblocks_pin_digitalPinReads',
     'makerblocks_pin_readAnalogPin',
     'makerblocks_pin_pinTouched',
     'makerblocks_engines_enableI2c',

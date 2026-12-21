@@ -854,6 +854,7 @@
         "set digital pin [PIN] out [LEVEL]": "デジタルピン [PIN] の出力を [LEVEL] にする",
         "set pwm pin [PIN] out [OUT]": "pwm ピン [PIN] の出力を [OUT] にする",
         "read digital pin [PIN]": "デジタルピン [PIN] を読み取る",
+        "digital pin [PIN] reads [LEVEL]": "デジタルピン [PIN] が [LEVEL]",
         "read analog pin [PIN]": "アナログピン [PIN] を読み取る",
         "pin [PIN] is touched": "ピン [PIN] がタッチされた",
         "high": "HIGH",

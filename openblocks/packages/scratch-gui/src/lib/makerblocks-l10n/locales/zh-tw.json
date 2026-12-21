@@ -854,6 +854,7 @@
         "set digital pin [PIN] out [LEVEL]": "數位腳位 [PIN] 輸出設為 [LEVEL]",
         "set pwm pin [PIN] out [OUT]": "PWM 腳位 [PIN] 輸出設為 [OUT]",
         "read digital pin [PIN]": "讀取數位腳位 [PIN]",
+        "digital pin [PIN] reads [LEVEL]": "數位腳位 [PIN] 為 [LEVEL]",
         "read analog pin [PIN]": "讀取類比腳位 [PIN]",
         "pin [PIN] is touched": "腳位 [PIN] 被觸碰",
         "high": "高電位",

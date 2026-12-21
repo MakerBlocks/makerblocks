@@ -56,7 +56,7 @@
         },
         {
           "opcode": "readDigitalPin",
-          "blockType": "boolean",
+          "blockType": "reporter",
           "text": "read digital pin [PIN]",
           "arguments": {
             "PIN": {
@@ -70,6 +70,30 @@
             "definitions": {
               "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
             }
+          }
+        },
+        {
+          "opcode": "digitalPinReads",
+          "blockType": "boolean",
+          "text": "digital pin [PIN] reads [LEVEL]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "default": "0",
+              "menu": "pins"
+            },
+            "LEVEL": {
+              "type": "string",
+              "default": "1",
+              "menu": "level"
+            }
+          },
+          "python": {
+            "code": "_pin(${PIN=0}).read_digital() == ${LEVEL=1}",
+            "definitions": {
+              "_pin": "def _pin(n):\n  return (pin0, pin1, pin2, pin3, pin4, pin5, pin6, pin7, pin8, pin9, pin10, pin11, pin12, pin13, pin14, pin15, pin16, None, None, pin19, pin20)[int(n)]\n"
+            },
+            "order": "RELATIONAL"
           }
         },
         {

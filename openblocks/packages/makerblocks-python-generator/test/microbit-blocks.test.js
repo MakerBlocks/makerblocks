@@ -38,6 +38,7 @@ const BLOCKS = {
   pin_setDigitalOutput: ['pins', '_pin(0).write_digital(1)'],
   pin_setPwmOutput: ['pins', '_pin(0).write_analog(1023)'],
   pin_readDigitalPin: ['pins', '_pin(0).read_digital()'],
+  pin_digitalPinReads: ['pins', '_pin(0).read_digital() == 1'],
   pin_readAnalogPin: ['pins', '_pin(0).read_analog()'],
   pin_pinTouched: ['pins', '_pin(0).is_touched()'],
   display_showImage: ['none', "display.show(Image('01010:11111:11111:01110:00100'.replace('1', '9')))"],
