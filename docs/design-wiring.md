@@ -263,6 +263,13 @@ is built; `docs/TODO.md` section G says what is done.
       stops the upload with "Servo 1 is not wired to a pin of the board". The menus of enable
       blocks list board pins only. I2C and UART pins of a part are never offered as a pin: the
       bus is what the program uses.
+    - **What is on a pin.** A wired part in the list says its board pin ("Servo 1 (IO6)"), and
+      every board pin in every pin menu, an enable block's included, says each part pin on its
+      line as `<pin>@<part>`: "IO6 : SIG@Servo 1", "IO7 : OUT@555 timer 1, +@LED 1". That is
+      every part, not only those a block can drive (a 555's TRIG, a sensor's SDA); the line goes
+      on through resistors, and breadboards, rails and junctions only join wires, so they are not
+      named. The warning on a block that names such a pin instead of the part says the parts
+      ("IO6 is wired to 555 timer 1 on the Wiring tab").
     - **Buses.** A part whose SDA and SCL (or TX and RX) reach board pins makes an engine. On
       the board's default I2C pins it is the engine the board has anyway; when an enable block
       of the program names the same pins it is that block's engine; otherwise it takes the lowest

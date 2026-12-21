@@ -105,23 +105,23 @@ describe('part references', () => {
   test("the servo pack's menu lists the servo first; the board's own menus do not list it", () => {
     const code = codeWiring(servoOn('IO6'), parts, rules)
     const inPack = wiringMenuItems(code, manifest, PINS_MENU, 'c3-header-servo')
-    // A part says the pin it is wired to, and the pin says the part on it.
+    // A part says the pin it is wired to, and the pin says the part pin on it.
     expect(inPack[0]).toEqual({ text: 'Servo 1 (IO6)', value: '@servo-1:SIG' })
     expect(inPack.map((i) => i.text)).toEqual([
       'Servo 1 (IO6)',
       'IO1',
-      'IO6 (Servo 1)',
+      'IO6 : SIG@Servo 1',
       'IO7',
       'IO20 (RX) ⚠',
       'IO21 (TX) ⚠',
     ])
     const inBoard = wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)
     expect(inBoard).not.toContain('Servo 1 (IO6)')
-    expect(inBoard).toContain('IO6 (Servo 1)')
+    expect(inBoard).toContain('IO6 : SIG@Servo 1')
     // An enable block's menu sets up the board's pins: no part names, but the pins still say what is on them.
     expect(wiringMenuItems(code, manifest, { source: 'pins' }, 'c3-header-servo').map((i) => i.text)).toEqual([
       'IO1',
-      'IO6 (Servo 1)',
+      'IO6 : SIG@Servo 1',
       'IO7',
       'IO20 (RX) ⚠',
       'IO21 (TX) ⚠',
@@ -190,6 +190,48 @@ describe('part references', () => {
     expect(pinOf([LED], between)).toEqual([unwired])
     // a resistor and a capacitor are not something a block switches
     expect(pinOf([R], [['board:IO7', 'r-1:A']])).toEqual([])
+  })
+  test('a pin names every part pin on its line, a 555 as much as a NeoPixel: "IO6 : TRIG@555 timer 1"', () => {
+    const timer = { id: 'ne555-1', part: 'ne555', name: '555 timer 1' }
+    const pixel = { id: 'px-1', part: 'neopixel', name: 'NeoPixel 1' }
+    const LED = { id: 'led-1', part: 'led', name: 'LED 1' }
+    const R = { id: 'r-1', part: 'resistor', name: 'R1' }
+    const breadboard = { id: 'bb-1', part: 'breadboard', name: 'Breadboard 1' }
+    const pixelIn = Object.keys(parts.neopixel.pins).find((id) => /^(DIN|DI|IN)$/.test(id))
+    const diagram = diagramOf(
+      [timer, pixel, LED, R, breadboard],
+      [
+        // the 555's TRIG and THRES on IO6, through a breadboard column
+        ['board:IO6', 'bb-1:a3'],
+        ['bb-1:b3', 'ne555-1:TRIG'],
+        ['bb-1:c3', 'ne555-1:THRES'],
+        // its output lights an LED through a resistor, and IO7 reads it on the same line
+        ['ne555-1:OUT', 'r-1:A'],
+        ['r-1:B', 'led-1:A'],
+        ['board:IO7', 'ne555-1:OUT'],
+        [`px-1:${pixelIn}`, 'board:IO1'],
+      ],
+    )
+    const code = codeWiring(diagram, parts, rules)
+    const label = (part, pin) => parts[part].pins[pin].label
+    const pixelLabel = label('neopixel', pixelIn)
+    expect(code.users['2'].map((u) => `${u.label}@${u.name}`)).toEqual(['TRIG@555 timer 1', 'THRES@555 timer 1'])
+    expect(code.users['5'].map((u) => `${u.label}@${u.name}`)).toEqual(['OUT@555 timer 1', '+@LED 1'])
+    const items = wiringMenuItems(code, manifest, PINS_MENU, null).map((i) => i.text)
+    expect(items).toContain(`IO1 : ${pixelLabel}@NeoPixel 1`)
+    expect(items).toContain('IO6 : TRIG@555 timer 1, THRES@555 timer 1')
+    expect(items).toContain('IO7 : OUT@555 timer 1, +@LED 1')
+    expect(items).toContain('IO20 (RX) ⚠')
+    // the block warnings name the parts, once each
+    const plan = computeWiredPinPlan(
+      [{ id: 'b', type: type('pin', 'setDigitalOutput'), fields: { PIN: '2' } }],
+      meta,
+      manifest,
+      code,
+    )
+    expect(plan.warnings?.b ?? plan.blocks?.b?.warnings).toEqual([
+      'IO6 is wired to 555 timer 1 on the Wiring tab: check this block is meant for it',
+    ])
   })
   test('without a diagram the menu is the board alone', () => {
     const code = codeWiring(null, parts, rules)
@@ -452,13 +494,14 @@ pins:
       'Card 1 (IO21)',
       'Screen 1 CS (IO1)',
       'Screen 1 DC',
-      'IO1 (Screen 1 CS)',
-      'IO21 (TX) ⚠ (Card 1)',
+      'IO1 : CS@Screen 1',
+      'IO21 (TX) ⚠ : CS@Card 1',
     ])
     expect(wiringMenuItems(code, manifest, { source: 'pins:spi' }, null).map((i) => i.text)).toEqual([
-      'IO6 (Card 1, Screen 1)',
-      'IO7 (Card 1, Screen 1)',
-      'IO20 (RX) ⚠ (Card 1, Screen 1)',
+      // each part's own pin: the screen has no MISO, so IO20 names the card alone
+      'IO6 : SCK@Card 1, SCK@Screen 1',
+      'IO7 : MOSI@Card 1, MOSI@Screen 1',
+      'IO20 (RX) ⚠ : MISO@Card 1',
     ])
   })
   test('the bus is SPI #1 with no enable block in the program', () => {
