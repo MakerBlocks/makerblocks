@@ -323,6 +323,34 @@ describe('two-pin parts', () => {
     ])
     expect(found(after)).not.toContain('NO-SERIES-RESISTOR')
   })
+  test("an LED from an I/O expander's pin to ground hardly lights: it goes from the supply to the pin", () => {
+    const powered = [
+      ['e:SDA', 'b:IO1'],
+      ['e:SCL', 'b:IO2'],
+      ['e:VCC', 'b:3V3'],
+      ['e:GND', 'b:GND'],
+    ]
+    const toGround = diagram({ b: 'test-board', e: 'pcf8574-module', led: 'led', r: 'resistor' }, [
+      ...powered,
+      ['e:P0', 'r:A'],
+      ['r:B', 'led:A'],
+      ['led:K', 'b:GND'],
+    ])
+    const finding = checkDiagram(toGround, CATALOGUE, RULES).find((v) => v.code === 'SINK-ONLY')
+    expect(finding.level).toBe('warning')
+    expect(finding.message).toBe(
+      'led goes from e P0 to ground, but e P0 can only pull low, so it hardly lights. Wire it from the supply (+) to e P0 (-) instead: it then lights when the pin is low.',
+    )
+    const fromSupply = diagram({ b: 'test-board', e: 'pcf8574-module', led: 'led', r: 'resistor' }, [
+      ...powered,
+      ['b:3V3', 'led:A'],
+      ['led:K', 'r:A'],
+      ['r:B', 'e:P0'],
+    ])
+    expect(found(fromSupply)).toEqual([])
+    const off = mergeRuleSets([RULES, assertRules({ rules: 1, id: 'quiet', checks: { 'sink-only': 'off' } })])
+    expect(checkDiagram(toGround, CATALOGUE, off).map((v) => v.code)).not.toContain('SINK-ONLY')
+  })
   test('an LED the wrong way round is reported; a capacitor only when it is polarised', () => {
     const led = diagram({ b: 'test-board', led: 'led', r: 'resistor' }, [
       ['b:3V3', 'led:K'],

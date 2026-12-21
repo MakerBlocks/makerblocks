@@ -321,6 +321,7 @@ export const CHECKS = [
   'reversed-polarity',
   'series-resistor',
   'pullup-voltage',
+  'sink-only',
 ] as const
 export type CheckName = (typeof CHECKS)[number]
 

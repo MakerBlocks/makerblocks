@@ -697,6 +697,7 @@
         "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} がこのワイヤーを {volts} V に引き上げますが、{b} が耐えられるのは {b.limit} V までです。{a.part} の電源を {b.limit} V 以下にしてください。",
         "{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.": "{part}の向きが逆です。{plus}がGNDに、{minus}が{source}につながっています。向きを反対にしてください。",
         "{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.": "{part}が{source}とGNDの間に直接つながっています。抵抗がないと電流が流れすぎます。間に抵抗（220 Ω～1 kΩ）を入れてください。",
+        "{part} goes from {source} to ground, but {source} can only pull low, so it hardly lights. Wire it from the supply (+) to {source} (-) instead: it then lights when the pin is low.": "{part}は{source}からGNDへつながっていますが、{source}はLOWに引くことしかできないため、ほとんど光りません。電源（+）から{source}（-）へつなぎ直してください。ピンがLOWのときに光ります。",
         "The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.": "{a}につないだパーツは最大{load} mAを使いますが、{a}が出せるのは約{limit} mAです。パーツ用に別の電源を用意してください。",
         "{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.": "{part}は、カタログにないパーツ（{id}）を使っています。別のパーツに取りかえるか、削除してください。",
         "A wire ends on a pin that no longer exists. Remove the wire or connect it again.": "ワイヤーの先のピンがもうありません。ワイヤーを削除するか、つなぎ直してください。",

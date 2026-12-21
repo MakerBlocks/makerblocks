@@ -43,6 +43,7 @@ const CHECK_LEVELS: Record<CheckName, Level> = {
   'reversed-polarity': 'warning',
   'series-resistor': 'warning',
   'pullup-voltage': 'warning',
+  'sink-only': 'warning',
 }
 
 /** Protections no rule set can lower or switch off: a downloaded catalogue must not be able to allow a short. */
@@ -150,6 +151,8 @@ const SENTENCES = {
   reversed: '{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.',
   noSeriesResistor:
     '{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.',
+  sinkOnly:
+    '{part} goes from {source} to ground, but {source} can only pull low, so it hardly lights. Wire it from the supply (+) to {source} (-) instead: it then lights when the pin is low.',
   railCurrent:
     'The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.',
   missingPart: '{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.',
@@ -619,6 +622,7 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
   // Parts that only work one way round, and parts that need a resistor in their line.
   const reversedLevel = levelOf(rules, 'reversed-polarity')
   const seriesLevel = levelOf(rules, 'series-resistor')
+  const sinkLevel = levelOf(rules, 'sink-only')
   for (const instance of diagram.parts) {
     const plusRef = `${instance.id}:`
     const sample = [...nets.pins.values()].find((p) => p.instance === instance)
@@ -656,6 +660,18 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
           source: nameOf(wrongSupply),
         }),
       )
+    }
+    // A pin that can only pull low (open-drain: an I/O expander's pin) cannot light an LED that goes to ground.
+    const sink = beyond(plus).find((m) => m.pin.type === 'open-drain')
+    if (sinkLevel && polarity.seriesResistor && sink && !beyond(plus).some(isDrive)) {
+      if (beyond(minus).some((m) => m.pin.type === 'ground')) {
+        out.push(
+          verdict('SINK-ONLY', sinkLevel, SENTENCES.sinkOnly, [plus, sink], {
+            part: instance.name,
+            source: nameOf(sink),
+          }),
+        )
+      }
     }
     const source = drive(plus)
     if (seriesLevel && polarity.seriesResistor && source && ground(minus)) {

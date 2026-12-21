@@ -697,6 +697,7 @@
         "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part}이(가) 이 전선을 {volts} V로 끌어올리지만 {b}은(는) {b.limit} V까지만 견딥니다. {a.part}에 {b.limit} V 이하의 전원을 연결하세요.",
         "{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.": "{part}의 방향이 반대예요. {plus}이(가) GND에, {minus}이(가) {source}에 연결되어 있어요. 방향을 돌려 주세요.",
         "{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.": "{part}이(가) {source}와(과) GND 사이에 바로 연결되어 있어요. 저항이 없으면 전류가 너무 많이 흘러요. 사이에 저항(220 Ω~1 kΩ)을 넣으세요.",
+        "{part} goes from {source} to ground, but {source} can only pull low, so it hardly lights. Wire it from the supply (+) to {source} (-) instead: it then lights when the pin is low.": "{part}이(가) {source}에서 GND로 연결되어 있지만, {source}는 LOW로만 당길 수 있어서 거의 켜지지 않아요. 대신 전원(+)에서 {source}(-)로 연결하세요. 그러면 핀이 LOW일 때 켜져요.",
         "The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.": "{a}에 연결된 부품은 최대 {load} mA를 쓸 수 있는데, {a}은(는) 약 {limit} mA만 공급해요. 부품에 따로 전원을 연결해 주세요.",
         "{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.": "{part}은(는) 카탈로그에 없는 부품({id})을 사용해요. 다른 부품으로 바꾸거나 삭제하세요.",
         "A wire ends on a pin that no longer exists. Remove the wire or connect it again.": "전선 끝에 있던 핀이 이제 없어요. 전선을 삭제하거나 다시 연결하세요.",

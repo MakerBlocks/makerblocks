@@ -697,6 +697,7 @@
         "{a.part} pulls this wire up to {volts} V, but {b} only tolerates {b.limit} V. Feed {a.part} from a supply of {b.limit} V or less.": "{a.part} 把这根线上拉到 {volts} V，但 {b} 最多只能承受 {b.limit} V。请给 {a.part} 接不超过 {b.limit} V 的电源。",
         "{part} is the wrong way round: {plus} is on ground and {minus} is on {source}. Turn it round.": "{part} 接反了：{plus} 接在地线上，{minus} 接在 {source} 上。请把它调过来。",
         "{part} is wired straight from {source} to ground. Without a resistor in its line it takes too much current: put a resistor (220 Ω to 1 kΩ) between them.": "{part} 直接接在 {source} 和地线之间。线路上没有电阻，电流会太大：请在中间串一个电阻（220 Ω 到 1 kΩ）。",
+        "{part} goes from {source} to ground, but {source} can only pull low, so it hardly lights. Wire it from the supply (+) to {source} (-) instead: it then lights when the pin is low.": "{part} 从 {source} 接到 GND，但 {source} 只能拉低，所以几乎不亮。请改为从电源（+）接到 {source}（-）：这样引脚为低电平时就会亮。",
         "The parts on {a} can draw {load} mA, but it supplies about {limit} mA. Give them their own power supply.": "接在 {a} 上的元件最多会用掉 {load} mA 的电流，但它只能提供大约 {limit} mA。请给这些元件单独接一个电源。",
         "{part} uses a part ({id}) that is not in the catalogue. Replace it or remove it.": "{part} 用到了目录里没有的元件（{id}）。请更换或移除它。",
         "A wire ends on a pin that no longer exists. Remove the wire or connect it again.": "有一根导线接在已经不存在的引脚上。请移除这根导线，或者重新连接。",
