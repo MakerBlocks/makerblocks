@@ -24,16 +24,6 @@
     display: flex;
 }
 
-.stage-size-toggle-group {
-    display: flex;
-    margin-left: auto;
-    margin-right: .2rem;
-}
-
-.stage-hide-group {
-    display: flex;
-}
-
 .upload-button {
     display: flex;
     flex-direction: row;
@@ -60,38 +50,6 @@
     margin-right: 0.35rem;
     width: 16px;
     height: 16px;
-}
-
-.stage-button {
-    display: block;
-    border: 1px solid $ui-black-transparent;
-    border-radius: $form-radius;
-    width: calc(2rem + 2px);
-    height: calc(2rem + 2px);
-    background: $ui-white;
-    padding: 0.375rem;
-    user-select: none;
-    cursor: pointer;
-}
-
-.stage-button-icon {
-    width: 20px;
-    height: 20px;
-}
-
-.stage-button-first {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-}
-
-.stage-button-last {
-    border-left: none;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-}
-
-.stage-button-toggled-off {
-    filter: saturate(0);
 }
 
 /* OpenBlock / MakerBlocks: the upload gate and the capability refresh button (TODO 40 / 41) */
