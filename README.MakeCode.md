@@ -398,6 +398,29 @@ For existing MakeCode C++, which cannot be translated to Python automatically.
 How the importer (`@makerblocks/makecode-import`) handles what an extension does outside its plain
 functions:
 
+- **Where an extension comes from.** A GitHub repository, or a folder of one, named in any of
+  these ways (`parseGitHubUrl`; the editor's "Add from URL" takes the forms that start with
+  `github:` or `github.com`, since the short ones look like a pack's relative path):
+
+  | Form | Example |
+  |---|---|
+  | repository | `https://github.com/siyeenove/pxt_pybit`, `github.com/siyeenove/pxt_pybit.git` |
+  | at a ref | `https://github.com/siyeenove/pxt_pybit/tree/v1.0.2` |
+  | MakeCode's, also in `pxt.json` dependencies | `github:siyeenove/pxt_pybit`, `github:siyeenove/pxt_pybit#v1.0.2` |
+  | MakeCode's, a folder | `github:MakerBlocks/makerblocks/pxt/pca8574-pcf8574`, `...#<ref>` |
+  | short | `siyeenove/pxt_pybit`, `MakerBlocks/makerblocks/pxt/pca8574-pcf8574` |
+  | a folder, from the browser | `https://github.com/MakerBlocks/makerblocks/tree/main/pxt/pca8574-pcf8574` |
+  | a file in the folder | `https://github.com/MakerBlocks/makerblocks/blob/main/pxt/pca8574-pcf8574/pxt.json` |
+
+  `pxt.json` and the files it lists come from the folder on raw.githubusercontent.com. When
+  `pxt.json` lists no `_locales` files, one GitHub API request lists the ref's tree and the
+  `_locales/<language>/*-strings.json` files under the folder are taken. A `tree/` or `blob/`
+  URL does not say where the ref ends (`tree/feature/x` is the branch `feature` with the folder
+  `x`, or the branch `feature/x`): the raw files are the same either way, and the tree request
+  tries the shortest ref first, then the longer ones while GitHub answers that the ref does not
+  exist. The report's source is the folder's URL (`.../tree/<ref>/<path>`, `HEAD` for the
+  default branch).
+
 - **Event functions become hats.** A top-level function with a block whose last parameter is a
   handler (`pybit.irCallBack(handler)`, "on IR receiving") becomes a hat block in Events, of the
   `poll` kind: its condition is `mc_x.when_<function>(args)`, which the generated program checks in
@@ -425,8 +448,10 @@ functions:
   pack's texts with the pack's own translation first, then the app's.
 - **Dependencies.** `core`, `base` and `microphone` are part of the micro:bit API; `radio` maps
   to micro:bit MicroPython's `radio` and `neopixel` to MicroPython's `neopixel` module. Other
-  GitHub dependencies are fetched and imported as draft packs of their own (two levels deep,
-  five packs at most), before the pack that needs them; its driver calls theirs
+  GitHub dependencies (`github:<owner>/<repo>[/<path>][#<ref>]`), and a `file:../<folder>`
+  dependency of an extension fetched from a folder (another folder of the same repository, at
+  the same ref, when the path stays inside it), are fetched and imported as draft packs of their
+  own (two levels deep, five packs at most), before the pack that needs them; its driver calls theirs
   (`import mc_clock`), and the upload sends every driver a driver imports. The report lists what
   became of each, and the number of GitHub requests.
 - **Board settings.** An extension's `pxt.json` `yotta.config` sets CODAL's build options; the
@@ -1706,7 +1731,7 @@ members** (micro:bit):
 |---|---|
 | [`tools/makecode-survey/`](tools/makecode-survey/) | the survey: `fetch.sh` (find and download), `analyse.py`, `classify.py` (tiers), `update_readme.py` (section 8); the weekly importer regression's corpus: `corpus.tsv` (the surveyed repositories, each pinned to a commit), `corpus.py` (`pin` from a `fetch.sh` run, `fetch` at the pinned commits) and `regression-baseline.json` (the counts `scripts/regression.mjs --baseline` must not fall below; `.github/workflows/makecode-regression.yml`) |
 | [`docs/makecode/`](docs/makecode/) | survey results as JSON, CSV and Markdown |
-| [`openblocks/packages/makerblocks-makecode-import/`](openblocks/packages/makerblocks-makecode-import/) | `@makerblocks/makecode-import`, the importer for the browser and Node: `fetchExtension()` (GitHub URL → files), `importExtension()` (files → `pack.json`, `blocks.json`, Python driver, translations, report), `scripts/regression.mjs` (runs it over the survey's extensions). The editor's "Add from URL" takes a GitHub URL and adds the result as a draft |
+| [`openblocks/packages/makerblocks-makecode-import/`](openblocks/packages/makerblocks-makecode-import/) | `@makerblocks/makecode-import`, the importer for the browser and Node: `fetchExtension()` (GitHub repository or folder URL → files), `importExtension()` (files → `pack.json`, `blocks.json`, Python driver, translations, report), `scripts/regression.mjs` (runs it over the survey's extensions). The editor's "Add from URL" takes a GitHub URL and adds the result as a draft |
 | [`tools/makecode-import/import.mjs`](tools/makecode-import/import.mjs) | the importer from the command line (an extension folder → `pack.json`, `blocks.json`, Python, translations, `report.md`); needs `npm run build` in the package above |
 | [`tools/makecode-import/firmware/build.sh`](tools/makecode-import/firmware/build.sh) | builds micro:bit MicroPython v2.1.2, unchanged (`official`), with `.mpy` loading (`mpyload`) or as the MakerBlocks micro:bit firmware (`makerblocks`) |
 | [`tools/makecode-import/firmware/function-table.txt`](tools/makecode-import/firmware/function-table.txt), [`function-table.py`](tools/makecode-import/firmware/function-table.py) | the MakerBlocks firmware's function table (append only) and its tool: `gen` (C table), `check old new` (append-only check), `append` |
