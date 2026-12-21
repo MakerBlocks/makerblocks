@@ -240,12 +240,15 @@ class ExtensionManager {
 
     /**
      * Unload the current device, if any.
+     * @param {object} [options] - what to keep
+     * @param {boolean} [options.keepConnection] - leave its board connected: the next device for the same board
+     * takes the connection over (a project for that board is being loaded; see manifest-device.js)
      */
-    clearDevice () {
+    clearDevice (options = {}) {
         const {deviceId} = this.runtime.getDevice();
         if (!deviceId) return;
 
-        this.runtime.disconnectPeripheral(deviceId);
+        if (!options.keepConnection) this.runtime.disconnectPeripheral(deviceId);
         this.runtime.clearDevice();
         this._loadedDevice.clear();
         this.runtime.emit(this.runtime.constructor.DEVICE_EXTENSION_REMOVED, {deviceId});

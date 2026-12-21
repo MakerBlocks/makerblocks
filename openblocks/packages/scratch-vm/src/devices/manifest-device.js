@@ -276,7 +276,12 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
          */
         constructor (runtime, originalDeviceId) {
             this.runtime = runtime;
-            this._peripheral = new ManifestPeripheral(this.runtime, this.DEVICE_ID, originalDeviceId);
+            // A board left connected while a project for it loaded (VirtualMachine.clear keepConnection): take its
+            // peripheral over instead of starting a new one, so the board stays connected and running.
+            const connected = runtime.peripheralExtensions[this.DEVICE_ID];
+            this._peripheral = connected instanceof ManifestPeripheral && connected.isConnected() ?
+                connected :
+                new ManifestPeripheral(this.runtime, this.DEVICE_ID, originalDeviceId);
         }
 
         /**
