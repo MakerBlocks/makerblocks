@@ -43,11 +43,21 @@ class Hardware extends React.Component {
         this.dragStart = null;
     }
 
+    componentDidMount () {
+        // Blockly sizes its workspace from the window: tell it the panel took its place...
+        window.dispatchEvent(new Event('resize'));
+    }
+
     componentDidUpdate (prevProps, prevState) {
         if (prevState.panelWidth !== this.state.panelWidth) {
-            // Blockly sizes its workspace from the window; tell it the panel moved.
+            // ...or moved...
             window.dispatchEvent(new Event('resize'));
         }
+    }
+
+    componentWillUnmount () {
+        // ...or left it to the blocks, once it is gone (else a band of the old width stays grey).
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 0);
     }
 
     currentSizes () {

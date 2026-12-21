@@ -108,6 +108,38 @@ test.describe('code panel', () => {
         await expect(codePanel(page)).toHaveCount(0);
     });
 
+    test('hiding or showing the panel, after resizing it too, gives the blocks the space', async ({page}) => {
+        // The main workspace's SVG fills the blocks area; a stale size leaves a grey band where the panel was.
+        const gap = () => page.evaluate(() => {
+            const svg = window.__makerblocksTestHooks.ScratchBlocks.getMainWorkspace().getParentSvg();
+            const area = svg.parentElement.getBoundingClientRect();
+            return Math.round(area.width - svg.getBoundingClientRect().width);
+        });
+        await selectC3(page);
+        await codeButton(page).click();
+        await expect(codePanel(page)).toBeVisible();
+        await expect.poll(gap).toBe(0);
+        await codeButton(page).click();
+        await expect(codePanel(page)).toHaveCount(0);
+        await expect.poll(gap).toBe(0);
+
+        await codeButton(page).click();
+        const handle = await page.getByTestId('hardware-panel-splitter').boundingBox();
+        const x = handle.x + (handle.width / 2);
+        const y = handle.y + (handle.height / 2);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x - 150, y, {steps: 5});
+        await page.mouse.up();
+        await expect.poll(gap).toBe(0);
+        await codeButton(page).click();
+        await expect(codePanel(page)).toHaveCount(0);
+        await expect.poll(gap).toBe(0);
+        await codeButton(page).click();
+        await expect(codePanel(page)).toBeVisible();
+        await expect.poll(gap).toBe(0);
+    });
+
     test('Tab and Shift-Tab indent in the unlocked editor; locking after an edit asks first', async ({page}) => {
         await selectC3(page);
         await codeButton(page).click();
