@@ -8,6 +8,9 @@
 #
 # PCF8574, PCF8574T, PCA8574: addresses 0x20-0x27. PCF8574A, PCF8574AT, PCA8574A, PCA8574AD: 0x38-0x3F.
 # The address is the base plus A2 x 4 + A1 x 2 + A0.
+#
+# INT is open-drain and goes low when an input pin changes; reading the pins lets it go. With a board pin given for
+# it (interrupt()), the change watchers read the chip only when INT is low, and otherwise use the last levels read.
 
 PCF8574 = 0x20
 PCF8574A = 0x38
@@ -38,6 +41,9 @@ class Expander:
         self.latch = 0xFF  # what the chip holds after power-up: every pin high (an input)
         self.inputs = 0x00
         self.seen = {}
+        self.seen_all = None  # (levels, pins watched) when the input watcher last asked
+        self.int_low = None  # a function: True while INT is low; None without an INT pin
+        self.levels = None  # the levels last read, while INT has not gone low since
 
     def _fail(self, error):
         raise OSError("no I/O expander answers at 0x%02x (%s): check its wiring and address jumpers" % (
@@ -45,6 +51,7 @@ class Expander:
 
     def write(self, value):
         self.latch = (int(value) | self.inputs) & 0xFF
+        self.levels = None
         data = bytes([self.latch])
         try:
             if hasattr(self.bus, "writeto"):
@@ -63,6 +70,12 @@ class Expander:
         except OSError as error:
             self._fail(error)
         return data[0]
+
+    def watched(self):
+        """The pins' levels for the change watchers: read from the chip, unless an INT pin says nothing changed."""
+        if self.int_low is None or self.levels is None or self.int_low():
+            self.levels = self.read()
+        return self.levels
 
 
 def _check_pin(pin):
@@ -136,13 +149,48 @@ def read_all(n):
     return expander(n).read()
 
 
+def _board_pin(pin):
+    """A board pin as an input with a pull-up, as a function that is True while the pin is low."""
+    pin = int(pin)
+    try:
+        import machine
+
+        make = machine.Pin  # the micro:bit's machine module has no Pin
+    except (ImportError, AttributeError):
+        import microbit
+
+        p = getattr(microbit, "pin%d" % pin)
+        p.set_pull(p.PULL_UP)
+        return lambda: p.read_digital() == 0
+    p = make(pin, make.IN, make.PULL_UP)
+    return lambda: p.value() == 0
+
+
+def interrupt(n, pin):
+    """The board pin expander #n's INT is wired to: the change watchers then read the chip only after INT went low."""
+    e = expander(n)
+    e.int_low = _board_pin(pin)
+    e.levels = None
+
+
 def changed(n, pin):
     """True once each time the pin's level differs from the last time this asked (never on the first ask)."""
     e = expander(n)
-    level = read_pin(n, pin)
+    level = (e.watched() >> _check_pin(pin)) & 1
     before = e.seen.get(pin)
     e.seen[pin] = level
     return before is not None and before != level
+
+
+def input_changed(n):
+    """True once each time a pin that is high (an input, or an output written high) changes level, compared with
+    the last time this asked (never on the first ask). Pins written low are outputs, and are not watched."""
+    e = expander(n)
+    levels = e.watched()
+    watched = e.latch
+    before = e.seen_all
+    e.seen_all = (levels, watched)
+    return before is not None and ((levels ^ before[0]) & watched & before[1]) != 0
 
 
 def found(engine=1):

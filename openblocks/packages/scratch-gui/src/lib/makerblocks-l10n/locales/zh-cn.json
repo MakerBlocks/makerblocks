@@ -1360,6 +1360,7 @@
         "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] 跳线 A2 [A2] A1 [A1] A0 [A0] 的地址",
         "expanders found on I2C [ENGINE]": "I2C [ENGINE] 上找到的扩展器",
         "set expander [N] pin [PIN] as [MODE]": "将扩展器 [N] 引脚 [PIN] 设为 [MODE]",
+        "set expander [N] INT pin to [INT]": "将扩展器 [N] 的 INT 引脚设为 [INT]",
         "set expander [N] pin [PIN] to [LEVEL]": "将扩展器 [N] 引脚 [PIN] 设为 [LEVEL]",
         "toggle expander [N] pin [PIN]": "翻转扩展器 [N] 引脚 [PIN]",
         "read expander [N] pin [PIN]": "读取扩展器 [N] 引脚 [PIN]",
@@ -1370,6 +1371,7 @@
         "input": "输入",
         "− (low)": "−（低）",
         "+ (high)": "+（高）",
-        "when expander [N] pin [PIN] changes": "当扩展器 [N] 引脚 [PIN] 变化时"
+        "when expander [N] pin [PIN] changes": "当扩展器 [N] 引脚 [PIN] 变化时",
+        "when an input of expander [N] changes": "当扩展器 [N] 的输入变化时"
     }
 }

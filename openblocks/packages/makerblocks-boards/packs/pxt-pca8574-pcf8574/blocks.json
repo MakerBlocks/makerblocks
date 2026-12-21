@@ -82,6 +82,27 @@
           },
           "disableMonitor": true
         },
+        {
+          "opcode": "interrupt",
+          "blockType": "command",
+          "text": "set expander [N] INT pin to [INT]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "expanders",
+              "default": "1"
+            },
+            "INT": {
+              "type": "number",
+              "menu": "boardPins",
+              "default": "4"
+            }
+          },
+          "python": {
+            "code": "pcf8574.interrupt(${N:field}, ${INT=4})\n",
+            "imports": ["import pcf8574"]
+          }
+        },
         "---",
         {
           "opcode": "setMode",
@@ -439,6 +460,10 @@
         },
         "i2c": {
           "source": "engines:i2c:enabled"
+        },
+        "boardPins": {
+          "acceptReporters": true,
+          "source": "pins"
         }
       }
     }
@@ -529,6 +554,58 @@
           "kind": "poll",
           "name": "on_expander_${N:field}_pin_${PIN:field}_changes",
           "condition": "pcf8574.changed(${N:field}, ${PIN:field})"
+        },
+        "imports": ["import pcf8574"]
+      }
+    },
+    {
+      "opcode": "event_ioExpander_inputChanges",
+      "blockType": "hat",
+      "text": "when an input of expander [N] changes",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_expander_${N:field}_input_changes",
+          "condition": "pcf8574.input_changed(${N:field})"
         },
         "imports": ["import pcf8574"]
       }

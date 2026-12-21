@@ -5,6 +5,8 @@
  * pulls low; a pin written 0 is strongly low. Reading returns the pins' levels, so the output byte is kept here:
  * writing one pin changes the kept byte, never a byte read back. Pins set as inputs stay 1 whatever is written.
  * PCF8574, PCF8574T, PCA8574: 0x20-0x27. PCF8574A, PCF8574AT, PCA8574A, PCA8574AD: 0x38-0x3F (base + A2*4 + A1*2 + A0).
+ * INT is open-drain and goes low when an input changes; reading the pins lets it go. With a pin given for it, the
+ * change watchers read the chip only after INT went low.
  *
  * The MakerBlocks editor has the same blocks in its pack pxt-pca8574-pcf8574, with an I2C bus to choose; MakeCode
  * has one I2C bus.
@@ -65,6 +67,12 @@ namespace ioExpander {
     let inputs: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
     let seen: number[] = []
     for (let i = 0; i < 9 * 8; i++) seen.push(-1)
+    // By expander number: the micro:bit pin its INT is wired to (-1: none), the levels last read for the watchers
+    // (-1: read again) and, for the input watcher, the levels and the watched pins when it last looked (-1: never).
+    let intPins: number[] = [-1, -1, -1, -1, -1, -1, -1, -1, -1]
+    let levels: number[] = [-1, -1, -1, -1, -1, -1, -1, -1, -1]
+    let seenAll: number[] = [-1, -1, -1, -1, -1, -1, -1, -1, -1]
+    let seenMask: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
     function expander(n: number): number {
         if (n < 1 || n > 8 || addresses[n] == 0) control.panic(140)
@@ -73,11 +81,18 @@ namespace ioExpander {
 
     function write(n: number, value: number): void {
         latches[n] = (value | inputs[n]) & 0xff
+        levels[n] = -1
         pins.i2cWriteNumber(expander(n), latches[n], NumberFormat.UInt8LE)
     }
 
     function read(n: number): number {
         return pins.i2cReadNumber(expander(n), NumberFormat.UInt8LE)
+    }
+
+    // The levels for the change watchers: read from the chip, unless an INT pin says nothing changed.
+    function watched(n: number): number {
+        if (intPins[n] < 0 || levels[n] < 0 || pins.digitalReadPin(<DigitalPin>intPins[n]) == 0) levels[n] = read(n)
+        return levels[n]
     }
 
     function isExpanderAddress(a: number): boolean {
@@ -126,6 +141,20 @@ namespace ioExpander {
             if (pins.i2cWriteBuffer(a, probe) == 0) answering.push(a)
         }
         return answering
+    }
+
+    /**
+     * The micro:bit pin the expander's INT is wired to: the change blocks then read the expander only after INT
+     * went low.
+     */
+    //% blockId=pcf8574_interrupt block="set expander %n INT pin to %pin"
+    //% n.min=1 n.max=8 n.defl=1
+    //% weight=85
+    export function interrupt(n: number, pin: DigitalPin): void {
+        expander(n)
+        pins.setPull(pin, PinPullMode.PullUp)
+        intPins[n] = pin
+        levels[n] = -1
     }
 
     /**
@@ -205,10 +234,32 @@ namespace ioExpander {
     export function pinChanges(n: number, pin: Pin, handler: () => void): void {
         control.inBackground(() => {
             while (true) {
-                const level = readPin(n, pin)
+                const level = (watched(n) >> pin) & 1
                 const before = seen[n * 8 + pin]
                 seen[n * 8 + pin] = level
                 if (before >= 0 && before != level) handler()
+                basic.pause(20)
+            }
+        })
+    }
+
+    /**
+     * Run code each time a pin that is high changes level: an input, or an output written high (checked every
+     * 20 ms). Pins written low are outputs, and are not watched.
+     */
+    //% blockId=pcf8574_inputChanges block="when an input of expander %n changes"
+    //% n.min=1 n.max=8 n.defl=1
+    //% weight=35
+    export function inputChanges(n: number, handler: () => void): void {
+        control.inBackground(() => {
+            while (true) {
+                const now = watched(n)
+                const mask = latches[n]
+                const before = seenAll[n]
+                const beforeMask = seenMask[n]
+                seenAll[n] = now
+                seenMask[n] = mask
+                if (before >= 0 && ((now ^ before) & mask & beforeMask) != 0) handler()
                 basic.pause(20)
             }
         })

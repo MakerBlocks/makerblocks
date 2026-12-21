@@ -4,7 +4,7 @@ const {test, expect} = require('@playwright/test');
 /**
  * OpenBlock / MakerBlocks: the I/O expander (pxt/pca8574-pcf8574 for MakeCode, the pack pxt-pca8574-pcf8574 here).
  * Placing its module on the wiring diagram loads the pack, so the "I/O expander" blocks are in the palette; the
- * blocks, the "when pin changes" hat with them, make the Python the driver expects.
+ * blocks, the "when pin changes" and "when an input changes" hats with them, make the Python the driver expects.
  */
 
 const XML = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
@@ -15,12 +15,17 @@ const XML = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
     '<field name="A1">0</field><field name="A0">1</field></block></value><field name="ENGINE">1</field><next>' +
     '<block type="makerblocks_ioExpander_setMode"><field name="N">2</field><field name="PIN">5</field>' +
     '<field name="MODE">in</field><next>' +
+    '<block type="makerblocks_ioExpander_interrupt"><field name="N">2</field><value name="INT">' +
+    '<shadow type="makerblocks_ioExpander_menu_boardPins"><field name="boardPins">4</field></shadow></value><next>' +
     '<block type="makerblocks_ioExpander_writePin"><field name="N">2</field><field name="PIN">0</field>' +
     '<value name="LEVEL"><shadow type="makerblocks_ioExpander_menu_levels"><field name="levels">0</field></shadow>' +
-    '</value></block></next></block></next></block></next></block>' +
+    '</value></block></next></block></next></block></next></block></next></block>' +
     '<block type="event_ioExpander_pinChanges" x="40" y="300"><field name="N">2</field><field name="PIN">5</field>' +
     '<next><block type="makerblocks_ioExpander_togglePin"><field name="N">2</field><field name="PIN">0</field>' +
-    '</block></next></block></xml>';
+    '</block></next></block>' +
+    '<block type="event_ioExpander_inputChanges" x="40" y="500"><field name="N">2</field>' +
+    '<next><block type="makerblocks_ioExpander_writeAll"><field name="N">2</field><value name="VALUE">' +
+    '<shadow type="math_uint8_number"><field name="NUM">255</field></shadow></value></block></next></block></xml>';
 
 test.describe('I/O expander (PCF8574, PCA8574)', () => {
     test('placing the module brings its blocks, and they make the driver\'s Python', async ({page}) => {
@@ -62,6 +67,9 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         await expect(code).toContainText('def on_expander_2_pin_5_changes():');
         await expect(code).toContainText('pcf8574.toggle_pin(2, 0)');
         await expect(code).toContainText('if pcf8574.changed(2, 5):');
+        await expect(code).toContainText('pcf8574.interrupt(2, 4)');
+        await expect(code).toContainText('def on_expander_2_input_changes():');
+        await expect(code).toContainText('if pcf8574.input_changed(2):');
         expect(pageErrors).toEqual([]);
     });
 });

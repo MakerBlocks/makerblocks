@@ -1360,6 +1360,7 @@
         "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] 점퍼 A2 [A2] A1 [A1] A0 [A0] 의 주소",
         "expanders found on I2C [ENGINE]": "I2C [ENGINE] 에서 찾은 확장기",
         "set expander [N] pin [PIN] as [MODE]": "확장기 [N] 핀 [PIN] 을(를) [MODE] 로 설정",
+        "set expander [N] INT pin to [INT]": "확장기 [N] INT 핀을 [INT](으)로 설정",
         "set expander [N] pin [PIN] to [LEVEL]": "확장기 [N] 핀 [PIN] 을(를) [LEVEL] 로 설정",
         "toggle expander [N] pin [PIN]": "확장기 [N] 핀 [PIN] 반전",
         "read expander [N] pin [PIN]": "확장기 [N] 핀 [PIN] 읽기",
@@ -1370,6 +1371,7 @@
         "input": "입력",
         "− (low)": "−(LOW)",
         "+ (high)": "+(HIGH)",
-        "when expander [N] pin [PIN] changes": "확장기 [N] 핀 [PIN] 이(가) 바뀔 때"
+        "when expander [N] pin [PIN] changes": "확장기 [N] 핀 [PIN] 이(가) 바뀔 때",
+        "when an input of expander [N] changes": "확장기 [N] 입력이 바뀔 때"
     }
 }

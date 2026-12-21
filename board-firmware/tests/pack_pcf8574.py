@@ -30,6 +30,7 @@ class FakeI2C:
     def __init__(self, devices):
         self.devices = devices
         self.log = []
+        self.reads = 0
 
     def scan(self):
         return sorted(self.devices)
@@ -43,6 +44,7 @@ class FakeI2C:
     def readfrom(self, addr, n):
         if addr not in self.devices:
             raise OSError(19)
+        self.reads += 1
         return bytes([self.devices[addr].levels()])
 
 
@@ -98,6 +100,52 @@ print("changed after press", pcf8574.changed(1, 6), pcf8574.changed(1, 6))
 a.pulled[6] = None
 print("changed after release", pcf8574.changed(1, 6))
 
+# any input: pins written high are watched, pins written low are not
+print("input first ask", pcf8574.input_changed(1))
+a.pulled[6] = 0
+print("input after press", pcf8574.input_changed(1), pcf8574.input_changed(1))
+pcf8574.write_pin(1, 2, 0)
+print("an output written low is not an input change", pcf8574.input_changed(1))
+pcf8574.write_pin(1, 2, 1)
+print("nor written high again", pcf8574.input_changed(1))
+a.pulled[6] = None
+
+
+# INT on board pin 4, as an ESP32 board makes it: the chip is read only after INT went low
+class FakePin:
+    IN = 1
+    PULL_UP = 2
+    made = []
+    level = 1
+
+    def __init__(self, n, mode, pull):
+        FakePin.made.append((n, mode, pull))
+
+    def value(self):
+        return FakePin.level
+
+
+class FakeMachine:
+    Pin = FakePin
+
+
+sys.modules["machine"] = FakeMachine
+pcf8574.interrupt(1, 4)
+print("INT pin made", FakePin.made)
+bus = buses[1]
+print("first ask reads", pcf8574.changed(1, 6), pcf8574.input_changed(1), bus.reads > 0)
+before = bus.reads
+print("INT high: no change, no read", pcf8574.changed(1, 6), pcf8574.input_changed(1), bus.reads - before)
+a.pulled[6] = 0
+FakePin.level = 0  # the chip pulls INT low
+print("INT low: the change is seen", pcf8574.changed(1, 6), bus.reads - before)
+FakePin.level = 1  # reading let it go
+print("then nothing more", pcf8574.changed(1, 6), bus.reads - before)
+pcf8574.write_pin(1, 0, 0)
+print("a write reads again next time", pcf8574.changed(1, 6), bus.reads - before)
+a.pulled[6] = None
+del sys.modules["machine"]
+
 for label, call in [
     ("not set up", lambda: pcf8574.write_pin(5, 0, 1)),
     ("pin 8", lambda: pcf8574.write_pin(1, 8, 1)),
@@ -143,3 +191,33 @@ try:
     pcf8574.setup(7, 0x27, 2)
 except ValueError as error:
     print("micro:bit I2C #2", error)
+
+
+class FakeMicrobitPin:
+    PULL_UP = 1
+
+    def __init__(self):
+        self.pull = None
+        self.level = 1
+
+    def set_pull(self, pull):
+        self.pull = pull
+
+    def read_digital(self):
+        return self.level
+
+
+class MachineWithoutPin:
+    pass
+
+
+FakeMicrobit.pin8 = FakeMicrobitPin()
+sys.modules["machine"] = MachineWithoutPin
+pcf8574.mode(6, 5, "in")
+pcf8574.interrupt(6, 8)
+print("micro:bit INT on pin8 pulled up", FakeMicrobit.pin8.pull == FakeMicrobitPin.PULL_UP)
+print("micro:bit first ask", pcf8574.changed(6, 5))
+c.pulled[5] = 0
+print("INT still high: not read yet", pcf8574.changed(6, 5))
+FakeMicrobit.pin8.level = 0
+print("INT low", pcf8574.changed(6, 5))

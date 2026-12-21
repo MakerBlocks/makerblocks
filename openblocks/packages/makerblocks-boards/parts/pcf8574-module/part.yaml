@@ -28,7 +28,12 @@ headers:
   - { id: next, side: right, pins: [SCL2, SDA2, GND2, VCC2] }
 pins:
   INT:
-    { type: open-drain, mustConnect: false, note: 'Goes low when an input pin changes; reading the pins clears it.' }
+    {
+      type: open-drain,
+      role: digital.out,
+      mustConnect: false,
+      note: 'Goes low when an input pin changes; reading the pins clears it. Optional: wire it to a board pin and use the "set expander INT pin" block.',
+    }
   P7:
     {
       type: open-drain,

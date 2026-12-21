@@ -1360,6 +1360,7 @@
         "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] のジャンパー A2 [A2] A1 [A1] A0 [A0] のアドレス",
         "expanders found on I2C [ENGINE]": "I2C [ENGINE] で見つかったエキスパンダー",
         "set expander [N] pin [PIN] as [MODE]": "エキスパンダー [N] のピン [PIN] を [MODE] にする",
+        "set expander [N] INT pin to [INT]": "エキスパンダー [N] のINTピンを [INT] にする",
         "set expander [N] pin [PIN] to [LEVEL]": "エキスパンダー [N] のピン [PIN] を [LEVEL] にする",
         "toggle expander [N] pin [PIN]": "エキスパンダー [N] のピン [PIN] を反転する",
         "read expander [N] pin [PIN]": "エキスパンダー [N] のピン [PIN] を読む",
@@ -1370,6 +1371,7 @@
         "input": "入力",
         "− (low)": "−（LOW）",
         "+ (high)": "+（HIGH）",
-        "when expander [N] pin [PIN] changes": "エキスパンダー [N] のピン [PIN] が変わったとき"
+        "when expander [N] pin [PIN] changes": "エキスパンダー [N] のピン [PIN] が変わったとき",
+        "when an input of expander [N] changes": "エキスパンダー [N] の入力が変わったとき"
     }
 }

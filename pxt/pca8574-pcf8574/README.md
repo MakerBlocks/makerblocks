@@ -27,8 +27,9 @@ The chips have no direction register:
   to GND barely lights.
 - Reading gives the pins' levels, not what was written, so the blocks keep the output byte themselves; a pin set as
   an input stays high whatever is written.
-- INT goes low when an input changes and clears when the pins are read (the blocks here check the pins every
-  20 ms instead).
+- INT goes low when an input changes and clears when the pins are read. It is optional: the change blocks check
+  the pins every 20 ms. Wire INT to a board pin and name it with "set expander INT pin", and they read the
+  expander only after INT went low, which leaves the I2C bus quiet.
 
 Modules carry pull-up resistors to their own supply. On a 3.3 V board (micro:bit, ESP32) feed the module 3.3 V, not
 5 V, or it pulls SDA and SCL to 5 V.
@@ -40,6 +41,7 @@ Modules carry pull-up resistors to their own supply. On a 3.3 V board (micro:bit
 | set up expander (n) at address (a) | before the others: expander n is the chip at address a; all its pins go high |
 | address of (chip) with jumpers A2 A1 A0 | the address for the jumpers |
 | expanders found | the expander addresses that answer |
+| set expander (n) INT pin to (pin) | the board pin INT is wired to (optional, with a pull-up) |
 | set expander (n) pin (P0-P7) as (input / output) | input: kept high, reads what drives it |
 | set expander (n) pin (p) to (high / low) | makes the pin an output |
 | toggle expander (n) pin (p) | |
@@ -47,6 +49,7 @@ Modules carry pull-up resistors to their own supply. On a 3.3 V board (micro:bit
 | expander (n) pin (p) reads (high / low) | true or false |
 | write expander (n) all pins (0-255) / read expander (n) all pins | P0 is the lowest bit |
 | when expander (n) pin (p) changes | runs each time the level changes |
+| when an input of expander (n) changes | runs each time a pin that is high changes: an input, or an output written high |
 
 A block for an expander that is not set up, or a set-up with an address that is no expander's, stops the program
 with error 140 or 141 (MakeCode's panic codes); in the MakerBlocks editor the console says why.

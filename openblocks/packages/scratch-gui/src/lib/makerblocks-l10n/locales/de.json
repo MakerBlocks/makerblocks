@@ -1360,6 +1360,7 @@
         "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "Adresse von [CHIP] mit Jumpern A2 [A2] A1 [A1] A0 [A0]",
         "expanders found on I2C [ENGINE]": "gefundene Erweiterungen an I2C [ENGINE]",
         "set expander [N] pin [PIN] as [MODE]": "setze Erweiterung [N] Pin [PIN] als [MODE]",
+        "set expander [N] INT pin to [INT]": "setze Erweiterung [N] INT-Pin auf [INT]",
         "set expander [N] pin [PIN] to [LEVEL]": "setze Erweiterung [N] Pin [PIN] auf [LEVEL]",
         "toggle expander [N] pin [PIN]": "schalte Erweiterung [N] Pin [PIN] um",
         "read expander [N] pin [PIN]": "lies Erweiterung [N] Pin [PIN]",
@@ -1370,6 +1371,7 @@
         "input": "Eingang",
         "− (low)": "− (LOW)",
         "+ (high)": "+ (HIGH)",
-        "when expander [N] pin [PIN] changes": "wenn sich Erweiterung [N] Pin [PIN] ändert"
+        "when expander [N] pin [PIN] changes": "wenn sich Erweiterung [N] Pin [PIN] ändert",
+        "when an input of expander [N] changes": "wenn sich ein Eingang von Erweiterung [N] ändert"
     }
 }

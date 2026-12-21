@@ -1360,6 +1360,7 @@
         "address of [CHIP] with jumpers A2 [A2] A1 [A1] A0 [A0]": "[CHIP] 跳線 A2 [A2] A1 [A1] A0 [A0] 的位址",
         "expanders found on I2C [ENGINE]": "I2C [ENGINE] 上找到的擴充器",
         "set expander [N] pin [PIN] as [MODE]": "將擴充器 [N] 腳位 [PIN] 設為 [MODE]",
+        "set expander [N] INT pin to [INT]": "將擴充器 [N] 的 INT 腳位設為 [INT]",
         "set expander [N] pin [PIN] to [LEVEL]": "將擴充器 [N] 腳位 [PIN] 設為 [LEVEL]",
         "toggle expander [N] pin [PIN]": "反轉擴充器 [N] 腳位 [PIN]",
         "read expander [N] pin [PIN]": "讀取擴充器 [N] 腳位 [PIN]",
@@ -1370,6 +1371,7 @@
         "input": "輸入",
         "− (low)": "−（低）",
         "+ (high)": "+（高）",
-        "when expander [N] pin [PIN] changes": "當擴充器 [N] 腳位 [PIN] 變化時"
+        "when expander [N] pin [PIN] changes": "當擴充器 [N] 腳位 [PIN] 變化時",
+        "when an input of expander [N] changes": "當擴充器 [N] 的輸入變化時"
     }
 }
