@@ -240,10 +240,13 @@ export class SerialSession {
   }
 
   /**
-   * Change the baud rate: Web Serial needs the port closed and reopened for that.
+   * Change the baud rate: Web Serial needs the port closed and reopened for that. An open port that already has
+   * the rate is left alone: closing and reopening a USB serial port can reset the board (the ESP32's USB serial
+   * restarts its program), and the editor asks for the rate each time its console appears.
    * @param baudRate The new rate.
    */
   async setBaudRate(baudRate: number): Promise<void> {
+    if (this.open_ && this.options.baudRate === baudRate) return
     await this.release()
     this.options.baudRate = baudRate
     await this.open()
