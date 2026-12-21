@@ -49,7 +49,7 @@ const PYTHON_KEYS = [
   'pinAccess',
 ]
 const HOIST_KINDS = ['engines', 'setup'] as const
-const INSTANCE_KEYS = ['name', 'code']
+const INSTANCE_KEYS = ['name', 'code', 'key']
 const HAT_KEYS = ['kind', 'name', 'condition', 'params', 'suffixKey', 'imports', 'preamble']
 const BLOCK_TYPES = ['command', 'reporter', 'boolean'] as const
 const ARGUMENT_TYPES: readonly BoardArgumentType[] = [
@@ -419,6 +419,10 @@ function checkPython(
   if (instance) {
     c.onlyKeys(`${path}.instance`, instance, INSTANCE_KEYS)
     c.string(`${path}.instance.name`, instance.name, true, IDENTIFIER, 'must be an identifier')
+    const instanceKey = c.string(`${path}.instance.key`, instance.key, false)
+    if (instanceKey !== null && !argNames.has(instanceKey)) {
+      c.fail(`${path}.instance.key`, `"${instanceKey}" is not an argument of the block`)
+    }
     const instanceCode = c.string(`${path}.instance.code`, instance.code, false)
     if (instanceCode !== null) {
       checkTemplate(c, `${path}.instance.code`, instanceCode, argNames, ['value', 'field', 'item'], menuArgs)

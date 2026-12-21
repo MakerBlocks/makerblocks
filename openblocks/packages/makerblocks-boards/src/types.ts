@@ -521,11 +521,12 @@ export interface BoardBlockPython {
    */
   hoist?: 'engines' | 'setup'
   /**
-   * Pack blocks bound to an engine: `code` (a template over the block's arguments) constructs the driver object
-   * once in setup, named `_<name>` plus the engine number; the block's `code` refers to it as `${INSTANCE}`. A
-   * block with `name` only refers to an object another block of the pack constructs.
+   * Pack blocks bound to an engine or a numbered device: `code` (a template over the block's arguments) constructs
+   * the driver object once in setup, named `_<name>` plus the value of `key` (an argument: the device's number in
+   * the blocks), else of the engine argument; the block's `code` refers to it as `${INSTANCE}`. A block with no
+   * `code` only refers to an object another block of the pack constructs (its setup block).
    */
-  instance?: { name: string; code?: string }
+  instance?: { name: string; code?: string; key?: string }
   /** Hat blocks only. */
   hat?: BoardHatPython
   /**

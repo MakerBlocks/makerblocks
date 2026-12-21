@@ -268,6 +268,46 @@ describe('extractCalls', () => {
     ])
     expect(calls.get('event_whenxbutton').map((c) => [c.name, c.scope])).toEqual([['get_button', 'item:K=a']])
   })
+
+  test('a callee read from a menu item is one call per item, each checked as written', () => {
+    const blocks = {
+      categories: [
+        {
+          id: 'x',
+          name: 'X',
+          color1: '#000000',
+          color2: '#000000',
+          color3: '#000000',
+          blocks: [
+            {
+              opcode: 'setup',
+              blockType: 'command',
+              text: '[MODEL]',
+              arguments: { MODEL: { type: 'string', menu: 'models' } },
+              python: { code: '', instance: { name: 'dht', code: '${MODEL:item}(machine.Pin(4))' } },
+            },
+          ],
+          menus: {
+            models: {
+              items: [
+                { text: 'DHT22', value: 'DHT22', python: 'dht.DHT22' },
+                { text: 'DHT11', value: 'DHT11', python: 'dht.DHT11' },
+              ],
+            },
+          },
+        },
+      ],
+    }
+    expect(
+      extractCalls(blocks)
+        .get('setup')
+        .map((c) => [c.name, c.module, c.func, c.positional, c.templated, c.scope]),
+    ).toEqual([
+      ['dht.DHT22', 'dht', 'DHT22', 1, false, 'item:MODEL=DHT22'],
+      ['dht.DHT11', 'dht', 'DHT11', 1, false, 'item:MODEL=DHT11'],
+      ['machine.Pin', 'machine', 'Pin', 1, false, 'instance'],
+    ])
+  })
 })
 
 describe('validateBoardApi', () => {

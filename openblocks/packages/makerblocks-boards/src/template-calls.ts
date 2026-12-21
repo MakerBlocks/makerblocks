@@ -88,6 +88,7 @@ export const PYTHON_KEYWORDS: ReadonlySet<string> = new Set([
 ])
 
 const PLACEHOLDER_TOKEN = /__PH(\d+)__/g
+const DOTTED_NAME = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
 const IDENT_START = /[A-Za-z_]/
 const IDENT_CHAR = /[A-Za-z0-9_]/
 
@@ -478,7 +479,28 @@ export function extractBlockCalls(
       if (e instanceof TemplateSyntaxError) continue
       throw e
     }
-    calls.push(...scanTemplate(template, scope))
+    // A callee that is a menu item (`${MODEL:item}(pin)`, the items' `python` naming functions or classes) is
+    // one call per item.
+    for (const call of scanTemplate(template, scope)) {
+      const itemCallee = /^\$\{(\w+):item\}$/.exec(call.name)
+      const items = itemCallee ? itemsOf(block, itemCallee[1], menus ?? undefined) : []
+      if (!itemCallee || !items.length || items.some((item) => !DOTTED_NAME.test(item.python ?? ''))) {
+        calls.push(call)
+        continue
+      }
+      for (const item of items) {
+        const name = item.python ?? ''
+        const dot = name.lastIndexOf('.')
+        calls.push({
+          ...call,
+          name,
+          module: dot < 0 ? null : name.slice(0, dot),
+          func: name.slice(dot + 1),
+          templated: false,
+          scope: `item:${itemCallee[1]}=${item.value}`,
+        })
+      }
+    }
     const seen = new Set<string>()
     for (const segment of segments) {
       if (segment.kind !== 'placeholder' || segment.source !== 'item' || seen.has(segment.name)) continue

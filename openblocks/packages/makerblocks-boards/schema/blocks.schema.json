@@ -206,10 +206,14 @@
         "instance": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["name", "code"],
+          "required": ["name"],
           "properties": {
             "name": {
               "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "description": "The argument whose value numbers the object (the device's number in the blocks): `_<name>_<value>`. Without it, the engine argument's."
             },
             "code": {
               "type": "string",

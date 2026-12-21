@@ -109,6 +109,7 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
     ? {
         name: python.instance.name,
         code: python.instance.code !== undefined ? compileTemplate(python.instance.code) : null,
+        key: python.instance.key ?? null,
       }
     : null
   const hoist = python.hoist ?? null
@@ -141,8 +142,10 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
     if (!template) throw new Error(`block ${block.opcode}: no template and no builtin`)
     const engineNumber = engineArg !== null ? argumentText(blockInstance, engineArg, gen) : ''
     if (instance) {
-      // One driver object per (pack block instance name, engine): `_env_1 = envsensor.EnvSensor(i2c(1))`.
-      const varName = `_${instance.name}${engineNumber !== '' ? `_${engineNumber.replace(/\W/g, '_')}` : ''}`
+      // One driver object per (pack block instance name, engine or device number): `_env_1 =
+      // envsensor.EnvSensor(i2c(1))`, `_servo_2 = 7`.
+      const number = instance.key !== null ? argumentText(blockInstance, instance.key, gen) : engineNumber
+      const varName = `_${instance.name}${number !== '' ? `_${number.replace(/\W/g, '_')}` : ''}`
       if (instance.code) gen.setups_[varName] = `${varName} = ${renderTemplate(instance.code, ctx)}`
       ctx.names.INSTANCE = varName
     }
