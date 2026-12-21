@@ -298,6 +298,8 @@ const duplicatePart = (diagram, catalogue, id) => {
     const name = numbered(new Set(diagram.parts.map(p => p.name)), n => `${part.name} ${n}`);
     const copy = Object.assign({}, original, {id: copyId, name, x: original.x + 2, y: original.y + 2});
     if (original.config) copy.config = Object.assign({}, original.config);
+    // The original's setup block stays the original's: the copy gets its own (lib/wiring/part-sync.js).
+    delete copy.block;
     return {diagram: Object.assign({}, diagram, {parts: [...diagram.parts, copy]}), id: copyId};
 };
 

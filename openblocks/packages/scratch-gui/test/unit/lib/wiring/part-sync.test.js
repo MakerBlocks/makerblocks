@@ -1,0 +1,307 @@
+import {bundledPartsFor, getBundledBoard, getBundledPack} from '@makerblocks/boards';
+
+import {
+    addressOf, addressText, applyValues, blockChangesForDiagram, busOfPins, busPins, diagramForBlocks, greyedBlocks, linkToParts,
+    linksOf, unusedParts, valuesOfPart
+} from '../../../../src/lib/wiring/part-sync';
+import {configurePart, removePart} from '../../../../src/lib/wiring/diagram';
+
+const c3 = getBundledBoard('spotpear-c3-minitv-144');
+const DEVICE = c3.manifest.deviceId;
+const expanderPack = getBundledPack('pxt-pca8574-pcf8574');
+const links = linksOf([{id: expanderPack.id, blocks: expanderPack.blocks}], DEVICE);
+const [link] = links;
+const catalogue = bundledPartsFor(c3.manifest);
+const board = {version: 1, parts: [{id: 'board', part: c3.id, name: 'C3', x: 0, y: 0}], wires: []};
+const context = (more = {}) => Object.assign({catalogue, manifest: c3.manifest, enabledI2c: {}, graveyard: new Map()},
+    more);
+const setup = (id, values, active = true) => ({
+    id, link, active, values: Object.assign({N: '1', ADDRESS: '0x20', ENGINE: '1'}, values)
+});
+const wiresOf = (diagram, instance) => diagram.wires
+    .filter(w => w.from.startsWith(`${instance}:`) || w.to.startsWith(`${instance}:`))
+    .map(w => [w.from, w.to].sort().join(' '))
+    .sort();
+
+describe('the links of the packs', () => {
+    test("the expander pack's setup block, its arguments and the blocks that name an expander", () => {
+        expect(links).toHaveLength(1);
+        expect(link.pack).toBe('pxt-pca8574-pcf8574');
+        expect(link.setupType).toBe(`${DEVICE}_ioExpander_setup`);
+        expect(link.args).toEqual({
+            N: {kind: 'field', field: null},
+            ADDRESS: {kind: 'shadow', field: 'addresses'},
+            ENGINE: {kind: 'field', field: null}
+        });
+        // every block with N, and the hats with N
+        expect(link.uses[`${DEVICE}_ioExpander_writePin`]).toEqual({kind: 'field', field: null});
+        expect(link.uses.event_ioExpander_inputChanges).toEqual({kind: 'field', field: null});
+        expect(link.uses[`${DEVICE}_ioExpander_setup`]).toBeUndefined();
+        // the address reporter names no expander
+        expect(link.uses[`${DEVICE}_ioExpander_address`]).toBeUndefined();
+    });
+
+    test('addresses as menus write them', () => {
+        expect(addressText(0x39)).toBe('0x39');
+        expect(addressText(0x3a)).toBe('0x3A');
+        expect(addressOf('0x3A')).toBe(0x3a);
+        expect(addressOf('57')).toBe(57);
+        expect(addressOf('x')).toBeNull();
+        expect(addressOf(null)).toBeNull();
+    });
+
+    test("an I2C bus's pins: the enable block's, else the board's own bus 1", () => {
+        expect(busPins(context(), '1')).toEqual({sda: '2', scl: '5'});
+        expect(busPins(context(), '2')).toBeNull();
+        expect(busPins(context({enabledI2c: {2: {sda: '4', scl: '3'}}}), '2')).toEqual({sda: '4', scl: '3'});
+        expect(busOfPins(context(), {sda: '2', scl: '5'})).toBe('1');
+        expect(busOfPins(context({enabledI2c: {2: {sda: '4', scl: '3'}}}), {sda: '4', scl: '3'})).toBe('2');
+        expect(busOfPins(context(), {sda: '4', scl: '3'})).toBeNull();
+    });
+});
+
+describe('the diagram follows the setup blocks', () => {
+    test('a new setup block places its part, named by its number, powered and on its bus, with its address', () => {
+        const next = diagramForBlocks(board, context(), new Map(), [setup('s1', {N: '2', ADDRESS: '0x39'})]);
+        const placed = next.parts.find(p => p.block === 's1');
+        expect(placed.part).toBe('pcf8574-module');
+        expect(placed.name).toBe('I/O expander module (PCF8574, PCA8574) 2');
+        expect(placed.config).toEqual({
+            expander: 2, chip: 'PCF8574A, PCA8574A', a2: false, a1: false, a0: true
+        });
+        expect(wiresOf(next, placed.id)).toEqual([
+            `board:3V3 ${placed.id}:VCC`,
+            `board:GND ${placed.id}:GND`,
+            `board:IO6 ${placed.id}:SDA`,
+            `board:IO7 ${placed.id}:SCL`
+        ].map(pair => pair.split(' ').sort()
+            .join(' '))
+            .sort());
+        expect(valuesOfPart(next, context(), placed, link)).toEqual({N: '2', ADDRESS: '0x39', ENGINE: '1'});
+    });
+
+    test('a changed address moves the jumpers; a changed bus moves the wires; nothing else changes', () => {
+        const placedOnce = diagramForBlocks(board, context(), new Map(), [setup('s1')]);
+        const before = new Map([['s1', setup('s1').values]]);
+        const readdressed = diagramForBlocks(placedOnce, context(), before, [setup('s1', {ADDRESS: '0x26'})]);
+        const part = readdressed.parts.find(p => p.block === 's1');
+        expect(part.config).toMatchObject({chip: 'PCF8574, PCA8574', a2: true, a1: true, a0: false});
+        // the same values again: the same diagram
+        expect(diagramForBlocks(readdressed, context(), new Map([['s1', setup('s1', {ADDRESS: '0x26'}).values]]),
+            [setup('s1', {ADDRESS: '0x26'})])).toBe(readdressed);
+        const bus2 = context({enabledI2c: {2: {sda: '4', scl: '3'}}});
+        const moved = diagramForBlocks(readdressed, bus2, new Map([['s1', setup('s1', {ADDRESS: '0x26'}).values]]),
+            [setup('s1', {ADDRESS: '0x26', ENGINE: '2'})]);
+        expect(wiresOf(moved, part.id)).toEqual(expect.arrayContaining([
+            [`${part.id}:SDA`, 'board:IO20'].sort().join(' '),
+            [`${part.id}:SCL`, 'board:IO21'].sort().join(' ')
+        ]));
+        expect(wiresOf(moved, part.id).some(w => w.includes('board:IO6'))).toBe(false);
+        // a bus the program does not set up: the wires stay
+        expect(diagramForBlocks(readdressed, context(), new Map([['s1', setup('s1', {ADDRESS: '0x26'}).values]]),
+            [setup('s1', {ADDRESS: '0x26', ENGINE: '3'})])).toBe(readdressed);
+    });
+
+    test('a removed setup block removes its part; the block coming back (undo) brings the same part back', () => {
+        const graveyard = new Map();
+        const placed = diagramForBlocks(board, context({graveyard}), new Map(), [setup('s1')]);
+        const part = placed.parts.find(p => p.block === 's1');
+        const removed = diagramForBlocks(placed, context({graveyard}), new Map([['s1', setup('s1').values]]), []);
+        expect(removed.parts.some(p => p.id === part.id)).toBe(false);
+        expect(wiresOf(removed, part.id)).toEqual([]);
+        const back = diagramForBlocks(removed, context({graveyard}), new Map(), [setup('s1')]);
+        expect(back.parts.find(p => p.block === 's1')).toEqual(part);
+        expect(wiresOf(back, part.id)).toEqual(wiresOf(placed, part.id));
+        expect(graveyard.size).toBe(0);
+    });
+
+    test('a setup block takes a part of its kind and number that no block has, rather than placing one', () => {
+        const loaded = Object.assign({}, board, {
+            parts: board.parts.concat(
+                {id: 'exp-1', part: 'pcf8574-module', name: 'Expander 1', x: 40, y: 0, config: {expander: 1}},
+                {id: 'exp-2', part: 'pcf8574-module', name: 'Expander 2', x: 60, y: 0, config: {expander: 2}})
+        });
+        const linked = linkToParts(loaded, context(), [setup('s2', {N: '2'})], [setup('s2', {N: '2'})]);
+        expect(linked.parts.find(p => p.id === 'exp-2').block).toBe('s2');
+        expect(linked.parts.find(p => p.id === 'exp-1').block).toBeUndefined();
+        // nothing of that number: nothing linked
+        expect(linkToParts(loaded, context(), [setup('s3', {N: '3'})], [setup('s3', {N: '3'})])).toBe(loaded);
+        // a new block in the program does the same, and its address goes to the part's jumpers
+        const next = diagramForBlocks(loaded, context(), new Map(), [setup('s1', {ADDRESS: '0x39'})]);
+        expect(next.parts).toHaveLength(3);
+        expect(next.parts.find(p => p.id === 'exp-1')).toMatchObject({
+            block: 's1', config: {expander: 1, chip: 'PCF8574A, PCA8574A', a0: true}
+        });
+    });
+
+    test('a reporter dropped on the address (null) leaves the jumpers alone', () => {
+        const placed = diagramForBlocks(board, context(), new Map(), [setup('s1', {ADDRESS: null})]);
+        expect(placed.parts.find(p => p.block === 's1').config).toEqual({expander: 1});
+    });
+});
+
+describe('the setup blocks follow the diagram', () => {
+    const placed = diagramForBlocks(board, context(), new Map(), [setup('s1')]);
+    const part = placed.parts.find(p => p.block === 's1');
+
+    test("the part's jumpers and number change the block's address and number", () => {
+        let changed = configurePart(placed, part.id, 'a0', true);
+        changed = configurePart(changed, part.id, 'expander', 3);
+        expect(blockChangesForDiagram(placed, changed, context(), links, [setup('s1')])).toEqual([
+            {type: 'set', block: 's1', values: {N: '3', ADDRESS: '0x21'}}
+        ]);
+    });
+
+    test('the part removed removes its block; the part back (undo) brings the block back', () => {
+        const without = removePart(placed, part.id, catalogue);
+        expect(blockChangesForDiagram(placed, without, context(), links, [setup('s1')])).toEqual([
+            {type: 'remove', block: 's1'}
+        ]);
+        expect(blockChangesForDiagram(without, placed, context(), links, [])).toEqual([
+            {type: 'restore', block: 's1', instance: part.id}
+        ]);
+    });
+
+    test('a part of a pack placed on the diagram gets a setup block; a copy gets the next free number', () => {
+        const added = Object.assign({}, placed, {
+            parts: placed.parts.concat({id: 'pcf8574-module-9',
+                part: 'pcf8574-module',
+                name: 'X',
+                x: 30,
+                y: 0,
+                config: {expander: 1}})
+        });
+        const [change] = blockChangesForDiagram(placed, added, context(), links, [setup('s1')]);
+        expect(change).toMatchObject({type: 'create', instance: 'pcf8574-module-9', config: {expander: 2}});
+        expect(change.values).toMatchObject({N: '2', ADDRESS: '0x20'});
+    });
+});
+
+describe('greyed out', () => {
+    const placed = diagramForBlocks(board, context(), new Map(), [setup('s1', {N: '1'})]);
+    const part = placed.parts.find(p => p.block === 's1');
+    const use = (id, key, refs = []) => ({id, type: `${DEVICE}_ioExpander_writePin`, key, refs});
+    const plain = (id, refs) => ({id, type: `${DEVICE}_pin_setDigitalOutput`, key: null, refs});
+    const partOf = ref => ref.slice(1, ref.indexOf(':'));
+
+    test('nothing while the setup block runs and its part is there', () => {
+        expect([...greyedBlocks(placed, links, [setup('s1')], [use('b1', '1')], partOf)]).toEqual([]);
+        expect([...unusedParts(placed, links, [setup('s1')])]).toEqual([]);
+    });
+
+    test('a setup block not under a hat, the blocks that name its part and the part itself', () => {
+        const floating = [setup('s1', {}, false)];
+        expect([...greyedBlocks(placed, links, floating, [use('b1', '1'), plain('b2', [`@${part.id}:P3`])],
+            partOf)].sort()).toEqual(['b1', 'b2', 's1']);
+        expect([...unusedParts(placed, links, floating)]).toEqual([part.id]);
+    });
+
+    test('a block that names an expander no setup block sets up; a key worked out while running is left alone', () => {
+        expect([...greyedBlocks(placed, links, [setup('s1')], [use('b1', '2'), use('b2', null)], partOf)])
+            .toEqual(['b1']);
+    });
+
+    test('a part with no setup block at all (a project from before) is unused', () => {
+        const unlinked = Object.assign({}, placed, {
+            parts: placed.parts.map(p => (p.id === part.id ? Object.assign({}, p, {block: 'gone'}) : p))
+        });
+        expect([...unusedParts(unlinked, links, [])]).toEqual([part.id]);
+    });
+});
+
+describe('the other packs with a setup block', () => {
+    const packIds = ['drv-bme280', 'drv-sht3x', 'drv-ssd1306', 'drv-vl53l0x', 'c3-header-bmp280-aht20',
+        'c3-header-neopixel'];
+    const all = linksOf(packIds.map(id => ({id, blocks: getBundledPack(id).blocks})), DEVICE);
+    const linkOf = pack => all.find(l => l.pack === pack);
+    const sensor = linkOf('drv-bme280');
+    const pixels = linkOf('c3-header-neopixel');
+    const busPads = id => {
+        const placed = diagramForBlocks(board, context(), new Map(), [{id,
+            link,
+            active: true,
+            values: {N: '1', ADDRESS: '0x20', ENGINE: '1'}}]);
+        const part = placed.parts.find(p => p.block === id).id;
+        return busWires(placed, part);
+    };
+    const busWires = (diagram, part) => wiresOf(diagram, part).filter(w => /:(SDA|SCL)\b/.test(w))
+        .map(w => w.replace(part, 'X').split(' ')
+            .sort()
+            .join(' '))
+        .sort();
+
+    test('each names its setup block, its part and its key: the I2C bus, or none for NeoPixel', () => {
+        expect(all.map(l => [l.pack, l.link.part, l.link.key || null])).toEqual([
+            ['drv-bme280', 'bme280', 'ENGINE'],
+            ['drv-sht3x', 'sht3x', 'ENGINE'],
+            ['drv-ssd1306', 'ssd1306', 'ENGINE'],
+            ['drv-vl53l0x', 'vl53l0x', 'ENGINE'],
+            ['c3-header-bmp280-aht20', 'bmp280-aht20', 'ENGINE'],
+            ['c3-header-neopixel', 'neopixel', null]
+        ]);
+        expect(sensor.setupType).toBe(`${DEVICE}_bme280_setup`);
+        expect(sensor.uses[`${DEVICE}_bme280_temperature`]).toEqual({kind: 'field', field: null});
+        // drawing on the board's screen again names no OLED
+        expect(Object.hasOwn(linkOf('drv-ssd1306').uses, `${DEVICE}_ssd1306_useBoard`)).toBe(false);
+        expect(pixels.setupType).toBe(`${DEVICE}_pixels_init`);
+        expect(pixels.uses[`${DEVICE}_pixels_show`]).toBeNull();
+    });
+
+    test('a sensor set up on I2C 1 is placed powered and on the pins of bus 1, as the expander is', () => {
+        const next = diagramForBlocks(board, context(), new Map(), [{id: 'b1',
+            link: sensor,
+            active: true,
+            values: {ENGINE: '1'}}]);
+        const placed = next.parts.find(p => p.block === 'b1');
+        expect(placed.part).toBe('bme280');
+        expect(busWires(next, placed.id)).toEqual(busPads('e1'));
+        expect(wiresOf(next, placed.id).some(w => w.includes('board:GND'))).toBe(true);
+        expect(valuesOfPart(next, context(), placed, sensor)).toEqual({ENGINE: '1'});
+    });
+
+    test('a sensor on the diagram that is not wired yet is taken by the setup block, then wired', () => {
+        const loaded = Object.assign({}, board, {
+            parts: board.parts.concat({id: 'bme-1', part: 'bme280', name: 'BME280', x: 40, y: 0})
+        });
+        const next = diagramForBlocks(loaded, context(), new Map(), [{id: 'b1',
+            link: sensor,
+            active: true,
+            values: {ENGINE: '1'}}]);
+        expect(next.parts).toHaveLength(2);
+        expect(next.parts.find(p => p.id === 'bme-1').block).toBe('b1');
+        expect(wiresOf(next, 'bme-1')).toHaveLength(4);
+        // fed already (from a breadboard, say): its supply is left as it is
+        const fed = Object.assign({}, loaded, {wires: [{id: 'w1', from: 'bme-1:VCC', to: 'bb-1:a1'}]});
+        const taken = diagramForBlocks(fed, context(), new Map(), [{id: 'b1',
+            link: sensor,
+            active: true,
+            values: {ENGINE: '1'}}]);
+        expect(wiresOf(taken, 'bme-1').filter(w => w.includes('bme-1:VCC'))).toEqual(['bb-1:a1 bme-1:VCC']);
+        expect(valuesOfPart(next, context(), next.parts.find(p => p.id === 'bme-1'), sensor)).toEqual({ENGINE: '1'});
+    });
+
+    test('the NeoPixel block places the strip on its pin; without it running, the other NeoPixel blocks are greyed',
+        () => {
+            const init = {id: 'n1', link: pixels, active: true, values: {PIN: '2', COUNT: '12'}};
+            const next = diagramForBlocks(board, context(), new Map(), [init]);
+            const placed = next.parts.find(p => p.block === 'n1');
+            expect(placed.part).toBe('neopixel');
+            expect(valuesOfPart(next, context(), placed, pixels)).toEqual({PIN: '2'});
+            const show = {id: 'show', type: `${DEVICE}_pixels_show`, key: '', refs: []};
+            expect(greyedBlocks(next, all, [init], [show], () => null)).toEqual(new Set());
+            const loose = Object.assign({}, init, {active: false});
+            expect(greyedBlocks(next, all, [loose], [show], () => null)).toEqual(new Set(['n1', 'show']));
+            expect(greyedBlocks(next, all, [], [show], () => null)).toEqual(new Set(['show']));
+        });
+
+    test("a pin argument that holds the strip's own pin is not overwritten when the strip is rewired", () => {
+        const init = {id: 'n1', link: pixels, active: true, values: {PIN: '2', COUNT: '12'}};
+        const placed = diagramForBlocks(board, context(), new Map(), [init]);
+        const part = placed.parts.find(p => p.block === 'n1').id;
+        const rewired = applyValues(placed, context(), part, pixels, {PIN: '5'}, {PIN: '2'});
+        expect(blockChangesForDiagram(placed, rewired, context(), all, [init]))
+            .toEqual([{type: 'set', block: 'n1', values: {PIN: '5'}}]);
+        const named = Object.assign({}, init, {values: {PIN: `@${part}:DIN`, COUNT: '12'}});
+        expect(blockChangesForDiagram(placed, rewired, context(), all, [named])).toEqual([]);
+    });
+});

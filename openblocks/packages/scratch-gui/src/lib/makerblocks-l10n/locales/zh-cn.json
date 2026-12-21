@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "功能：{features}",
         "gui.hardwareHeader.boardInfo": "开发板信息",
         "gui.hardwareHeader.filesOffline": "请先连接开发板",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, other {# 个积木}}已变灰：它们用到的元件没有被挂在帽子积木下的设置积木设置，所以不会做任何事。仍然上传吗？",
         "gui.hardwareHeader.noBrowser": "上传需要 Chrome、Edge 或 Opera",
         "gui.hardwareHeader.refreshCapabilities": "重新检查开发板和它的外设",
         "gui.hardwareHeader.refreshingCapabilities": "正在检查开发板…",

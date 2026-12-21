@@ -52,6 +52,8 @@ import {setCodeEditorValue} from '../reducers/code';
 import {setDeviceId, setDeviceName, setDeviceType} from '../reducers/device';
 import {setSupportSwitchMode} from '../reducers/program-mode';
 import {setBaudrate} from '../reducers/hardware-console';
+import {changeWiring, setUnusedParts, settleWiring} from '../reducers/wiring'; // OpenBlock / MakerBlocks
+import {PartSyncController} from '../lib/wiring/part-sync-controller'; // OpenBlock / MakerBlocks
 import {workspaceToCode as generateCode} from '../lib/code-generator';
 import {defineDeviceScratchBlocks} from '../lib/boards/scratch-blocks';
 import {findDeviceEntry} from '../lib/boards/catalogue';
@@ -211,6 +213,29 @@ class Blocks extends React.Component {
         };
         this.workspace.addChangeListener(this.codeUpdateChangeListener);
 
+        // OpenBlock / MakerBlocks: setup blocks and their parts on the Wiring tab kept in step, and the blocks and
+        // parts not in use greyed out (lib/wiring/part-sync.js)
+        this.partSync = new PartSyncController({
+            ScratchBlocks: this.ScratchBlocks,
+            vm: this.props.vm,
+            getBoard: () => {
+                const {deviceId, vm} = this.props;
+                return deviceId && vm.runtime.boards ?
+                    vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
+            },
+            getDiagram: () => this.props.wiringDiagram,
+            changeDiagram: diagram => this.props.onChangeWiring(diagram),
+            settleDiagram: diagram => this.props.onSettleWiring(diagram),
+            setUnusedParts: ids => this.props.onSetUnusedParts(ids),
+            getToolboxXML: () => this.props.toolboxXML
+        });
+        this.partSync.attach(this.workspace);
+        if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined') {
+            // Test hook (test/playwright/part-sync.spec.js)
+            window.__makerblocksTestHooks = Object.assign(window.__makerblocksTestHooks || {},
+                {partSync: this.partSync});
+        }
+
         // Register buttons under new callback keys for creating variables,
         // lists, and procedures from extensions.
 
@@ -263,7 +288,9 @@ class Blocks extends React.Component {
             this.props.stageSize !== nextProps.stageSize ||
             this.props.isRealtimeMode !== nextProps.isRealtimeMode ||
             this.props.isCodeEditorLocked !== nextProps.isCodeEditorLocked ||
-            this.props.deviceId !== nextProps.deviceId
+            this.props.deviceId !== nextProps.deviceId ||
+            // OpenBlock / MakerBlocks: the setup blocks follow the diagram (componentDidUpdate)
+            this.props.wiringDiagram !== nextProps.wiringDiagram
         );
     }
     componentDidUpdate (prevProps) {
@@ -284,6 +311,10 @@ class Blocks extends React.Component {
         // OpenBlock / MakerBlocks: another board -> its Python
         if (this.props.deviceId !== prevProps.deviceId) {
             this.onCodeNeedUpdateDebounced();
+        }
+        // OpenBlock / MakerBlocks: the diagram changed: the setup blocks follow (lib/wiring/part-sync.js)
+        if (this.partSync && this.props.wiringDiagram !== prevProps.wiringDiagram) {
+            this.partSync.diagramChanged(this.props.wiringSource, prevProps.wiringDiagram);
         }
 
         // Only rerender the toolbox when the blocks are visible and the xml is
@@ -319,6 +350,7 @@ class Blocks extends React.Component {
     }
     componentWillUnmount () {
         if (this.detachCapabilityBadges) this.detachCapabilityBadges(); // OpenBlock / MakerBlocks
+        if (this.partSync) this.partSync.detach(); // OpenBlock / MakerBlocks
         this.detachPaletteLayout(); // OpenBlock / MakerBlocks
         this.detachVM();
         // Hide any open field editor and move Blockly focus to the workspace
@@ -623,6 +655,8 @@ class Blocks extends React.Component {
         // OpenBlock / MakerBlocks: the Python of the workspace now shown (another sprite, or the project after a
         // change of board).
         this.onCodeNeedUpdateDebounced();
+        // OpenBlock / MakerBlocks: the setup blocks loaded are taken as they are, and greyed out where not in use.
+        if (this.partSync) this.partSync.loaded();
     }
     handleMonitorsUpdate (monitors) {
         // Update the checkboxes of the relevant monitors.
@@ -1010,6 +1044,11 @@ class Blocks extends React.Component {
             onSetSupportSwitchMode,
             onToolboxDidUpdate,
             onToolboxWillUpdate,
+            onChangeWiring,
+            onSetUnusedParts,
+            onSettleWiring,
+            wiringDiagram,
+            wiringSource,
             ...props
         } = this.props;
          
@@ -1109,6 +1148,15 @@ Blocks.propTypes = {
     updateToolboxState: PropTypes.func,
     useCatBlocks: PropTypes.bool,
     vm: PropTypes.instanceOf(VM).isRequired,
+    // OpenBlock / MakerBlocks: the wiring diagram, kept in step with the setup blocks (lib/wiring/part-sync.js)
+    onChangeWiring: PropTypes.func,
+    onSetUnusedParts: PropTypes.func,
+    onSettleWiring: PropTypes.func,
+    wiringDiagram: PropTypes.shape({
+        parts: PropTypes.arrayOf(PropTypes.object),
+        wires: PropTypes.arrayOf(PropTypes.object)
+    }),
+    wiringSource: PropTypes.string,
     workspaceMetrics: PropTypes.shape({
         targets: PropTypes.objectOf(PropTypes.object)
     })
@@ -1142,7 +1190,12 @@ Blocks.defaultProps = {
     colorMode: DEFAULT_MODE,
     deviceData: [],
     isCodeEditorLocked: true,
-    isRealtimeMode: true
+    isRealtimeMode: true,
+    onChangeWiring: () => {},
+    onSetUnusedParts: () => {},
+    onSettleWiring: () => {},
+    wiringDiagram: null,
+    wiringSource: 'project'
 };
 
 const mapStateToProps = state => ({
@@ -1164,6 +1217,8 @@ const mapStateToProps = state => ({
     deviceType: state.scratchGui.device?.deviceType ?? null,
     isCodeEditorLocked: state.scratchGui.code?.isCodeEditorLocked ?? true,
     isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true,
+    wiringDiagram: state.scratchGui.wiring?.diagram ?? null,
+    wiringSource: state.scratchGui.wiring?.source ?? 'project',
     useCatBlocks: isTimeTravel2020(state) || state.scratchGui.settings.theme === CAT_BLOCKS_THEME
 });
 
@@ -1200,6 +1255,9 @@ const mapDispatchToProps = dispatch => ({
     onSetSupportSwitchMode: supported => dispatch(setSupportSwitchMode(supported)),
     onSetCodeEditorValue: value => dispatch(setCodeEditorValue(value)),
     onCodeEditorIsUnlocked: () => showAlertWithTimeout(dispatch, 'codeEditorIsUnlocked'),
+    onChangeWiring: diagram => dispatch(changeWiring(diagram)),
+    onSettleWiring: diagram => dispatch(settleWiring(diagram)),
+    onSetUnusedParts: ids => dispatch(setUnusedParts(ids)),
     onToolboxWillUpdate: () => dispatch(setIsUpdating(true)),
     onToolboxDidUpdate: () => dispatch(setIsUpdating(false))
 });

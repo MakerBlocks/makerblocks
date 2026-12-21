@@ -363,6 +363,9 @@ const PIN_TYPE_MESSAGES = {
     'nc': 'pinType_nc'
 };
 
+/** How faded a part whose setup block is not in use is drawn. */
+const UNUSED_OPACITY = 0.4;
+
 const WiringCanvas = props => {
     const {
         canPaste,
@@ -400,9 +403,12 @@ const WiringCanvas = props => {
         onUndo,
         picked,
         selection,
-        targetsFor
+        targetsFor,
+        unused
     } = props;
     const intl = useIntl();
+    // Parts whose setup block is not in use are drawn faded (lib/wiring/part-sync.js).
+    const unusedParts = new Set(unused);
     const wrapRef = useRef(null);
     const svgRef = useRef(null);
     const gesture = useRef(null);
@@ -1082,6 +1088,8 @@ const WiringCanvas = props => {
                             <g
                                 key={instance.id}
                                 data-part={instance.id}
+                                data-unused={unusedParts.has(instance.id) ? 'true' : null}
+                                opacity={unusedParts.has(instance.id) ? UNUSED_OPACITY : null}
                                 transform={`translate(${instance.x} ${instance.y})`}
                                 cursor="move"
                             >
@@ -1192,6 +1200,7 @@ const WiringCanvas = props => {
                         <g
                             key={instance.id}
                             data-part={instance.id}
+                            opacity={unusedParts.has(instance.id) ? UNUSED_OPACITY : null}
                             transform={`translate(${instance.x} ${instance.y})`}
                         >
                             <PartPads
@@ -1452,12 +1461,14 @@ WiringCanvas.propTypes = {
         wires: PropTypes.arrayOf(PropTypes.string)
     }).isRequired,
     selection: PropTypes.shape({type: PropTypes.string, id: PropTypes.string}),
-    targetsFor: PropTypes.func.isRequired
+    targetsFor: PropTypes.func.isRequired,
+    unused: PropTypes.arrayOf(PropTypes.string)
 };
 
 WiringCanvas.defaultProps = {
     functions: {},
-    highlight: []
+    highlight: [],
+    unused: []
 };
 
 export {WiringCanvas as default, BIN_ATTRIBUTE, PART_MIME};

@@ -4,6 +4,7 @@ import bindAll from 'lodash.bindall';
 
 import {connect} from 'react-redux';
 import {compose} from 'redux';
+import {defineMessages, injectIntl} from 'react-intl';
 
 import VM from '@scratch/scratch-vm';
 import * as ScratchBlocks from 'scratch-blocks';
@@ -15,6 +16,17 @@ import {showAlertWithTimeout} from '../reducers/alerts';
 import HardwareHeaderComponent from '../components/hardware-header/hardware-header.jsx';
 import {uploadBlockedReason} from '../lib/makerblocks-capabilities'; // OpenBlock / MakerBlocks: the upload gate
 import startUpload from '../lib/makerblocks-upload'; // OpenBlock / MakerBlocks: sprites and sounds travel with it
+import {greyedCount} from '../lib/wiring/part-sync-controller'; // OpenBlock / MakerBlocks
+
+const messages = defineMessages({
+    greyedBlocks: {
+        id: 'gui.hardwareHeader.greyedBlocks',
+        defaultMessage: '{count, plural, one {# block is} other {# blocks are}} greyed out: ' +
+            'they name a part that no setup block under a hat block sets up, so they do nothing. Upload anyway?',
+        description: 'Question before an upload when blocks of the program are greyed out because the part ' +
+            'they use is not set up (its setup block is missing or not attached under a hat block)'
+    }
+});
 
 /**
  * Whether the main Blockly workspace has no top-level blocks. Used to refuse
@@ -54,6 +66,14 @@ class HardwareHeader extends React.Component {
             return;
         }
 
+        // OpenBlock / MakerBlocks: greyed-out blocks do nothing; the user is told before the upload goes on.
+        const greyed = greyedCount(ScratchBlocks.getMainWorkspace());
+        if (greyed && this.props.intl &&
+            // eslint-disable-next-line no-alert
+            !window.confirm(this.props.intl.formatMessage(messages.greyedBlocks, {count: greyed}))) {
+            return;
+        }
+
         const {vm, deviceId, codeEditorValue} = this.props;
         // OpenBlock / MakerBlocks: the project's sprite costumes and sounds travel with the program
         startUpload(vm, deviceId, codeEditorValue).then(() => this.props.onOpenUploadProgress());
@@ -72,6 +92,7 @@ class HardwareHeader extends React.Component {
 HardwareHeader.propTypes = {
     codeEditorValue: PropTypes.string,
     deviceId: PropTypes.string,
+    intl: PropTypes.shape({formatMessage: PropTypes.func}),
     isFirmwareUpdateRequired: PropTypes.bool,
     isWorkspaceEmpty: PropTypes.bool,
     onFirmwareUpdateRequired: PropTypes.func.isRequired,
@@ -101,6 +122,7 @@ const mapDispatchToProps = dispatch => ({
 });
 
 export default compose(
+    injectIntl,
     connect(
         mapStateToProps,
         mapDispatchToProps

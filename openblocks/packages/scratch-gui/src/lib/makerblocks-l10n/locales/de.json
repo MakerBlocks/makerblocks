@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "Funktionen: {features}",
         "gui.hardwareHeader.boardInfo": "Board-Informationen",
         "gui.hardwareHeader.filesOffline": "Verbinde zuerst ein Board",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, one {# Block ist} other {# Blöcke sind}} ausgegraut: Sie nutzen ein Bauteil, das kein Einrichtungsblock unter einem Startblock einrichtet, und tun daher nichts. Trotzdem hochladen?",
         "gui.hardwareHeader.noBrowser": "Hochladen braucht Chrome, Edge oder Opera",
         "gui.hardwareHeader.refreshCapabilities": "Das Board und seine Peripheriegeräte noch einmal prüfen",
         "gui.hardwareHeader.refreshingCapabilities": "Das Board wird geprüft…",

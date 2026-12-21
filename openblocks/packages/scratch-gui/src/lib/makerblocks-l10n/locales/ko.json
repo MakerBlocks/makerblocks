@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "기능: {features}",
         "gui.hardwareHeader.boardInfo": "보드 정보",
         "gui.hardwareHeader.filesOffline": "먼저 보드를 연결하세요",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, other {블록 #개}}가 회색으로 바뀌었어요. 쓰는 부품을 설정하는 설정 블록이 모자 블록 아래에 없어서 아무것도 하지 않아요. 그래도 업로드할까요?",
         "gui.hardwareHeader.noBrowser": "업로드하려면 Chrome, Edge 또는 Opera가 필요해요",
         "gui.hardwareHeader.refreshCapabilities": "보드와 주변 장치를 다시 확인하기",
         "gui.hardwareHeader.refreshingCapabilities": "보드 확인 중…",

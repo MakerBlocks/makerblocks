@@ -411,6 +411,46 @@ is built; `docs/TODO.md` section G says what is done.
       project ("Wiring of My robot.png"), without the characters a file name may not hold. Texts
       are in the app's language. Not built: PDF (the SVG prints from a browser).
 
+### Setup blocks (agreed 2026-12-21)
+
+A pack's setup block and the part it sets up on the Wiring tab are kept in step, both ways
+(`scratch-gui/src/lib/wiring/part-sync.js`, `part-sync-controller.js`). The pack declares the link in its
+`blocks.json` (`parts`, see the boards README): which block sets the part up, the part, and which
+arguments say the part's number (`key`), settings (`params`), address, I2C bus and pins.
+
+- **A setup block placed** places its part, named by its number ("I/O expander module (PCF8574,
+  PCA8574) 2"), wired to 3.3 V (or the lowest supply it takes) and ground, its SDA and SCL to the bus
+  the block names (an enable block's pins, else the board's own bus 1), and its pins. Its address sets
+  the jumpers. A part of that kind already on the diagram with no setup block, and the same number or
+  bus (or none settled yet), is taken instead; it gets its supply and ground only where those pins have no wire.
+- **A setup block changed** changes its part: number, address, bus and pins. A value worked out while the
+  program runs (a reporter dropped on it) leaves that one alone.
+- **A setup block removed** removes its part and the part's wires. Undo brings both back as they were.
+  Parts wired to the removed part stay, with their wires loose.
+- **A part placed on the Wiring tab** whose pack has a setup block gets one, appended to the
+  "when board starts" script (or set apart when there is none). A copy of a numbered part takes the
+  next free number. Its block is made once the pack is loaded.
+- **A part changed on the Wiring tab** (jumpers, number, rewired) changes its block. A pin argument
+  that names the part's own pin (`@neopixel-1:DIN`) is left as it is, since it follows the wiring.
+- **A part removed on the Wiring tab** removes its setup block (the stack closes up); undo brings it back.
+- **Greyed out** (the Blockly disabled reason `makerblocks-unused`): a setup block not under a hat, or
+  without its part; a block that names a part (by the pack's key, or a pin of the part in a pin menu)
+  that no running setup block sets up. On the Wiring tab such a part is drawn faded. The generator
+  writes nothing for a greyed statement or hat script, `False` for a greyed condition and `0` for a
+  greyed value. An upload with greyed blocks asks first ("3 blocks are greyed out … Upload anyway?").
+- **Loading a project** links its setup blocks to the parts of the same kind and number; it neither
+  places nor removes parts. Projects from before the link are not upgraded (nobody used it yet).
+
+Packs with a setup block: the I/O expander (`set up expander [N] at address [ADDRESS] on I2C [ENGINE]`,
+key N), the five I2C sensor and display packs (`set up BME280 on I2C [ENGINE]` and the like, key the bus;
+the block makes the driver object that the other blocks of the pack use), and NeoPixel (`NeoPixels on pin
+[PIN] with [COUNT] LEDs`, no key: one strip). The packs whose every block names its own pin (servo, buzzer,
+DHT, DS18B20) have no setup block and are not linked.
+
+Not built yet: realtime mode (the VM running the blocks) does not skip greyed blocks; greyed blocks
+have no tooltip saying why; a block made from the Wiring tab goes under the first "when board starts"
+only; a part on an I2C bus with no enable block and no board bus of that number is left unwired.
+
 ## Open
 
 18. **Regulator current ratings** of the boards' 3V3 pads are unknown, so `RAIL-CURRENT` cannot

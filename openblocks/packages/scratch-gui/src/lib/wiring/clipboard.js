@@ -80,8 +80,9 @@ const pasteItems = (diagram, catalogue, piece, at = null) => {
             x: p.x + dx,
             y: p.y + dy
         });
-        // What a pin is kept for belongs to the board, which is never copied.
+        // What a pin is kept for belongs to the board, which is never copied; a setup block belongs to the original.
         delete copy.functions;
+        delete copy.block;
         return copy;
     });
     const moved = ref => `${renamed.get(instanceOf(ref))}${ref.slice(ref.indexOf(':'))}`;

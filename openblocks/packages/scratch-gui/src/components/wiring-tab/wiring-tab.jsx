@@ -150,7 +150,8 @@ const WiringTab = props => {
         onUndo,
         projectTitle,
         rules,
-        target
+        target,
+        unused
     } = props;
     const intl = useIntl();
     // Everything selected. One thing alone is `selection`: what the details pane shows and the turn and flip
@@ -463,6 +464,7 @@ const WiringTab = props => {
                         picked={picked}
                         selection={selection}
                         targetsFor={targetsFor}
+                        unused={unused}
                         canJoin={Boolean(catalogue[JUNCTION_PART])}
                         onBendWire={(id, via) => onChange(bendWire(diagram, id, via))}
                         onConnect={handleConnect}
@@ -577,7 +579,9 @@ WiringTab.propTypes = {
     onUndo: PropTypes.func.isRequired,
     rules: PropTypes.shape({matrix: PropTypes.arrayOf(PropTypes.object)}).isRequired,
     /** The board in use as a target of the parts listing (`targetOfBoard`) */
-    target: PropTypes.string
+    target: PropTypes.string,
+    /** The parts whose setup block is not in use, drawn faded (lib/wiring/part-sync.js) */
+    unused: PropTypes.arrayOf(PropTypes.string)
 };
 
 export default WiringTab;

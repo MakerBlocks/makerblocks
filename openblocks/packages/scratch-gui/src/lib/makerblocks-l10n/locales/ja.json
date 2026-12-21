@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "機能：{features}",
         "gui.hardwareHeader.boardInfo": "ボードの情報",
         "gui.hardwareHeader.filesOffline": "先にボードを接続してください",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, other {# 個のブロック}}がグレーになっています。使うパーツを設定する設定ブロックがハットブロックの下にないので、何もしません。それでもアップロードしますか？",
         "gui.hardwareHeader.noBrowser": "アップロードには Chrome、Edge、Opera のどれかが必要です",
         "gui.hardwareHeader.refreshCapabilities": "ボードとその周辺機器をもう一度確認する",
         "gui.hardwareHeader.refreshingCapabilities": "ボードを確認中…",

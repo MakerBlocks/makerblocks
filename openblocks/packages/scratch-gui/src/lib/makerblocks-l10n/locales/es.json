@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "Características: {features}",
         "gui.hardwareHeader.boardInfo": "Información de la placa",
         "gui.hardwareHeader.filesOffline": "Conecta primero una placa",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, one {# bloque está atenuado} other {# bloques están atenuados}}: usan un componente que ningún bloque de configuración bajo un bloque de inicio configura, así que no hacen nada. ¿Subir de todos modos?",
         "gui.hardwareHeader.noBrowser": "Para subir hace falta Chrome, Edge u Opera",
         "gui.hardwareHeader.refreshCapabilities": "Comprobar de nuevo la placa y sus periféricos",
         "gui.hardwareHeader.refreshingCapabilities": "Comprobando la placa…",

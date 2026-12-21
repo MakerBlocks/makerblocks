@@ -243,6 +243,7 @@
         "gui.hardwareHeader.boardFeatures": "功能：{features}",
         "gui.hardwareHeader.boardInfo": "開發板資訊",
         "gui.hardwareHeader.filesOffline": "請先連接開發板",
+        "gui.hardwareHeader.greyedBlocks": "{count, plural, other {# 個積木}}已變灰：它們用到的元件沒有被掛在帽子積木下的設定積木設定，所以不會做任何事。仍然要上傳嗎？",
         "gui.hardwareHeader.noBrowser": "上傳需要使用 Chrome、Edge 或 Opera",
         "gui.hardwareHeader.refreshCapabilities": "重新檢查開發板和它的周邊裝置",
         "gui.hardwareHeader.refreshingCapabilities": "正在檢查開發板…",
