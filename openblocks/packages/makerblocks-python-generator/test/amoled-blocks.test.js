@@ -155,6 +155,49 @@ const GOLDEN = {
     definitionsCode: ['on_timer_trigger_timer1 = None\n'],
   },
   console_consolePrint: { code: "print('Hello OpenBlock')\n" },
+  // Network, messages, JSON, QR codes and pictures (common sets on the S3 boards)
+  network_join: { code: "makerblocks_net.join('my network', '')\n" },
+  network_connected: { code: 'makerblocks_net.connected()' },
+  network_address: { code: 'makerblocks_net.address()' },
+  network_text: { code: "makerblocks_web.text('https://example.com/hello.txt')" },
+  network_lines: { code: "makerblocks_web.lines('https://example.com/hello.txt')" },
+  network_json: { code: "makerblocks_web.json('https://example.com/weather.json')" },
+  network_save: { code: "makerblocks_web.save('https://example.com/hello.txt', 'hello.txt')\n" },
+  network_error: { code: 'makerblocks_web.error()' },
+  network_tcpConnect: { code: "makerblocks_web.connect(1, '192.168.1.10', 7000)\n" },
+  network_tcpSend: { code: "makerblocks_web.send(1, 'hello')\n" },
+  network_tcpLine: { code: 'makerblocks_web.read_line(1, 5)' },
+  network_tcpConnected: { code: 'makerblocks_web.connected(1)' },
+  network_tcpClose: { code: 'makerblocks_web.close(1)\n' },
+  messages_send: { code: "makerblocks_msg.send('hello', 'wifi')\n" },
+  messages_received: { code: "makerblocks_msg.received('wifi')" },
+  messages_text: { code: "makerblocks_msg.text('wifi')" },
+  messages_sender: { code: "makerblocks_msg.sender('wifi')" },
+  json_parse: { code: 'makerblocks_json.parse(\'{"temp": 21}\')' },
+  json_get: { code: "makerblocks_json.get(None, 'weather[1].temp')" },
+  json_array: { code: "makerblocks_json.array(None, 'weather')" },
+  json_has: { code: "makerblocks_json.has(None, 'temp')" },
+  json_new: { code: '{}' },
+  json_put: { code: "makerblocks_json.put(None, 'temp', '21')\n" },
+  json_text: { code: 'makerblocks_json.text(None)' },
+  qr_draw: { code: "makerblocks_qr.draw('url', 'makerblocks.github.io', 0, 0, 120)\n" },
+  pictures_fetch: { code: "makerblocks_web.image('https://example.com/cat.jpg')" },
+  pictures_load: { code: "load_image('cat.jpg')" },
+  image_show: { code: 'show_image(None, 0, 0)\n' },
+  image_showFull: { code: 'show_image_full(None)\n' },
+  image_save: { code: "save_image(None, 'photo.bmp')\n" },
+  image_resize: { code: 'image_resize(None, 96, 96)' },
+  image_crop: { code: 'image_crop(None, 0, 0, 100, 100)' },
+  image_flip: { code: 'image_flip(None, True, False)' },
+  image_gray: { code: 'image_gray(None)' },
+  image_threshold: { code: 'image_threshold(None, 128)' },
+  image_width: { code: 'image_width(None)' },
+  image_height: { code: 'image_height(None)' },
+  image_colourAt: { code: 'image_colour(None, 0, 0)' },
+  image_average: { code: 'image_brightness(None)' },
+  image_motion: { code: 'image_motion(None, None)' },
+  image_cells: { code: 'image_cells(None, 16, 12)' },
+  image_findColour: { code: 'image_find_colour(None, 0xff8800)' },
 }
 
 /** The `common:pin` blocks are not on the AMOLED (no user pads); they are checked on a synthetic board below. */
@@ -234,7 +277,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(78) // 70 + the Sensors category (4) + speaker mute + the backdrop blocks (3)
+    expect(blocks).toHaveLength(120) // 78 + network, messages, JSON, QR codes and pictures (42)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {
@@ -387,6 +430,11 @@ describe('the common block set', () => {
       'image',
       'vision',
       'sound',
+      'network',
+      'messages',
+      'json',
+      'qr',
+      'pictures',
       'console',
     ])
     for (const category of common.blocks.categories) {
@@ -457,7 +505,7 @@ describe('the common block set', () => {
       // the image sockets are empty in the palette
       image_show: 'show_image(None, 0, 0)\n',
       image_showFull: 'show_image_full(None)\n',
-      image_save: "save_image(None, '/sd/photo.bmp')\n",
+      image_save: "save_image(None, 'photo.bmp')\n",
       image_resize: 'image_resize(None, 96, 96)',
       image_crop: 'image_crop(None, 0, 0, 100, 100)',
       image_flip: 'image_flip(None, True, False)',
@@ -475,6 +523,33 @@ describe('the common block set', () => {
       vision_gesture: 'image_gesture(None)',
       vision_hands: 'image_hands(None)',
       vision_qr: 'image_qr(None)',
+      network_join: "makerblocks_net.join('my network', '')\n",
+      network_connected: 'makerblocks_net.connected()',
+      network_address: 'makerblocks_net.address()',
+      network_text: "makerblocks_web.text('https://example.com/hello.txt')",
+      network_lines: "makerblocks_web.lines('https://example.com/hello.txt')",
+      network_json: "makerblocks_web.json('https://example.com/weather.json')",
+      network_save: "makerblocks_web.save('https://example.com/hello.txt', 'hello.txt')\n",
+      network_error: 'makerblocks_web.error()',
+      network_tcpConnect: "makerblocks_web.connect(1, '192.168.1.10', 7000)\n",
+      network_tcpSend: "makerblocks_web.send(1, 'hello')\n",
+      network_tcpLine: 'makerblocks_web.read_line(1, 5)',
+      network_tcpConnected: 'makerblocks_web.connected(1)',
+      network_tcpClose: 'makerblocks_web.close(1)\n',
+      messages_send: "makerblocks_msg.send('hello', 'wifi')\n",
+      messages_received: "makerblocks_msg.received('wifi')",
+      messages_text: "makerblocks_msg.text('wifi')",
+      messages_sender: "makerblocks_msg.sender('wifi')",
+      json_parse: 'makerblocks_json.parse(\'{"temp": 21}\')',
+      json_get: "makerblocks_json.get(None, 'weather[1].temp')",
+      json_array: "makerblocks_json.array(None, 'weather')",
+      json_has: "makerblocks_json.has(None, 'temp')",
+      json_new: '{}',
+      json_put: "makerblocks_json.put(None, 'temp', '21')\n",
+      json_text: 'makerblocks_json.text(None)',
+      qr_draw: "makerblocks_qr.draw('url', 'makerblocks.github.io', 0, 0, 120)\n",
+      pictures_fetch: "makerblocks_web.image('https://example.com/cat.jpg')",
+      pictures_load: "load_image('cat.jpg')",
       display_drawRoundedRectangle: 'draw_rounded_rectangle(10, 10, 60, 40, 8, 0xff8800)\n',
       display_drawArc: 'draw_arc(64, 64, 40, 0, 90, 0xff8800, 4)\n',
       display_clearDisplay: 'clear_screen()\n',
@@ -528,12 +603,15 @@ describe('the common block set', () => {
           xml(`<block type="event_whencommontestbegin" x="0" y="0"><next>${stack}</next></block>`),
         )
         const want = expected[key]
+        const lines = (common.blocks.categories.find((c) => key.startsWith(`${c.id}_`)) ?? { blocks: [] }).blocks
+        const { imports = [] } = lines.find((b) => key.endsWith(`_${b.opcode}`))?.python ?? {}
+        const head = `# generated by OpenBlock\n${['from makerblocks import *', ...imports].join('\n')}\n`
         expect(code, key).toBe(
           typeof want === 'object' && want.definitions
-            ? `${HEADER}\n${want.definitions}\n${want.code}`
+            ? `${head}\n${want.definitions}\n${want.code}`
             : typeof want === 'object'
-              ? `${HEADER}\n${want.hoisted}\n`
-              : `${HEADER}\n${isCommand ? want : `print(${want})\n`}`,
+              ? `${head}\n${want.hoisted}\n`
+              : `${head}\n${isCommand ? want : `print(${want})\n`}`,
         )
       }
     }
@@ -564,7 +642,9 @@ describe.skipIf(!fs.existsSync(DEMOS_DIR))('hardware demo projects generate the 
     .sort()
 
   test('there is one demo per category', () => {
-    const categories = board.blocks.categories.map((c) => c.id)
+    // the network, a second board or a file are not in a demo (makerblocks-boards test/demos.test.js)
+    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+    const categories = board.blocks.categories.map((c) => c.id).filter((id) => !without.includes(id))
     expect(demos.map((f) => f.replace(/\.sb3$/, '')).sort()).toEqual([...categories, 'events'].sort())
   })
 

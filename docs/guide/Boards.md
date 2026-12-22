@@ -15,7 +15,7 @@ The keychain with a square 1.44" screen.
 - Five pins on its header: IO1, IO6, IO7, IO20, IO21 (digital, PWM; IO1 reads analog).
 - Wi-Fi, Bluetooth, and ESP-NOW radio between boards.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, Display, Sprites, Sound (a buzzer on a pin),
-  Sensor (the buttons), Wireless, Console.
+  Sensor (the buttons), Wireless, Network, Messages, JSON, QR code, Console.
 
 ## 1.28 BOX (SpotPear S3-1.28 LCD BOX)
 
@@ -26,7 +26,8 @@ A round box with a 1.28" touch screen.
 - Seven pins: P14, P9, TX, RX, P13, P11, P10.
 - Wi-Fi, Bluetooth, ESP-NOW.
 - Blocks: Pins, Engines, Display, Sprites, Animation, Touch (taps and gestures), Sensors, Sound, Sound files,
-  Microphone, Power (battery), Board, Timers, Console.
+  Microphone, Power (battery), Board, Network, Messages, JSON, QR code, Pictures, Images, Timers,
+  Console.
 
 ## 1.43 AMOLED (SpotPear S3-1.43 AMOLED)
 
@@ -35,8 +36,8 @@ A round 1.43" AMOLED touch screen.
 - ESP32-S3, a 466 × 466 round AMOLED touch screen, a speaker and microphones, a battery, one button, an LED.
 - No user pins.
 - Wi-Fi, Bluetooth, ESP-NOW.
-- Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Timers,
-  Console.
+- Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Network,
+  Messages, JSON, QR code, Pictures, Images, Timers, Console.
 
 ## AI Dog (SpotPear ESP32-S3 AI Dog), work in progress
 
@@ -52,7 +53,8 @@ device library labels it "Work in progress", and there is no firmware for it in 
 - The screen has one colour: drawings in a colour light its pixels, black and very dark colours leave them off,
   and costumes and backdrops are turned into black and white dots.
 - Blocks: Display, Sprites, Animation, Legs (poses, walking, waving, the tail, each leg's angle), Lights, Sound,
-  Sound files, Microphone, Power, Board (the touch button and the fan too), Timers, Console.
+  Sound files, Microphone, Power, Board (the touch button and the fan too), Network, Messages, JSON, QR code,
+  Pictures, Images, Timers, Console.
 
 ## ESP32-C3 SuperMini (MakerGO ESP32-C3 SuperMini)
 
@@ -67,7 +69,7 @@ try it on the board: tell us how it goes.
   connect; the editor sees other software and offers to install the MakerBlocks firmware. If it cannot reach the
   board, hold BOOT, press and release RESET, release BOOT, and connect again.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Console.
+  button), Wireless, Network, Messages, JSON, Console.
 
 ## ESP32-P4 WIFI6 DEV KIT (Waveshare ESP32-P4-WIFI6-DEV-KIT)
 
@@ -86,7 +88,7 @@ but its firmware has not been tried on a board yet, so the editor does not insta
 - AI vision blocks find faces, hands with their gesture (one to five fingers, thumb up, thumb down, ok, call me) and QR
   codes in an image. They run on the board itself: no picture leaves it.
 - Blocks: Pins, Engines, Display, Touch, Camera, Images, AI vision, Sprites, Animation, Sound, Sound files, Microphone, SD card,
-  Sensor (the BOOT button), Timers, Console.
+  Sensor (the BOOT button), JSON, QR code, Timers, Console.
 
 ## BBC micro:bit (V1 and V2)
 

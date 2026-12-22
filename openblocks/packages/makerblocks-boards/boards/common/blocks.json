@@ -1501,7 +1501,7 @@
             },
             "PATH": {
               "type": "string",
-              "default": "/sd/photo.bmp"
+              "default": "photo.bmp"
             }
           },
           "python": {
@@ -2115,6 +2115,623 @@
           ]
         }
       }
+    },
+    {
+      "id": "network",
+      "name": "Network",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "join",
+          "blockType": "command",
+          "text": "join Wi-Fi [SSID] password [PASSWORD]",
+          "arguments": {
+            "SSID": {
+              "type": "string",
+              "default": "my network"
+            },
+            "PASSWORD": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "notes": "Waits up to 20 seconds. The name and password are in the program and in the project file: anyone you give the project to can read them.",
+          "python": {
+            "code": "makerblocks_net.join(${SSID}, ${PASSWORD})\n",
+            "imports": ["import makerblocks_net"]
+          }
+        },
+        {
+          "opcode": "connected",
+          "blockType": "boolean",
+          "text": "connected to Wi-Fi?",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_net.connected()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_net"]
+          }
+        },
+        {
+          "opcode": "address",
+          "blockType": "reporter",
+          "text": "my network address",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_net.address()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_net"]
+          }
+        },
+        "---",
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "text from [ADDRESS]",
+          "arguments": {
+            "ADDRESS": {
+              "type": "string",
+              "default": "https://example.com/hello.txt"
+            }
+          },
+          "notes": "http://, https:// or tcp://server:port/text to send first. Empty when it fails; the console says why.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.text(${ADDRESS})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "lines",
+          "blockType": "reporter",
+          "text": "lines from [ADDRESS] as an array",
+          "arguments": {
+            "ADDRESS": {
+              "type": "string",
+              "default": "https://example.com/hello.txt"
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.lines(${ADDRESS})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "json",
+          "blockType": "reporter",
+          "text": "JSON from [ADDRESS]",
+          "arguments": {
+            "ADDRESS": {
+              "type": "string",
+              "default": "https://example.com/weather.json"
+            }
+          },
+          "gives": "array",
+          "notes": "Put it in a variable and read it with the JSON blocks.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.json(${ADDRESS})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "save",
+          "blockType": "command",
+          "text": "save [ADDRESS] as file [PATH]",
+          "arguments": {
+            "ADDRESS": {
+              "type": "string",
+              "default": "https://example.com/hello.txt"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "hello.txt"
+            }
+          },
+          "python": {
+            "code": "makerblocks_web.save(${ADDRESS}, ${PATH})\n",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "error",
+          "blockType": "reporter",
+          "text": "last network error",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.error()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        "---",
+        {
+          "opcode": "tcpConnect",
+          "blockType": "command",
+          "text": "connect TCP #[N] to [HOST] port [PORT]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "HOST": {
+              "type": "string",
+              "default": "192.168.1.10"
+            },
+            "PORT": {
+              "type": "number",
+              "default": "7000"
+            }
+          },
+          "python": {
+            "code": "makerblocks_web.connect(${N:field}, ${HOST}, ${PORT=80})\n",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "tcpSend",
+          "blockType": "command",
+          "text": "send line [TEXT] to TCP #[N]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "makerblocks_web.send(${N:field}, ${TEXT})\n",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "tcpLine",
+          "blockType": "reporter",
+          "text": "next line from TCP #[N], wait [SECONDS] seconds",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "SECONDS": {
+              "type": "number",
+              "default": "5"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.read_line(${N:field}, ${SECONDS=5})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "tcpConnected",
+          "blockType": "boolean",
+          "text": "TCP #[N] connected?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.connected(${N:field})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "tcpClose",
+          "blockType": "command",
+          "text": "close TCP #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "makerblocks_web.close(${N:field})\n",
+            "imports": ["import makerblocks_web"]
+          }
+        }
+      ],
+      "menus": {
+        "numbers": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "messages",
+      "name": "Messages",
+      "color1": "#0E9FB8",
+      "color2": "#0C8BA1",
+      "color3": "#0A778A",
+      "blocks": [
+        {
+          "opcode": "send",
+          "blockType": "command",
+          "text": "send message [TEXT] over [BY]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            },
+            "BY": {
+              "type": "string",
+              "menu": "radios",
+              "default": "wifi"
+            }
+          },
+          "notes": "To every board that listens the same way. Wi-Fi: boards on the same network, up to 1000 bytes. Bluetooth: boards nearby, no network needed, up to 128 bytes and about 0.2 seconds for every 16.",
+          "python": {
+            "code": "makerblocks_msg.send(${TEXT}, ${BY:field|quote})\n",
+            "imports": ["import makerblocks_msg"]
+          }
+        },
+        {
+          "opcode": "received",
+          "blockType": "boolean",
+          "text": "message received over [BY]?",
+          "arguments": {
+            "BY": {
+              "type": "string",
+              "menu": "radios",
+              "default": "wifi"
+            }
+          },
+          "notes": "Takes the next message: ask in a loop, then read it with the two blocks below.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_msg.received(${BY:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_msg"]
+          }
+        },
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "message over [BY]",
+          "arguments": {
+            "BY": {
+              "type": "string",
+              "menu": "radios",
+              "default": "wifi"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_msg.text(${BY:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_msg"]
+          }
+        },
+        {
+          "opcode": "sender",
+          "blockType": "reporter",
+          "text": "sender of the message over [BY]",
+          "arguments": {
+            "BY": {
+              "type": "string",
+              "menu": "radios",
+              "default": "wifi"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_msg.sender(${BY:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_msg"]
+          }
+        }
+      ],
+      "menus": {
+        "radios": {
+          "items": [
+            {
+              "text": "Wi-Fi",
+              "value": "wifi"
+            },
+            {
+              "text": "Bluetooth",
+              "value": "bluetooth"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "json",
+      "name": "JSON",
+      "color1": "#8A6D3B",
+      "color2": "#755C32",
+      "color3": "#614C29",
+      "blocks": [
+        {
+          "opcode": "parse",
+          "blockType": "reporter",
+          "text": "JSON from text [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "{\"temp\": 21}"
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_json.parse(${TEXT})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_json"]
+          }
+        },
+        "---",
+        {
+          "opcode": "get",
+          "blockType": "reporter",
+          "text": "[PATH] of JSON [JSON]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "weather[1].temp"
+            },
+            "JSON": {
+              "type": "array"
+            }
+          },
+          "notes": "Names with dots between, positions in brackets counted from 1. Empty when there is nothing.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_json.get(${JSON=None}, ${PATH})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_json"]
+          }
+        },
+        {
+          "opcode": "array",
+          "blockType": "reporter",
+          "text": "array [PATH] of JSON [JSON]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "weather"
+            },
+            "JSON": {
+              "type": "array"
+            }
+          },
+          "gives": "array",
+          "notes": "A list as an array; the names in an object.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_json.array(${JSON=None}, ${PATH})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_json"]
+          }
+        },
+        {
+          "opcode": "has",
+          "blockType": "boolean",
+          "text": "JSON [JSON] has [PATH]?",
+          "arguments": {
+            "JSON": {
+              "type": "array"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "temp"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_json.has(${JSON=None}, ${PATH})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_json"]
+          }
+        },
+        "---",
+        {
+          "opcode": "new",
+          "blockType": "reporter",
+          "text": "empty JSON object",
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "{}",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "put",
+          "blockType": "command",
+          "text": "set [PATH] of JSON [JSON] to [VALUE]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "temp"
+            },
+            "JSON": {
+              "type": "array"
+            },
+            "VALUE": {
+              "type": "string",
+              "default": "21"
+            }
+          },
+          "python": {
+            "code": "makerblocks_json.put(${JSON=None}, ${PATH}, ${VALUE})\n",
+            "imports": ["import makerblocks_json"]
+          }
+        },
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "JSON [JSON] as text",
+          "arguments": {
+            "JSON": {
+              "type": "array"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_json.text(${JSON=None})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_json"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "qr",
+      "name": "QR code",
+      "color1": "#4C5C75",
+      "color2": "#3E4C61",
+      "color3": "#313C4D",
+      "blocks": [
+        {
+          "opcode": "draw",
+          "blockType": "command",
+          "text": "draw QR code of [KIND] [TEXT] at x [X] y [Y] side [SIDE]",
+          "arguments": {
+            "KIND": {
+              "type": "string",
+              "menu": "kinds",
+              "default": "url"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "makerblocks.github.io"
+            },
+            "X": {
+              "type": "number",
+              "default": "0"
+            },
+            "Y": {
+              "type": "number",
+              "default": "0"
+            },
+            "SIDE": {
+              "type": "number",
+              "default": "120"
+            }
+          },
+          "notes": "At most SIDE pixels a side, with the light frame scanners need. Up to 213 bytes. Wi-Fi: name, password. Place: latitude, longitude.",
+          "python": {
+            "code": "makerblocks_qr.draw(${KIND:field|quote}, ${TEXT}, ${X=0}, ${Y=0}, ${SIDE=100})\n",
+            "imports": ["import makerblocks_qr"]
+          }
+        }
+      ],
+      "menus": {
+        "kinds": {
+          "items": [
+            {
+              "text": "text",
+              "value": "text"
+            },
+            {
+              "text": "web address",
+              "value": "url"
+            },
+            {
+              "text": "Wi-Fi (name, password)",
+              "value": "wifi"
+            },
+            {
+              "text": "e-mail address",
+              "value": "email"
+            },
+            {
+              "text": "phone number",
+              "value": "phone"
+            },
+            {
+              "text": "place (latitude, longitude)",
+              "value": "place"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pictures",
+      "name": "Pictures",
+      "color1": "#7D5BD9",
+      "color2": "#6B4DC0",
+      "color3": "#5A40A5",
+      "blocks": [
+        {
+          "opcode": "fetch",
+          "blockType": "reporter",
+          "text": "picture from [ADDRESS]",
+          "arguments": {
+            "ADDRESS": {
+              "type": "string",
+              "default": "https://example.com/cat.jpg"
+            }
+          },
+          "gives": "image",
+          "notes": "JPEG (not progressive) or BMP. A small black image when it fails; the console says why.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_web.image(${ADDRESS})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_web"]
+          }
+        },
+        {
+          "opcode": "load",
+          "blockType": "reporter",
+          "text": "picture from file [PATH]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "cat.jpg"
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "load_image(${PATH})",
+            "order": "ATOMIC"
+          }
+        }
+      ]
     },
     {
       "id": "console",

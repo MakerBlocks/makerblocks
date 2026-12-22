@@ -37,6 +37,9 @@ const boardOpcodes = () => {
   return opcodes
 }
 
+/** The categories that need a network, a second board or a file: tried by their own tests, not by a demo project. */
+const WITHOUT_DEMO = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+
 const isCore = (opcode) => CORE_TYPES.has(opcode) || CORE_PREFIXES.some((prefix) => opcode.startsWith(prefix))
 
 const readProject = async (file) => {
@@ -52,7 +55,8 @@ const demoFiles = fs
 
 describe('AMOLED hardware demos', () => {
   test('one demo per category plus events, each with a README entry and the expected Python', () => {
-    const expected = [...board.blocks.categories.map((c) => c.id), 'events'].sort()
+    const shown = board.blocks.categories.map((c) => c.id).filter((id) => !WITHOUT_DEMO.includes(id))
+    const expected = [...shown, 'events'].sort()
     expect(demoFiles.map((f) => f.replace(/\.sb3$/, ''))).toEqual(expected)
     const readme = fs.readFileSync(path.join(DEMOS_DIR, 'README.md'), 'utf8')
     for (const name of expected) {
@@ -112,7 +116,8 @@ describe('AMOLED hardware demos', () => {
         for (const block of Object.values(project.targets[0].blocks)) used.add(block.opcode)
       }),
     ).then(() => {
-      const unused = [...known].filter((opcode) => !used.has(opcode))
+      const demoed = (opcode) => !WITHOUT_DEMO.some((id) => opcode.startsWith(`${deviceId}_${id}_`))
+      const unused = [...known].filter((opcode) => demoed(opcode) && !used.has(opcode))
       expect(unused).toEqual([])
     })
   })

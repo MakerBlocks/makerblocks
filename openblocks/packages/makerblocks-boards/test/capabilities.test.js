@@ -428,7 +428,7 @@ describe('the merge with a probe, tooltips and the upload gate', () => {
     const tip = blockTooltip(report, 'makerblocks_sensors_temperature')
     expect(tip).toContain('? Cannot be determined')
     expect(tip).toContain('From pack Sensors 1.2.0\n  https://packs.test/sensors/pack.json\n  hash abcdef012345…')
-    expect(tip).toContain(`Calls (board API ${c3.manifest.firmware.apiVersion}):\n  ✓ sensors.temperature()`)
+    expect(tip).toContain(`Calls (board API ${c3.api.apiVersion}):\n  ✓ sensors.temperature()`)
     expect(tip).toContain('Requires:\n  ✓ i2c\n  ✓ onewire')
     expect(tip).toMatch(/Peripherals \(probed \d\d:\d\d:\d\d, 87 ms\):/)
     expect(tip).toContain('  ✓ BMP280 found at 0x76 on I2C bus 0 (id 0x58)')
@@ -439,12 +439,12 @@ describe('the merge with a probe, tooltips and the upload gate', () => {
     )
     const boardTip = blockTooltip(report, 'makerblocks_pin_setDigitalOutput')
     expect(boardTip).toBe(
-      `✓ Works on this board\nFrom board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})\nCalls (board API ${c3.manifest.firmware.apiVersion}):\n  ✓ set_pin()\nReady to use.`,
+      `✓ Works on this board\nFrom board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})\nCalls (board API ${c3.api.apiVersion}):\n  ✓ set_pin()\nReady to use.`,
     )
     // In another language each line is said, and the marks, names, versions and calls stay.
     const said = blockTooltip(report, 'makerblocks_pin_setDigitalOutput', (text) => `«${text}»`)
     expect(said).toBe(
-      `✓ «Works on this board»\n«From board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})»\n«Calls (board API ${c3.manifest.firmware.apiVersion}):»\n  ✓ set_pin()\n«Ready to use.»`,
+      `✓ «Works on this board»\n«From board SpotPear C3-1.44 (firmware ${c3.manifest.firmware.version})»\n«Calls (board API ${c3.api.apiVersion}):»\n  ✓ set_pin()\n«Ready to use.»`,
     )
     const packTip = blockTooltip(report, 'makerblocks_sensors_temperature', (text) => `«${text}»`)
     expect(packTip).toContain('  ✓ «BMP280 found at 0x76 on I2C bus 0 (id 0x58)»')

@@ -62,14 +62,21 @@
     "packs": {
       "description": "The board's own block packs: a pack index URL relative to the manifest, as a string (mode complement) or {index, mode}; mode replace hides the bundled packs for this board.",
       "oneOf": [
-        { "type": "string" },
+        {
+          "type": "string"
+        },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["index"],
           "properties": {
-            "index": { "type": "string" },
-            "mode": { "type": "string", "enum": ["complement", "replace"] }
+            "index": {
+              "type": "string"
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["complement", "replace"]
+            }
           }
         }
       ]
@@ -361,7 +368,14 @@
       },
       "else": {
         "not": {
-          "anyOf": [{ "required": ["universal"] }, { "required": ["alternatives"] }]
+          "anyOf": [
+            {
+              "required": ["universal"]
+            },
+            {
+              "required": ["alternatives"]
+            }
+          ]
         },
         "properties": {
           "images": {
@@ -648,8 +662,35 @@
             "description": "Unique among the board's settings; saved in projects."
           },
           "type": {
-            "enum": ["choice"],
-            "description": "choice: one of the options."
+            "enum": ["choice", "text"],
+            "description": "choice: one of the options. text: what the person types (options is [], default \"\")."
+          },
+          "scope": {
+            "enum": ["computer"],
+            "description": "The browser keeps the value for every project and board; no project saves it. Required for a text."
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["setting", "value"],
+            "description": "Shown and applied only while an earlier setting has this value.",
+            "properties": {
+              "setting": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          },
+          "secret": {
+            "type": "boolean",
+            "description": "A text that is not shown as it is typed, nor in the upload's log."
+          },
+          "python": {
+            "type": "string",
+            "pattern": "\\$\\{value\\}",
+            "description": "A text's statements, run like an option's: ${value} is the text as a Python string."
           },
           "label": {
             "type": "string",
@@ -676,7 +717,6 @@
           },
           "options": {
             "type": "array",
-            "minItems": 2,
             "description": "From the most permissive to the strictest: when extensions ask for different options, the one listed last is used.",
             "items": {
               "type": "object",
@@ -696,8 +736,7 @@
                 },
                 "python": {
                   "type": "string",
-                  "minLength": 1,
-                  "description": "MicroPython statements that put the option in force, run after the program is written and before the board restarts."
+                  "description": "MicroPython statements that put the option in force, run after the program is written and before the board restarts. \"\" leaves the board as it is."
                 },
                 "raw": {
                   "type": "array",
@@ -721,6 +760,31 @@
                   }
                 }
               }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "type": {
+              "const": "text"
+            }
+          }
+        },
+        "then": {
+          "required": ["scope", "python"],
+          "properties": {
+            "options": {
+              "maxItems": 0
+            },
+            "default": {
+              "const": ""
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "options": {
+              "minItems": 2
             }
           }
         }
@@ -761,8 +825,17 @@
               "additionalProperties": false,
               "required": ["label", "without"],
               "properties": {
-                "label": { "type": "string", "minLength": 1 },
-                "without": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "without": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                }
               }
             }
           },

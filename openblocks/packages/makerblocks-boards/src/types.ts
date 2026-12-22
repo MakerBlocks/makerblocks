@@ -376,7 +376,10 @@ export interface BoardSettingOption {
   value: string
   label: string
   description?: string
-  /** MicroPython statements that put the option in force on the board, run after the program is written. */
+  /**
+   * MicroPython statements that put the option in force on the board, run after the program is written. "" leaves the
+   * board as it is.
+   */
   python: string
   raw?: BoardSettingRaw[]
 }
@@ -388,11 +391,22 @@ export interface BoardSettingOption {
 export interface BoardSetting {
   /** kebab-case, unique among the board's settings, saved in projects. */
   id: string
-  /** `choice`: one of `options`. */
-  type: 'choice'
+  /** `choice`: one of `options`. `text`: what the person types, given to `python`. */
+  type: 'choice' | 'text'
   label: string
   description?: string
-  /** The option in force when the project chooses none: what the board does by itself. */
+  /**
+   * `computer`: a value of the person's own, not of the project (a Wi-Fi password): the browser keeps it for every
+   * project and board, no project saves it, and what a project says about it is ignored.
+   */
+  scope?: 'computer'
+  /** Shown and applied only while another setting of the board has this value. */
+  when?: { setting: string; value: string }
+  /** A `text` that is not shown as it is typed, nor in the upload's log. */
+  secret?: boolean
+  /** A `text`'s statements, run like an option's: `${value}` is the text as a Python string. */
+  python?: string
+  /** The option in force when the project chooses none: what the board does by itself. "" for a `text`. */
   default: string
   /**
    * The options, from the most permissive to the strictest: when extensions ask for different options, the one

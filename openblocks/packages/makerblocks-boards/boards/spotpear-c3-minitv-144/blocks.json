@@ -693,6 +693,18 @@
       }
     },
     {
+      "include": "common:network"
+    },
+    {
+      "include": "common:messages"
+    },
+    {
+      "include": "common:json"
+    },
+    {
+      "include": "common:qr"
+    },
+    {
       "include": "common:console"
     }
   ],

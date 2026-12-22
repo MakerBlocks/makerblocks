@@ -39,10 +39,25 @@ const MANIFEST_KEYS = [
   'variants',
   'settings',
 ]
-const SETTING_KEYS = ['id', 'type', 'label', 'description', 'default', 'options', 'requires']
+const SETTING_KEYS = [
+  'id',
+  'type',
+  'label',
+  'description',
+  'default',
+  'options',
+  'requires',
+  'scope',
+  'when',
+  'secret',
+  'python',
+]
+/** Where a text setting's statements take the text. */
+// eslint-disable-next-line no-template-curly-in-string -- the manifests' placeholder, not a template
+const TEXT_VALUE = '${value}'
 const SETTING_OPTION_KEYS = ['value', 'label', 'description', 'python', 'raw']
 const SETTING_RAW_KEYS = ['system', 'name', 'value']
-const SETTING_TYPES = ['choice'] as const
+const SETTING_TYPES = ['choice', 'text'] as const
 const PYTHON_MODULE = /^[A-Za-z_][A-Za-z0-9_]*$/
 const VARIANT_KEYS = [
   'id',
@@ -530,8 +545,30 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.oneOf(`${path}.type`, s.type, SETTING_TYPES)
     c.string(`${path}.label`, s.label)
     c.string(`${path}.description`, s.description, false)
+    if (s.scope !== undefined) c.oneOf(`${path}.scope`, s.scope, ['computer'])
+    const when = c.object(`${path}.when`, s.when, false)
+    if (when) {
+      c.onlyKeys(`${path}.when`, when, ['setting', 'value'])
+      const other = c.string(`${path}.when.setting`, when.setting)
+      if (other !== null && (other === id || !settingIds.has(other))) {
+        c.fail(`${path}.when.setting`, `"${other}" is not a setting before this one`)
+      }
+      c.string(`${path}.when.value`, when.value)
+    }
     const values = new Set<string>()
-    const options = c.array(`${path}.options`, s.options)
+    if (s.type === 'text') {
+      if (s.secret !== undefined) c.boolean(`${path}.secret`, s.secret)
+      if (s.scope !== 'computer') c.fail(`${path}.scope`, 'a text is kept on the computer: expected "computer"')
+      const python = c.string(`${path}.python`, s.python)
+      if (python !== null && !python.includes(TEXT_VALUE)) c.fail(`${path}.python`, `must use ${TEXT_VALUE}`)
+      if (s.default !== '') c.fail(`${path}.default`, 'expected ""')
+      if (!Array.isArray(s.options) || s.options.length) c.fail(`${path}.options`, 'expected []')
+    } else {
+      for (const key of ['secret', 'python']) {
+        if (s[key] !== undefined) c.fail(`${path}.${key}`, 'only a text has it')
+      }
+    }
+    const options = s.type === 'text' ? null : c.array(`${path}.options`, s.options)
     if (options && options.length < 2) c.fail(`${path}.options`, 'a choice needs at least two options')
     options?.forEach((option, j) => {
       const at = `${path}.options[${j}]`
@@ -545,7 +582,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       }
       c.string(`${at}.label`, o.label)
       c.string(`${at}.description`, o.description, false)
-      c.string(`${at}.python`, o.python)
+      if (o.python !== '') c.string(`${at}.python`, o.python)
       c.array(`${at}.raw`, o.raw, false)?.forEach((raw, k) => {
         const r = c.object(`${at}.raw[${k}]`, raw)
         if (!r) return
@@ -558,7 +595,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         }
       })
     })
-    const fallback = c.string(`${path}.default`, s.default)
+    const fallback = s.type === 'text' ? null : c.string(`${path}.default`, s.default)
     if (fallback !== null && options && !values.has(fallback)) {
       c.fail(`${path}.default`, `"${fallback}" is not one of the options`)
     }

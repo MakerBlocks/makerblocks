@@ -44,7 +44,15 @@ describe('bundled boards against their api.json', () => {
     test(`${board.id}: ${byHand ? 'has an api.json written by hand' : wip ? 'is a work in progress with an api.json' : own ? 'has an api.json' : SHARED_FIRMWARE[board.id] ? `runs the ${SHARED_FIRMWARE[board.id]} firmware` : 'has no firmware API'}`, () => {
       expect(fs.existsSync(apiFile)).toBe(own || byHand)
       expect(board.api === null).toBe(!own && !byHand)
-      if (own && !wip) expect(board.api.apiVersion).toBe(board.manifest.firmware.apiVersion)
+      // The manifest describes the released images; api.json describes the source, which gets new functions first and
+      // reaches users with the next release (the editor greys what the connected board's own API lacks). So api.json
+      // may be ahead of the release within the same major version, never behind it.
+      if (own && !wip) {
+        const [major, minor] = board.api.apiVersion.split('.').map(Number)
+        const [releasedMajor, releasedMinor] = board.manifest.firmware.apiVersion.split('.').map(Number)
+        expect(major).toBe(releasedMajor)
+        expect(minor).toBeGreaterThanOrEqual(releasedMinor)
+      }
       // its firmware is its maker's, installed unchanged: it names no API version of ours
       if (byHand) expect(board.manifest.firmware?.apiVersion).toBeUndefined()
     })
