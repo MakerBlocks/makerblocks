@@ -41,6 +41,7 @@ describe('the feature vocabulary', () => {
       'wifi',
       'ble',
       'display',
+      'camera',
       'audio-out',
       'audio-in',
       'battery',

@@ -65,6 +65,15 @@ s = b.fit(20, 20)
 print("fit", s, sorted({hex(s.get(x, y)) for x in range(20) for y in range(20)}), hex(s.get(0, 0)), hex(s.get(19, 19)))
 print("same size", bytes(b.fit(192, 108)) == bytes(b), "larger", b.fit(300, 10))
 
+# to colour and to a BMP file
+g = Image(3, 2, GRAY, bytes((0, 128, 255, 10, 20, 30)))
+c = g.rgb()
+print("rgb", c, c.rgb() is c, hex(c.get(2, 0)))
+bmp = p.bmp()
+print("bmp", len(bmp), bmp[:2], bmp[18], bmp[22], "red pixel", bytes(bmp[54 + 4 * 24 + 2 * 3 : 54 + 4 * 24 + 3 * 3]))
+
+print("floats from arithmetic", p.resize(90 / 20, 3.0), hex(p.get(1.9, 5 / 5)), p.copy().threshold(127.6))
+
 refused("0 wide", Image, 0, 5)
 refused("too wide", Image, 5000, 5)
 refused("format", Image, 5, 5, 7)

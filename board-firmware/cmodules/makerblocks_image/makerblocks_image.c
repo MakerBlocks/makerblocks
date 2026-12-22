@@ -38,6 +38,18 @@ typedef struct {
 
 static const mp_obj_type_t image_type;
 
+// A number of the blocks: arithmetic there gives floats (90 / 2), which are rounded.
+static mp_int_t int_arg(mp_obj_t obj) {
+    if (mp_obj_is_float(obj)) {
+        mp_float_t f = mp_obj_get_float(obj);
+        if (f != f || f > (mp_float_t)1e9 || f < (mp_float_t)-1e9) {
+            mp_raise_ValueError(MP_ERROR_TEXT("number out of range"));
+        }
+        return (mp_int_t)(f < 0 ? f - (mp_float_t)0.5 : f + (mp_float_t)0.5);
+    }
+    return mp_obj_get_int(obj);
+}
+
 static size_t image_len(const image_obj_t *im) {
     return (size_t)im->width * im->height * (im->format == FORMAT_RGB565 ? 2 : 1);
 }
@@ -111,8 +123,8 @@ static inline void pixel_copy(image_obj_t *to, size_t i, const image_obj_t *from
 
 static mp_obj_t image_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args) {
     mp_arg_check_num(n_args, n_kw, 2, 4, false);
-    image_obj_t *im = image_new(mp_obj_get_int(args[0]), mp_obj_get_int(args[1]),
-        n_args > 2 ? mp_obj_get_int(args[2]) : FORMAT_RGB565);
+    image_obj_t *im = image_new(int_arg(args[0]), int_arg(args[1]),
+        n_args > 2 ? int_arg(args[2]) : FORMAT_RGB565);
     if (n_args > 3) { // its pixels, copied
         mp_buffer_info_t buf;
         mp_get_buffer_raise(args[3], &buf, MP_BUFFER_READ);
@@ -156,7 +168,7 @@ static void image_attr(mp_obj_t self_in, qstr attr, mp_obj_t *dest) {
 // get(x, y): the pixel's colour, 0xRRGGBB; 0 outside the image.
 static mp_obj_t image_get(mp_obj_t self_in, mp_obj_t x_in, mp_obj_t y_in) {
     image_obj_t *im = MP_OBJ_TO_PTR(self_in);
-    mp_int_t x = mp_obj_get_int(x_in), y = mp_obj_get_int(y_in);
+    mp_int_t x = int_arg(x_in), y = int_arg(y_in);
     if (x < 0 || y < 0 || x >= im->width || y >= im->height) {
         return MP_OBJ_NEW_SMALL_INT(0);
     }
@@ -167,9 +179,9 @@ static MP_DEFINE_CONST_FUN_OBJ_3(image_get_obj, image_get);
 // set(x, y, colour): nothing happens outside the image.
 static mp_obj_t image_set(size_t n_args, const mp_obj_t *args) {
     image_obj_t *im = MP_OBJ_TO_PTR(args[0]);
-    mp_int_t x = mp_obj_get_int(args[1]), y = mp_obj_get_int(args[2]);
+    mp_int_t x = int_arg(args[1]), y = int_arg(args[2]);
     if (x >= 0 && y >= 0 && x < im->width && y < im->height) {
-        pixel_put(im, (size_t)y * im->width + x, mp_obj_get_int_truncated(args[3]));
+        pixel_put(im, (size_t)y * im->width + x, int_arg(args[3]));
     }
     return mp_const_none;
 }
@@ -177,7 +189,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(image_set_obj, 4, 4, image_set);
 
 static mp_obj_t image_fill(mp_obj_t self_in, mp_obj_t rgb_in) {
     image_obj_t *im = MP_OBJ_TO_PTR(self_in);
-    uint32_t rgb = mp_obj_get_int_truncated(rgb_in);
+    uint32_t rgb = int_arg(rgb_in);
     for (size_t i = 0, n = (size_t)im->width * im->height; i < n; i++) {
         pixel_put(im, i, rgb);
     }
@@ -205,10 +217,63 @@ static mp_obj_t image_gray(mp_obj_t self_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(image_gray_obj, image_gray);
 
+// rgb(): the same picture in RGB565; the image itself when it is that already.
+static mp_obj_t image_rgb(mp_obj_t self_in) {
+    image_obj_t *im = MP_OBJ_TO_PTR(self_in);
+    if (im->format == FORMAT_RGB565) {
+        return self_in;
+    }
+    image_obj_t *out = image_new(im->width, im->height, FORMAT_RGB565);
+    for (size_t i = 0, n = (size_t)im->width * im->height; i < n; i++) {
+        pixel_put(out, i, pixel_rgb(im, i));
+    }
+    return MP_OBJ_FROM_PTR(out);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(image_rgb_obj, image_rgb);
+
+static void put32(uint8_t *p, uint32_t v) {
+    for (int i = 0; i < 4; i++) {
+        p[i] = v >> 8 * i;
+    }
+}
+
+// bmp(): the picture as the bytes of a BMP file, 24 bits per pixel, which every computer opens.
+static mp_obj_t image_bmp(mp_obj_t self_in) {
+    image_obj_t *im = MP_OBJ_TO_PTR(self_in);
+    const size_t header = 54, stride = ((size_t)im->width * 3 + 3) & ~(size_t)3, len = header + stride * im->height;
+    vstr_t vstr;
+    vstr_init_len(&vstr, len);
+    uint8_t *p = (uint8_t *)vstr.buf;
+    memset(p, 0, len);
+    p[0] = 'B';
+    p[1] = 'M';
+    put32(p + 2, len);
+    put32(p + 10, header);
+    put32(p + 14, 40);
+    put32(p + 18, im->width);
+    put32(p + 22, im->height);
+    p[26] = 1; // planes
+    p[28] = 24; // bits per pixel
+    put32(p + 34, len - header);
+    put32(p + 38, 2835); // 72 dots per inch
+    put32(p + 42, 2835);
+    for (size_t y = 0; y < im->height; y++) { // rows from the bottom up, each pixel blue, green, red
+        uint8_t *to = p + header + (im->height - 1 - y) * stride;
+        for (size_t x = 0; x < im->width; x++) {
+            uint32_t c = pixel_rgb(im, y * im->width + x);
+            *to++ = c;
+            *to++ = c >> 8;
+            *to++ = c >> 16;
+        }
+    }
+    return mp_obj_new_bytes_from_vstr(&vstr);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(image_bmp_obj, image_bmp);
+
 // threshold(level): white where the brightness is at least level (0 to 255), else black; a gray image.
 static mp_obj_t image_threshold(mp_obj_t self_in, mp_obj_t level_in) {
     image_obj_t *im = MP_OBJ_TO_PTR(self_in);
-    mp_int_t level = mp_obj_get_int(level_in);
+    mp_int_t level = int_arg(level_in);
     image_obj_t *out = image_new(im->width, im->height, FORMAT_GRAY);
     for (size_t i = 0, n = (size_t)im->width * im->height; i < n; i++) {
         out->data[i] = pixel_gray(im, i) >= level ? 255 : 0;
@@ -220,7 +285,7 @@ static MP_DEFINE_CONST_FUN_OBJ_2(image_threshold_obj, image_threshold);
 // Average of the source pixels under each new pixel when shrinking; the nearest one when growing.
 static mp_obj_t image_resize(mp_obj_t self_in, mp_obj_t w_in, mp_obj_t h_in) {
     image_obj_t *im = MP_OBJ_TO_PTR(self_in);
-    image_obj_t *out = image_new(mp_obj_get_int(w_in), mp_obj_get_int(h_in), im->format);
+    image_obj_t *out = image_new(int_arg(w_in), int_arg(h_in), im->format);
     for (uint32_t y = 0; y < out->height; y++) {
         uint32_t y0 = y * im->height / out->height, y1 = (y + 1) * im->height / out->height;
         y1 = y1 > y0 ? y1 : y0 + 1;
@@ -284,7 +349,7 @@ static mp_obj_t image_fit(mp_obj_t self_in, mp_obj_t w_in, mp_obj_t h_in) {
     if (im->format != FORMAT_RGB565) {
         mp_raise_ValueError(MP_ERROR_TEXT("a colour image only"));
     }
-    mp_obj_t out = makerblocks_image_new(mp_obj_get_int(w_in), mp_obj_get_int(h_in), im->format);
+    mp_obj_t out = makerblocks_image_new(int_arg(w_in), int_arg(h_in), im->format);
     makerblocks_image_fit(out, (const uint16_t *)im->data, im->width, im->height);
     return out;
 }
@@ -293,8 +358,8 @@ static MP_DEFINE_CONST_FUN_OBJ_3(image_fit_obj, image_fit);
 // crop(x, y, width, height): the part of the area that is inside the image.
 static mp_obj_t image_crop(size_t n_args, const mp_obj_t *args) {
     image_obj_t *im = MP_OBJ_TO_PTR(args[0]);
-    mp_int_t x0 = mp_obj_get_int(args[1]), y0 = mp_obj_get_int(args[2]);
-    mp_int_t w = mp_obj_get_int(args[3]), h = mp_obj_get_int(args[4]);
+    mp_int_t x0 = int_arg(args[1]), y0 = int_arg(args[2]);
+    mp_int_t w = int_arg(args[3]), h = int_arg(args[4]);
     if (w > MAX_SIDE) {
         w = MAX_SIDE;
     }
@@ -356,7 +421,7 @@ static MP_DEFINE_CONST_FUN_OBJ_1(image_average_obj, image_average);
 // cells(columns, rows): the average brightness (0 to 255) of each cell of a grid laid over the picture, by row.
 static mp_obj_t image_cells(mp_obj_t self_in, mp_obj_t cols_in, mp_obj_t rows_in) {
     image_obj_t *im = MP_OBJ_TO_PTR(self_in);
-    mp_int_t cols = mp_obj_get_int(cols_in), rows = mp_obj_get_int(rows_in);
+    mp_int_t cols = int_arg(cols_in), rows = int_arg(rows_in);
     if (cols < 1 || rows < 1 || cols > im->width || rows > im->height) {
         mp_raise_ValueError(MP_ERROR_TEXT("more cells than the image has pixels"));
     }
@@ -376,7 +441,7 @@ static MP_DEFINE_CONST_FUN_OBJ_3(image_cells_obj, image_cells);
 // motion(before, level=24): per cent of the picture whose brightness changed by at least level.
 static mp_obj_t image_motion(size_t n_args, const mp_obj_t *args) {
     image_obj_t *im = MP_OBJ_TO_PTR(args[0]), *before = image_arg(args[1]);
-    mp_int_t level = n_args > 2 ? mp_obj_get_int(args[2]) : 24;
+    mp_int_t level = n_args > 2 ? int_arg(args[2]) : 24;
     if (im->width != before->width || im->height != before->height) {
         mp_raise_ValueError(MP_ERROR_TEXT("the two images have different sizes"));
     }
@@ -432,9 +497,9 @@ static bool colour_matches(uint32_t c, hsv_t want, int tolerance) {
 
 static mp_obj_t image_find_color(size_t n_args, const mp_obj_t *args) {
     image_obj_t *im = MP_OBJ_TO_PTR(args[0]);
-    hsv_t want = hsv_of(mp_obj_get_int_truncated(args[1]));
-    int tolerance = n_args > 2 ? mp_obj_get_int(args[2]) : 10;
-    mp_int_t smallest = n_args > 3 ? mp_obj_get_int(args[3]) : 20;
+    hsv_t want = hsv_of(int_arg(args[1]));
+    int tolerance = n_args > 2 ? int_arg(args[2]) : 10;
+    mp_int_t smallest = n_args > 3 ? int_arg(args[3]) : 20;
     int step = (MAX(im->width, im->height) + SCAN_SIDE - 1) / SCAN_SIDE;
     int w = (im->width + step - 1) / step, h = (im->height + step - 1) / step;
     // The mask of matching points, then the stack of the flood fill: each point is pushed once.
@@ -509,6 +574,8 @@ static const mp_rom_map_elem_t image_locals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_fill), MP_ROM_PTR(&image_fill_obj) },
     { MP_ROM_QSTR(MP_QSTR_copy), MP_ROM_PTR(&image_copy_obj) },
     { MP_ROM_QSTR(MP_QSTR_gray), MP_ROM_PTR(&image_gray_obj) },
+    { MP_ROM_QSTR(MP_QSTR_rgb), MP_ROM_PTR(&image_rgb_obj) },
+    { MP_ROM_QSTR(MP_QSTR_bmp), MP_ROM_PTR(&image_bmp_obj) },
     { MP_ROM_QSTR(MP_QSTR_threshold), MP_ROM_PTR(&image_threshold_obj) },
     { MP_ROM_QSTR(MP_QSTR_resize), MP_ROM_PTR(&image_resize_obj) },
     { MP_ROM_QSTR(MP_QSTR_fit), MP_ROM_PTR(&image_fit_obj) },

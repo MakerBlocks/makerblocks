@@ -1,0 +1,485 @@
+{
+  "manifestVersion": 1,
+  "id": "waveshare-esp32-p4-wifi6-dev-kit",
+  "deviceId": "wavesharep4",
+  "name": "Waveshare ESP32-P4-WIFI6-DEV-KIT",
+  "vendor": "Waveshare",
+  "status": "wip",
+  "description": "A fast ESP32-P4 board (v3 chips) with connectors for a touch display and a Raspberry Pi camera, a speaker, a microphone, a microSD slot and 26 pins.",
+  "mcu": "ESP32-P4",
+  "icon": "icon.svg",
+  "tags": [
+    "microPython"
+  ],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://www.waveshare.com/esp32-p4-wifi6-dev-kit.htm",
+  "programMode": [
+    "upload"
+  ],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": [
+      "USB\\VID_1A86&PID_55D3"
+    ],
+    "probe": {
+      "bannerPrefix": "Waveshare ESP32-P4-WIFI6-DEV-KIT"
+    },
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
+  },
+  "blocks": "blocks.json",
+  "blocksVersion": 1,
+  "python": {
+    "module": "makerblocks",
+    "imports": [
+      "from makerblocks import *"
+    ],
+    "setup": "import random\nimport math\nimport machine\n\n"
+  },
+  "display": {
+    "width": 720,
+    "height": 1280,
+    "swapGB": false
+  },
+  "pins": [
+    {
+      "name": "IO0",
+      "id": 0,
+      "gpio": 0,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO1",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO2",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO3",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO4",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO5",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO6",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO7",
+      "function": "SDA",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The board's I2C bus: the audio chip, the DISPLAY and CAMERA connectors and the I2C socket share it",
+      "noteUnless": "i2c"
+    },
+    {
+      "name": "IO8",
+      "function": "SCL",
+      "id": 8,
+      "gpio": 8,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The board's I2C bus: the audio chip, the DISPLAY and CAMERA connectors and the I2C socket share it",
+      "noteUnless": "i2c"
+    },
+    {
+      "name": "IO20",
+      "id": 20,
+      "gpio": 20,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO21",
+      "id": 21,
+      "gpio": 21,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO22",
+      "id": 22,
+      "gpio": 22,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO23",
+      "id": 23,
+      "gpio": 23,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO24",
+      "function": "USB D-",
+      "id": 24,
+      "gpio": 24,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "One of the chip's own USB lines"
+    },
+    {
+      "name": "IO25",
+      "function": "USB D+",
+      "id": 25,
+      "gpio": 25,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "One of the chip's own USB lines"
+    },
+    {
+      "name": "IO26",
+      "id": 26,
+      "gpio": 26,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO27",
+      "id": 27,
+      "gpio": 27,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO32",
+      "id": 32,
+      "gpio": 32,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO33",
+      "id": 33,
+      "gpio": 33,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO36",
+      "id": 36,
+      "gpio": 36,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO45",
+      "id": 45,
+      "gpio": 45,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO46",
+      "id": 46,
+      "gpio": 46,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO47",
+      "id": 47,
+      "gpio": 47,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO48",
+      "id": 48,
+      "gpio": 48,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO53",
+      "function": "AMP",
+      "id": 53,
+      "gpio": 53,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "Switches the speaker amplifier too: high is on"
+    },
+    {
+      "name": "IO54",
+      "id": 54,
+      "gpio": 54,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    }
+  ],
+  "features": [
+    "buttons-1",
+    "pins-26",
+    "gpio",
+    "pwm",
+    "adc",
+    "i2c",
+    "uart",
+    "spi",
+    "i2s",
+    "onewire",
+    "sd",
+    "display",
+    "touch",
+    "camera",
+    "audio-out",
+    "audio-in",
+    "fat-vfs"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 7,
+        "scl": 8,
+        "freq": 400000,
+        "name": "the board's own (SDA IO7, SCL IO8)",
+        "devices": [
+          {
+            "addr": "0x18",
+            "name": "ES8311 audio codec"
+          },
+          {
+            "addr": "0x45",
+            "name": "display power and backlight (with a DSI display)"
+          },
+          {
+            "addr": "0x5D",
+            "name": "touch controller (with a DSI display)"
+          }
+        ]
+      }
+    ],
+    "onewire": {
+      "pins": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        20,
+        21,
+        22,
+        23,
+        26,
+        27,
+        32,
+        33,
+        36,
+        45,
+        46,
+        47,
+        48,
+        54
+      ]
+    }
+  },
+  "engines": {
+    "codec": {
+      "count": 1,
+      "audio": true,
+      "sampled": true,
+      "builtin": true,
+      "implicit": [
+        1
+      ]
+    },
+    "i2c": {
+      "count": 4,
+      "implicit": [
+        1
+      ],
+      "soft": 2
+    },
+    "uart": {
+      "count": 4
+    },
+    "spi": {
+      "count": 4,
+      "soft": 2
+    },
+    "pwm": {
+      "count": 8
+    },
+    "buzzer": {
+      "count": 2,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  }
+}

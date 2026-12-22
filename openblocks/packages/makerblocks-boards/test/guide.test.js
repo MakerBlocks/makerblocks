@@ -50,6 +50,7 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'spotpear-s3-amoled-143': '## 1.43 AMOLED',
       'spotpear-s3-ai-dog': '## AI Dog',
       'makergo-esp32c3-supermini': '## ESP32-C3 SuperMini',
+      'waveshare-esp32-p4-wifi6-dev-kit': '## ESP32-P4 WIFI6 DEV KIT',
       'bbc-microbit': '## BBC micro:bit',
     }
     for (const [id, heading] of Object.entries(sections)) {

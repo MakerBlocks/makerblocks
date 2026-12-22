@@ -1333,6 +1333,450 @@
       }
     },
     {
+      "id": "camera",
+      "name": "Camera",
+      "color1": "#0FA3A3",
+      "color2": "#0C8A8A",
+      "color3": "#0A7272",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up camera [N] [MODEL] on [PORT]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "MODEL": {
+              "type": "string",
+              "menu": "models",
+              "default": "0"
+            },
+            "PORT": {
+              "type": "string",
+              "menu": "ports",
+              "default": "CAMERA"
+            }
+          },
+          "python": {
+            "code": "camera_setup(${N:field}, ${MODEL:field}, '${PORT:field}')\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "picture",
+          "blockType": "reporter",
+          "text": "picture from camera [N], [WIDTH] wide and [HEIGHT] high",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": 320
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": 240
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "camera_picture(${N:field}, ${WIDTH=320}, ${HEIGHT=240})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "stop",
+          "blockType": "command",
+          "text": "stop camera [N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "camera_stop(${N:field})\n"
+          }
+        }
+      ],
+      "menus": {
+        "numbers": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        },
+        "models": {
+          "items": [
+            {
+              "text": "(any Raspberry Pi camera)",
+              "value": "0"
+            },
+            {
+              "text": "Camera Module 1 (OV5647)",
+              "value": "1"
+            },
+            {
+              "text": "Camera Module 2 (IMX219)",
+              "value": "2"
+            },
+            {
+              "text": "Camera Module 3 (IMX708)",
+              "value": "3"
+            }
+          ]
+        },
+        "ports": {
+          "items": [
+            {
+              "text": "the CAMERA connector",
+              "value": "CAMERA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "image",
+      "name": "Images",
+      "color1": "#7A5CD6",
+      "color2": "#6547C2",
+      "color3": "#5438A8",
+      "blocks": [
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show [IMAGE] at x [X] y [Y]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "X": {
+              "type": "number",
+              "default": 0
+            },
+            "Y": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "python": {
+            "code": "show_image(${IMAGE=None}, ${X=0}, ${Y=0})\n"
+          }
+        },
+        {
+          "opcode": "showFull",
+          "blockType": "command",
+          "text": "show [IMAGE] on the whole screen",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "python": {
+            "code": "show_image_full(${IMAGE=None})\n"
+          }
+        },
+        {
+          "opcode": "save",
+          "blockType": "command",
+          "text": "save [IMAGE] as [PATH]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "/sd/photo.bmp"
+            }
+          },
+          "python": {
+            "code": "save_image(${IMAGE=None}, ${PATH})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "resize",
+          "blockType": "reporter",
+          "text": "[IMAGE] resized to [WIDTH] by [HEIGHT]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": 96
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": 96
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_resize(${IMAGE=None}, ${WIDTH=96}, ${HEIGHT=96})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "crop",
+          "blockType": "reporter",
+          "text": "part of [IMAGE] from x [X] y [Y], [WIDTH] wide and [HEIGHT] high",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "X": {
+              "type": "number",
+              "default": 0
+            },
+            "Y": {
+              "type": "number",
+              "default": 0
+            },
+            "WIDTH": {
+              "type": "number",
+              "default": 100
+            },
+            "HEIGHT": {
+              "type": "number",
+              "default": 100
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_crop(${IMAGE=None}, ${X=0}, ${Y=0}, ${WIDTH=100}, ${HEIGHT=100})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "flip",
+          "blockType": "reporter",
+          "text": "[IMAGE] flipped [HOW]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "HOW": {
+              "type": "string",
+              "menu": "flips",
+              "default": "lr"
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_flip(${IMAGE=None}, ${HOW:item})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "gray",
+          "blockType": "reporter",
+          "text": "[IMAGE] in gray",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_gray(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "threshold",
+          "blockType": "reporter",
+          "text": "[IMAGE] in black and white, white from brightness [LEVEL]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "LEVEL": {
+              "type": "number",
+              "default": 128
+            }
+          },
+          "gives": "image",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_threshold(${IMAGE=None}, ${LEVEL=128})",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "width",
+          "blockType": "reporter",
+          "text": "width of image [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_width(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "height",
+          "blockType": "reporter",
+          "text": "height of image [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_height(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "colourAt",
+          "blockType": "reporter",
+          "text": "colour at x [X] y [Y] of [IMAGE]",
+          "arguments": {
+            "X": {
+              "type": "number",
+              "default": 0
+            },
+            "Y": {
+              "type": "number",
+              "default": 0
+            },
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_colour(${IMAGE=None}, ${X=0}, ${Y=0})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "average",
+          "blockType": "reporter",
+          "text": "brightness of [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_brightness(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "motion",
+          "blockType": "reporter",
+          "text": "% of [IMAGE] that changed since [BEFORE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "BEFORE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_motion(${IMAGE=None}, ${BEFORE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "cells",
+          "blockType": "reporter",
+          "text": "brightness of [IMAGE] as a 2D array, [COLUMNS] wide and [ROWS] high",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            },
+            "COLUMNS": {
+              "type": "number",
+              "default": 16
+            },
+            "ROWS": {
+              "type": "number",
+              "default": 12
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_cells(${IMAGE=None}, ${COLUMNS=16}, ${ROWS=12})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "findColour",
+          "blockType": "reporter",
+          "text": "patches of [COLOR] in [IMAGE] as a 2D array (x, y, width, height, pixels)",
+          "arguments": {
+            "COLOR": {
+              "type": "color"
+            },
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_find_colour(${IMAGE=None}, ${COLOR|hex|strip})",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "flips": {
+          "items": [
+            {
+              "text": "left to right",
+              "value": "lr",
+              "python": "True, False"
+            },
+            {
+              "text": "top to bottom",
+              "value": "tb",
+              "python": "False, True"
+            },
+            {
+              "text": "both ways",
+              "value": "both",
+              "python": "True, True"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "sound",
       "name": "Sound",
       "color1": "#CF63CF",

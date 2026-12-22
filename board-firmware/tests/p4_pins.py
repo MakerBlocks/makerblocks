@@ -30,6 +30,6 @@ class Screen:
         return [[0, 10, 20, 5], [3, 700, 1200, 9]]
 
 
-mb._screen = Screen()
+mb._display = Screen()
 t = mb.touches()
 print("touches", mb.touch_count(), "of", mb.touch_max(), "second finger x", t[1][1], "y", t[1][2])

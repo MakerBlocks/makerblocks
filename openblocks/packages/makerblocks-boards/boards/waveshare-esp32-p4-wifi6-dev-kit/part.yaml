@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The Waveshare ESP32-P4-WIFI6-DEV-KIT as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pads
+# come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# The 40-pin header as Waveshare's pinout shows it, seen from above with the USB sockets on the left:
+#
+#    1 3V3  | 5V   2
+#    3 IO7  | 5V   4
+#    5 IO8  | GND  6
+#    7 IO23 | TXD  8
+#    9 GND  | RXD  10
+#   11 IO21 | IO22 12
+#   13 IO20 | GND  14
+#   15 IO6  | IO5  16
+#   17 3V3  | IO4  18
+#   19 IO3  | GND  20
+#   21 IO2  | IO1  22
+#   23 IO0  | IO36 24
+#   25 GND  | IO32 26
+#   27 IO24 | IO25 28
+#   29 IO33 | GND  30
+#   31 IO26 | IO54 32
+#   33 IO48 | GND  34
+#   35 IO53 | IO46 36
+#   37 IO47 | IO27 38
+#   39 GND  | IO45 40
+#
+# The drawing is not to scale: the header's two rows are drawn on the two long edges, so that every pad has its name.
+part: 1
+id: waveshare-esp32-p4-wifi6-dev-kit
+name: Waveshare ESP32-P4-WIFI6-DEV-KIT
+kind: board
+category: controllers
+art: art.svg
+outline: { shape: rect, width: 16, height: 42 }
+pinDefaults:
+  # ESP32-P4 pins work at 3.3 V and are not 5 V tolerant.
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          3V3,
+          IO7,
+          IO8,
+          IO23,
+          GND2,
+          IO21,
+          IO20,
+          IO6,
+          3V32,
+          IO3,
+          IO2,
+          IO0,
+          GND5,
+          IO24,
+          IO33,
+          IO26,
+          IO48,
+          IO53,
+          IO47,
+          GND8,
+        ],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          5V,
+          5V2,
+          GND,
+          TXD,
+          RXD,
+          IO22,
+          GND3,
+          IO5,
+          IO4,
+          GND4,
+          IO1,
+          IO36,
+          IO32,
+          IO25,
+          GND6,
+          IO54,
+          GND7,
+          IO46,
+          IO27,
+          IO45,
+        ],
+    }
+pins:
+  IO0: { type: io, silk: '0' }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2' }
+  IO3: { type: io, silk: '3' }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8' }
+  IO20: { type: io, silk: '20' }
+  IO21: { type: io, silk: '21' }
+  IO22: { type: io, silk: '22' }
+  IO23: { type: io, silk: '23' }
+  IO24: { type: io, silk: '24' }
+  IO25: { type: io, silk: '25' }
+  IO26: { type: io, silk: '26' }
+  IO27: { type: io, silk: '27' }
+  IO32: { type: io, silk: '32' }
+  IO33: { type: io, silk: '33' }
+  IO36: { type: io, silk: '36' }
+  IO45: { type: io, silk: '45' }
+  IO46: { type: io, silk: '46' }
+  IO47: { type: io, silk: '47' }
+  IO48: { type: io, silk: '48' }
+  IO53: { type: io, silk: '53' }
+  IO54: { type: io, silk: '54' }
+  TXD: { type: nc, note: 'The console (GPIO37), used by the editor through the USB TO UART socket.' }
+  RXD: { type: nc, note: 'The console (GPIO38), used by the editor through the USB TO UART socket.' }
+  3V3: { type: power-out, volts: 3.3 }
+  3V32: { type: power-out, volts: 3.3, label: 3V3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  5V2: { type: power-out, volts: 5, label: 5V, note: 'USB power: live only while USB is plugged in.' }
+  GND: { type: ground }
+  GND2: { type: ground, label: GND }
+  GND3: { type: ground, label: GND }
+  GND4: { type: ground, label: GND }
+  GND5: { type: ground, label: GND }
+  GND6: { type: ground, label: GND }
+  GND7: { type: ground, label: GND }
+  GND8: { type: ground, label: GND }
+internal:
+  - [GND, GND2, GND3, GND4, GND5, GND6, GND7, GND8]
+  - [3V3, 3V32]
+  - [5V, 5V2]
+controls:
+  BOOT: { kind: button, at: [6, 4], gpio: 35, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [10, 4], note: 'Restarts the board.' }

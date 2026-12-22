@@ -14,6 +14,9 @@ gray is matched by brightness True []
 motion 0 100 25
 fit <image 20x20 colour> ['0xff', '0xff00'] 0xff 0xff00
 same size True larger <image 300x10 colour>
+rgb <image 3x2 colour> True 0xffffff
+bmp 198 b'BM' 8 6 red pixel b'\x00\x00\xff'
+floats from arithmetic <image 5x3 colour> 0xff0000 <image 8x6 gray>
 0 wide -> ValueError an image is 1 to 4096 pixels wide and high
 too wide -> ValueError an image is 1 to 4096 pixels wide and high
 format -> ValueError unknown image format

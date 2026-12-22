@@ -44,6 +44,7 @@ export const FEATURE_GLYPHS: Readonly<Record<string, string>> = Object.freeze({
   ),
   ble: wrap('Bluetooth', '<path d="M4 4l8 8-4 3V1l4 3-8 8"/>'),
   display: wrap('display', '<rect x="1.5" y="2.5" width="13" height="9" rx="1"/><path d="M5 14h6"/>'),
+  camera: wrap('camera', '<path d="M1.5 5h3l1-2h5l1 2h3v8h-13z"/><circle cx="8" cy="8.8" r="2.3"/>'),
   'audio-out': wrap('speaker', '<path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6a3 3 0 0 1 0 4M13 4a6 6 0 0 1 0 8"/>'),
   'audio-in': wrap(
     'microphone',

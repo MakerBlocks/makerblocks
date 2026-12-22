@@ -536,6 +536,7 @@
               "wifi",
               "ble",
               "display",
+              "camera",
               "audio-out",
               "audio-in",
               "battery"

@@ -38,6 +38,8 @@ describe('loadBundledBoards', () => {
       'timer',
       'display',
       'sprites',
+      'camera',
+      'image',
       'sound',
       'console',
     ])
@@ -150,6 +152,7 @@ describe('the 16x16 show-image default', () => {
       'spotpear-s3-ai-dog',
       'spotpear-s3-amoled-143',
       'spotpear-s3-lcd-128-box',
+      'waveshare-esp32-p4-wifi6-dev-kit',
     ])
     for (const board of boards) {
       for (const value of defaultsOf(board.blocks)) {
