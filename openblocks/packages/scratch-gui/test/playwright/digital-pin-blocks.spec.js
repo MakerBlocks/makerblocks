@@ -32,6 +32,15 @@ test('read digital pin is a round reporter, digital pin reads a condition with a
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
 
+    // the code panel can be there before the board's blocks are in the palette
+    await page.waitForFunction(() => {
+        const flyout = window.__makerblocksTestHooks.ScratchBlocks.getMainWorkspace().getFlyout();
+        const types = flyout.getWorkspace().getTopBlocks(false)
+            .map(block => block.type);
+        return ['readDigitalPin', 'digitalPinReads', 'readAnalogPin', 'pinTouched']
+            .every(name => types.includes(`makerblocks_pin_${name}`));
+    });
+
     const shapes = await page.evaluate(() => {
         const {ScratchBlocks} = window.__makerblocksTestHooks;
         const flyout = ScratchBlocks.getMainWorkspace().getFlyout()
