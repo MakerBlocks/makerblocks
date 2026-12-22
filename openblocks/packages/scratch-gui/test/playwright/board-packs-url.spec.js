@@ -2,14 +2,10 @@
 const {test, expect} = require('@playwright/test');
 
 // MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+// (set in the page, not by an init script: see hardware-layout.spec.js)
 test.beforeEach(async ({page}) => {
-    await page.addInitScript(() => {
-        try {
-            localStorage.setItem('makerblocks.codePanel', 'shown');
-        } catch (e) {
-            // a frame without storage
-        }
-    });
+    await page.goto('index.html');
+    await page.evaluate(() => localStorage.setItem('makerblocks.codePanel', 'shown'));
 });
 /**
  * OpenBlock / MakerBlocks, "Boards from a URL" (docs/design-packs-and-capabilities.md): a board's manifest names its

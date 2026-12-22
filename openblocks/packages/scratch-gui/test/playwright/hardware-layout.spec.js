@@ -1,14 +1,11 @@
 const {test, expect} = require('@playwright/test');
 
-// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it
+// MakerBlocks: the code panel is hidden until shown (src/lib/makerblocks-code-panel.js); these tests use it.
+// Set once in the page and not by an init script: on file:// pages Chromium now and then starts a reloaded page
+// with an empty localStorage when an init script reads or writes it, and these tests check what a reload keeps.
 test.beforeEach(async ({page}) => {
-    await page.addInitScript(() => {
-        try {
-            localStorage.setItem('makerblocks.codePanel', 'shown');
-        } catch (e) {
-            // a frame without storage
-        }
-    });
+    await page.goto('index.html');
+    await page.evaluate(() => localStorage.setItem('makerblocks.codePanel', 'shown'));
 });
 
 test.describe('hardware panel layout', () => {
