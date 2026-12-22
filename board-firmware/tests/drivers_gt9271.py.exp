@@ -1,0 +1,8 @@
+0x5d 9271 (800, 1280, 10)
+nobody []
+10 fingers [0, 10, 1270, 20] [9, 640, 370, 29] asked for the next 1
+between two scans True 1
+one left [[3, 799, 1279, 300]]
+all lifted []
+0x14 911 (720, 1280, 5)
+OSError: no touch controller at 0x5D or 0x14

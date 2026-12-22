@@ -79,12 +79,13 @@ STAGE_SUBDIR_SPOTPEARS3AMOLED143 := spotpear-s3-amoled-143
 STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
 STAGE_SUBDIR_SPOTPEARS3AIDOG     := spotpear-s3-ai-dog
 STAGE_SUBDIR_MAKERGOC3SUPERMINI  := makergo-esp32c3-supermini
+STAGE_SUBDIR_WAVESHAREP4WIFI6    := waveshare-esp32-p4-wifi6-dev-kit
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
 # they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
 # would give the editor's manifest a firmware block, and the editor would then offer an image nobody has run on the
 # board. ALLOW_WIP=1 stages or releases one anyway, once it has been tried on the real hardware.
-WIP_BOARDS := SPOTPEARS3AIDOG
+WIP_BOARDS := SPOTPEARS3AIDOG WAVESHAREP4WIFI6
 
 BOARDS := $(notdir $(wildcard $(ROOT)/boards/*))
 MPY_CROSS := $(MPDIR)/mpy-cross/build/mpy-cross

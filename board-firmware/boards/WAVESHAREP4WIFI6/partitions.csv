@@ -1,0 +1,8 @@
+# Waveshare ESP32-P4-WIFI6-DEV-KIT partition table (16 MB flash): one 6 MB app slot (LVGL, the panel and camera
+# drivers), the rest is the user's filesystem.
+#
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x600000,
+vfs,      data, fat,     0x610000, 0x9F0000,

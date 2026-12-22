@@ -1,0 +1,18 @@
+# ESP32-P4NRW32X: 32 MB PSRAM in the package, 16 MB QIO flash. boards/sdkconfig.p4 sets the PSRAM and the oldest
+# silicon the image starts on, v3.0 (CONFIG_ESP32P4_REV_MIN_300): v1.x chips have another ROM and memory map and
+# would need an image of their own.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/WAVESHAREP4WIFI6/partitions.csv"
+
+# No build time in the images (the app's and the bootloader's description structures): a published image must not
+# carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
+
+# Newlib, not picolibc (ESP-IDF 6's default): the MakerBlocks function table hands newlib's functions to native
+# modules (as on the other boards).
+CONFIG_LIBC_NEWLIB=y

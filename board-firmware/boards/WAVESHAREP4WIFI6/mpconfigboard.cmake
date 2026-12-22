@@ -1,0 +1,22 @@
+include(boards/mpconfigboard_esp32p4_common.cmake)
+
+list(APPEND SDKCONFIG_DEFAULTS boards/WAVESHAREP4WIFI6/sdkconfig.board)
+
+set(MICROPY_FROZEN_MANIFEST ${MICROPY_BOARD_DIR}/manifest.py)
+
+# The DSI panels take native-endian RGB565.
+set(LV_CFLAGS -DLV_COLOR_DEPTH=16)
+
+# MICROPY_BOARD_DIR is the symlink under ports/esp32/boards, so resolve it before walking up.
+get_filename_component(MAKERBLOCKS_BOARD_REAL_DIR ${MICROPY_BOARD_DIR} REALPATH)
+# The DSI display connector.
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_dsi/micropython.cmake)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_fonts/micropython.cmake)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_stdin/micropython.cmake)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_pdm/micropython.cmake)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_adpcm/micropython.cmake)
+# MakeCode extensions' C++ as native modules: the CODAL-shaped runtime and its function table.
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_codal/micropython.cmake)
+
+# The LVGL binding, cloned into the MicroPython tree's user_modules/ by `make pin`.
+list(APPEND USER_C_MODULES ${CMAKE_SOURCE_DIR}/../../user_modules/lv_binding_micropython/micropython.cmake)

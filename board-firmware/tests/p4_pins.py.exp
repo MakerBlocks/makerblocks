@@ -1,0 +1,10 @@
+waveshare-esp32-p4-wifi6-dev-kit 26 pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 36, 45, 46, 47, 48, 53, 54]
+not on this board []
+pin 37 refused
+pin 38 refused
+pin 13 refused
+IO54 1
+analog 20 4095
+RuntimeError: pin 5 (GPIO5) has no ADC on this board; analog pins: [20, 21, 22, 23, 53, 54]
+I2C 1 [7, 8] button 35
+touches 2 of 10 second finger x 700 y 1200
