@@ -14,6 +14,8 @@ export interface BoardInfo {
   firmwareVersion: string | null
   /** The image's MicroPython build date (YYYY-MM-DD, from `info()` or `os.uname().version`), for the connect policy. */
   built: string | null
+  /** Which of the board's firmware types it runs, when it has several and its firmware says so (`info()["type"]`). */
+  type: string | null
   /** Feature names reported by `makerblocks_board.info()`; empty for the uname fallback. */
   features: string[]
   /** Where the information came from. */
@@ -82,6 +84,7 @@ export function boardInfoFromInfo(info: Record<string, unknown>): BoardInfo {
     firmwareVersion:
       str(info.firmwareVersion) ?? str(info.firmware_version) ?? str(info.firmware) ?? parseMachineVersion(machine),
     built: str(info.built) ?? null,
+    type: str(info.type) ?? null,
     features,
     source: 'makerblocks_board',
     raw: info,
@@ -101,6 +104,7 @@ export function boardInfoFromUname(fields: Partial<Record<string, string>>): Boa
     version: fields.release ?? fields.version ?? '',
     firmwareVersion: parseMachineVersion(machine),
     built: parseBuildDate(fields.version),
+    type: null,
     features: [],
     source: 'uname',
     raw: fields,

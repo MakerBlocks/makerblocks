@@ -151,6 +151,7 @@ export interface EspLoaderLike {
   chip?: { getChipRevision?(loader: EspLoaderLike): Promise<number> }
   /** The flash chip's JEDEC ID (RDID): manufacturer in bits 0–7, type in 8–15, size ID in 16–23. */
   readFlashId(): Promise<number>
+  readFlash?(addr: number, size: number): Promise<Uint8Array>
   writeFlash(options: {
     fileArray: { data: Uint8Array; address: number }[]
     flashSize: string
@@ -192,6 +193,8 @@ export interface FlashOptions {
 }
 
 export interface FlashResult {
+  /** The file area moved (another firmware type of the board): the files that were on the board are gone. */
+  filesErased: boolean
   chip: string
   strategy: FlashStrategy
   manifest: FlashManifest
@@ -414,14 +417,62 @@ export function formatFlashBytes(bytes: number): string {
  * @returns The end in bytes, or null when the image does not start with a partition table entry.
  */
 export function partitionTableEnd(image: Uint8Array): number | null {
+  const ends = partitions(image).map(({ offset, size }) => offset + size)
+  return ends.length ? Math.max(...ends) : null
+}
+
+/** An entry of an ESP-IDF partition table. */
+export interface Partition {
+  /** 0 application, 1 data. */
+  type: number
+  subtype: number
+  offset: number
+  size: number
+}
+
+/**
+ * The entries of an ESP-IDF partition table.
+ * @param image The table's bytes.
+ * @returns The entries; empty when the bytes do not start with one.
+ */
+export function partitions(image: Uint8Array): Partition[] {
   const view = new DataView(image.buffer, image.byteOffset, image.byteLength)
-  let end: number | null = null
+  const out: Partition[] = []
   // 32-byte entries, each starting with the magic AA 50; the table ends at the MD5 entry (EB EB) or erased flash
   for (let at = 0; at + 32 <= image.length && image[at] === 0xaa && image[at + 1] === 0x50; at += 32) {
-    end = Math.max(end ?? 0, view.getUint32(at + 4, true) + view.getUint32(at + 8, true))
+    out.push({
+      type: image[at + 2],
+      subtype: image[at + 3],
+      offset: view.getUint32(at + 4, true),
+      size: view.getUint32(at + 8, true),
+    })
   }
-  return end
+  return out
 }
+
+/** The data subtypes that hold files: FAT (MicroPython's own, whatever is in it), SPIFFS, LittleFS. */
+const FILE_SUBTYPES = [0x81, 0x82, 0x83]
+
+/**
+ * Where a new partition table puts files that the board's present one does not: another firmware type of the board
+ * has another layout. What lies there now is a piece of something else, and MicroPython refuses to start on it.
+ * @param before The table on the board.
+ * @param after The table that will be written.
+ * @returns The new places.
+ */
+export function movedFileAreas(before: Uint8Array, after: Uint8Array): Partition[] {
+  const old = partitions(before)
+  return partitions(after).filter(
+    ({ type, subtype, offset, size }) =>
+      type === 1 &&
+      FILE_SUBTYPES.includes(subtype) &&
+      !old.some((entry) => entry.type === 1 && entry.offset === offset && entry.size === size),
+  )
+}
+
+/** Enough of a file system's start to be cleared: LittleFS keeps its first two 4 KB blocks as a pair. */
+const FILE_AREA_START = 8192
+const PARTITION_TABLE_BYTES = 0xc00
 
 /**
  * The flash a manifest's images need: its flashSize, the end of its partition table, the end of each image.
@@ -467,6 +518,7 @@ export async function flash(
   // Download and check every image before the board is touched: a missing or wrong file leaves it running.
   log('Downloading firmware images...')
   const data = await downloadImages(manifest, options.fetchImage ?? fetchImage)
+  let filesErased = false
   const fileArray = manifest.images.map((image, index) => ({ data: data[index], address: image.addr }))
 
   if (options.session) {
@@ -536,6 +588,19 @@ export async function flash(
     } else {
       log(`Flash: ${formatFlashBytes(detected)}; the firmware needs ${formatFlashBytes(required)}.`)
     }
+    const table = manifest.images.findIndex((_, index) => partitions(data[index]).length > 0)
+    if (table >= 0 && loader.readFlash) {
+      try {
+        const before = await loader.readFlash(manifest.images[table].addr, PARTITION_TABLE_BYTES)
+        for (const { offset, size } of movedFileAreas(before, data[table])) {
+          filesErased = true
+          fileArray.push({ data: new Uint8Array(Math.min(FILE_AREA_START, size)).fill(0xff), address: offset })
+        }
+        if (filesErased) log('This firmware keeps files in another place: the board starts without files.')
+      } catch (error) {
+        log(`Could not read the board's partition table: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     await loader.writeFlash({
       fileArray,
       flashSize: manifest.flashSize ?? 'keep',
@@ -544,7 +609,7 @@ export async function flash(
       eraseAll: false,
       compress: true,
       reportProgress: (fileIndex, written, total) =>
-        options.onProgress?.(manifest.images[fileIndex].name, written, total),
+        options.onProgress?.(manifest.images.at(fileIndex)?.name ?? 'files', written, total),
       calculateMD5Hash: md5Hex,
     })
     if (strategy.after === 'hard_reset') {
@@ -568,5 +633,5 @@ export async function flash(
   // only talk to the board once this returns.
   log(`Waiting ${POST_RESET_QUIET_MS / 1000} s for the board to boot...`)
   await sleep(options.clock ?? realClock, POST_RESET_QUIET_MS)
-  return { chip, strategy, manifest }
+  return { chip, strategy, manifest, filesErased }
 }
