@@ -1,0 +1,6 @@
+b''
+6 3 b'hello you' b''
+exactly full b'0123456789abcdef'
+wrapped b'456789abcdefghij'
+longer than the buffer b'han what is kept'
+nothing to read None 4

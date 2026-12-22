@@ -78,7 +78,7 @@ _volume = 60
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.9.0"
+API_VERSION = "1.10.0"
 
 
 def _version_parts(text, what):
@@ -1049,6 +1049,112 @@ def radio_config(group=0):
 def radio_dropped():
     """Messages lost so far because the receive queue was full (or undecodable)."""
     return _radio_dropped
+
+
+##############################################################################
+##############################################################################
+#
+# Images (makerblocks_image.Image): pictures from the network or a file, handed from block to block and painted on the
+# canvas. Pixel positions start at 0, as on the screen.
+
+def load_image(path):
+    """The picture (JPEG or BMP) in a file as an image."""
+    import makerblocks_image
+
+    with open(str(path), "rb") as f:
+        return makerblocks_image.decode(f.read())
+
+
+def _image(image):
+    import makerblocks_image
+
+    if not isinstance(image, makerblocks_image.Image):
+        raise TypeError("this block needs an image: put a picture, or a variable with one, in it")
+    return image
+
+
+def image_resize(image, width=96, height=96):
+    """The whole image in another size (stretched when the shape differs)."""
+    return _image(image).resize(width, height)
+
+
+def image_crop(image, x=0, y=0, width=100, height=100):
+    """The part of an image with its top left corner at x, y."""
+    return _image(image).crop(x, y, width, height)
+
+
+def image_flip(image, left_right=True, top_bottom=False):
+    return _image(image).flip(left_right, top_bottom)
+
+
+def image_gray(image):
+    return _image(image).gray()
+
+
+def image_threshold(image, level=128):
+    """White where the image is at least as bright as level (0 to 255), else black."""
+    return _image(image).threshold(level)
+
+
+def image_width(image):
+    return _image(image).width
+
+
+def image_height(image):
+    return _image(image).height
+
+
+def image_colour(image, x=0, y=0):
+    """The colour of a pixel, 0xRRGGBB; 0 outside the image."""
+    return _image(image).get(x, y)
+
+
+def image_brightness(image):
+    """The average brightness, 0 to 255."""
+    return _image(image).average()
+
+
+def image_motion(image, before):
+    """How much of an image changed since an earlier one of the same size, in per cent."""
+    return _image(image).motion(_image(before))
+
+
+def image_cells(image, columns=16, rows=12):
+    """The brightness of an image as a 2D array: the average, 0 to 255, of each cell of a grid laid over it."""
+    return _image(image).cells(columns, rows)
+
+
+def image_find_colour(image, colour, tolerance=10, smallest=20):
+    """The patches of a colour as a 2D array, the largest first: [[x, y, width, height, pixels], ...], x and y the
+    middle of the patch."""
+    return _image(image).find_color(colour, tolerance, smallest)
+
+
+def show_image(image, x=0, y=0):
+    """Paint an image on the screen with its top left corner at x, y."""
+    import framebuf
+    import makerblocks_image
+
+    _image(image)
+    c = _surface()
+    if image.format != makerblocks_image.RGB565:
+        image = image.rgb()
+    c.fb.blit(framebuf.FrameBuffer(image, image.width, image.height, framebuf.RGB565), _px(x), _px(y))
+    c.obj.invalidate()
+
+
+def show_image_full(image):
+    """Paint an image over the whole screen: the middle of it, scaled, nothing stretched."""
+    _image(image)
+    _surface()
+    show_image(image.rgb().fit(SCREEN_WIDTH, SCREEN_HEIGHT))
+
+
+def save_image(image, path):
+    """Save an image as a BMP file ("photo.bmp")."""
+    _image(image)
+    with open(str(path), "wb") as f:
+        f.write(image.bmp())
 
 
 ##############################################################################

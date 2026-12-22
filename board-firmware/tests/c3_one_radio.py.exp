@@ -1,0 +1,16 @@
+a program that uses Bluetooth
+  listening on Wi-Fi
+  joining ('connect', 'home') True
+Bluetooth needs the memory of programming over Wi-Fi: the board starts again without Wi-Fi.
+  restart
+  the program ends here
+the start after it
+  connected False ''
+  Bluetooth starts
+  Bluetooth starts
+  joining then: This board has memory for Wi-Fi or for Bluetooth, not for both in one program
+  left None False
+the next start is a normal one
+  listening on Wi-Fi
+  a program that joins a network itself True
+  This board has memory for Wi-Fi or for Bluetooth, not for both in one program

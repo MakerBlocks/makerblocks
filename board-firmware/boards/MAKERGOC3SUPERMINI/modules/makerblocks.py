@@ -34,7 +34,7 @@ import makerblocks_sound
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.9.0"
+API_VERSION = "1.10.0"
 
 
 def _version_parts(text, what):
@@ -392,8 +392,10 @@ def _radio_drain(e):
 def _radio_sta_get():
     global _radio_sta
     if _radio_sta is None:
+        import makerblocks_net
         import network
 
+        makerblocks_net._take_wifi()
         _radio_sta = network.WLAN(network.STA_IF)
     return _radio_sta
 

@@ -16,6 +16,38 @@ import time
 FILE = "/wifi.ini"
 _config = None
 _joined = None  # the network a program joined last with join()
+# Set by makerblocks_update.boot(). A board with one radio at a time (the C3) has too little memory for Wi-Fi and
+# Bluetooth: started second, Bluetooth stops the chip, even when Wi-Fi was switched off before.
+_one_radio = False
+_radio = None  # there: "wifi" or "bluetooth", whichever was started since the last reset
+_program = False  # whether the program started Wi-Fi, not only programming without the cable
+
+
+def _take_wifi(program=True):
+    """Called before Wi-Fi is used: refuses it on a board with one radio at a time whose program uses Bluetooth."""
+    global _radio, _program
+    if _one_radio and _radio == "bluetooth":
+        raise RuntimeError(_ONE)
+    _radio = "wifi"
+    _program = _program or program
+
+
+def _take_bluetooth():
+    """Called before Bluetooth is used. On a board with one radio at a time that is on Wi-Fi only to be programmed, the
+    board restarts without Wi-Fi, and the program starts again."""
+    global _radio
+    if not _one_radio or _radio == "bluetooth":
+        return
+    if _radio == "wifi":
+        if _program:
+            raise RuntimeError(_ONE)
+        import makerblocks_update
+
+        makerblocks_update.restart_without_wifi()
+    _radio = "bluetooth"
+
+
+_ONE = "This board has memory for Wi-Fi or for Bluetooth, not for both in one program"
 
 
 def config():
@@ -92,8 +124,9 @@ def code():
     return c
 
 
-def station():
+def station(program=True):
     """The Wi-Fi client, on, with the board's name on it."""
+    _take_wifi(program)
     sta = network.WLAN(network.STA_IF)
     if not sta.active():
         network.hostname(name())
@@ -101,9 +134,9 @@ def station():
     return sta
 
 
-def begin(ssid, password=""):
+def begin(ssid, password="", program=True):
     """Start joining a network and return at once."""
-    sta = station()
+    sta = station(program)
     try:
         sta.disconnect()
     except OSError:
@@ -140,6 +173,8 @@ def _current():
 
 def leave():
     """Leave the network; the board goes back to the one for over-the-air programming, if it has one."""
+    if _one_radio and _radio != "wifi":
+        return
     sta = network.WLAN(network.STA_IF)
     if sta.active():
         try:
@@ -150,6 +185,8 @@ def leave():
 
 
 def connected():
+    if _one_radio and _radio != "wifi":
+        return False  # only looking would already take the memory Bluetooth needs
     sta = network.WLAN(network.STA_IF)
     return sta.active() and sta.isconnected()
 
@@ -162,14 +199,15 @@ def address():
 def start_ota_network():
     """Start joining the network of wifi.ini when over-the-air programming is on; False when it is not."""
     ssid = config().get("ssid")
-    if not ssid or not is_on("ota_wifi"):
+    if not ssid or not is_on("ota_wifi") or _one_radio and _radio == "bluetooth":
         return False
-    begin(ssid, config().get("password", ""))
+    begin(ssid, config().get("password", ""), False)
     return True
 
 
 def hotspot():
     """The board's own network, for a place without Wi-Fi: its name and password (the code)."""
+    _take_wifi(False)
     ap = network.WLAN(network.AP_IF)
     ssid = "MakerBlocks-%02X%02X" % _id()
     ap.active(True)
@@ -182,7 +220,8 @@ def hotspot_off():
 
 
 def info():
-    """What the editor remembers to find the board again, as a JSON text."""
+    """What the editor remembers to find the board again, as a JSON text; the code only while Wi-Fi programming is on."""
     c = config()
-    return json.dumps({"name": name(), "code": code(), "address": address(), "wifi": is_on("ota_wifi"),
-                       "bluetooth": is_on("ota_bluetooth", True), "ssid": c.get("ssid", "")})
+    wifi = is_on("ota_wifi")
+    return json.dumps({"name": name(), "code": code() if wifi else "", "address": address(), "wifi": wifi,
+                       "bluetooth": is_on("ota_bluetooth", not _one_radio), "ssid": c.get("ssid", "")})

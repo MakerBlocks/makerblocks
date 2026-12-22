@@ -1,12 +1,12 @@
-API_VERSION 1.9.0 (1, 9, 0)
+API_VERSION 1.10.0 (1, 10, 0)
 require_api('1.0') -> True
 require_api('1.0.0') -> True
 require_api('1') ValueError: require_api: expected MAJOR.MINOR[.PATCH], got '1'
 require_api('1.4') unexpectedly passed
 require_api('1.4.0') unexpectedly passed
 require_api('1.0.1') unexpectedly passed
-require_api('2.0') RuntimeError: This program needs firmware API 2.0, this board has 1.9: update the firmware from the editor
-require_api('0.9') RuntimeError: This program needs firmware API 0.9, this board has 1.9: regenerate the program for this board
+require_api('2.0') RuntimeError: This program needs firmware API 2.0, this board has 1.10: update the firmware from the editor
+require_api('0.9') RuntimeError: This program needs firmware API 0.9, this board has 1.10: regenerate the program for this board
 PIN_MAP [(1, 1), (2, 6), (3, 21), (4, 20), (5, 7)] invert False adc (1,)
 set_pin 1 -> GPIO 1 levels 1 0
 set_pin 2 -> GPIO 6 levels 1 0

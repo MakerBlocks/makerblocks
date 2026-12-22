@@ -60,6 +60,7 @@ _UART_CHUNK = const(20)
 
 _ble = None
 _owners = []  # [services, on_handles, irq]
+_listeners = []  # irq functions without services (makerblocks_msg.py scans)
 _adv = None  # (interval_us, adv_data, resp_data), or None when not advertising
 _adv_last = None  # the last payloads advertised, for readvertise()
 _conns = set()
@@ -80,6 +81,9 @@ def ble():
     """The active BLE object, with this module's event handler."""
     global _ble
     if _ble is None:
+        import makerblocks_net
+
+        makerblocks_net._take_bluetooth()
         _ble = bluetooth.BLE()
     if not _ble.active():
         _ble.active(True)
@@ -115,6 +119,18 @@ def add(services, on_handles=None, irq=None):
     return owner[3]
 
 
+def listen(irq):
+    """irq(event, data) gets every Bluetooth event from now on, without services of its own."""
+    if irq not in _listeners:
+        _listeners.append(irq)
+
+
+def resume():
+    """Advertise again what advertise() set, after somebody used the advertiser for something else."""
+    if _adv is not None and not _conns:
+        _ble.gap_advertise(_adv[0], adv_data=_adv[1], resp_data=_adv[2], connectable=True)
+
+
 def remove(irq):
     """Takes away the services of the owner that add() was given irq for. With none left, Bluetooth stops; else the
     others are registered again (once no central is connected: NimBLE keeps the table until then)."""
@@ -127,7 +143,8 @@ def remove(irq):
         return
     if not _owners:
         advertise(None)
-        _ble.active(False)
+        if not _listeners:
+            _ble.active(False)
         _conns.clear()
         _uart = None
         return
@@ -242,6 +259,8 @@ def _irq(event, data):
     for o in _owners:
         if o[2] is not None:
             o[2](event, data)
+    for f in _listeners:
+        f(event, data)
     if event == _IRQ_CENTRAL_CONNECT:
         _fire(MICROBIT_ID_BLE, MICROBIT_BLE_EVT_CONNECTED)
     elif event == _IRQ_CENTRAL_DISCONNECT:

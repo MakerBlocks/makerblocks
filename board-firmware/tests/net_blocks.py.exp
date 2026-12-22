@@ -1,0 +1,46 @@
+http://a/x: the board is on no Wi-Fi network
+offline ''
+text 'one\r\ntwo\n' ['one', 'two'] ''
+http://a/y: the server answered 404
+http://a/y: the server answered 404
+missing '' []
+http://a/big: 300000 bytes are too many (at most 200000)
+too big ''
+no text 'ÿþ'
+http://a/bad: this is not JSON: {
+json 9 7 '' None
+tcp ['hello', 'world'] ('srv', 7000) b'GIMME\r\n'
+connection True True 'hello' 'world' '' False False
+srv:1: 111
+refused False 'srv:1: 111'
+put {"a": {"b": [{"c": 6}, "x"]}} True False x ['a'] []
+ValueError the list has 2 entries: no place 9
+ValueError put it where? The path is empty
+nothing '' None 'this is not JSON: no' [1] ''
+wifi True b'MBm1\x10makerblocks-0508Gr\xc3\xbc\xc3\x9fe' ('255.255.255.255', 8267) False
+from robot 'hallo'
+from robot 'noch eins'
+cut 1000 b'a'
+parts 2 29 (0, 2)
+whole True 'Bluetooth in Teilen: äöü 123' makerblocks-9901 False
+others' None None
+qr 21 a2788d06dc3225ea
+qr 57 b27c5d8141e70c48
+qr 21 02b533c936f6ebf5
+ValueError a QR code holds at most 213 bytes, this text has 214
+url 'https://makerblocks.github.io'
+wifi 'WIFI:T:WPA;S:My\\;Net;P:p;;'
+wifi 'WIFI:T:nopass;S:Open;;'
+phone 'tel:+49301'
+place 'geo:1,2'
+email 'mailto:a@b.c'
+text ' as it is '
+drawn 116 0xffff
+bmp <image 3x2 colour> 0xff0000 0xff 0x0
+http://a/nothing: the server answered 404
+http://a/x: not a JPEG or BMP picture
+fetched <image 3x2 colour> <image 1x1 colour> <image 1x1 colour>
+ValueError not a JPEG or BMP picture
+ValueError the BMP is cut off
+ValueError not a JPEG or BMP picture
+ValueError only BMP files with 24 or 32 bits a pixel, not compressed

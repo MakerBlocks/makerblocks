@@ -14,6 +14,7 @@
 #
 # Firmware goes into the other OTA slot (ota.py). A new firmware is kept once it got through _boot.py; one that does
 # not is replaced by the old one at the next reset (the bootloader's rollback).
+import gc
 import machine
 import time
 
@@ -21,6 +22,7 @@ import makerblocks_settings as store
 
 _NOTE = "update-mode"
 _STARTS = "quick-starts"
+_NO_WIFI = "no-wifi"
 HOLD_MS = 3000
 WATCH_MS = 6000
 STABLE_MS = 10000
@@ -51,6 +53,15 @@ def request():
 def restart(ms=300):
     """Restart soon, so the answer to the editor still gets out; its Wi-Fi connection is closed first, so it knows."""
     machine.Timer(-1).init(mode=machine.Timer.ONE_SHOT, period=ms, callback=_restart)
+
+
+def restart_without_wifi():
+    """Restart at once and start the program without Wi-Fi programming, this one time: makerblocks_net.py says why."""
+    print("Bluetooth needs the memory of programming over Wi-Fi: the board starts again without Wi-Fi.")
+    store.set(_NO_WIFI, "1")
+    time.sleep_ms(200)
+    _restart(None)
+    raise SystemExit
 
 
 def _restart(t):
@@ -84,18 +95,23 @@ def _count_start():
 
 
 def boot(name, button=0, ble=True, board_id=None):
-    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO; ble: whether
-    Bluetooth programming is on unless wifi.ini (ota_bluetooth) or a file /ble.off says otherwise; board_id: the board's number in the Bluetooth
-    profile, 0 when it has none."""
+    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO; ble: False on a
+    board with memory for one radio at a time, which is programmed over Wi-Fi only (makerblocks_net.py); otherwise
+    Bluetooth programming is on unless wifi.ini (ota_bluetooth) or a file /ble.off says otherwise; board_id: the
+    board's number in the Bluetooth profile, 0 when it has none."""
     global active, _button, _timer, _started, _last_seen
     import makerblocks_net
 
+    makerblocks_net._one_radio = not ble
     _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP)
     _started = _last_seen = time.ticks_ms()
     noted = store.get(_NOTE) is not None
     if noted:
         store.reset(_NOTE)
-    if noted or _count_start() >= QUICK_STARTS:
+    no_wifi = store.get(_NO_WIFI) is not None
+    if no_wifi:
+        store.reset(_NO_WIFI)
+    if noted or not no_wifi and _count_start() >= QUICK_STARTS:
         store.reset(_STARTS)
         active = True
     if active or makerblocks_net.is_on("ota_bluetooth", ble) and not _exists(ROOT + "ble.off"):
@@ -106,10 +122,13 @@ def boot(name, button=0, ble=True, board_id=None):
                 ble_serial.start(board=name)
             else:
                 ble_serial.start(board=name, board_id=board_id)
+        except ImportError:
+            pass  # a board that is programmed by cable and Wi-Fi only
         except Exception as e:
             print("Bluetooth programming:", repr(e))
     try:
-        if makerblocks_net.start_ota_network() or active:
+        joining = (active or not no_wifi) and makerblocks_net.start_ota_network()
+        if joining or active:
             import makerblocks_ws
 
             makerblocks_ws.start()
@@ -251,7 +270,7 @@ def _show():
     text = lines()
     if text == _shown:
         return
-    _shown = text
+    first, _shown = _shown is None, text
     try:
         import makerblocks as mb
 
@@ -259,7 +278,9 @@ def _show():
     except (ImportError, AttributeError):
         return  # a board without a screen
     try:
-        mb.init_display()
+        if first:  # a second time would need memory for a second canvas, which the C3 does not have
+            gc.collect()
+            mb.init_display()
         mb.clear_screen(0)
         # Inside the circle on a round screen, from edge to edge on a small one
         size = 12 if min(width, height) <= 128 else 16 if width <= 240 else 24

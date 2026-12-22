@@ -605,9 +605,138 @@ static MP_DEFINE_CONST_OBJ_TYPE(
     locals_dict, &image_locals
     );
 
+// ---- decoding files: decode(bytes) -> Image ------------------------------------------------------------------------
+
+static uint32_t le32(const uint8_t *p) {
+    return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
+    return (r & 0xF8) << 8 | (g & 0xFC) << 3 | b >> 3;
+}
+
+// An uncompressed BMP with 24 or 32 bits a pixel, from the top or (as usual) from the bottom.
+static mp_obj_t decode_bmp(const uint8_t *data, size_t len) {
+    if (len < 54) {
+        mp_raise_ValueError(MP_ERROR_TEXT("the BMP is cut off"));
+    }
+    int32_t width = (int32_t)le32(data + 18), height = (int32_t)le32(data + 22);
+    int bits = data[28] | data[29] << 8;
+    bool down = height < 0;
+    if (down) {
+        height = -height;
+    }
+    if ((bits != 24 && bits != 32) || (le32(data + 30) != 0 && le32(data + 30) != 3) || width <= 0 || height <= 0) {
+        mp_raise_ValueError(MP_ERROR_TEXT("only BMP files with 24 or 32 bits a pixel, not compressed"));
+    }
+    mp_obj_t image = makerblocks_image_new(width, height, FORMAT_RGB565); // refuses what is too large
+    size_t start = le32(data + 10), row = ((size_t)width * bits + 31) / 32 * 4;
+    if (start > len || row * (size_t)height > len - start) {
+        mp_raise_ValueError(MP_ERROR_TEXT("the BMP is cut off"));
+    }
+    int w, h, format;
+    uint16_t *out = (uint16_t *)makerblocks_image_pixels(image, &w, &h, &format);
+    for (int y = 0; y < height; y++) {
+        const uint8_t *p = data + start + row * (down ? y : height - 1 - y);
+        for (int x = 0; x < width; x++, p += bits / 8) {
+            *out++ = rgb565(p[2], p[1], p[0]);
+        }
+    }
+    return image;
+}
+
+// JPEG through the decoder LVGL brings (TJpgDec): baseline files, no progressive ones.
+#if defined(__has_include)
+#if __has_include("lvgl/src/libs/tjpgd/tjpgd.h")
+#include "lvgl/lvgl.h"
+#if LV_USE_TJPGD
+#include "lvgl/src/libs/tjpgd/tjpgd.h"
+#define HAVE_JPEG (1)
+#endif
+#endif
+#endif
+
+#if HAVE_JPEG
+typedef struct {
+    const uint8_t *data;
+    size_t left;
+    uint16_t *out;
+    int width, height;
+} jpeg_t;
+
+static size_t jpeg_in(JDEC *jd, uint8_t *buf, size_t n) {
+    jpeg_t *j = jd->device;
+    if (n > j->left) {
+        n = j->left;
+    }
+    if (buf) {
+        memcpy(buf, j->data, n);
+    }
+    j->data += n;
+    j->left -= n;
+    return n;
+}
+
+static int jpeg_out(JDEC *jd, void *bitmap, JRECT *rect) {
+    jpeg_t *j = jd->device;
+    const uint8_t *p = bitmap; // LVGL's order: blue, green, red
+    for (int y = rect->top; y <= rect->bottom; y++) {
+        for (int x = rect->left; x <= rect->right; x++, p += 3) {
+            if (x < j->width && y < j->height) {
+                j->out[y * j->width + x] = rgb565(p[2], p[1], p[0]);
+            }
+        }
+    }
+    return 1;
+}
+
+static mp_obj_t decode_jpeg(const uint8_t *data, size_t len) {
+    const size_t pool_size = 4096 + 2048;
+    void *pool = m_new(uint8_t, pool_size);
+    JDEC *jd = m_new(JDEC, 1);
+    jpeg_t j = { data, len, NULL, 0, 0 };
+    JRESULT err = jd_prepare(jd, jpeg_in, pool, pool_size, &j);
+    mp_obj_t image = mp_const_none;
+    if (err == JDR_OK) {
+        image = makerblocks_image_new(jd->width, jd->height, FORMAT_RGB565);
+        int format;
+        j.out = (uint16_t *)makerblocks_image_pixels(image, &j.width, &j.height, &format);
+        err = jd_decomp(jd, jpeg_out, 0);
+    }
+    m_del(JDEC, jd, 1);
+    m_del(uint8_t, pool, pool_size);
+    if (err == JDR_FMT3) {
+        mp_raise_ValueError(MP_ERROR_TEXT("a progressive JPEG: save it as a baseline (standard) one"));
+    }
+    if (err != JDR_OK) {
+        mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("this JPEG cannot be read (%d)"), (int)err);
+    }
+    return image;
+}
+#endif
+
+static mp_obj_t image_decode(mp_obj_t file) {
+    mp_buffer_info_t info;
+    mp_get_buffer_raise(file, &info, MP_BUFFER_READ);
+    const uint8_t *data = info.buf;
+    if (info.len > 2 && data[0] == 'B' && data[1] == 'M') {
+        return decode_bmp(data, info.len);
+    }
+    if (info.len > 2 && data[0] == 0xFF && data[1] == 0xD8) {
+        #if HAVE_JPEG
+        return decode_jpeg(data, info.len);
+        #else
+        mp_raise_ValueError(MP_ERROR_TEXT("this board reads BMP pictures only"));
+        #endif
+    }
+    mp_raise_ValueError(MP_ERROR_TEXT("not a JPEG or BMP picture"));
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(image_decode_obj, image_decode);
+
 static const mp_rom_map_elem_t image_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_makerblocks_image) },
     { MP_ROM_QSTR(MP_QSTR_Image), MP_ROM_PTR(&image_type) },
+    { MP_ROM_QSTR(MP_QSTR_decode), MP_ROM_PTR(&image_decode_obj) },
     { MP_ROM_QSTR(MP_QSTR_RGB565), MP_ROM_INT(FORMAT_RGB565) },
     { MP_ROM_QSTR(MP_QSTR_GRAY), MP_ROM_INT(FORMAT_GRAY) },
 };

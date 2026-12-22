@@ -42,6 +42,41 @@ def _accept_key(key):
     return binascii.b2a_base64(d)[:-1]
 
 
+class Kept(io.IOBase):
+    """The console while no editor is connected: keeps the last of what the program printed, so that the error of a
+    program that stops right after its upload is not lost while the editor connects again."""
+
+    def __init__(self, size=1024):
+        self._buf = bytearray(size)
+        self._at = 0
+        self._full = False
+
+    def write(self, buf):
+        n = len(buf)
+        size = len(self._buf)
+        part = memoryview(buf)[-size:]
+        first = min(len(part), size - self._at)
+        self._buf[self._at:self._at + first] = part[:first]
+        rest = len(part) - first
+        if rest:
+            self._buf[:rest] = part[first:]
+        self._full = self._full or self._at + len(part) >= size
+        self._at = (self._at + len(part)) % size
+        return n
+
+    def readinto(self, buf):
+        return None
+
+    def ioctl(self, op, arg):
+        return arg & 4 if op == _MP_STREAM_POLL else 0
+
+    def _take(self):
+        """What was kept, once."""
+        text = bytes(self._buf[self._at:]) + bytes(self._buf[:self._at]) if self._full else bytes(self._buf[:self._at])
+        self._at, self._full = 0, False
+        return text
+
+
 class Link(io.IOBase):
     """One editor: the stream os.dupterm() reads and writes, and firmware updates read (makerblocks_update.py)."""
 
@@ -125,6 +160,9 @@ class Link(io.IOBase):
         self.open = True
         self._send(1, "ok")
         self._before = os.dupterm(self)
+        kept = self._before._take() if hasattr(self._before, "_take") else b""
+        if kept and b"raw REPL;" not in kept:  # a tool's own exchange over USB would confuse the editor's
+            self._send(2, kept)
         self.repl = True
         _start_beat()
 
@@ -250,6 +288,9 @@ def start():
         s.listen(1)
         s.setsockopt(socket.SOL_SOCKET, _SO_CALLBACK, _accept)
         _server = s
+        before = os.dupterm(Kept())
+        if before is not None:  # Bluetooth keeps the console's last lines itself (ble_serial.py)
+            os.dupterm(before)
 
 
 def stop():

@@ -1,4 +1,4 @@
-API_VERSION 1.9.0 require_api 1.9 True
+API_VERSION 1.10.0 require_api 1.9 True
 no display []
 PIN_MAP [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (10, 10), (20, 20), (21, 21)] invert False adc (0, 1, 2, 3, 4)
 PIN_NAMES [(0, 'IO0'), (1, 'IO1'), (2, 'IO2'), (3, 'IO3'), (4, 'IO4'), (5, 'IO5'), (6, 'IO6'), (7, 'IO7'), (8, 'IO8'), (9, 'IO9'), (10, 'IO10'), (20, 'IO20'), (21, 'IO21')]

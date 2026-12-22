@@ -113,6 +113,7 @@ MIN_MTU = const(23)
 MIN_PAYLOAD = const(20)
 MAX_PAYLOAD_CAP = const(512)
 PREFERRED_MTU = const(517)
+_KEPT = const(1024)  # how much of the console is kept while no central is connected
 CREDIT_REPLENISH_FRACTION = 4  # replenish when a quarter of the ring was consumed
 
 BOARD_ID_UNKNOWN = const(0)
@@ -364,6 +365,8 @@ class BLESerial(io.IOBase):
             self._host_credits = 0
             self._throttled = False
             self._consumed = 0
+            if b"raw REPL;" in self._tx:  # a tool's own exchange over USB would confuse the editor's
+                self._tx = bytearray()
             self._update_info()
             self._ble.gatts_write(self.h_ctrl, bytes([0]))
             self._grant_initial()
@@ -519,6 +522,11 @@ class BLESerial(io.IOBase):
 
     def write(self, buf):
         n = len(buf)
+        if self.conn is None:  # nobody reads: the last lines are kept for whoever connects
+            self._tx += buf
+            if len(self._tx) > 2 * _KEPT:
+                self._tx = self._tx[-_KEPT:]
+            return n
         free = self.tx_ring - len(self._tx)
         if n > free:
             self._set_status(ST_RX_OVERFLOW)
@@ -526,6 +534,13 @@ class BLESerial(io.IOBase):
         self._tx += buf
         self._pump()
         return n
+
+    def _take(self):
+        """The console's last lines, for the editor that connects over Wi-Fi instead (makerblocks_ws.py)."""
+        if self.conn is not None:
+            return b""
+        text, self._tx = bytes(self._tx[-_KEPT:]), bytearray()
+        return text
 
     # ---- host -> target (stream side) -------------------------------------------------------------
     def _notify_repl(self):
