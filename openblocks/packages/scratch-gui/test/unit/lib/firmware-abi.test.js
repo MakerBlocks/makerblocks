@@ -2,7 +2,9 @@
  * OpenBlock / MakerBlocks: what a micro:bit's banner says about its firmware, and whether the C++ of a MakeCode
  * extension can be built for it; the MakerBlocks micro:bit firmware offered next to the official one.
  */
+import {loadBundledBoards} from '@makerblocks/boards';
 import {
+    ESP_BOARDS,
     firmwareOf,
     lastFirmware,
     microbitVersionOf,
@@ -115,6 +117,15 @@ describe('nativeTarget', () => {
     ])('%j seen %j: %j', (board, seen, expected) => {
         expect(nativeTarget(board, seen)).toEqual(expected);
     });
+});
+
+test('every bundled ESP32 board can have native modules, for its own chip', () => {
+    const boards = loadBundledBoards()
+        .map(({manifest}) => manifest)
+        .filter(({mcu, tags}) => /^ESP32/.test(mcu || '') && !(tags || []).includes('example'));
+    expect(boards.length).toBeGreaterThan(4);
+    const chips = Object.fromEntries(boards.map(({id, mcu}) => [id, mcu.toLowerCase().replace('-', '')]));
+    expect(Object.fromEntries(Object.entries(ESP_BOARDS).map(([id, {chip}]) => [id, chip]))).toEqual(chips);
 });
 
 describe('the MakerBlocks micro:bit firmware next to the official one', () => {
