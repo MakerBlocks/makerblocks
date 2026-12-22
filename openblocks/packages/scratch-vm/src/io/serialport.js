@@ -36,7 +36,8 @@ class Serialport extends JSONRPC {
         // OpenBlock / MakerBlocks: the last port again (connect flow decision 21), the transport the person chose
         this._socket.open({
             reusePort: !!(peripheralOptions && peripheralOptions.reusePort),
-            transport: (peripheralOptions && peripheralOptions.transport) || null
+            transport: (peripheralOptions && peripheralOptions.transport) || null,
+            wifi: (peripheralOptions && peripheralOptions.wifi) || null
         });
     }
 
@@ -372,6 +373,12 @@ class Serialport extends JSONRPC {
             break;
         case 'uploadWarning': // OpenBlock / MakerBlocks: a pack driver that could not be compiled went as Python
             this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_WARNING, params);
+            break;
+        case 'wifiFailed': // OpenBlock / MakerBlocks: no board on the network, or it refused the code
+            this._runtime.emit('WIFI_CONNECT_FAILED', params);
+            break;
+        case 'boardLink': // OpenBlock / MakerBlocks: how the board is reached without its cable (makerblocks_net)
+            this._runtime.emit('BOARD_LINK', Object.assign({deviceId: this._deviceId}, params));
             break;
         case 'uploadSuccess':
             this._runtime.emit(

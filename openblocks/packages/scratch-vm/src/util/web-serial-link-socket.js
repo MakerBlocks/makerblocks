@@ -333,6 +333,7 @@ class WebSerialLinkSocket {
                 this._opening = false;
             })
             .catch(error => {
+                if (error && error.name === 'WifiConnectError') this._notify('wifiFailed', {reason: error.reason});
                 this._onError(error);
                 throw error;
             });
@@ -408,7 +409,7 @@ class WebSerialLinkSocket {
      * Ask the user for a port (or take the injected one), open a session on it and report `open`.
      */
     async _openSession (options = {}) {
-        const {describeConnection, requestPort, reacquirePort} = deviceLink();
+        const {describeConnection, isWireless, requestPort, reacquirePort} = deviceLink();
         // One scan at a time on the port: wait for the previous socket to release it (decision 16).
         await portRelease;
         const transport = options.transport || null;
@@ -417,6 +418,8 @@ class WebSerialLinkSocket {
             port = await portProvider({transport});
         } else {
             if (options.reusePort && lastPort) port = await reacquirePort(lastPort).catch(() => null);
+            // a page cannot look for boards on the network: the dialog says which one
+            if (options.wifi) deviceLink().setWifiTarget(options.wifi);
             if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
@@ -426,6 +429,7 @@ class WebSerialLinkSocket {
         // How the board is reached (a Bluetooth bridge, or the board itself): the connect dialog shows it and
         // knows from it whether the board software can be installed over this connection.
         this._connection = describeConnection(port, transport);
+        this._repl.wireless = isWireless(this._connection);
         this._uploadStdout(`[link] port open: ${describePort(port, this._connection)}\n`);
         this._onOpen();
     }
@@ -449,6 +453,7 @@ class WebSerialLinkSocket {
         });
         this._session = session;
         this._repl = new Repl(session, replOptions);
+        if (this._connection) this._repl.wireless = deviceLink().isWireless(this._connection);
         this._files = null;
         this._mpyFormat = void 0;
     }
@@ -823,6 +828,7 @@ class WebSerialLinkSocket {
             }
             if (signal && signal.aborted) throw scanCancelled();
         }
+        if (found.makerblocks_net) await this._reportLink();
         return found;
     }
 
@@ -1096,7 +1102,7 @@ class WebSerialLinkSocket {
         for (const setting of settings) {
             try {
                 await this._repl.exec(setting.python);
-                this._uploadStdout(`${setting.label}: ${setting.value}\n`);
+                this._uploadStdout(`${setting.label}: ${setting.shown || setting.value}\n`);
             } catch (e) {
                 if (!(e && e.name === 'ReplError')) throw e;
                 const missing = setting.module && /ImportError/.test(e.message);
@@ -1112,6 +1118,20 @@ class WebSerialLinkSocket {
                 this._uploadStdout(`${message}\n`);
                 this._notify('uploadWarning', {message, setting: setting.id, kind: missing ? 'firmware' : 'error'});
             }
+        }
+        if (settings.some(({module}) => module === 'makerblocks_net')) await this._reportLink();
+    }
+
+    /**
+     * Tell the editor how the board is reached without its cable, so it can offer the board later: its name on the
+     * network, its last address and its code.
+     */
+    async _reportLink () {
+        try {
+            const {stdout} = await this._repl.exec('import makerblocks_net\nprint(makerblocks_net.info())');
+            this._notify('boardLink', JSON.parse(stdout));
+        } catch (e) {
+            log.warn(`WebSerialLinkSocket: the board did not say how to reach it: ${e.message}`);
         }
     }
 
@@ -1376,6 +1396,8 @@ class WebSerialLinkSocket {
     async _flashFirmware (firmware, files = null) {
         if (firmware.flasher === 'daplink') {
             await this._flashThroughDaplink(firmware, files);
+        } else if (this._session && deviceLink().isWireless(this._connection)) {
+            await this._updateOverTheAir(firmware, files);
         } else {
             await this._flashWithEsptool(firmware, files);
         }
@@ -1426,6 +1448,42 @@ class WebSerialLinkSocket {
             // still starting: MicroPython makes its filesystem on the first start
             await sleep(DAPLINK_BOOT_PAUSE_MS);
         }
+    }
+
+    /**
+     * Install the board's firmware over its own Bluetooth or Wi-Fi link, into its other slot (device-link
+     * `updateFirmware`): only the application image, the bootloader and the partition table stay.
+     * @param {object} firmware - the descriptor.
+     * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
+     */
+    async _updateOverTheAir (firmware, files = null) {
+        const {normalizeManifest, downloadImages, fetchImage, updateFirmware} = deviceLink();
+        this._notify('setUploadAbortEnabled', false);
+        const manifest = normalizeManifest(firmware);
+        const image = manifest.images.find(({name, url}) => name === 'app' || /(^|\/)micropython\.bin$/.test(url));
+        if (!image) throw new Error('This firmware has no application image to send to the board');
+        this._uploadStdout(`Getting ${image.name}...\n`);
+        const [data] = await downloadImages(Object.assign({}, manifest, {images: [image]}),
+            fetcherForFiles(files) || fetchImage);
+        const says = {
+            prepare: 'The board restarts into update mode, without its program...\n',
+            check: 'The board checks what it got...\n',
+            restart: 'The board restarts with the new firmware...\n'
+        };
+        let reported = -1;
+        const {to} = await updateFirmware(this._repl, this._session, data, {
+            onStage: stage => says[stage] && this._uploadStdout(says[stage]),
+            onProgress: (written, total) => {
+                const percent = Math.round((written / total) * 100);
+                if (percent === reported) return;
+                reported = percent;
+                this._uploadStdout(`Writing ${image.name}: ${percent}%\n`);
+            }
+        });
+        this._files = null;
+        this._uploadStdout(`The board runs the new firmware (${to}).\n`);
+        const {name} = await this._classifyBoard();
+        this._reportBoard(name);
     }
 
     /**

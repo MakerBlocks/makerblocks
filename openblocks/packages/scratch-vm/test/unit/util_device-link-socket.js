@@ -355,7 +355,7 @@ test('the transport the person chose reaches the port chooser, and the verdict s
         await rig.request('discover', {firmware: FIRMWARE});
         const compatibility = await rig.waitFor('boardCompatibility');
         t.same(compatibility.params.connection,
-            {transport: 'ble', bluetooth: {via: 'direct', name: 'MakerBlocks-BOX-3F2A'}});
+            {transport: 'ble', bluetooth: {via: 'direct', name: 'MakerBlocks-BOX-3F2A'}, wifi: null});
         const linkLines = rig.notifications.filter(m => m.method === 'uploadStdout').map(m => m.params.message);
         // (the fake port also reports the USB ids a real Bluetooth port does not have)
         t.same(linkLines.filter(line => line.includes('port open')),

@@ -275,7 +275,9 @@ class CommonPeripheral {
             firmware: this.firmware,
             link: this.link,
             reusePort: Boolean(options && options.reusePort),
-            transport: (options && options.transport) || null
+            transport: (options && options.transport) || null,
+            // the board on the network, for `transport` wifi: `{name, address, code}`
+            wifi: (options && options.wifi) || null
         }, this._onConnect, this.reset);
     }
 

@@ -1030,12 +1030,37 @@ class VirtualMachine extends EventEmitter {
     /**
      * OpenBlock / MakerBlocks: the person chose a value for a setting of the board.
      * @param {string} id - the setting id
-     * @param {string} value - one of its options
+     * @param {string} value - one of its options, or the text of a text setting
      */
     setBoardSetting (id, value) {
+        if (this._isComputerSetting(id)) {
+            this._changeComputerSettings(Object.assign({}, this.runtime.computerSettings, {[id]: value}));
+            return;
+        }
         this.runtime.boardSettings = Object.assign({}, this.runtime.boardSettings, {[id]: {value, source: 'user'}});
         this.emit('BOARD_SETTINGS_CHANGED');
         this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / MakerBlocks: the settings the person's computer keeps for every project and board (the Wi-Fi network
+     * for programming a board). The editor gives them at the start and stores them on `COMPUTER_SETTINGS_CHANGED`; no
+     * project contains them.
+     * @param {object} settings - setting id -> value
+     */
+    setComputerSettings (settings) {
+        this.runtime.computerSettings = settings;
+        this.emit('BOARD_SETTINGS_CHANGED');
+    }
+
+    _isComputerSetting (id) {
+        const found = this.boardSettings().settings.find(entry => entry.id === id);
+        return Boolean(found && found.setting.scope === 'computer');
+    }
+
+    _changeComputerSettings (settings) {
+        this.setComputerSettings(settings);
+        this.emit('COMPUTER_SETTINGS_CHANGED', settings);
     }
 
     /**
@@ -1044,6 +1069,12 @@ class VirtualMachine extends EventEmitter {
      * @param {string} id - the setting id
      */
     resetBoardSetting (id) {
+        if (this._isComputerSetting(id)) {
+            const kept = Object.assign({}, this.runtime.computerSettings);
+            delete kept[id];
+            this._changeComputerSettings(kept);
+            return;
+        }
         const current = this.boardSettings().settings.find(setting => setting.id === id);
         const settings = Object.assign({}, this.runtime.boardSettings);
         delete settings[id];

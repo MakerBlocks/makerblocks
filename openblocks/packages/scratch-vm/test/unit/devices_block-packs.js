@@ -95,7 +95,8 @@ test('the manifest device reports pack categories after the board categories', t
     const device = new Device(runtime, 'makerblocks');
     const info = device.getInfo();
     t.same(info.map(category => category.id),
-        ['pin', 'engines', 'timer', 'display', 'sprites', 'sound', 'sensor', 'wireless', 'console', 'pixels']);
+        ['pin', 'engines', 'timer', 'display', 'sprites', 'sound', 'sensor', 'wireless', 'network', 'messages', 'json',
+            'qr', 'console', 'pixels']);
     const strip = info[info.length - 1];
     t.equal(strip.pack, 'c3-header-neopixel');
     // A pin menu is filled when it opens, so that it can name the parts of the wiring diagram.
