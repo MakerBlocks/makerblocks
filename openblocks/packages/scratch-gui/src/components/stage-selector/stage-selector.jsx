@@ -55,6 +55,7 @@ const StageSelector = props => {
         onNewBackdropClick,
         onSurpriseBackdropClick,
         onEmptyBackdropClick,
+        dynamicBackdrops: _dynamicBackdrops, // OpenBlock / MakerBlocks: the container's, not for the element
         ...componentProps
     } = props;
     const intl = useIntl();
@@ -129,6 +130,7 @@ const StageSelector = props => {
 };
 
 StageSelector.propTypes = {
+    dynamicBackdrops: PropTypes.array, // eslint-disable-line react/forbid-prop-types
     backdropCount: PropTypes.number.isRequired,
     containerRef: PropTypes.func,
     dragOver: PropTypes.bool,
