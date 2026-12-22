@@ -24,8 +24,15 @@ class _WLAN:
     def isconnected(self):
         return self._connected
 
+    refuse = False  # True: the network does not let the board in
+
     def connect(self, ssid=None, key=None, **kw):
-        self._connected = True
+        self.log.append(("connect", ssid, key))
+        self.ssid = ssid
+        self._connected = not self.refuse
+
+    def ifconfig(self):
+        return ("192.168.1.57", "255.255.255.0", "192.168.1.1", "192.168.1.1") if self._connected else ("0.0.0.0",) * 4
 
     def disconnect(self):
         self._connected = False
@@ -49,3 +56,13 @@ def WLAN(iface=STA_IF):
 
 def reset():
     _ifaces.clear()
+
+
+_hostname = "esp32"
+
+
+def hostname(name=None):
+    global _hostname
+    if name is not None:
+        _hostname = name
+    return _hostname

@@ -1,0 +1,18 @@
+without the file {} False True False
+# Wi-Fi and over-the-air programming, written by MakerBlocks' Board settings
+ota_wifi="on"
+password="# no comment "
+ssid=" My \"net\" = 1 "
+
+read back {'ssid': ' My "net" = 1 ', 'ota_wifi': 'on', 'password': '# no comment '}
+code 8 True True
+name makerblocks-0508 info ['address', 'bluetooth', 'code', 'name', 'ssid', 'wifi']
+by hand {'ssid': 'Home Net', 'ota_wifi': 'Yes', 'password': 'a=b', 'name': 'robot'} True robot
+at the start True ('connect', 'Home Net', 'a=b') robot
+a program's network True 192.168.1.57
+left ('connect', 'Home Net', 'a=b')
+refused False ''
+hotspot MakerBlocks-0508 MakerBlocks-0508 8
+False
+hmac 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
+accept b's3pPLMBiTxaQ9kYGzzhZRbK+xOo='

@@ -33,7 +33,9 @@ class VfsFat:
         mkfs_calls.append(("fat", repr(bdev)))
 
 
-def mount(fs, path, readonly=False):
+def mount(fs=None, path=None, readonly=False):
+    if fs is None:
+        return list(mounted)
     key = repr(fs)
     if key in fail_mount:
         fail_mount.discard(key)
@@ -42,4 +44,4 @@ def mount(fs, path, readonly=False):
 
 
 def umount(path):
-    pass
+    mounted[:] = [m for m in mounted if m[1] != path]

@@ -9,6 +9,7 @@ class Partition:
     boot_label = "ota_0"
     running_label = "ota_0"
     marked_valid = 0
+    image_head = b""  # what the first bytes of every partition read as
 
     def __init__(self, id, block_size=4096):
         if Partition.table is None:
@@ -63,8 +64,9 @@ class Partition:
         self._p["writes"].append((block_num, bytes(buf)))
 
     def readblocks(self, block_num, buf, offset=None):
+        head = Partition.image_head
         for i in range(len(buf)):
-            buf[i] = 0xFF
+            buf[i] = head[i] if block_num == 0 and i < len(head) else 0xFF
 
     def ioctl(self, op, arg):
         if op == 4:

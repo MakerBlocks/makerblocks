@@ -1,6 +1,6 @@
 # board: SPOTPEARS3LCD128BOX
-# _boot.py of the BOX: the power hold first, mounts vfs + assets (+ /sd when a card is in), deletes
-# main.py when BOOT is held, starts BLE.
+# _boot.py of the BOX: the power hold first, mounts vfs + assets (+ /sd when a card is in), starts Bluetooth
+# programming, and leaves main.py alone whatever BOOT does (update mode: ota_update_mode.py).
 import os
 import machine
 import sys
@@ -9,6 +9,11 @@ sys.modules["vfs"] = vfs  # the builtin vfs is not extensible; _boot.py must see
 import bluetooth
 import esp32
 
+import makerblocks_net
+import makerblocks_update
+
+makerblocks_net.FILE = "wifi.ini"
+makerblocks_update.ROOT = ""
 boot_src = open(os.getenv("MAKERBLOCKS_BOARD_DIR") + "/_boot.py").read()
 
 def run(button_low, ble_off=False, sd=False, sd_error=None):
@@ -32,6 +37,8 @@ def run(button_low, ble_off=False, sd=False, sd_error=None):
     ble_serial.stop()
     import power
     power._hold = None
+    makerblocks_net._config = None
+    machine.set_reset_cause(machine.SOFT_RESET)  # the editor's restarts are no quick starts
     exec(boot_src, {"__name__": "_boot"})
     s = ble_serial.serial()
     print("button", "held" if button_low else "up", "-> main.py", "removed" if "main.py" not in os.listdir() else "kept",
