@@ -711,12 +711,28 @@ on the console; bonds kept in RAM until reset) applies to the UART service start
 central connected the table cannot change (`add()` raises `OSError` 16); `ble_serial.stop()` leaves
 Bluetooth on while an extension's UART service still runs.
 
-### OTA (S3)
+### Programming without the cable
 
-`ota.begin(size, sha256)` / `write(chunk)` / `write_b64(text)` / `finish()` writes 4 KB blocks into
-`esp32.Partition(RUNNING).get_next_update()`, verifies size and SHA-256, then `set_boot()`.
-`board_setup()` calls `ota.mark_valid()` so rollback (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`) is
-cancelled once the new image runs.
+`modules-common/makerblocks_update.py` says how it fits together; `docs/guide/Without-the-cable.md` is the user's side.
+
+| Module | What it does |
+|---|---|
+| `makerblocks_net.py` | `/wifi.ini` (network, password, `ota_wifi`, `ota_bluetooth`, the 8-digit code), joining, the hotspot |
+| `makerblocks_ws.py` | the REPL over a WebSocket on port 8266: a nonce, the HMAC-SHA256 of it with the code as key, then the REPL's bytes; `GET /info` |
+| `ble_serial.py` | the REPL over the board's own Bluetooth (S3) |
+| `makerblocks_update.py` | `boot()`, called last by `_boot.py`; update mode; `receive()`, firmware into the other OTA slot |
+| `ota.py` | the slots, SHA-256, rollback: a firmware is kept once it got through `_boot.py` |
+
+- Both links have no reset lines. A soft reset takes them down, so the editor restarts the whole board and connects again
+  (`device-link/src/repl.ts`, `wireless`). The console's last 1 KB is kept while no editor is connected.
+- The C3 boards have one app partition, so no firmware without the cable, and memory for one radio. Bluetooth started after
+  Wi-Fi stops the chip (`BLE assert emi.c`), even with Wi-Fi switched off again. A program that uses Bluetooth
+  therefore restarts the board once without Wi-Fi (`makerblocks_net._take_bluetooth()`).
+
+Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused,
+a broken one rolled back; on the C3 MiniTV: programs over Wi-Fi, update mode. The other board was the computer's
+Wi-Fi or Bluetooth adapter, so the speeds measured (Wi-Fi about 1 minute, Bluetooth about 7 for 2.8 MB) are not those of a
+computer's own. Built only: the AMOLED, the AI Dog, the SuperMini.
 
 ## Tests
 

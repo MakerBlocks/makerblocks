@@ -819,7 +819,8 @@
 /* OpenBlock / MakerBlocks: how the board is connected, by USB cable or Bluetooth (docs/design-connect-flow.md 23-27) */
 .transport-tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* two or three in one row */
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 0.75rem;
 }
 .transport-tile {
