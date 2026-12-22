@@ -32,14 +32,15 @@ const BoardBanner = ({vm, deviceId, onOpenUploadProgress, onSetRealtimeConnectio
                 return;
             }
             const boards = vm.runtime && vm.runtime.boards;
-            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null);
+            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null, null,
+                compatibility);
             startFirmwareInstall(vm, deviceId, install);
             onSetRealtimeConnection(false);
             onOpenUploadProgress(install);
         } finally {
             setTimeout(() => setBusy(false), 1000);
         }
-    }, [vm, deviceId, banner, onOpenUploadProgress, onSetRealtimeConnection]);
+    }, [vm, deviceId, banner, compatibility, onOpenUploadProgress, onSetRealtimeConnection]);
     return (
         <BoardBannerComponent
             banner={banner}

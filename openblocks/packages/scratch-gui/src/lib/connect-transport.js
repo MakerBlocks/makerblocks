@@ -139,19 +139,18 @@ const forgetChoice = boardId => write(`${PREFIX}${boardId}.remember`, null);
 /**
  * Whether a connection cannot install board software. A board reached over its own Bluetooth or Wi-Fi has no reset
  * lines and no bootloader to write to; it takes new software only when the one it runs can put it into its other slot
- * (`makerblocks_net`, with `makerblocks_update`) and the board has one (the manifest's `ota`). A Bluetooth bridge
- * drives the board's reset lines and can.
- * @param {?object} compatibility - the verdict: `connection` (device-link `describeConnection`) and `modules`
- * @param {?object} [manifest] - the selected board's manifest
+ * (`makerblocks_net`, with `makerblocks_update`) and says it has one (`ota` among its features: the C3 MiniTV has it
+ * since API 1.10). A Bluetooth bridge drives the board's reset lines and can.
+ * @param {?object} compatibility - the verdict: `connection` (device-link `describeConnection`), `modules`, `features`
  * @returns {boolean} true when installing needs the USB cable
  */
-const needsCable = (compatibility, manifest) => {
+const needsCable = compatibility => {
     const connection = compatibility && compatibility.connection;
     const wireless = connection &&
         (connection.wifi || (connection.bluetooth && connection.bluetooth.via === 'direct'));
     if (!wireless) return false;
     const updates = compatibility.modules && compatibility.modules.makerblocks_net;
-    return !(updates && manifest && (manifest.features || []).includes('ota'));
+    return !(updates && (compatibility.features || []).includes('ota'));
 };
 
 export {

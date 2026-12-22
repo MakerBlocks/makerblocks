@@ -214,7 +214,7 @@
       "type": "choice",
       "scope": "computer",
       "label": "Programming over Wi-Fi",
-      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware needs the cable, except with the Wireless updates firmware.",
       "default": "keep",
       "requires": {
         "module": "makerblocks_net"

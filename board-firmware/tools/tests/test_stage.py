@@ -319,3 +319,15 @@ def test_a_type_needs_its_own_image_and_a_variant(tmp_path, capsys):
     build = make_build(tmp_path, "abc1234567_huge")
     assert run_stage(tmp_path, build, manifest=manifest, extra=["--type", "huge"]) == 1
     assert "has no firmware type 'huge'" in capsys.readouterr().err
+
+
+def test_two_slots_become_a_feature_of_the_board(tmp_path):
+    manifest = make_manifest(tmp_path)
+    m = json.loads(manifest.read_text())
+    m["features"] = ["led", "wifi"]
+    manifest.write_text(json.dumps(m))
+    assert run_stage(tmp_path, make_build(tmp_path, "abc1234567"), manifest=manifest) == 0
+    assert json.loads(manifest.read_text())["features"] == ["led", "wifi"]
+    for _ in range(2):
+        assert run_stage(tmp_path, make_build(tmp_path, "abc1234567", ota=True), manifest=manifest) == 0
+        assert json.loads(manifest.read_text())["features"] == ["led", "wifi", "ota"]

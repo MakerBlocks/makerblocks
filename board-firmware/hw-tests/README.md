@@ -237,7 +237,7 @@ board-firmware/hw-tests/with-lock.sh ttyACM0 "<you> flash c3" -- bash      # a s
 run.sh --port /dev/ttyACM0 c3 all         # the new version, and the files unchanged
 ```
 
-Use the offset and size the `info` suite printed: the C3 runs `factory` (0x10000, 3 MB); the S3
+Use the offset and size the `info` suite printed: the C3 runs `ota_0` (0x10000, 4 MB; `factory`, 3 MB, up to API 1.9); the S3
 boards run `ota_0` (0x10000; 4 MB on the BOX, 3 MB on the AMOLED) unless an OTA update moved them to
 `ota_1`, and an image written to the slot that is not running does not boot. `--chip esp32s3` for the
 S3 boards. Keep the backup outside the repository; to go back, `write_flash` it to the same offset.

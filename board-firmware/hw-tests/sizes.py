@@ -5,7 +5,7 @@
     sizes.py --min-free 131072 SPOTPEARC3 micropython.bin
 
 For each image: its size, the board's app slot (the first app partition of
-boards/<BOARD>/partitions.csv: factory on the C3, ota_0 on the S3 boards) and what is left.
+boards/<BOARD>/partitions.csv: ota_0; factory on the SuperMini) and what is left.
 FAIL when less than --min-free bytes are left (default 64 KiB), or the image does not fit.
 Static RAM is not in here: run the ESP-IDF's `idf.py size` (esp_idf_size) on the build for that.
 """

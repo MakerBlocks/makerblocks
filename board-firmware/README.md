@@ -725,7 +725,9 @@ Bluetooth on while an extension's UART service still runs.
 
 - Both links have no reset lines. A soft reset takes them down, so the editor restarts the whole board and connects again
   (`device-link/src/repl.ts`, `wireless`). The console's last 1 KB is kept while no editor is connected.
-- The C3 boards have one app partition, so no firmware without the cable, and memory for one radio. Bluetooth started after
+- The C3 MiniTV has two 4 MB slots since API 1.10 (its flash is 16 MB); installing over an older layout erases its files.
+  Its 8128 KB of files start at 0x810000.
+- The C3 boards have memory for one radio. Bluetooth started after
   Wi-Fi stops the chip (`BLE assert emi.c`), even with Wi-Fi switched off again. A program that uses Bluetooth
   therefore restarts the board once without Wi-Fi (`makerblocks_net._take_bluetooth()`).
 
@@ -743,11 +745,12 @@ The SuperMini has two firmware types, since both cannot fit in its 4 MB (`boards
 variant per type (`variantKind: "firmware"`). Each type has its own partition table. The editor's installer reads the board's
 present one and clears the start of a file area that moved, because `inisetup.py` stops on anything else it finds there.
 
-Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused,
-a broken one rolled back; on the C3 MiniTV: programs over Wi-Fi, update mode. The other board was the computer's
-Wi-Fi or Bluetooth adapter, so the speeds measured (Wi-Fi about 1 minute, Bluetooth about 7 for 2.8 MB) are not those of a
-computer's own. Built only: the AMOLED, the AI Dog. The SuperMini's
-Wireless image ran on the C3 MiniTV (the same chip) from its app partition; its two slots have not been tried.
+Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused, a
+broken one rolled back. On the C3 MiniTV: the installer going from the one-slot layout to this one (files erased, 8128 KB
+free), programs and firmware over Wi-Fi (2.9 MB in 80 s), the same refusal and rollback, update mode. The other board was the
+computer's Wi-Fi or Bluetooth adapter, so the times are not those of a computer's own radio (Bluetooth took 7 minutes on
+the BOX). Built only: the AMOLED, the AI Dog. The SuperMini's Wireless image ran on the C3 MiniTV (the same chip) from an app
+partition; its own two-slot layout has not been tried.
 
 ## Tests
 
@@ -839,7 +842,7 @@ Needs a board:
   `51c793e3bd` image very likely has `machine.bootloader()` already. The board headers now define
   `MICROPY_ESP32_USE_BOOTLOADER_RTC (1)` and the macro explicitly (both are required: the first
   compiles the function).
-- The C3 keeps the 3 MB + 960 K layout of the shipped image rather than the 4 MB + 12 MB one the old
+- Up to API 1.9 the C3 kept the 3 MB + 960 K layout of the shipped image rather than the 4 MB + 12 MB one the old
   overlay described (never active).
 - `set_pin` on the S3 raises (`RuntimeError` now, like every other pin function) instead of driving
   the I2C/UART pads.

@@ -132,6 +132,11 @@ def update_manifest(path: str, desc: dict, api=None) -> dict:
             fw[key] = desc[key]
     fw["images"] = [{"name": MANIFEST_IMAGE_NAMES.get(i["name"], i["name"]), "addr": "0x%x" % i["addr"],
                      "url": i["url"], "size": i["size"], "sha256": i["sha256"]} for i in desc["images"]]
+    # Two slots for firmware (the images have OTA data) is a feature the editor goes by: it says when an install moves the
+    # files, and takes new firmware without the cable.
+    features = manifest.get("features")
+    if features is not None and any(i["name"] == "otaData" for i in fw["images"]) and "ota" not in features:
+        features.append("ota")
     # The GitHub release the images are published under (docs/design-repo-migration.md decisions 4 and F):
     # fw-<board id>-<API version>-<image version>.
     parts = [manifest.get("id"), fw.get("apiVersion"), desc["version"]]

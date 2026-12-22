@@ -31,7 +31,8 @@ class Alert extends React.Component {
         if (this.props.deviceName) {
             const {vm, deviceId} = this.props;
             const boards = vm.runtime && vm.runtime.boards;
-            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null);
+            const install = firmwareInstallOf(boards && boards.get ? boards.get(deviceId) : null, null,
+                vm.runtime && vm.runtime.capabilities ? vm.runtime.capabilities.compatibility : null);
             startFirmwareInstall(vm, deviceId, install);
             this.props.onOpenUploadProgress(install);
         } else {

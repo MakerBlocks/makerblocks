@@ -714,7 +714,8 @@
         "gui.changeFirmware.title": "變更韌體版本",
         "gui.changeFirmware.type": "韌體：{type}",
         "gui.changeFirmware.unreleased": "此韌體尚未發布，因此編輯器無法安裝它。",
-        "gui.changeFirmware.wireless": "請使用 USB 線進行此操作。透過 Wi-Fi 或藍牙時，開發板上可能沒有空間存放另一種韌體，而且它劃分記憶體的方式不同。請用 USB 連接開發板，然後在這裡變更。"
+        "gui.changeFirmware.wireless": "請使用 USB 線進行此操作。透過 Wi-Fi 或藍牙時，開發板上可能沒有空間存放另一種韌體，而且它劃分記憶體的方式不同。請用 USB 連接開發板，然後在這裡變更。",
+        "gui.connection.installErases": "安裝此版本會清除開發板上的檔案，包括你的程式，因為檔案會移到另一個位置。安裝後請重新上傳程式。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",
@@ -1572,13 +1573,13 @@
         "The editor programs this board over another Wi-Fi network (Board settings). Once this block runs, the board leaves that network and the editor may no longer find it: then use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "編輯器透過另一個 Wi-Fi 網路為這塊開發板編程（開發板設定）。這個積木執行後，開發板會離開那個網路，編輯器可能再也找不到它：那時請使用 USB 線，或更新模式（開發板啟動後按住 BOOT 3 秒）。",
         "This board also joins a Wi-Fi network for programming without the cable (Board settings). Wireless messages then use that network's channel: boards on another channel do not hear them.": "這塊開發板還會加入一個 Wi-Fi 網路，以便無線編程（開發板設定）。這時無線訊息使用該網路的頻道：在其他頻道上的開發板聽不到。",
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "這個積木的擴充功能自己使用藍牙。它執行時，編輯器可能無法透過藍牙找到開發板：請使用 USB 線、Wi-Fi 或更新模式（開發板啟動後按住 BOOT 3 秒）。",
-        "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "開發板啟動時加入你的 Wi-Fi 網路，編輯器不需線材即可上傳程式。請在開啟此項後先用 USB 上傳一次。此開發板的新韌體仍需要線材。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "此開發板的記憶體只夠 Wi-Fi 或藍牙其中之一使用。含有這個積木的程式會讓開發板在不啟用 Wi-Fi 的情況下重新啟動，編輯器無法透過 Wi-Fi 連接它：請使用 USB 線或更新模式（開發板啟動後按住 BOOT 3 秒）。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "此開發板的記憶體只夠 Wi-Fi 或藍牙其中之一使用，而這個積木的擴充功能自己使用藍牙。請在開發板設定中關閉 Wi-Fi 程式上傳，否則程式執行時開發板會停止運作。",
         "Another firmware type needs the USB cable: it divides the board's memory differently": "另一種韌體需要使用 USB 線：它劃分開發板記憶體的方式不同",
         "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "新韌體也可以透過 Wi-Fi 安裝，無法啟動的韌體會恢復為之前的韌體。檔案空間較小（320 KB），並且沒有用於螢幕的 LVGL 函式庫。",
         "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "有 960 KB 的檔案空間，並帶有 LVGL，可用於接在開發板上的螢幕。新韌體需要 USB 線。",
         "Wireless updates": "無線更新",
-        "Standard": "標準"
+        "Standard": "標準",
+        "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware needs the cable, except with the Wireless updates firmware.": "開發板啟動時加入你的 Wi-Fi 網路，編輯器不需線材即可上傳程式。請在開啟此項後先用 USB 上傳一次。新韌體需要線材，使用「無線更新」韌體時除外。"
     }
 }

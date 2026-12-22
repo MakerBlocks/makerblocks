@@ -6,8 +6,19 @@ import sys
 import json
 
 BOARD = "spotpear-c3-minitv-144"
-FEATURES = ["display-128x128", "buttons-2", "led", "pins-5", "pwm", "adc", "i2c", "uart", "spi", "onewire", "wifi", "espnow",
+FEATURES = ["display-128x128", "buttons-2", "led", "pins-5", "pwm", "adc", "i2c", "uart", "spi", "onewire", "wifi", "wifi-direct",
+            "espnow",
             "ble", "bootloader-cmd", "fat-vfs"]
+
+
+def _slots():
+    """["ota"] when the firmware runs from one of two slots; a board still on the older layout has one partition."""
+    try:
+        import esp32
+
+        return ["ota"] if esp32.Partition(esp32.Partition.RUNNING).info()[4].startswith("ota") else []
+    except (ImportError, OSError, AttributeError):
+        return []
 
 
 def version(machine=None):
@@ -52,7 +63,7 @@ def info_dict(machine=None, release=None):
         "micropython": release,
         "built": _build_date(),
         "api": api_version(),
-        "features": list(FEATURES),
+        "features": list(FEATURES) + _slots(),
     }
 
 

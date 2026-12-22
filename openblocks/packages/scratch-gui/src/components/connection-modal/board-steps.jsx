@@ -831,6 +831,19 @@ IdentifyStep.propTypes = {
  * or a reflash is offered (decision 39).
  * @returns {React.ReactElement} the note
  */
+const ErasesNote = () => (
+    <p
+        className={classNames(styles.boardStepDetail, styles.cableNote)}
+        data-testid="connect-install-erases"
+    >
+        <FormattedMessage
+            defaultMessage="Installing this version erases the files on the board, your program included, because they move to another place. Upload your program again afterwards." // eslint-disable-line @stylistic/max-len
+            description="Note of the connection dialog: the editor's firmware divides the board's memory differently from the one on the board" // eslint-disable-line @stylistic/max-len
+            id="gui.connection.installErases"
+        />
+    </p>
+);
+
 const CableNote = () => (
     <p
         className={classNames(styles.boardStepDetail, styles.cableNote)}
@@ -1642,6 +1655,7 @@ const VersionStep = props => {
                 newer={verdict.kind === 'boardNewer'}
             />
             {props.needsCable ? <CableNote /> : null}
+            {props.installErases && !props.needsCable ? <ErasesNote /> : null}
             <FoldOut
                 label={DETAILS_LABEL}
                 testId="connect-details"
@@ -1654,6 +1668,7 @@ const VersionStep = props => {
 };
 VersionStep.propTypes = {
     canFlash: PropTypes.bool,
+    installErases: PropTypes.bool,
     needsCable: PropTypes.bool,
     columns: PropTypes.object.isRequired,
     compatibility: PropTypes.object.isRequired,

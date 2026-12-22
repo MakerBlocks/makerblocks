@@ -80,23 +80,23 @@ describe('the remembered answer', () => {
 });
 
 describe('needsCable', () => {
-    const box = {id: 'spotpear-s3-lcd-128-box', features: ['ota']};
     const direct = {transport: 'ble', bluetooth: {via: 'direct', name: 'MakerBlocks-BOX-3F2A'}, wifi: null};
     const wifi = {transport: 'wifi', bluetooth: null, wifi: {name: 'makerblocks-1a2b', host: null}};
     test('a board reached over its own radio, unless its firmware can take the new one', () => {
+        const features = ['wifi', 'ota'];
         [direct, wifi].forEach(connection => {
-            expect(needsCable({connection}, box)).toBe(true);
-            expect(needsCable({connection, modules: {makerblocks_net: false}}, box)).toBe(true);
-            expect(needsCable({connection, modules: {makerblocks_net: true}}, box)).toBe(false);
+            expect(needsCable({connection, features})).toBe(true);
+            expect(needsCable({connection, features, modules: {makerblocks_net: false}})).toBe(true);
+            expect(needsCable({connection, features, modules: {makerblocks_net: true}})).toBe(false);
             // room for one firmware only
-            expect(needsCable({connection, modules: {makerblocks_net: true}}, {features: []})).toBe(true);
+            expect(needsCable({connection, features: ['wifi'], modules: {makerblocks_net: true}})).toBe(true);
         });
     });
     test('not the cable itself, nor a bridge that drives the reset lines', () => {
         const bridge = {transport: 'ble', bluetooth: {via: 'bridge', name: 'MakerBlocks-Bridge-1C07'}, wifi: null};
-        expect(needsCable({connection: bridge}, box)).toBe(false);
-        expect(needsCable({connection: {transport: 'serial', bluetooth: null, wifi: null}}, box)).toBe(false);
-        expect(needsCable(null, box)).toBe(false);
+        expect(needsCable({connection: bridge})).toBe(false);
+        expect(needsCable({connection: {transport: 'serial', bluetooth: null, wifi: null}})).toBe(false);
+        expect(needsCable(null)).toBe(false);
     });
 });
 

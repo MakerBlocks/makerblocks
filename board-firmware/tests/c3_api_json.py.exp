@@ -3,7 +3,7 @@ pieces True every piece under 128 True joined is api() True frozen as strings Tr
 round trip True version constant True True
 keys ['apiVersion', 'board', 'modules'] apiVersion 1.10.0 board spotpear-c3-minitv-144
 version match True
-modules ['makerblocks_web', 'makerblocks_msg', 'makerblocks_board', 'makerblocks_json', 'makerblocks_net', 'makerblocks_qr', 'makerblocks']
+modules ['makerblocks', 'makerblocks_msg', 'makerblocks_board', 'makerblocks_web', 'makerblocks_net', 'makerblocks_json', 'makerblocks_qr', 'ota']
 makerblocks functions 111 listed 111 missing [] extra []
 makerblocks constants missing [] extra []
 makerblocks classes [] []

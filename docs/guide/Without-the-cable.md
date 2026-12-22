@@ -7,10 +7,13 @@ it up.
 |---|---|---|---|
 | S3-1.28 LCD BOX, S3-1.43 AMOLED, S3 AI Dog | yes | yes | yes |
 | ESP32-C3 SuperMini with the *Wireless updates* firmware | yes | no | yes, over Wi-Fi |
-| C3-1.44 MiniTV, ESP32-C3 SuperMini with the *Standard* firmware | yes | no | no |
+| C3-1.44 MiniTV | yes | no | yes, over Wi-Fi |
+| ESP32-C3 SuperMini with the *Standard* firmware | yes | no | no |
 | ESP32-P4 WIFI6, BBC micro:bit | no | no | no |
 
-The board needs firmware with API 1.10 or newer. Install it once over USB.
+The board needs firmware with API 1.10 or newer. Install it once over USB. On the C3-1.44 MiniTV this first install erases
+the files on the board, your program included, because they move to a much larger place (8 MB instead of 1 MB). Upload your
+program again afterwards. The editor says so before it installs.
 
 ## Over Wi-Fi
 
