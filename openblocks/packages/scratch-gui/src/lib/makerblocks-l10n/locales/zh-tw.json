@@ -695,10 +695,10 @@
         "gui.connection.transport.connectWifi": "用 Wi-Fi 連線",
         "gui.connection.transport.wifi": "Wi-Fi",
         "gui.connection.transport.wifiText": "不需線材，在你的網路內任何地方都可以。",
-        "gui.connection.wifi.address": "名稱或位址，例如 makerblocks-1a2b",
+        "gui.connection.wifi.address": "名稱或位址",
         "gui.connection.wifi.code": "代碼（8 位數字）",
         "gui.connection.wifi.forget": "忘記 {board}",
-        "gui.connection.wifi.hint": "瀏覽器無法搜尋網路。在開發板設定中開啟「透過 Wi-Fi 編程」並用 USB 連接過一次後，開發板會出現在這裡。在更新模式下，開發板會在螢幕上顯示名稱和代碼。",
+        "gui.connection.wifi.hint": "瀏覽器無法搜尋網路。在開發板設定中開啟「透過 Wi-Fi 編程」並用 USB 連接過一次後，開發板會出現在這裡。",
         "gui.connection.wifi.insecure": "只有當編輯器的網址以 https 開頭時，才能用 Wi-Fi 連線。",
         "gui.connection.wifi.offline": "無回應",
         "gui.connection.wifi.online": "線上",
@@ -715,7 +715,13 @@
         "gui.changeFirmware.type": "韌體：{type}",
         "gui.changeFirmware.unreleased": "此韌體尚未發布，因此編輯器無法安裝它。",
         "gui.changeFirmware.wireless": "請使用 USB 線進行此操作。透過 Wi-Fi 或藍牙時，開發板上可能沒有空間存放另一種韌體，而且它劃分記憶體的方式不同。請用 USB 連接開發板，然後在這裡變更。",
-        "gui.connection.installErases": "安裝此版本會清除開發板上的檔案，包括你的程式，因為檔案會移到另一個位置。安裝後請重新上傳程式。"
+        "gui.connection.installErases": "安裝此版本會清除開發板上的檔案，包括你的程式，因為檔案會移到另一個位置。安裝後請重新上傳程式。",
+        "gui.connection.insecurePage.title": "連接開發板需要安全網址",
+        "gui.connection.insecurePage.text": "你的瀏覽器沒有問題。只有當頁面網址以 https 開頭，或是同一台電腦上的 localhost 時，瀏覽器才允許頁面使用 USB、藍牙和 Wi-Fi 上的開發板。此頁面的網址是 {address}。",
+        "gui.connection.insecurePage.what": "請在 {site} 開啟編輯器，或向此頁面的管理者索取 https 網址。",
+        "gui.hardwareHeader.insecurePage": "連接開發板需要 https 網址",
+        "gui.connection.nothingChosen": "沒有在瀏覽器的清單中選擇開發板。",
+        "gui.connection.wifi.hintOwnNetwork": "開發板還沒有設定 Wi-Fi？等它啟動後按住 BOOT 3 秒：螢幕會顯示一個 Wi-Fi 名稱和一個代碼。用這台電腦加入該 Wi-Fi（密碼就是代碼），然後輸入螢幕上的位址和代碼。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",

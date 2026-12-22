@@ -6,7 +6,7 @@ import {defineMessages, FormattedMessage, injectIntl} from 'react-intl';
 
 import intlShape from '../../lib/intlShape.js';
 import {refreshCapabilities, uploadBlockedReason, useCapabilities} from '../../lib/makerblocks-capabilities';
-import {canReachBoards} from '../../lib/makerblocks-browser';
+import {canReachBoards, needsSecurePage} from '../../lib/makerblocks-browser';
 
 import {openFileManager} from '../../reducers/modals';
 
@@ -46,12 +46,20 @@ const messages = defineMessages({
         description: 'Reminder in the hardware header and tooltip of its buttons in a browser that cannot reach boards',
         id: 'gui.hardwareHeader.noBrowser'
     },
+    insecurePage: {
+        defaultMessage: 'Boards need an https address',
+        description: 'Reminder in the hardware header when the editor was opened from a page without https',
+        id: 'gui.hardwareHeader.insecurePage'
+    },
     filesOffline: {
         defaultMessage: 'Connect a board first',
         description: 'Tooltip of the disabled files button while no board is connected',
         id: 'gui.hardwareHeader.filesOffline'
     }
 });
+
+/** Why this page cannot reach boards: its address, or the browser. */
+const cannotReach = () => (needsSecurePage() ? messages.insecurePage : messages.noBrowser);
 
 /**
  * OpenBlock / MakerBlocks: the Upload button of the hardware header, disabled with a tooltip when the connect
@@ -65,7 +73,7 @@ const UploadButtonBase = ({intl, noBrowser, onClick, peripheralName, vm}) => {
     // Offline mode (no board connected) disables the button with its own tooltip, ahead of the connect policy.
     const offline = !peripheralName;
     const hardBlocked = offline || Boolean(compatibility && compatibility.uploadBlocked);
-    const offlineMessage = noBrowser ? messages.noBrowser : messages.offline;
+    const offlineMessage = noBrowser ? cannotReach() : messages.offline;
     const title = offline ? intl.formatMessage(offlineMessage) :
         (uploadBlockedReason(vm, intl.locale) || '');
     return (
@@ -145,7 +153,7 @@ RefreshButtonBase.propTypes = {
  */
 const FilesButtonBase = ({intl, noBrowser, onClick, peripheralName}) => {
     const offline = !peripheralName;
-    const offlineMessage = noBrowser ? messages.noBrowser : messages.filesOffline;
+    const offlineMessage = noBrowser ? cannotReach() : messages.filesOffline;
     const title = intl.formatMessage(offline ? offlineMessage : messages.files);
     return (
         <button
@@ -178,17 +186,18 @@ FilesButtonBase.propTypes = {
  * @param {object} props - `intl`, `noBrowser`
  * @returns {?React.ReactElement} the chip, or nothing in a browser that can reach boards
  */
-const BrowserReminderBase = ({intl, noBrowser}) => (noBrowser ? (
+const BrowserReminderBase = ({insecure, intl, noBrowser}) => (noBrowser ? (
     <span
         className={styles.browserReminder}
         data-testid="browser-reminder"
-        title={intl.formatMessage(messages.noBrowser)}
+        title={intl.formatMessage(insecure ? messages.insecurePage : messages.noBrowser)}
     >
-        <FormattedMessage {...messages.noBrowser} />
+        <FormattedMessage {...(insecure ? messages.insecurePage : messages.noBrowser)} />
     </span>
 ) : null);
 
 BrowserReminderBase.propTypes = {
+    insecure: PropTypes.bool,
     intl: intlShape.isRequired,
     noBrowser: PropTypes.bool
 };
@@ -211,6 +220,7 @@ const FilesButton = injectIntl(connect(mapFilesStateToProps, mapFilesDispatchToP
 const BrowserReminder = injectIntl(props => (
     <BrowserReminderBase
         {...props}
+        insecure={needsSecurePage()}
         noBrowser={!canReachBoards()}
     />
 ));

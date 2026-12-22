@@ -371,7 +371,7 @@ StageHeaderComponent.propTypes = {
     onSetStageSmall: PropTypes.func.isRequired,
     onSetStageUnFull: PropTypes.func.isRequired,
     onUpdateProjectThumbnail: PropTypes.func,
-    projectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    projectId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     showBranding: PropTypes.bool.isRequired,
     showNewFeatureCallouts: PropTypes.bool,
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),

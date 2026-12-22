@@ -72,6 +72,7 @@ def test_dump_pretty_matches_prettier():
                         "ble", "timers-5"]}
     text = stage.dump_pretty(doc)
     assert '  "tags": ["microPython"],' in text
+    assert stage.dump_pretty({"text": "5×5"}) == '{\n  "text": "5×5"\n}', "written as it is, not as \\u00d7"
     assert '    "pnpIds": ["USB\\\\VID_303A&PID_1001"],' in text
     assert '  "images": [\n    {\n      "name": "app",\n      "addr": "0x10000"\n    }\n  ],' in text
     assert '  "empty": [],\n  "none": {},' in text

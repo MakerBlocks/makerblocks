@@ -695,10 +695,10 @@
         "gui.connection.transport.connectWifi": "Conectar por Wi-Fi",
         "gui.connection.transport.wifi": "Wi-Fi",
         "gui.connection.transport.wifiText": "Sin cable, en cualquier lugar de tu red.",
-        "gui.connection.wifi.address": "Nombre o dirección, como makerblocks-1a2b",
+        "gui.connection.wifi.address": "Nombre o dirección",
         "gui.connection.wifi.code": "Código (8 cifras)",
         "gui.connection.wifi.forget": "Olvidar {board}",
-        "gui.connection.wifi.hint": "Un navegador no puede buscar en la red. Las placas aparecen aquí después de conectarlas una vez por USB con «Programar por Wi-Fi» activado en los ajustes de la placa. En modo de actualización, la placa muestra su nombre y su código en la pantalla.",
+        "gui.connection.wifi.hint": "Un navegador no puede buscar en la red. Las placas aparecen aquí después de conectarlas una vez por USB con «Programar por Wi-Fi» activado en los ajustes de la placa.",
         "gui.connection.wifi.insecure": "La conexión por Wi-Fi solo funciona si la dirección del editor empieza por https.",
         "gui.connection.wifi.offline": "Sin respuesta",
         "gui.connection.wifi.online": "En línea",
@@ -715,7 +715,13 @@
         "gui.changeFirmware.type": "Firmware: {type}",
         "gui.changeFirmware.unreleased": "Este firmware todavía no se ha publicado, así que el editor no puede instalarlo.",
         "gui.changeFirmware.wireless": "Usa el cable USB para esto. Por Wi-Fi o Bluetooth puede que no haya espacio en la placa para el otro firmware, y este divide la memoria de la placa de otra manera. Conecta la placa por USB y cámbialo aquí.",
-        "gui.connection.installErases": "Instalar esta versión borra los archivos de la placa, incluido tu programa, porque pasan a otro lugar. Después, vuelve a subir tu programa."
+        "gui.connection.installErases": "Instalar esta versión borra los archivos de la placa, incluido tu programa, porque pasan a otro lugar. Después, vuelve a subir tu programa.",
+        "gui.connection.insecurePage.title": "Las placas necesitan una dirección segura",
+        "gui.connection.insecurePage.text": "Tu navegador está bien. Solo permite que una página use USB, Bluetooth y placas en Wi-Fi si su dirección empieza por https, o si es localhost en el mismo ordenador. Esta página está en {address}.",
+        "gui.connection.insecurePage.what": "Abre el editor en {site}, o pide una dirección https a quien gestione esta página.",
+        "gui.hardwareHeader.insecurePage": "Las placas necesitan una dirección https",
+        "gui.connection.nothingChosen": "No se eligió ninguna placa en la lista del navegador.",
+        "gui.connection.wifi.hintOwnNetwork": "¿La placa todavía no tiene Wi-Fi? Deja que arranque y mantén pulsado BOOT 3 segundos: su pantalla muestra el nombre de una red Wi-Fi y un código. Conecta este ordenador a esa red (el código es la contraseña) y escribe la dirección y el código de la pantalla."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

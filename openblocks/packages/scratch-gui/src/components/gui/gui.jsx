@@ -228,6 +228,11 @@ const GUIComponent = props => {
         userOwnsProject,
         hideTutorialProjects,
         vm,
+        // OpenBlock / MakerBlocks: the container's, not for the element
+        localesOnly: _localesOnly,
+        onActivateBlocksTab: _onActivateBlocksTab,
+        onUpdateDynamicAssets: _onUpdateDynamicAssets,
+        setTheme: _setTheme,
         ...componentProps
     } = omit(props, 'dispatch', 'setPlatform');
     if (children) {

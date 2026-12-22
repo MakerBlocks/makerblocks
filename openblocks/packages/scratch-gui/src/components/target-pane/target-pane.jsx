@@ -47,6 +47,7 @@ const TargetPane = ({
     stageSize,
     sprites,
     vm,
+    dynamicSprites: _dynamicSprites, // OpenBlock / MakerBlocks: the container's, not for the element
     ...componentProps
 }) => (
     <div
@@ -128,6 +129,7 @@ const spriteShape = PropTypes.shape({
 });
 
 TargetPane.propTypes = {
+    dynamicSprites: PropTypes.array, // eslint-disable-line react/forbid-prop-types
     editingTarget: PropTypes.string,
     extensionLibraryVisible: PropTypes.bool,
     fileInputRef: PropTypes.func,

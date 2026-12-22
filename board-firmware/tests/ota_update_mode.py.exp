@@ -13,7 +13,7 @@ quick starts ('program', 'bluetooth') ('program', 'bluetooth') ('active', 'bluet
 the editor's restarts ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth')
   Wi-Fi link listens
 Update mode: waiting for the editor. The program did not start; it is still on the board.
-hotspot MakerBlocks-0508 ['Wi-Fi: MakerBlocks-0508', '192.168.4.1']
+hotspot MakerBlocks-0508 ['Join this Wi-Fi:', 'MakerBlocks-0508']
 BOOT for 9 s in update mode True
 The program was deleted.
 for 11 s False
@@ -35,3 +35,11 @@ a wrong checksum -> ota: sha256 mismatch 6f1b95b4ab8e104aa7a8cd537f90e34a5a2d9f0
 READY
 cut off -> the firmware stopped coming after 5000 of 70016 bytes | boots next ota_0 True
 too large -> image size 1073741824 does not fit partition (3145728) | boots next ota_0 True
+BOX size 16 4 lines, all on the screen: True
+BOX size 16 6 lines, all on the screen: True
+AMOLED size 24 4 lines, all on the screen: True
+AMOLED size 24 6 lines, all on the screen: True
+C3 size 12 4 lines, all on the screen: True
+C3 size 12 6 lines, all on the screen: True
+dog size 12 4 lines, all on the screen: True
+dog size 12 4 lines, all on the screen: True

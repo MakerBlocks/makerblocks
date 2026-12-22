@@ -695,10 +695,10 @@
         "gui.connection.transport.connectWifi": "用 Wi-Fi 连接",
         "gui.connection.transport.wifi": "Wi-Fi",
         "gui.connection.transport.wifiText": "无需线缆，在你的网络内任何地方都可以。",
-        "gui.connection.wifi.address": "名称或地址，例如 makerblocks-1a2b",
+        "gui.connection.wifi.address": "名称或地址",
         "gui.connection.wifi.code": "代码（8 位数字）",
         "gui.connection.wifi.forget": "忘记 {board}",
-        "gui.connection.wifi.hint": "浏览器无法搜索网络。在开发板设置中打开“通过 Wi-Fi 编程”并用 USB 连接过一次后，开发板会出现在这里。在更新模式下，开发板会在屏幕上显示名称和代码。",
+        "gui.connection.wifi.hint": "浏览器无法搜索网络。在开发板设置中打开“通过 Wi-Fi 编程”并用 USB 连接过一次后，开发板会出现在这里。",
         "gui.connection.wifi.insecure": "只有当编辑器的地址以 https 开头时，才能用 Wi-Fi 连接。",
         "gui.connection.wifi.offline": "无应答",
         "gui.connection.wifi.online": "在线",
@@ -715,7 +715,13 @@
         "gui.changeFirmware.type": "固件：{type}",
         "gui.changeFirmware.unreleased": "此固件尚未发布，因此编辑器无法安装它。",
         "gui.changeFirmware.wireless": "请使用 USB 线进行此操作。通过 Wi-Fi 或蓝牙时，开发板上可能没有空间存放另一种固件，而且它划分内存的方式不同。请用 USB 连接开发板，然后在这里更改。",
-        "gui.connection.installErases": "安装此版本会清除开发板上的文件，包括你的程序，因为文件会移到另一个位置。安装后请重新上传程序。"
+        "gui.connection.installErases": "安装此版本会清除开发板上的文件，包括你的程序，因为文件会移到另一个位置。安装后请重新上传程序。",
+        "gui.connection.insecurePage.title": "连接开发板需要安全地址",
+        "gui.connection.insecurePage.text": "你的浏览器没有问题。只有当页面地址以 https 开头，或是同一台电脑上的 localhost 时，浏览器才允许页面使用 USB、蓝牙和 Wi-Fi 上的开发板。此页面的地址是 {address}。",
+        "gui.connection.insecurePage.what": "请在 {site} 打开编辑器，或向此页面的管理者索取 https 地址。",
+        "gui.hardwareHeader.insecurePage": "连接开发板需要 https 地址",
+        "gui.connection.nothingChosen": "没有在浏览器的列表中选择开发板。",
+        "gui.connection.wifi.hintOwnNetwork": "开发板还没有设置 Wi-Fi？等它启动后按住 BOOT 3 秒：屏幕会显示一个 Wi-Fi 名称和一个代码。用这台电脑加入该 Wi-Fi（密码就是代码），然后输入屏幕上的地址和代码。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

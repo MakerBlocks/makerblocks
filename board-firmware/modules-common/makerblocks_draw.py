@@ -77,6 +77,13 @@ def font_for(size=14, font="Montserrat"):
     return getattr(lv, name)
 
 
+def text_width(text, size=14, font="Montserrat"):
+    """How many pixels wide a line of text is."""
+    p = lv.point_t()
+    lv.text_get_size(p, str(text), font_for(size, font), 0, 0, 32767, 0)
+    return p.x
+
+
 def grid_geometry(n, border, width, height):
     """(cell_width, cell_height) of an NxN grid with `border` pixels around every cell."""
     return (width - border * (n + 1)) // n, (height - border * (n + 1)) // n

@@ -67,4 +67,27 @@ test.describe('A browser without Web Serial, WebUSB or Web Bluetooth', () => {
         await expect(page.getByTestId('connect-outcome')).toHaveCount(0);
         expect(pageErrors).toEqual([]);
     });
+
+    test('a page without https in a Chrome: its address is named, not the browser', async ({page}) => {
+        await page.addInitScript(() => {
+            for (const api of ['serial', 'usb', 'bluetooth']) {
+                delete Navigator.prototype[api];
+                delete navigator[api];
+            }
+            Object.defineProperty(window, 'isSecureContext', {configurable: true, value: false});
+            Object.defineProperty(navigator, 'userAgent', {configurable: true,
+                value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36'});
+        });
+        await page.goto('index.html');
+        await page.getByText('No device selected').click();
+        await page.locator('button#makerblocks').first()
+            .click();
+        await expect(page.getByTestId('browser-reminder')).toHaveText('Boards need an https address');
+        await page.getByTestId('connection-status').click();
+        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'insecurePage');
+        await expect(page.getByText('Your browser is fine.')).toBeVisible();
+        await expect(page.getByText('This browser cannot reach boards')).toHaveCount(0);
+        await page.getByText('Keep working without a board').click();
+        await expect(page.getByTestId('connect-outcome')).toHaveCount(0);
+    });
 });

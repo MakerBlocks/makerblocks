@@ -14,13 +14,14 @@ def _pin(pin):
     if pin_gpio is not None:
         import machine
 
-        return machine.Pin(pin_gpio(pin), machine.Pin.OUT)
+        # low: the line goes back to this level after each send, and the LEDs take their colours while it is low
+        return machine.Pin(pin_gpio(pin), machine.Pin.OUT, value=0)
     try:
         import microbit
     except ImportError:
         import machine
 
-        return machine.Pin(int(pin), machine.Pin.OUT)
+        return machine.Pin(int(pin), machine.Pin.OUT, value=0)
     found = getattr(microbit, "pin%d" % int(pin), None)
     if found is None:
         raise ValueError("no pin P%d" % int(pin))

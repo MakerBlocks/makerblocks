@@ -11,6 +11,9 @@ import {otherWayLabel} from './board-steps.jsx';
 
 import styles from './connection-modal.css';
 
+/** What browsers say when their list of ports or devices was closed without a choice. */
+const NOTHING_CHOSEN = /cancelled the requestDevice\(\) chooser|No (port|device) selected by the user/i;
+
 const ErrorStep = props => (
     <Box className={styles.body}>
         <Box className={styles.activityArea}>
@@ -33,6 +36,12 @@ const ErrorStep = props => (
                         }
                         description="The device serial port connection has encountered an 'Access denied' error."
                         id="gui.connection.accessDeniedError.errorMessage"
+                    />
+                ) : props.isSerialport && NOTHING_CHOSEN.test(props.errorMessage) ? (
+                    <FormattedMessage
+                        defaultMessage="No board was chosen in the browser's list."
+                        description="Connection dialog: the browser's list of ports or devices was closed"
+                        id="gui.connection.nothingChosen"
                     />
                 ) : props.isSerialport && props.errorMessage ? (
                     <FormattedMessage
@@ -76,7 +85,7 @@ const ErrorStep = props => (
                         data-testid="connect-other-way"
                         onClick={props.onOtherWay}
                     >
-                        {otherWayLabel(props.connectBy)}
+                        {otherWayLabel(props.connectBy, props.transportChoice ? props.transportChoice.ways : null)}
                     </button>
                 ) : null}
                 <button
@@ -105,7 +114,8 @@ ErrorStep.propTypes = {
     isSerialport: PropTypes.bool,
     onHelp: PropTypes.func,
     onOtherWay: PropTypes.func,
-    onScanning: PropTypes.func
+    onScanning: PropTypes.func,
+    transportChoice: PropTypes.shape({ways: PropTypes.arrayOf(PropTypes.string)})
 };
 
 export default ErrorStep;

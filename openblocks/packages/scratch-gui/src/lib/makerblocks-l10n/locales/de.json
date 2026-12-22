@@ -695,10 +695,10 @@
         "gui.connection.transport.connectWifi": "Mit WLAN verbinden",
         "gui.connection.transport.wifi": "WLAN",
         "gui.connection.transport.wifiText": "Ohne Kabel, überall in deinem Netzwerk.",
-        "gui.connection.wifi.address": "Name oder Adresse, etwa makerblocks-1a2b",
+        "gui.connection.wifi.address": "Name oder Adresse",
         "gui.connection.wifi.code": "Code (8 Ziffern)",
         "gui.connection.wifi.forget": "{board} vergessen",
-        "gui.connection.wifi.hint": "Ein Browser kann das Netzwerk nicht durchsuchen. Boards erscheinen hier, sobald du sie einmal per USB verbunden hast, mit „Programmieren über WLAN“ in den Board-Einstellungen eingeschaltet. Im Update-Modus zeigt ein Board seinen Namen und Code auf dem Bildschirm.",
+        "gui.connection.wifi.hint": "Ein Browser kann das Netzwerk nicht durchsuchen. Boards erscheinen hier, sobald du sie einmal per USB verbunden hast, mit „Programmieren über WLAN“ in den Board-Einstellungen eingeschaltet.",
         "gui.connection.wifi.insecure": "Verbinden über WLAN geht nur, wenn die Adresse des Editors mit https beginnt.",
         "gui.connection.wifi.offline": "Keine Antwort",
         "gui.connection.wifi.online": "Online",
@@ -715,7 +715,13 @@
         "gui.changeFirmware.type": "Firmware: {type}",
         "gui.changeFirmware.unreleased": "Diese Firmware ist noch nicht veröffentlicht, der Editor kann sie daher nicht installieren.",
         "gui.changeFirmware.wireless": "Nimm dafür das USB-Kabel. Über WLAN oder Bluetooth ist auf dem Board vielleicht kein Platz für die andere Firmware, und sie teilt den Speicher des Boards anders auf. Verbinde das Board über USB und wechsle sie dann hier.",
-        "gui.connection.installErases": "Das Installieren dieser Version löscht die Dateien auf dem Board, auch dein Programm, weil sie an einen anderen Platz kommen. Lade dein Programm danach neu hoch."
+        "gui.connection.installErases": "Das Installieren dieser Version löscht die Dateien auf dem Board, auch dein Programm, weil sie an einen anderen Platz kommen. Lade dein Programm danach neu hoch.",
+        "gui.connection.insecurePage.title": "Boards brauchen eine sichere Adresse",
+        "gui.connection.insecurePage.text": "Dein Browser ist in Ordnung. Er erlaubt einer Seite USB, Bluetooth und Boards im WLAN nur, wenn ihre Adresse mit https beginnt oder localhost auf demselben Computer ist. Diese Seite ist unter {address}.",
+        "gui.connection.insecurePage.what": "Öffne den Editor unter {site}, oder frage nach einer https-Adresse, wer diese Seite betreibt.",
+        "gui.hardwareHeader.insecurePage": "Boards brauchen eine https-Adresse",
+        "gui.connection.nothingChosen": "In der Liste des Browsers wurde kein Board ausgewählt.",
+        "gui.connection.wifi.hintOwnNetwork": "Kennt das Board noch kein WLAN? Lass es starten und halte dann BOOT 3 Sekunden gedrückt: Sein Bildschirm zeigt einen WLAN-Namen und einen Code. Verbinde diesen Computer mit dem WLAN (der Code ist das Passwort) und gib dann die Adresse und den Code vom Bildschirm ein."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",

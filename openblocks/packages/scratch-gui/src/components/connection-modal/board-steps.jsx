@@ -13,7 +13,7 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
-import {copyEditorAddress} from '../../lib/makerblocks-browser';
+import {copyEditorAddress, needsSecurePage} from '../../lib/makerblocks-browser';
 import {translateText} from '../../lib/makerblocks-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
@@ -738,21 +738,27 @@ const ANOTHER_WAY_LABEL = (
 );
 /**
  * @param {?string} connectBy - how the dialog is connecting (CONNECT_BY)
- * @returns {React.ReactElement} "Use the USB cable instead" over Bluetooth, else "Connect another way"
+ * @param {Array.<string>} [ways] - the ways there are: with the cable as the only other one, it is named
+ * @returns {React.ReactElement} "Connect another way", or "Use the USB cable instead"
  */
-const otherWayLabel = connectBy => (connectBy === 'bluetooth' ? USE_CABLE_LABEL : ANOTHER_WAY_LABEL);
+const otherWayLabel = (connectBy, ways) => (connectBy === 'bluetooth' && !(ways && ways.length > 2) ?
+    USE_CABLE_LABEL : ANOTHER_WAY_LABEL);
 
-/** Back to the other route: over Bluetooth to the cable, by cable to the question. */
-const OtherWayButton = ({connectBy, onClick}) => (
+/** Back to the other route, or to the question when there are several (`handleOtherWay`). */
+const OtherWayButton = ({connectBy, onClick, ways}) => (
     <ActionButton
         testId="connect-other-way"
         variant="secondary"
         onClick={onClick}
     >
-        {otherWayLabel(connectBy)}
+        {otherWayLabel(connectBy, ways)}
     </ActionButton>
 );
-OtherWayButton.propTypes = {connectBy: PropTypes.string, onClick: PropTypes.func.isRequired};
+OtherWayButton.propTypes = {
+    connectBy: PropTypes.string,
+    onClick: PropTypes.func.isRequired,
+    ways: PropTypes.arrayOf(PropTypes.string)
+};
 
 /**
  * Looking for the board on the port and identifying it. Over Bluetooth: what to pick in the browser's list, the
@@ -776,6 +782,7 @@ const IdentifyStep = props => {
                     {anotherWay ? (
                         <OtherWayButton
                             connectBy={props.connectBy}
+                            ways={props.ways}
                             onClick={props.onOtherWay}
                         />
                     ) : null}
@@ -802,7 +809,7 @@ const IdentifyStep = props => {
                     data-testid="connect-other-way"
                     onClick={props.onOtherWay}
                 >
-                    {USE_CABLE_LABEL}
+                    {otherWayLabel(props.connectBy, props.ways)}
                 </button>
             ) : null}
             <SpinnerRow>
@@ -823,7 +830,8 @@ IdentifyStep.propTypes = {
     onCancel: PropTypes.func.isRequired,
     onOtherWay: PropTypes.func,
     onRetry: PropTypes.func,
-    switchingTo: PropTypes.string
+    switchingTo: PropTypes.string,
+    ways: PropTypes.arrayOf(PropTypes.string)
 };
 
 /**
@@ -2512,6 +2520,60 @@ FilesReadyStep.propTypes = {
 };
 
 /**
+ * The browser could reach boards, but not from this address (lib/makerblocks-browser.js `needsSecurePage`): say that,
+ * instead of naming the browser the person already uses.
+ * @param {object} props - `onCancel`
+ * @returns {React.ReactElement} the step
+ */
+const InsecurePageStep = ({onCancel}) => (
+    <BoardStep
+        footer={(
+            <ActionButton
+                testId="connect-back"
+                variant="primary"
+                onClick={onCancel}
+            >
+                <FormattedMessage
+                    defaultMessage="Keep working without a board"
+                    description="Button that closes the connection dialog in a browser that cannot reach boards"
+                    id="gui.connection.noBrowser.keepWorking"
+                />
+            </ActionButton>
+        )}
+    >
+        <Verdict
+            glyph="info"
+            outcome="insecurePage"
+            text={(
+                <FormattedMessage
+                    defaultMessage="Your browser is fine. It lets a page use USB, Bluetooth and boards on Wi-Fi only when the page's address starts with https, or is localhost on the same computer. This page is at {address}." // eslint-disable-line @stylistic/max-len
+                    description="Connection dialog: why boards cannot be reached from a page without https"
+                    id="gui.connection.insecurePage.text"
+                    values={{address: <strong>{window.location.origin}</strong>}}
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="Boards need a secure address"
+                    description="Title of the connection dialog when the editor was opened from a page without https"
+                    id="gui.connection.insecurePage.title"
+                />
+            )}
+            tone="info"
+        />
+        <p className={styles.boardStepDetail}>
+            <FormattedMessage
+                defaultMessage="Open the editor at {site}, or ask whoever runs this page for an https address."
+                description="Connection dialog: what to do when the editor was opened from a page without https"
+                id="gui.connection.insecurePage.what"
+                values={{site: <a href="https://makerblocks.github.io/">{'https://makerblocks.github.io/'}</a>}}
+            />
+        </p>
+    </BoardStep>
+);
+InsecurePageStep.propTypes = {onCancel: PropTypes.func.isRequired};
+
+/**
  * This browser has none of Web Serial, WebUSB or Web Bluetooth (TODO 24, lib/makerblocks-browser.js): say so instead
  * of a connect attempt that fails. Projects can still be built and saved.
  */
@@ -2520,6 +2582,7 @@ const NoBrowserStep = props => {
     const handleCopy = useCallback(() => {
         copyEditorAddress().then(setCopied);
     }, []);
+    if (props.insecure) return <InsecurePageStep onCancel={props.onCancel} />;
     return (
         <Box className={styles.body}>
             <Box className={classNames(styles.activityArea, styles.boardStep)}>
@@ -2597,7 +2660,8 @@ const NoBrowserStep = props => {
         </Box>
     );
 };
-NoBrowserStep.propTypes = {onCancel: PropTypes.func.isRequired};
+NoBrowserStep.propTypes = {insecure: PropTypes.bool, onCancel: PropTypes.func.isRequired};
+NoBrowserStep.defaultProps = {insecure: needsSecurePage()};
 
 export {
     ActionButton,

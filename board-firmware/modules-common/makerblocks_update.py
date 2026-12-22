@@ -249,44 +249,72 @@ def delete_program():
         pass
 
 
-def lines():
-    """What update mode says on the screen."""
+def lines(few=False):
+    """What update mode says on the screen; few: at most four lines, for a screen that has no room for more."""
     import makerblocks_net
 
-    out = ["Update mode"]
-    if link():
-        out.append("Editor connected")
+    out = ["Editor connected" if link() else "Update mode"]
     if makerblocks_net.connected():
-        out += [makerblocks_net.name() + ".local", makerblocks_net.address()]
+        out += [makerblocks_net.name(), makerblocks_net.address(), "Code " + makerblocks_net.code()]
     elif _hotspot and _hotspot[0]:
-        out += ["Wi-Fi: " + _hotspot[0], "192.168.4.1"]
-    out.append("Code: " + makerblocks_net.code())
+        # The computer has to join the board's own network first; its password is the code
+        if few:
+            out += [_hotspot[0], "Code " + makerblocks_net.code(), "192.168.4.1"]
+        else:
+            out += ["Join this Wi-Fi:", _hotspot[0], "Password and code:", makerblocks_net.code(), "192.168.4.1"]
+    else:
+        out.append("Code " + makerblocks_net.code())
+    return out
+
+
+def place(text, width, height, is_round, measure, sizes=(24, 16, 14, 12)):
+    """Where each line goes, centred, in the largest size in which all of them fit: [(line, x, y, size), ...]. On a
+    round screen a line has the width of the circle at its own height. measure(line, size) is its width in pixels."""
+    out = []
+    for size in sizes:
+        tall = size * 5 // 4  # a line of Montserrat
+        step = min(size * 3 // 2, height // len(text))
+        top = (height - step * len(text)) // 2
+        fits = step >= tall
+        out = []
+        for i, line in enumerate(text):
+            y = top + i * step
+            w = measure(line, size)
+            room = width
+            if is_round:
+                r = width // 2
+                far = max(abs(y - r), abs(y + tall - r))  # the end of the line that is nearer to the edge
+                room = 2 * int((r * r - far * far) ** 0.5) - 8 if far < r else 0
+            fits = fits and w <= room
+            out.append((line, max(0, (width - w) // 2), y, size))
+        if fits:
+            break
     return out
 
 
 def _show():
     """The lines on the board's screen, when it has one and they changed."""
     global _shown
-    text = lines()
-    if text == _shown:
-        return
-    first, _shown = _shown is None, text
     try:
         import makerblocks as mb
 
         width, height = mb.SCREEN_WIDTH, mb.SCREEN_HEIGHT
     except (ImportError, AttributeError):
         return  # a board without a screen
+    text = lines(height <= 64)
+    if text == _shown:
+        return
+    first, _shown = _shown is None, text
     try:
         if first:  # a second time would need memory for a second canvas, which the C3 does not have
             gc.collect()
             mb.init_display()
+        import makerblocks_draw
+
         mb.clear_screen(0)
-        # Inside the circle on a round screen, from edge to edge on a small one
-        size = 12 if min(width, height) <= 128 else 16 if width <= 240 else 24
-        x, y = (0, 0) if min(width, height) <= 128 else (width // 6, height // 4)
-        for i, line in enumerate(text):
-            mb.display_text_at_position(line, x, y + i * (height // 5 if height <= 64 else size * 3 // 2), 0xFFFFFF, size)
+        for line, x, y, size in place(text, width, height, getattr(mb, "_SCREEN_ROUND", False),
+                                      makerblocks_draw.text_width):
+            mb.display_text_at_position(line, x, y, 0xFFFFFF, size)
     except Exception as e:
         print("screen:", repr(e))
 
