@@ -3,9 +3,10 @@
  * (docs/design-connect-flow.md, decisions 35-39; mock-up approved on 2026-12-16).
  *
  * The dialog asks only when the answer matters: the browser has a cable route and Bluetooth, and the board can be
- * reached over Bluetooth (its manifest has `ble-direct`, or the person said they use a Bluetooth bridge). What was
- * chosen is remembered per board, in the browser's local storage; where that is not available the dialog asks each
- * time.
+ * reached over Bluetooth (its manifest has `ble-direct`, or the person said they use a Bluetooth bridge); or a board
+ * that is reached by cable or Wi-Fi has been on Wi-Fi before ("Connect another way" gets there the first time). What
+ * was chosen is remembered per board, in the browser's local storage; where that is not available the dialog asks
+ * each time.
  */
 
 const PREFIX = 'makerblocks.connect.';
@@ -81,6 +82,17 @@ const waysToConnect = (manifest, {nav = browserNavigator(), bridge = usesBluetoo
 const offersTransportChoice = (manifest, options) => waysToConnect(manifest, options).length > 1;
 
 /**
+ * Whether the dialog starts with that question, or with the cable and "Connect another way" beside it.
+ * @param {?object} choice - `ways`, `last` and `remember`; null when there is one way only
+ * @param {boolean} knownOnWifi - the editor knows such a board on Wi-Fi (lib/wifi-boards.js)
+ * @returns {boolean} true when it asks
+ */
+const asksFirst = (choice, knownOnWifi) => {
+    if (!choice || (choice.remember && choice.last)) return false;
+    return choice.ways.includes(CONNECT_BY.bluetooth) || knownOnWifi || choice.last === CONNECT_BY.wifi;
+};
+
+/**
  * The transport device-link opens for an answer. The cable is named outright, so a stored `makerblocks.transport`
  * override does not turn the "USB cable" answer into Bluetooth.
  * @param {?string} connectBy - a CONNECT_BY value, or null (the dialog did not ask)
@@ -144,6 +156,7 @@ const needsCable = (compatibility, manifest) => {
 
 export {
     CONNECT_BY,
+    asksFirst,
     forgetChoice,
     needsCable,
     offersTransportChoice,

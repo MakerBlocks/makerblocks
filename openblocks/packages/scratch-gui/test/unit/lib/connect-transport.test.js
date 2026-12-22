@@ -2,7 +2,7 @@
  * OpenBlock / MakerBlocks: by USB cable or Bluetooth (docs/design-connect-flow.md decisions 35-39).
  */
 import {
-    CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
+    CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
     setUsesBluetoothBridge, transportFor, usesBluetoothBridge, waysToConnect
 } from '../../../src/lib/connect-transport';
 
@@ -11,6 +11,20 @@ const C3 = {id: 'spotpear-c3-lcd-142', features: ['wifi', 'ble']};
 const DESKTOP = {serial: {}, bluetooth: {}};
 
 beforeEach(() => window.localStorage.clear());
+
+describe('asksFirst', () => {
+    const choice = (ways, last = null, remember = false) => ({ways, last, remember});
+    test('with Bluetooth among the ways, unless the answer is remembered', () => {
+        expect(asksFirst(choice(['cable', 'bluetooth', 'wifi']), false)).toBe(true);
+        expect(asksFirst(choice(['cable', 'bluetooth'], 'cable', true), false)).toBe(false);
+        expect(asksFirst(null, true)).toBe(false);
+    });
+    test('by cable or Wi-Fi only once such a board was on Wi-Fi', () => {
+        expect(asksFirst(choice(['cable', 'wifi']), false)).toBe(false);
+        expect(asksFirst(choice(['cable', 'wifi']), true)).toBe(true);
+        expect(asksFirst(choice(['cable', 'wifi'], 'wifi'), false)).toBe(true);
+    });
+});
 
 describe('offersTransportChoice', () => {
     test('a board with Bluetooth of its own, in a browser with both routes', () => {

@@ -19,9 +19,10 @@ import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/fir
 import {alternativeDescriptor, makerblocksFirmwareOf} from '../lib/boards/alternative-firmware';
 import {canReachBoards} from '../lib/makerblocks-browser';
 import {
-    CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice, transportFor,
-    usesBluetoothBridge, waysToConnect
+    CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
+    transportFor, usesBluetoothBridge, waysToConnect
 } from '../lib/connect-transport';
+import {savedBoards} from '../lib/wifi-boards';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
@@ -75,7 +76,8 @@ class ConnectionModal extends React.Component {
         const noBrowser = boardFlow && !connected && !canReachBoards();
         // by USB cable or Bluetooth: asked when both routes exist, unless the answer is remembered (decisions 36-37)
         const transportChoice = boardFlow ? this.transportChoiceFor(peripheralExtensionId) : null;
-        const askTransport = Boolean(transportChoice && !(transportChoice.remember && transportChoice.last));
+        const askTransport = asksFirst(transportChoice, Boolean(transportChoice && savedBoards()
+            .some(board => !board.boardId || board.boardId === transportChoice.boardId)));
         let phase = boardFlow ? PHASES.identifying : PHASES.scanning;
         if (askTransport) phase = PHASES.transport;
         if (noBrowser) phase = PHASES.noBrowser;
@@ -88,7 +90,7 @@ class ConnectionModal extends React.Component {
             phase,
             transportChoice,
             // what the person answered (lib/connect-transport.js CONNECT_BY), or null: the browser decides
-            connectBy: transportChoice && !askTransport ? transportChoice.last : null,
+            connectBy: transportChoice && !askTransport && transportChoice.remember ? transportChoice.last : null,
             peripheralId: null,
             peripheralName: null,
             errorMessage: null,

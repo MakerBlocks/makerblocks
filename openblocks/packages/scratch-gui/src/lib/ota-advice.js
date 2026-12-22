@@ -14,9 +14,9 @@ const CHANNEL = 'This board also joins a Wi-Fi network for programming without t
 const TAKES_BLUETOOTH = 'This block\'s extension uses Bluetooth itself. While it runs, the editor may not find the ' +
     'board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board ' +
     'started).';
-const ONE_RADIO = 'This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts ' +
-    'the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold ' +
-    'BOOT for 3 seconds after the board started).';
+const ONE_RADIO = 'This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block ' +
+    'restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode ' +
+    '(hold BOOT for 3 seconds after the board started).';
 const ONE_RADIO_EXTENSION = 'This board has memory for Wi-Fi or for Bluetooth, not for both, and this block\'s ' +
     'extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops ' +
     'when the program runs.';

@@ -622,6 +622,9 @@
     line-height: 1.5;
 }
 .board-frame {
+    /* The buttons below stay on a small screen: 100px margin above, the title and the buttons are the rest. */
+    max-height: calc(100vh - 15rem);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 1rem;

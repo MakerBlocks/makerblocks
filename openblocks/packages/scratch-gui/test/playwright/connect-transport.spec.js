@@ -101,7 +101,9 @@ test.describe('How is the board connected (decisions 35-39)', () => {
         await expect(page.getByTestId('connect-ok')).toHaveAttribute('data-primary', 'true');
         const connection = await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.compatibility
             .connection);
-        expect(connection).toEqual({transport: 'ble', bluetooth: {via: 'direct', name: BLUETOOTH_NAME}});
+        expect(connection).toEqual({transport: 'ble',
+            bluetooth: {via: 'direct', name: BLUETOOTH_NAME},
+            wifi: null});
 
         await page.getByTestId('connect-ok').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
