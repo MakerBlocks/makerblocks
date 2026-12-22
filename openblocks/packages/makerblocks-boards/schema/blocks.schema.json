@@ -165,7 +165,7 @@
       "required": ["type"],
       "properties": {
         "type": {
-          "enum": ["number", "string", "menu", "matrix", "matrix16x16", "color", "angle", "boolean"]
+          "enum": ["number", "string", "menu", "matrix", "matrix16x16", "color", "angle", "boolean", "array", "image"]
         },
         "menu": {
           "type": "string",
@@ -268,6 +268,10 @@
           "additionalProperties": {
             "$ref": "#/$defs/argument"
           }
+        },
+        "gives": {
+          "enum": ["array", "image"],
+          "description": "Reporters only: the block gives an array or an image, which fits the sockets of that type."
         },
         "disableMonitor": {
           "type": "boolean"

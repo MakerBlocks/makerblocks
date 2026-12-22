@@ -56,7 +56,17 @@ const ArgumentType = {
     /**
      * Inline image on block (as part of the label)
      */
-    IMAGE: 'image'
+    IMAGE: 'image',
+
+    /**
+     * OpenBlock / MakerBlocks: an array (1D or 2D): an empty socket for a block that gives one, or a variable
+     */
+    ARRAY: 'array',
+
+    /**
+     * OpenBlock / MakerBlocks: a picture (a camera's): an empty socket for a block that gives one, or a variable
+     */
+    PICTURE: 'picture'
 };
 
 module.exports = ArgumentType;

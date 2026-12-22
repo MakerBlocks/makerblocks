@@ -4,6 +4,7 @@ import {
   PY_ORDER_NAMES,
   PYTHON_BUILTINS,
   type BoardArgumentType,
+  type BoardObjectType,
   type BoardBlocksSource,
   type HatKind,
   type ValidationResult,
@@ -33,7 +34,17 @@ const ITEM_KEYS = ['text', 'value', 'python']
  */
 export const MENU_SOURCE =
   /^(?:pins(?::[a-z0-9-]+)?|engines:[a-z0-9-]+(?::enabled)?|project:(?:sprites|costumes|backdrops|sounds)|wiring:i2c-address)$/
-const BLOCK_KEYS = ['opcode', 'blockType', 'text', 'arguments', 'disableMonitor', 'notes', 'engine', 'python']
+const BLOCK_KEYS = [
+  'opcode',
+  'blockType',
+  'text',
+  'arguments',
+  'gives',
+  'disableMonitor',
+  'notes',
+  'engine',
+  'python',
+]
 const ENGINE_KEYS = ['provides', 'number', 'needs']
 const ARGUMENT_KEYS = ['type', 'menu', 'options', 'default', 'min', 'max']
 const PYTHON_KEYS = [
@@ -61,7 +72,10 @@ const ARGUMENT_TYPES: readonly BoardArgumentType[] = [
   'color',
   'angle',
   'boolean',
+  'array',
+  'image',
 ]
+const OBJECT_TYPES: readonly BoardObjectType[] = ['array', 'image']
 const HAT_KINDS: readonly HatKind[] = ['begin', 'poll', 'function']
 const TEXT_PLACEHOLDER = /\[(.+?)]/g
 
@@ -294,6 +308,8 @@ function checkBlock(c: Checker, path: string, value: unknown, ctx: BlockContext)
     c.oneOf(`${path}.blockType`, b.blockType, BLOCK_TYPES)
   }
   const text = c.string(`${path}.text`, b.text)
+  c.oneOf(`${path}.gives`, b.gives, OBJECT_TYPES, false)
+  if (b.gives !== undefined && b.blockType !== 'reporter') c.fail(`${path}.gives`, 'only a reporter gives a value')
   c.boolean(`${path}.disableMonitor`, b.disableMonitor, false)
   c.string(`${path}.notes`, b.notes, false)
 

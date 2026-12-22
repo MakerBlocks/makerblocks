@@ -1395,6 +1395,18 @@
         "Greyed out: this setup block is not in a script, so it never runs.": "已变灰：这个设置积木不在任何脚本里，所以永远不会运行。",
         "Greyed out: this setup block's part is not on the Wiring tab.": "已变灰：这个设置积木的元件不在“接线”标签页上。",
         "Greyed out: no setup block in a script sets up what this block uses.": "已变灰：没有任何脚本里的设置积木设置这个积木用到的东西。",
-        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "变灰的积木什么也不做：数值为 0，条件为假。"
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "变灰的积木什么也不做：数值为 0，条件为假。",
+        "Arrays": "数组",
+        "Rows (1D) and tables (2D) of values: make one, read and set its items by position, x and y counted from 1.": "数值的行（一维）和表（二维）：创建数组，并按位置读取和设置其中的项，x 和 y 从 1 开始数。",
+        "1D array of [SIZE] items, each [VALUE]": "[SIZE] 项的一维数组，每项为 [VALUE]",
+        "2D array [WIDTH] wide and [HEIGHT] high, each [VALUE]": "宽 [WIDTH] 高 [HEIGHT] 的二维数组，每项为 [VALUE]",
+        "item [X] of [ARRAY]": "[ARRAY] 的第 [X] 项",
+        "item x [X] y [Y] of [ARRAY]": "[ARRAY] 中 x [X] y [Y] 的项",
+        "set item [X] of [ARRAY] to [VALUE]": "将 [ARRAY] 的第 [X] 项设为 [VALUE]",
+        "set item x [X] y [Y] of [ARRAY] to [VALUE]": "将 [ARRAY] 中 x [X] y [Y] 的项设为 [VALUE]",
+        "set all items of [ARRAY] to [VALUE]": "将 [ARRAY] 的所有项设为 [VALUE]",
+        "width of [ARRAY]": "[ARRAY] 的宽度",
+        "height of [ARRAY]": "[ARRAY] 的高度",
+        "row [Y] of [ARRAY]": "[ARRAY] 的第 [Y] 行"
     }
 }

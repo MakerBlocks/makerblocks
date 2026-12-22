@@ -1,0 +1,11 @@
+{
+  "packVersion": 2,
+  "id": "arrays",
+  "name": "Arrays",
+  "description": "Rows (1D) and tables (2D) of values: make one, read and set its items by position, x and y counted from 1.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": ["*"],
+  "driver": "arrays.py",
+  "blocks": "blocks.json"
+}

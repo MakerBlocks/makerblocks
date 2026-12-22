@@ -1395,6 +1395,18 @@
         "Greyed out: this setup block is not in a script, so it never runs.": "Ausgegraut: Dieser Einrichtungsblock steht in keinem Skript und läuft daher nie.",
         "Greyed out: this setup block's part is not on the Wiring tab.": "Ausgegraut: Das Bauteil dieses Einrichtungsblocks ist nicht im Tab „Verkabelung“.",
         "Greyed out: no setup block in a script sets up what this block uses.": "Ausgegraut: Kein Einrichtungsblock in einem Skript richtet ein, was dieser Block nutzt.",
-        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "Ein ausgegrauter Block tut nichts: Ein Wert ist 0, eine Bedingung ist falsch."
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "Ein ausgegrauter Block tut nichts: Ein Wert ist 0, eine Bedingung ist falsch.",
+        "Arrays": "Arrays",
+        "Rows (1D) and tables (2D) of values: make one, read and set its items by position, x and y counted from 1.": "Reihen (1D) und Tabellen (2D) von Werten: anlegen und die Elemente nach Position lesen und setzen, x und y zählen ab 1.",
+        "1D array of [SIZE] items, each [VALUE]": "1D-Array mit [SIZE] Elementen, jedes [VALUE]",
+        "2D array [WIDTH] wide and [HEIGHT] high, each [VALUE]": "2D-Array [WIDTH] breit und [HEIGHT] hoch, jedes Element [VALUE]",
+        "item [X] of [ARRAY]": "Element [X] von [ARRAY]",
+        "item x [X] y [Y] of [ARRAY]": "Element x [X] y [Y] von [ARRAY]",
+        "set item [X] of [ARRAY] to [VALUE]": "setze Element [X] von [ARRAY] auf [VALUE]",
+        "set item x [X] y [Y] of [ARRAY] to [VALUE]": "setze Element x [X] y [Y] von [ARRAY] auf [VALUE]",
+        "set all items of [ARRAY] to [VALUE]": "setze alle Elemente von [ARRAY] auf [VALUE]",
+        "width of [ARRAY]": "Breite von [ARRAY]",
+        "height of [ARRAY]": "Höhe von [ARRAY]",
+        "row [Y] of [ARRAY]": "Zeile [Y] von [ARRAY]"
     }
 }

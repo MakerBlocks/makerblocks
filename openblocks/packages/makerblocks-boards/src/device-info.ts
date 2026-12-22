@@ -34,6 +34,8 @@ export interface DeviceArgumentInfo {
 
 export interface DeviceBlockInfo {
   opcode: string
+  /** A reporter's value when it is neither a number nor a text: the VM `ArgumentType` `array` or `picture`. */
+  outputType?: string
   text: string
   blockType: string
   arguments?: Record<string, DeviceArgumentInfo>
@@ -63,6 +65,8 @@ const ARGUMENT_TYPES: Record<string, string> = {
   color: 'color',
   angle: 'angle',
   boolean: 'Boolean',
+  array: 'array',
+  image: 'picture',
 }
 
 /**
@@ -125,6 +129,7 @@ function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinI
       info.arguments[name] = toArgumentInfo(arg, context)
     }
   }
+  if (block.gives) info.outputType = ARGUMENT_TYPES[block.gives]
   if (block.disableMonitor) info.disableMonitor = true
   return info
 }

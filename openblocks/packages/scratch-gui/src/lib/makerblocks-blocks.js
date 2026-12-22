@@ -17,6 +17,33 @@ import {installPackSupport} from './packs/pack-support';
 let defined = false;
 
 /**
+ * Blocks whose value can be of any kind: a variable, and what is given to one of My Blocks. The sockets for an array or
+ * an image (the VM's ArgumentType.ARRAY and PICTURE) take them besides the blocks that give one; a Scratch list is an
+ * array in the program.
+ */
+const ANY_VALUE_BLOCKS = {
+    data_variable: ['String', 'Variable'],
+    argument_reporter_string_number: ['String', 'Variable'],
+    data_listcontents: ['String', 'Array']
+};
+
+/**
+ * Let the blocks of `ANY_VALUE_BLOCKS` into the sockets for one kind of value.
+ * @param {object} ScratchBlocks - scratch-blocks module
+ */
+const widenAnyValueBlocks = ScratchBlocks => {
+    Object.entries(ANY_VALUE_BLOCKS).forEach(([type, check]) => {
+        const definition = ScratchBlocks.Blocks[type];
+        if (!definition) return;
+        const init = definition.init;
+        definition.init = function (...args) {
+            init.apply(this, args);
+            this.setOutput(true, check);
+        };
+    });
+};
+
+/**
  * Define the MakerBlocks-specific blocks on a ScratchBlocks instance (idempotent).
  * @param {object} ScratchBlocks - scratch-blocks module (Blockly core re-exported)
  * @param {object} [vm] - the VM whose registered boards get their hats and shadows defined
@@ -24,6 +51,7 @@ let defined = false;
 const defineMakerBlocksBlocks = (ScratchBlocks, vm = null) => {
     if (defined) return;
     defined = true;
+    widenAnyValueBlocks(ScratchBlocks);
 
     // OpenBlock's bounded number shadows (blocks_vertical/stdint.js used a slider field; scratch-blocks 2's
     // number field enforces the same min/max/precision). The VM maps ArgumentType.UINT8_NUMBER etc. to these.
@@ -72,4 +100,4 @@ const defineMakerBlocksBlocks = (ScratchBlocks, vm = null) => {
     registerPythonGeneratorFactory(SB => createPythonGenerator({Blockly: SB, boards: []}));
 };
 
-export {defineMakerBlocksBlocks};
+export {defineMakerBlocksBlocks, widenAnyValueBlocks};

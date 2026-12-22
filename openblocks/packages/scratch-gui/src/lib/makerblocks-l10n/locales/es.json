@@ -1395,6 +1395,18 @@
         "Greyed out: this setup block is not in a script, so it never runs.": "Atenuado: este bloque de configuración no está en ningún programa, así que nunca se ejecuta.",
         "Greyed out: this setup block's part is not on the Wiring tab.": "Atenuado: el componente de este bloque de configuración no está en la pestaña Cableado.",
         "Greyed out: no setup block in a script sets up what this block uses.": "Atenuado: ningún bloque de configuración de un programa configura lo que usa este bloque.",
-        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "Un bloque atenuado no hace nada: un valor vale 0 y una condición, falso."
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "Un bloque atenuado no hace nada: un valor vale 0 y una condición, falso.",
+        "Arrays": "Arrays",
+        "Rows (1D) and tables (2D) of values: make one, read and set its items by position, x and y counted from 1.": "Filas (1D) y tablas (2D) de valores: crea una y lee o cambia sus elementos por posición; x e y se cuentan desde 1.",
+        "1D array of [SIZE] items, each [VALUE]": "array 1D de [SIZE] elementos, cada uno [VALUE]",
+        "2D array [WIDTH] wide and [HEIGHT] high, each [VALUE]": "array 2D de [WIDTH] de ancho y [HEIGHT] de alto, cada uno [VALUE]",
+        "item [X] of [ARRAY]": "elemento [X] de [ARRAY]",
+        "item x [X] y [Y] of [ARRAY]": "elemento x [X] y [Y] de [ARRAY]",
+        "set item [X] of [ARRAY] to [VALUE]": "fijar elemento [X] de [ARRAY] a [VALUE]",
+        "set item x [X] y [Y] of [ARRAY] to [VALUE]": "fijar elemento x [X] y [Y] de [ARRAY] a [VALUE]",
+        "set all items of [ARRAY] to [VALUE]": "fijar todos los elementos de [ARRAY] a [VALUE]",
+        "width of [ARRAY]": "ancho de [ARRAY]",
+        "height of [ARRAY]": "alto de [ARRAY]",
+        "row [Y] of [ARRAY]": "fila [Y] de [ARRAY]"
     }
 }

@@ -77,8 +77,9 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3', () => {
-  test('the six header packs, the five fetched-driver packs and our own MakeCode ones are bundled', () => {
+  test('the Arrays pack, the six header packs, the five fetched-driver packs and our own MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
+      'arrays',
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
       'c3-header-ds18b20',
@@ -197,6 +198,31 @@ describe('a wired project', () => {
     expect(program).toContain('_pixels_1 = pixels.Strip(2, 8)\n')
     expect(program).toContain('_pixels_2 = pixels.Strip(5, 8)\n')
     expect(program).toContain('_pixels_2.show()\n')
+  })
+
+  test('an array in a variable: made, set and read by position, and passed from block to block', () => {
+    definePacks()
+    const variable = '<block type="data_variable"><field name="VARIABLE" id="v1">grid</field></block>'
+    const program = generate(
+      packGenerator(),
+      xml(
+        `<block type="event_when${DEVICE}begin" x="40" y="40"><next>` +
+          `<block type="data_setvariableto"><field name="VARIABLE" id="v1">grid</field><value name="VALUE">` +
+          `<block type="${DEVICE}_arrays_make2"><value name="WIDTH"><shadow type="math_number"><field name="NUM">4</field>` +
+          `</shadow></value><value name="HEIGHT"><shadow type="math_number"><field name="NUM">3</field></shadow></value>` +
+          `<value name="VALUE"><shadow type="math_number"><field name="NUM">0</field></shadow></value></block></value><next>` +
+          `<block type="${DEVICE}_arrays_set2"><value name="X"><shadow type="math_number"><field name="NUM">2</field>` +
+          `</shadow></value><value name="Y"><shadow type="math_number"><field name="NUM">1</field></shadow></value>` +
+          `<value name="ARRAY">${variable}</value><value name="VALUE"><block type="${DEVICE}_arrays_get1">` +
+          `<value name="X"><shadow type="math_number"><field name="NUM">3</field></shadow></value><value name="ARRAY">` +
+          `<block type="${DEVICE}_arrays_row"><value name="Y"><shadow type="math_number"><field name="NUM">3</field>` +
+          `</shadow></value><value name="ARRAY">${variable}</value></block></value></block></value></block>` +
+          `</next></block></next></block>`,
+      ),
+    )
+    expect(program).toContain('import arrays\n')
+    expect(program).toContain('grid = arrays.make2(4, 3, 0)\n')
+    expect(program).toContain('arrays.set2(grid, 2, 1, arrays.get1(arrays.row(grid, 3), 3))')
   })
 
   test('a bus the wires imply is enabled in setup without an enable block', () => {

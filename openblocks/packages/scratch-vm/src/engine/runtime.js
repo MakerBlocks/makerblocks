@@ -125,6 +125,14 @@ const ArgumentTypeMap = (() => {
             fieldName: 'NOTE'
         }
     };
+    // OpenBlock / MakerBlocks: a socket for one kind of value; a variable can hold any (the GUI gives its block the
+    // `Variable` check, scratch-gui/src/lib/makerblocks-blocks.js)
+    map[ArgumentType.ARRAY] = {
+        check: ['Array', 'Variable']
+    };
+    map[ArgumentType.PICTURE] = {
+        check: ['Picture', 'Variable']
+    };
     map[ArgumentType.IMAGE] = {
         // Inline images are weird because they're not actually "arguments".
         // They are more analagous to the label on a block.
@@ -1562,7 +1570,9 @@ class Runtime extends EventEmitter {
             }
             break;
         case BlockType.REPORTER:
-            blockJSON.output = 'String'; // TODO: distinguish number & string here?
+            // OpenBlock / MakerBlocks: an array or a picture says so, for the sockets that take only that
+            blockJSON.output = {array: 'Array', picture: 'Picture'}[blockInfo.outputType] ||
+                'String'; // TODO: distinguish number & string here?
             blockJSON.outputShape = ScratchBlocksConstants.OUTPUT_SHAPE_ROUND;
             break;
         case BlockType.BOOLEAN:
@@ -1756,9 +1766,8 @@ class Runtime extends EventEmitter {
                     xmlEscape(maybeFormatMessage(argInfo.defaultValue, this.makeMessageContextForTarget()).toString());
 
             if (argTypeInfo.check) {
-                // Right now the only type of 'check' we have specifies that the
-                // input slot on the block accepts Boolean reporters, so it should be
-                // shaped like a hexagon
+                // 'Boolean': the input slot accepts Boolean reporters, so it is shaped like a hexagon. A list
+                // (OpenBlock / MakerBlocks): the kinds of value the slot takes.
                 argJSON.check = argTypeInfo.check;
             }
 

@@ -1,0 +1,14 @@
+['first', 0, 0, 9] first 9 4 1
+[[0, 0, 5], [7, 0, 0]] x3 y1 5 x1 y2 7 size 3 2
+through a row [[0, 0, 5], [7, 8, 0]]
+filled [[1, 1, 1], [1, 1, 1]] [2, 2, 2, 2]
+second finger 700 1200 fingers 2
+nobody touches 0 0
+item 0 -> IndexError item 0 is outside the array (1 to 4)
+item 5 -> IndexError item 5 is outside the array (1 to 4)
+x 4 -> IndexError x 4 is outside the array (1 to 3)
+y 3 -> IndexError y 3 is outside the array (1 to 2)
+empty -> IndexError the array is empty
+1D as 2D -> TypeError this array is 1D: use the block with one position
+a number -> TypeError this is not an array: put one in the variable first
+no size -> ValueError an array has at least 1 item
