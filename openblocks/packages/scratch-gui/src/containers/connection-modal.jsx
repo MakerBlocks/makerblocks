@@ -23,6 +23,7 @@ import {
     transportFor, usesBluetoothBridge, waysToConnect
 } from '../lib/connect-transport';
 import {savedBoards} from '../lib/wifi-boards';
+import {layoutChanges} from '../lib/boards/firmware-install';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
@@ -607,7 +608,7 @@ class ConnectionModal extends React.Component {
         const manifestFirmware = board ? board.manifest.firmware || null : null;
         const {compatibility} = this.state;
         // a board reached over its own radio can be flashed only when its firmware can take the new one (decision 39)
-        const cableNeeded = needsCable(compatibility, board && board.manifest);
+        const cableNeeded = needsCable(compatibility);
         const extensionName = this.state.extension && this.state.extension.name;
         const columns = versionColumns(compatibility, manifestFirmware, extensionName);
         const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
@@ -633,6 +634,7 @@ class ConnectionModal extends React.Component {
                 <ConnectionModalComponent
                     canFlash={Boolean(manifestFirmware) && !cableNeeded}
                     connectBy={this.state.connectBy}
+                    installErases={layoutChanges(board, compatibility)}
                     needsCable={cableNeeded}
                     transportChoice={this.state.transportChoice}
                     wifiLast={this.state.wifiLast}

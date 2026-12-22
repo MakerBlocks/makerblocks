@@ -1584,6 +1584,180 @@
         "FEATURES"
       ]
     },
+    "ota": {
+      "functions": {
+        "begin": {
+          "params": [
+            {
+              "name": "size"
+            },
+            {
+              "name": "sha256",
+              "default": "None"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "write": {
+          "params": [
+            {
+              "name": "chunk"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "write_b64": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "progress": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "finish": {
+          "params": [
+            {
+              "name": "sha256",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "abort": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "mark_valid": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "running": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "OTA": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "partition",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "begin": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "size"
+                },
+                {
+                  "name": "sha256",
+                  "default": "None"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "chunk"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write_b64": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "text"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "progress": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "finish": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "sha256",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "abort": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "BLOCK"
+      ]
+    },
     "makerblocks_net": {
       "functions": {
         "config": {

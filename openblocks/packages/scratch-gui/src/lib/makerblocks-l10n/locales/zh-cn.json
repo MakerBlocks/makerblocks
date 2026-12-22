@@ -714,7 +714,8 @@
         "gui.changeFirmware.title": "更改固件版本",
         "gui.changeFirmware.type": "固件：{type}",
         "gui.changeFirmware.unreleased": "此固件尚未发布，因此编辑器无法安装它。",
-        "gui.changeFirmware.wireless": "请使用 USB 线进行此操作。通过 Wi-Fi 或蓝牙时，开发板上可能没有空间存放另一种固件，而且它划分内存的方式不同。请用 USB 连接开发板，然后在这里更改。"
+        "gui.changeFirmware.wireless": "请使用 USB 线进行此操作。通过 Wi-Fi 或蓝牙时，开发板上可能没有空间存放另一种固件，而且它划分内存的方式不同。请用 USB 连接开发板，然后在这里更改。",
+        "gui.connection.installErases": "安装此版本会清除开发板上的文件，包括你的程序，因为文件会移到另一个位置。安装后请重新上传程序。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",
@@ -1572,13 +1573,13 @@
         "The editor programs this board over another Wi-Fi network (Board settings). Once this block runs, the board leaves that network and the editor may no longer find it: then use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "编辑器通过另一个 Wi-Fi 网络给这块开发板编程（开发板设置）。这个积木运行后，开发板会离开那个网络，编辑器可能再也找不到它：那时请使用 USB 线，或更新模式（开发板启动后按住 BOOT 3 秒）。",
         "This board also joins a Wi-Fi network for programming without the cable (Board settings). Wireless messages then use that network's channel: boards on another channel do not hear them.": "这块开发板还会加入一个 Wi-Fi 网络，以便无线编程（开发板设置）。这时无线消息使用该网络的信道：在其他信道上的开发板听不到。",
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "这个积木的扩展自己使用蓝牙。它运行时，编辑器可能无法通过蓝牙找到开发板：请使用 USB 线、Wi-Fi 或更新模式（开发板启动后按住 BOOT 3 秒）。",
-        "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "开发板启动时加入你的 Wi-Fi 网络，编辑器无需线缆即可上传程序。请在打开此项后先用 USB 上传一次。此开发板的新固件仍需要线缆。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "此开发板的内存只够 Wi-Fi 或蓝牙其中之一使用。含有这个积木的程序会让开发板在不启用 Wi-Fi 的情况下重新启动，编辑器无法通过 Wi-Fi 连接它：请使用 USB 线或更新模式（开发板启动后按住 BOOT 3 秒）。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "此开发板的内存只够 Wi-Fi 或蓝牙其中之一使用，而这个积木的扩展自己使用蓝牙。请在开发板设置中关闭 Wi-Fi 编程，否则程序运行时开发板会停止工作。",
         "Another firmware type needs the USB cable: it divides the board's memory differently": "另一种固件需要使用 USB 线：它划分开发板内存的方式不同",
         "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "新固件也可以通过 Wi-Fi 安装，无法启动的固件会恢复为之前的固件。文件空间较小（320 KB），并且没有用于屏幕的 LVGL 库。",
         "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "有 960 KB 的文件空间，并带有 LVGL，可用于接在开发板上的屏幕。新固件需要 USB 线。",
         "Wireless updates": "无线更新",
-        "Standard": "标准"
+        "Standard": "标准",
+        "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware needs the cable, except with the Wireless updates firmware.": "开发板启动时加入你的 Wi-Fi 网络，编辑器无需线缆即可上传程序。请在打开此项后先用 USB 上传一次。新固件需要线缆，使用“无线更新”固件时除外。"
     }
 }

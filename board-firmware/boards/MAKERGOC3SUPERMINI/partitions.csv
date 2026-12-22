@@ -1,6 +1,5 @@
-# MakerGO ESP32-C3 SuperMini partition table: the C3 MiniTV's layout (boards/SPOTPEARC3/partitions.csv), which
-# ends at exactly 4 MB, the flash in the ESP32-C3FN4's package. Keeping the MiniTV's layout means the same image
-# offsets and the same 960 KB filesystem as the board the C build was tested on.
+# MakerGO ESP32-C3 SuperMini, Standard firmware: one app partition and a 960 KB file area, which end at exactly 4 MB, the
+# flash in the ESP32-C3FN4's package. The Wireless updates firmware has partitions_wireless.csv.
 #
 # Name,   Type, SubType, Offset,  Size, Flags
 nvs,      data, nvs,     0x9000,  0x6000,

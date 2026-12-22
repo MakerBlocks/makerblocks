@@ -1,14 +1,14 @@
-# SpotPear C3 MiniTV partition table.
+# SpotPear C3 MiniTV partition table, for its 16 MB flash: two 4 MB app slots, so that new firmware goes over Wi-Fi and a
+# broken one is replaced by the one before, and 8128 KB for the user's files.
 #
-# This is the layout of the image that shipped as version 51c793e3bd (decoded from the staged
-# partition-table.bin): the old overlay's partitions.csv (4 MB factory + 12 MB FAT) was never
-# selected because CONFIG_PARTITION_TABLE_CUSTOM_FILENAME stayed commented out, so the build fell
-# back to ports/esp32/partitions-4MiB.csv. Kept identical so a firmware update does not move or
-# reformat the user's vfs (main.py survives). The remaining 12 MB of the 16 MB flash are unused;
-# growing vfs is a "next major image" change (plan decision 7).
+# Images up to API 1.9 used the first 4 MB only (factory 3 MB @0x10000, vfs 960 KB @0x310000). Going from that layout to
+# this one moves the file area, so the board starts without files: the editor's installer clears the new area
+# (device-link/src/flasher.ts, movedFileAreas) and says so before it installs.
 #
 # Name,   Type, SubType, Offset,  Size, Flags
-nvs,      data, nvs,     0x9000,  0x6000,
-phy_init, data, phy,     0xf000,  0x1000,
-factory,  app,  factory, 0x10000, 0x300000,
-vfs,      data, fat,     0x310000, 0xF0000,
+nvs,      data, nvs,     0x9000,   0x4000,
+otadata,  data, ota,     0xd000,   0x2000,
+phy_init, data, phy,     0xf000,   0x1000,
+ota_0,    app,  ota_0,   0x10000,  0x400000,
+ota_1,    app,  ota_1,   0x410000, 0x400000,
+vfs,      data, fat,     0x810000, 0x7F0000,

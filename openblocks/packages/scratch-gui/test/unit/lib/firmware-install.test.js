@@ -2,7 +2,7 @@
  * OpenBlock / MakerBlocks: what a firmware install started from the editor writes, for the upload window's firmware
  * mode (lib/boards/firmware-install.js).
  */
-import {firmwareInstallOf, startFirmwareInstall} from '../../../src/lib/boards/firmware-install';
+import {firmwareInstallOf, layoutChanges, startFirmwareInstall} from '../../../src/lib/boards/firmware-install';
 import reducer, {openUploadProgress, closeUploadProgress, openFileManager} from '../../../src/reducers/modals';
 
 const MICROBIT = {
@@ -52,6 +52,18 @@ describe('firmwareInstallOf', () => {
     });
     test('an ESP32 board\'s own firmware is MakerBlocks firmware, written by esptool: the files stay', () => {
         expect(firmwareInstallOf(C3)).toEqual({kind: 'makerblocks', version: '4e19a2042b', erases: false, descriptor: null});
+    });
+    test('a board whose firmware has one slot, and an update with two: the files move, so they go', () => {
+        const two = {id: C3.id, manifest: Object.assign({}, C3.manifest, {features: ['wifi', 'ota']})};
+        const live = features => ({boardId: C3.id, features});
+        expect(firmwareInstallOf(two, null, live(['wifi'])).erases).toBe(true);
+        expect(firmwareInstallOf(two, null, live(['wifi', 'ota'])).erases).toBe(false);
+        expect(layoutChanges(C3, live(['wifi', 'ota']))).toBe(true); // back to an older firmware
+        expect(layoutChanges(C3, live(['wifi']))).toBe(false);
+        // nothing is claimed about a board that did not say, or that is another one
+        expect(layoutChanges(two, live([]))).toBe(false);
+        expect(layoutChanges(two, {boardId: 'other', features: ['wifi']})).toBe(false);
+        expect(layoutChanges(two, null)).toBe(false);
     });
     test('no board known: still a firmware install, nothing claimed about the files', () => {
         expect(firmwareInstallOf(null)).toEqual({kind: 'makerblocks', version: null, erases: false, descriptor: null});

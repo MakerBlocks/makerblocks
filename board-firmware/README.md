@@ -725,7 +725,9 @@ Bluetooth on while an extension's UART service still runs.
 
 - Both links have no reset lines. A soft reset takes them down, so the editor restarts the whole board and connects again
   (`device-link/src/repl.ts`, `wireless`). The console's last 1 KB is kept while no editor is connected.
-- The C3 boards have one app partition, so no firmware without the cable, and memory for one radio. Bluetooth started after
+- The C3 MiniTV has two 4 MB slots since API 1.10 (its flash is 16 MB); installing over an older layout erases its files.
+  Its 8128 KB of files start at 0x810000.
+- The C3 boards have memory for one radio. Bluetooth started after
   Wi-Fi stops the chip (`BLE assert emi.c`), even with Wi-Fi switched off again. A program that uses Bluetooth
   therefore restarts the board once without Wi-Fi (`makerblocks_net._take_bluetooth()`).
 
@@ -839,7 +841,7 @@ Needs a board:
   `51c793e3bd` image very likely has `machine.bootloader()` already. The board headers now define
   `MICROPY_ESP32_USE_BOOTLOADER_RTC (1)` and the macro explicitly (both are required: the first
   compiles the function).
-- The C3 keeps the 3 MB + 960 K layout of the shipped image rather than the 4 MB + 12 MB one the old
+- Up to API 1.9 the C3 kept the 3 MB + 960 K layout of the shipped image rather than the 4 MB + 12 MB one the old
   overlay described (never active).
 - `set_pin` on the S3 raises (`RuntimeError` now, like every other pin function) instead of driving
   the I2C/UART pads.

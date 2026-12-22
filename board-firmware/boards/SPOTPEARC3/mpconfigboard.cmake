@@ -25,7 +25,7 @@ list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblo
 list(APPEND USER_C_MODULES ${CMAKE_SOURCE_DIR}/../../user_modules/lv_binding_micropython/micropython.cmake)
 
 # -O2 (sdkconfig.base), not the -Os upstream gives its RISC-V boards (boards/sdkconfig.riscv): measured on this board
-# with MicroPython 1.29, -Os saves 396 KB of image (2.38 MB instead of 2.78 MB; the app partition is 3 MB) but a
+# with MicroPython 1.29, -Os saves 396 KB of image (2.38 MB instead of 2.78 MB; the app slots are 4 MB) but a
 # Python loop is 30 % slower and an LVGL redraw 7-20 % slower (README.md, "MicroPython 1.29"). For a smaller image:
 # `make build-SPOTPEARC3 CMAKE_ARGS=-DMAKERBLOCKS_OPT_SIZE=1 BUILD=build-SPOTPEARC3-Os`.
 if(MAKERBLOCKS_OPT_SIZE)
