@@ -99,8 +99,14 @@ export function wifiHosts(target: WifiTarget): string[] {
   return hosts.filter((host, i): host is string => !!host && hosts.indexOf(host) === i)
 }
 
+interface Link {
+  socket: WebSocketLike
+  /** The REPL's bytes that came right behind the "ok", before the port listened. */
+  early: Uint8Array[]
+}
+
 // One connection attempt: resolves with an authenticated socket whose messages are the REPL's bytes.
-async function connectOnce(host: string, code: string, env: WifiEnv, timeoutMs: number): Promise<WebSocketLike> {
+async function connectOnce(host: string, code: string, env: WifiEnv, timeoutMs: number): Promise<Link> {
   const { subtle } = env
   if (!subtle) {
     throw new WifiConnectError(
@@ -141,7 +147,11 @@ async function connectOnce(host: string, code: string, env: WifiEnv, timeoutMs: 
         }, unreachable)
       } else if (data === 'ok') {
         done = true
-        resolve(socket)
+        const early: Uint8Array[] = []
+        socket.onmessage = ({ data }) => {
+          if (data instanceof ArrayBuffer) early.push(new Uint8Array(data))
+        }
+        resolve({ socket, early })
       } else {
         fail(new WifiConnectError('code', 'The board refused the code'))
       }
@@ -194,7 +204,7 @@ export class WifiSerialPort extends EventTarget {
 
   async open(): Promise<void> {
     if (this.isOpen) throw new DOMException('The port is already open.', 'InvalidStateError')
-    this.attach(await this.connect())
+    const link = await this.connect()
     this.isOpen = true
     this.readable = new ReadableStream<Uint8Array>({
       start: (controller) => {
@@ -202,6 +212,7 @@ export class WifiSerialPort extends EventTarget {
       },
     })
     this.writable = new WritableStream<Uint8Array>({ write: (chunk) => this.write(chunk) })
+    this.attach(link)
   }
 
   close(): Promise<void> {
@@ -221,16 +232,16 @@ export class WifiSerialPort extends EventTarget {
     return Promise.resolve()
   }
 
-  private async connect(): Promise<WebSocketLike> {
+  private async connect(): Promise<Link> {
     const hosts = wifiHosts(this.target)
     if (this.host && hosts.includes(this.host))
       hosts.sort((a, b) => Number(b === this.host) - Number(a === this.host))
     let failure: unknown = new WifiConnectError('no-target', 'No board was chosen')
     for (const host of hosts) {
       try {
-        const socket = await connectOnce(host, this.target.code, this.env, NAME_TIMEOUT_MS)
+        const link = await connectOnce(host, this.target.code, this.env, NAME_TIMEOUT_MS)
         this.host = host
-        return socket
+        return link
       } catch (error) {
         failure = error
         // The board was found: another address is the same board, and wrong answers lock it for a while
@@ -240,8 +251,9 @@ export class WifiSerialPort extends EventTarget {
     throw failure
   }
 
-  private attach(socket: WebSocketLike): void {
+  private attach({ socket, early }: Link): void {
     this.socket = socket
+    for (const chunk of early) this.input?.enqueue(chunk)
     this.heard = true
     socket.onmessage = ({ data }) => {
       this.heard = true
@@ -283,9 +295,9 @@ export class WifiSerialPort extends EventTarget {
       await this.env.sleep(RECONNECT_EVERY_MS)
       if (!this.stillOpen()) return
       try {
-        const socket = await this.connect()
-        if (this.stillOpen()) this.attach(socket)
-        else socket.close()
+        const link = await this.connect()
+        if (this.stillOpen()) this.attach(link)
+        else link.socket.close()
         return
       } catch (error) {
         if (error instanceof WifiConnectError && error.reason === 'code') break

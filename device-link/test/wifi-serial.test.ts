@@ -60,14 +60,18 @@ class FakeSocket implements WebSocketLike {
   onerror: ((event: unknown) => void) | null = null
   sent: string[] = []
   closed = false
+  /** What the board sends in the same moment as its "ok". */
+  static kept: string | null = null
 
   constructor(answers: boolean) {
     if (answers) queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ makerblocks: 1, nonce: NONCE }) }))
   }
 
   send(data: unknown): void {
-    if (typeof data === 'string') this.onmessage?.({ data: data === right ? 'ok' : 'wrong code' })
-    else this.sent.push(Buffer.from(data as ArrayBuffer).toString())
+    if (typeof data === 'string') {
+      this.onmessage?.({ data: data === right ? 'ok' : 'wrong code' })
+      if (FakeSocket.kept) this.onmessage?.({ data: bytes(FakeSocket.kept) })
+    } else this.sent.push(Buffer.from(data as ArrayBuffer).toString())
   }
 
   close(): void {
@@ -116,6 +120,24 @@ describe('a board on Wi-Fi as a serial port', () => {
     socket.says(bytes('>>> '))
     const { value } = await reader(port).read()
     expect(new TextDecoder().decode(value)).toBe('>>> ')
+  })
+
+  test('what the board kept of its console, sent right behind its "ok", is not lost', async () => {
+    const lan = new Lan()
+    lan.up.add('makerblocks-1a2b.local')
+    FakeSocket.kept = 'Traceback'
+    try {
+      const port = new WifiSerialPort(board, lan.env)
+      await port.open()
+      const input = reader(port)
+      expect(new TextDecoder().decode((await input.read()).value)).toBe('Traceback')
+      lan.last.onclose?.({})
+      await lan.pass(3000)
+      expect(lan.sockets.length).toBe(2)
+      expect(new TextDecoder().decode((await input.read()).value)).toBe('Traceback')
+    } finally {
+      FakeSocket.kept = null
+    }
   })
 
   test('a wrong code is said as such, and only once: wrong answers lock the board', async () => {

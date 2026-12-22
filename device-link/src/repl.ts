@@ -89,7 +89,8 @@ export class Repl {
   inRaw = false
   /** The raw prompt after the last command was read already (by a caller that read the output itself). */
   promptSeen = false
-  private readonly wireless: boolean
+  /** The link is the board's own radio (Bluetooth without a bridge, Wi-Fi) and ends when the board resets. */
+  wireless: boolean
   /** Bumped every time the board's namespace is wiped (soft reset), so callers can re-install helpers. */
   namespaceEpoch = 0
 
