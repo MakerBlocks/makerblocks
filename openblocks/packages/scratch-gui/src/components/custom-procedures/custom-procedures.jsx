@@ -24,6 +24,7 @@ const CustomProcedures = props => {
         <Modal
             className={styles.modalContent}
             contentLabel={intl.formatMessage(messages.myblockModalTitle)}
+            id="customProcedures"
             onRequestClose={props.onCancel}
         >
             <Box

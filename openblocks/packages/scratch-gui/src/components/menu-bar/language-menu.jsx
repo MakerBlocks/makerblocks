@@ -63,7 +63,8 @@ const LanguageMenu = ({
             onKeyDown={handleKeyDown}
             isDataMenuItemWrapper
         >
-            <button
+            {/* OpenBlock / MakerBlocks: not a button, it is inside the Settings button; the row takes the focus */}
+            <div
                 className={stylesSettingsMenu.option}
                 onClick={handleOnOpen}
                 onMouseOver={handleMouseOver}
@@ -84,7 +85,7 @@ const LanguageMenu = ({
                     className={stylesSettingsMenu.expandCaret}
                     src={dropdownCaret}
                 />
-            </button>
+            </div>
             <Submenu
                 className={stylesLanguageMenu.languageSubmenu}
                 place={isRtl ? 'left' : 'right'}
