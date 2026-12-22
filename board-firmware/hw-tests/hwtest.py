@@ -38,6 +38,9 @@ DEVICE = os.path.join(HERE, "device")
 NATMODS = os.path.join(HERE, "natmods")
 REFERENCE = os.path.join(HERE, "reference.json")
 UPLOAD_DIR = "/hwtest"
+# The NeoPixel pack's driver, which the pixels suite runs in front of device/neopixel_pack.py
+PIXELS_DRIVER = os.path.join(HERE, "..", "..", "openblocks", "packages", "makerblocks-boards", "packs",
+                             "c3-header-neopixel", "pixels.py")
 
 # The ABI 1 table had 190 entries when the test modules were built; it is append-only, so a newer
 # ABI 1 firmware may have more, never fewer.
@@ -98,7 +101,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -389,10 +392,13 @@ class Board:
                 f.write(out)
         return code, out
 
-    def run_script(self, name, args=None, timeout=120):
-        """Run device/<name> from RAM, with ARGS = args defined first."""
+    def run_script(self, name, args=None, timeout=120, prelude=None):
+        """Run device/<name> from RAM, with ARGS = args defined first and the file prelude (a driver) before it."""
         with open(os.path.join(DEVICE, name)) as f:
             code = f.read()
+        if prelude is not None:
+            with open(prelude) as f:
+                code = "%s\n%s" % (f.read(), code)
         if args is not None:
             code = "ARGS = %r\n%s" % (args, code)
         rc, out = self.mpremote(["exec", code], timeout=timeout)
@@ -654,6 +660,20 @@ class Session:
         self.dev.wait_ready()
         rc, out = self.dev.run_script("natmod.py", args, timeout=90)
         self.natmod_checks(parse_results(out), out, "natmod_after_soft_reset")
+
+    def suite_pixels(self):
+        """The NeoPixel pack's driver on the board's free header pin: what a strip holds and, with a pulse counter
+        (the S3), the bits that leave the pin (device/neopixel_pack.py)."""
+        r = self.report
+        if self.prof.get("pin") is None:
+            r.line("SKIP", "pixels", "the %s has no header pin" % self.prof["name"])
+            return
+        rc, out = self.dev.run_script("neopixel_pack.py", {"pin": self.prof["pin"]}, timeout=60,
+                                      prelude=PIXELS_DRIVER)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            r.check("pixels." + key, ok, detail)
+        r.check("pixels.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def bench_script(self, label, name, args=None, timeout=200):
         r = self.report

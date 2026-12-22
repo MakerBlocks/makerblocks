@@ -11,9 +11,10 @@ import {bundledPartsFor, bundledRules, diagramCatalogue, parsePartReference} fro
 import {variantState} from '../boards/variants';
 import {BOARD_INSTANCE, diagramToSave, ensureBoard} from './diagram';
 import {
-    UNUSED, blockChangesForDiagram, diagramForBlocks, greyedBlocks, linkToParts, linksOf, readArgument,
+    UNUSED, blockChangesForDiagram, diagramForBlocks, greyReasons, greyedNote, linkToParts, linksOf, readArgument,
     readSetups, unusedParts, writeArgument
 } from './part-sync';
+import {setBlockNote} from '../makerblocks-block-notes';
 
 /**
  * Every part reference (`@instance:pin`) a block's own fields and its shadows' fields hold.
@@ -368,10 +369,10 @@ class PartSyncController {
         Object.entries(change.values).forEach(([name, value]) => {
             if (change.link.args[name]) writeArgument(block, name, change.link.args[name], value);
         });
-        const begin = this.beginHat(state);
-        if (begin) {
-            const last = begin.lastConnectionInStack ? begin.lastConnectionInStack(true) : null;
-            if (last && block.previousConnection) last.connect(block.previousConnection);
+        const at = this.setupConnection(state);
+        if (at && block.previousConnection) {
+            // A block already there moves down under the new one.
+            at.connect(block.previousConnection);
         } else {
             const {x, y} = this.freeSpot();
             block.moveBy(x, y);
@@ -379,14 +380,42 @@ class PartSyncController {
         return block.id;
     }
 
-    beginHat (state) {
-        const hats = (state.board.blocks.hats || []).filter(h => h.python && h.python.hat &&
-            h.python.hat.kind === 'begin');
-        for (const hat of hats) {
-            const found = this.workspace.getBlocksByType(hat.opcode, false)[0];
-            if (found) return found;
-        }
-        return null;
+    /**
+     * Where a new setup block goes: in the "when board starts" script that has setup blocks already, else in the
+     * top one, after the last setup block of the script, else straight under the hat: before the blocks that use
+     * the part, and never after a loop that does not end.
+     * @param {object} state - links and context
+     * @returns {?object} the connection to plug it into, or null when no script starts with the board
+     */
+    setupConnection (state) {
+        const hats = this.beginHats(state);
+        if (!hats.length) return null;
+        const setupTypes = new Set(state.links.map(l => l.setupType));
+        const lastSetup = hat => {
+            let last = null;
+            for (let b = hat.getNextBlock(); b; b = b.getNextBlock()) {
+                if (setupTypes.has(b.type)) last = b;
+            }
+            return last;
+        };
+        const withSetups = hats.find(hat => lastSetup(hat));
+        const after = withSetups ? lastSetup(withSetups) : hats[0];
+        return after.nextConnection;
+    }
+
+    /**
+     * The "when board starts" hats of the workspace that run, from the top.
+     * @param {object} state - links and context
+     * @returns {Array.<object>} the hat blocks
+     */
+    beginHats (state) {
+        const opcodes = (state.board.blocks.hats || []).filter(h => h.python && h.python.hat &&
+            h.python.hat.kind === 'begin').map(h => h.opcode);
+        const hats = [];
+        opcodes.forEach(opcode => hats.push(...this.workspace.getBlocksByType(opcode, false)
+            .filter(b => !b.isInFlyout && (typeof b.isEnabled !== 'function' || b.isEnabled()))));
+        const at = b => b.getRelativeToSurfaceXY();
+        return hats.sort((a, b) => (at(a).y - at(b).y) || (at(a).x - at(b).x));
     }
 
     freeSpot () {
@@ -400,7 +429,8 @@ class PartSyncController {
     }
 
     /**
-     * Greys out the blocks and parts that are not in use (`greyedBlocks`, `unusedParts`).
+     * Greys out the blocks and parts that are not in use (`greyReasons`, `unusedParts`), says why in the blocks'
+     * tooltips and tells the VM, so that they do nothing while the program runs in the editor either.
      * @param {object} state - links and context
      */
     regrey (state) {
@@ -432,17 +462,27 @@ class PartSyncController {
             }
             blocks.push({id: block.id, type: block.type, key, refs: referencesOf(block)});
         });
-        const greyed = greyedBlocks(diagram, state.links, setups, blocks, partOfReference);
+        const reasons = greyReasons(diagram, state.links, setups, blocks, partOfReference);
+        const greyed = new Set(reasons.keys());
+        const say = this.vm.runtime && this.vm.runtime.sayText ? this.vm.runtime.sayText : (text => text);
+        // What each greyed block gives while the program runs in the editor (as in the uploaded program).
+        const kinds = {};
         const wasRecording = ScratchBlocks.Events.isEnabled();
         if (wasRecording) ScratchBlocks.Events.disable();
         try {
             workspace.getAllBlocks(false).forEach(block => {
                 if (block.isShadow()) return;
-                const grey = greyed.has(block.id);
+                const reason = reasons.get(block.id);
+                const grey = Boolean(reason);
                 if (grey !== block.hasDisabledReason(UNUSED)) block.setDisabledReason(grey, UNUSED);
+                setBlockNote(block, 'unused', reason ? greyedNote(reason, diagram, say) : null);
+                if (reason) kinds[block.id] = greyedKind(block);
             });
         } finally {
             if (wasRecording) ScratchBlocks.Events.enable();
+        }
+        if (this.vm.setGreyedBlocks && this.vm.editingTarget) {
+            this.vm.setGreyedBlocks(this.vm.editingTarget.id, kinds);
         }
         this.greyed = greyed;
         const unused = [...unusedParts(diagram, state.links, setups)].sort();
@@ -452,6 +492,17 @@ class PartSyncController {
         }
     }
 }
+
+/**
+ * What a greyed-out block gives while it runs: nothing (a statement), false (a condition) or 0.
+ * @param {object} block - a Blockly block
+ * @returns {string} `statement`, `boolean` or `value`
+ */
+const greyedKind = block => {
+    if (!block.outputConnection) return 'statement';
+    const check = block.outputConnection.getCheck ? block.outputConnection.getCheck() : null;
+    return check && check.includes('Boolean') ? 'boolean' : 'value';
+};
 
 /**
  * How many blocks of a workspace are greyed out (`part-sync.js`): the upload says so before it goes on.

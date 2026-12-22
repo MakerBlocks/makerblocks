@@ -21,6 +21,7 @@ import {
 } from '@makerblocks/boards';
 
 import {announcePinAdvice} from './makerblocks-toast';
+import {setBlockNote} from './makerblocks-block-notes';
 
 let currentPlan = null;
 let currentMeta = null;
@@ -202,27 +203,19 @@ const resetPinPlan = () => {
     metaSource = null;
 };
 
-const originalTooltips = new WeakMap();
-
 /**
- * Show a block's plan problems and warnings as its tooltip, or restore its own tooltip when it has none.
+ * Show a block's plan problems and warnings in its tooltip (`makerblocks-block-notes.js`), or take them away when it
+ * has none.
  * @param {object} block - a Blockly block
  * @param {Array<string>} issues - its problems
  * @param {function(string): string} say - a text in the app's language (the VM's language pack)
  * @param {Array<string>} [warnings] - its warnings
  */
 const applyIssueTooltip = (block, issues, say, warnings = []) => {
-    if (typeof block.setTooltip !== 'function') return;
-    if (issues.length || warnings.length) {
-        if (!originalTooltips.has(block)) originalTooltips.set(block, block.tooltip);
-        const parts = [];
-        if (issues.length) parts.push(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
-        if (warnings.length) parts.push(`${say('⚠ Check the pins:')}\n${warnings.map(say).join('\n')}`);
-        block.setTooltip(parts.join('\n\n'));
-    } else if (originalTooltips.has(block)) {
-        block.setTooltip(originalTooltips.get(block));
-        originalTooltips.delete(block);
-    }
+    const parts = [];
+    if (issues.length) parts.push(`${say('✗ Cannot upload:')}\n${issues.map(say).join('\n')}`);
+    if (warnings.length) parts.push(`${say('⚠ Check the pins:')}\n${warnings.map(say).join('\n')}`);
+    setBlockNote(block, 'pins', parts.length ? parts.join('\n\n') : null);
 };
 
 /**

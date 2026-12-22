@@ -297,8 +297,12 @@ class FakeBoard:
         self.calls.append("wait_ready")
         return self.machine
 
-    def run_script(self, name, args=None, timeout=120):
+    def run_script(self, name, args=None, timeout=120, prelude=None):
         self.calls.append(name)
+        if name == "neopixel_pack.py":
+            self.pixels = {"args": args, "prelude": prelude}
+            return 0, ("RESULT fill (True, '(255, 0, 0)')\nRESULT show_bits (False, '150 edges for 192 bits')\n"
+                       "DONE\n")
         if name == "fsstate.py":
             return 0, self.listings.pop(0)
         if name == "info.py":
@@ -381,6 +385,29 @@ def test_session_still_checks_the_files_when_a_suite_breaks(capsys):
     out = capsys.readouterr().out
     assert "FAIL info.ran: hwtest.py: KeyError" in out
     assert "PASS files_unchanged" in out
+
+
+def test_pixels_runs_the_pack_driver_on_the_header_pin(capsys):
+    dev = FakeBoard()
+    assert session("c3", dev, no_reset=True).run(["pixels"]) == 1
+    out = capsys.readouterr().out
+    assert dev.pixels["args"] == {"pin": 1}
+    assert dev.pixels["prelude"].endswith(os.path.join("packs", "c3-header-neopixel", "pixels.py"))
+    with open(dev.pixels["prelude"]) as f:
+        assert "class Strip" in f.read()
+    assert "PASS pixels.fill: (255, 0, 0)" in out
+    assert "FAIL pixels.show_bits: 150 edges for 192 bits" in out
+    assert "PASS pixels.done" in out
+
+
+AMOLED_MACHINE = "Spotpear S3-1.43 AMOLED (version c65a092c3f) with ESP32S3 (MakerBlocks ESP ABI 1)"
+
+
+def test_pixels_is_skipped_without_a_header_pin(capsys):
+    dev = FakeBoard(machine=AMOLED_MACHINE, board="spotpear-s3-amoled-143", features=("display-466x466",))
+    session("amoled", dev, no_reset=True).run(["pixels"])
+    assert "SKIP pixels: the S3 AMOLED has no header pin" in capsys.readouterr().out
+    assert "neopixel_pack.py" not in dev.calls
 
 
 # ---- sizes.py --------------------------------------------------------------------------------

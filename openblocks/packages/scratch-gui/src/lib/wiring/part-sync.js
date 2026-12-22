@@ -652,8 +652,9 @@ const unusedParts = (diagram, links, setups) => {
 };
 
 /**
- * The blocks to grey out: a setup block not under a hat or without its part, a block that names a part (by the
- * pack's key, or as a pin of the part in a pin menu) that no setup block in use sets up.
+ * The blocks to grey out and why: a setup block not under a hat (`loose`) or without its part (`noPart`), a block
+ * that names a part, by the pack's key, that no setup block in use sets up (`notSetUp`), a block that names a pin of
+ * a part not in use in a pin menu (`partUnused`, with the part's id).
  * @param {object} diagram - the diagram
  * @param {Array.<object>} links - the links
  * @param {Array.<object>} setups - the setup blocks
@@ -662,14 +663,15 @@ const unusedParts = (diagram, links, setups) => {
  *     references its pin menus hold
  * @param {function(string): ?string} partOfReference - the placed part a pin menu's reference depends on (the
  *     expander a pin is on), or null
- * @returns {Set<string>} the block ids
+ * @returns {Map<string, {why: string, part: ?string}>} block id -> why it is greyed out
  */
-const greyedBlocks = (diagram, links, setups, blocks, partOfReference) => {
-    const out = new Set();
+const greyReasons = (diagram, links, setups, blocks, partOfReference) => {
+    const out = new Map();
     const linkedPart = setup => diagram.parts.find(p => p.block === setup.id);
     const inUse = setups.filter(s => s.active && linkedPart(s));
     setups.forEach(s => {
-        if (!inUse.includes(s)) out.add(s.id);
+        if (!s.active) out.set(s.id, {why: 'loose'});
+        else if (!inUse.includes(s)) out.set(s.id, {why: 'noPart'});
     });
     const unused = unusedParts(diagram, links, setups);
     blocks.forEach(block => {
@@ -677,16 +679,54 @@ const greyedBlocks = (diagram, links, setups, blocks, partOfReference) => {
         if (link && block.key !== null) {
             const key = link.link.key ? block.key : '';
             if (!inUse.some(s => s.link === link && keyOf(link, s.values) === key)) {
-                out.add(block.id);
+                out.set(block.id, {why: 'notSetUp'});
                 return;
             }
         }
-        if (block.refs.some(ref => {
+        for (const ref of block.refs) {
             const instance = partOfReference(ref);
-            return instance !== null && unused.has(instance);
-        })) out.add(block.id);
+            if (instance !== null && unused.has(instance)) {
+                out.set(block.id, {why: 'partUnused', part: instance});
+                return;
+            }
+        }
     });
     return out;
+};
+
+/**
+ * The blocks to grey out (`greyReasons`).
+ * @param {object} diagram - the diagram
+ * @param {Array.<object>} links - the links
+ * @param {Array.<object>} setups - the setup blocks
+ * @param {Array.<object>} blocks - the program's other blocks
+ * @param {function(string): ?string} partOfReference - the placed part a pin menu's reference depends on
+ * @returns {Set<string>} the block ids
+ */
+const greyedBlocks = (diagram, links, setups, blocks, partOfReference) =>
+    new Set(greyReasons(diagram, links, setups, blocks, partOfReference).keys());
+
+/** What a greyed-out block's tooltip says, by why it is greyed out (`greyReasons`). */
+const GREYED_TEXTS = {
+    loose: 'Greyed out: this setup block is not in a script, so it never runs.',
+    noPart: 'Greyed out: this setup block\'s part is not on the Wiring tab.',
+    notSetUp: 'Greyed out: no setup block in a script sets up what this block uses.',
+    partUnused: 'Greyed out: it uses a pin of {part}, which nothing sets up.'
+};
+const GREYED_EFFECT = 'A greyed-out block does nothing: a value reads as 0 and a condition as false.';
+
+/**
+ * A greyed-out block's tooltip: why it is greyed out and what that does.
+ * @param {{why: string, part: ?string}} reason - why (`greyReasons`)
+ * @param {object} diagram - the diagram, for the name of the part
+ * @param {function(string): string} say - the app's translator (`vm.runtime.sayText`)
+ * @returns {string} the text
+ */
+const greyedNote = (reason, diagram, say) => {
+    const placed = reason.part ? diagram.parts.find(p => p.id === reason.part) : null;
+    const why = (GREYED_TEXTS[reason.why] || GREYED_TEXTS.notSetUp)
+        .replace('{part}', placed ? placed.name || placed.id : reason.part);
+    return `${say(why)}\n${say(GREYED_EFFECT)}`;
 };
 
 export {
@@ -700,6 +740,8 @@ export {
     busPins,
     diagramForBlocks,
     greyedBlocks,
+    greyedNote,
+    greyReasons,
     keyOf,
     linkToParts,
     linksOf,
