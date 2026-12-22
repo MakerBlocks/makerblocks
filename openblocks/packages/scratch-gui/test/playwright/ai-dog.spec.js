@@ -52,11 +52,11 @@ test('the AI Dog: its blocks make the Python, and the board settings ask for the
     }
     await page.screenshot({path: test.info().outputPath('ai-dog.png')});
 
-    // which screen, which way up, which fan: the board cannot tell, so its settings ask
+    // which screen (found by itself unless chosen), which way up, which fan
     await page.getByText('Settings', {exact: true}).click();
     await page.getByTestId('board-settings-item').click();
-    await expect(page.getByTestId('board-setting-dog-screen').getByRole('radio')).toHaveCount(2);
-    await expect(page.getByTestId('board-setting-dog-screen').getByLabel('1.3 inch (SH1106)')).toBeChecked();
+    await expect(page.getByTestId('board-setting-dog-screen').getByRole('radio')).toHaveCount(3);
+    await expect(page.getByTestId('board-setting-dog-screen').getByLabel('Automatic')).toBeChecked();
     await expect(page.getByTestId('board-setting-dog-flip').getByLabel('Normal')).toBeChecked();
     await expect(page.getByTestId('board-setting-dog-fan').getByLabel('No fan')).toBeChecked();
     await page.getByTestId('board-setting-dog-screen').getByText('0.96 inch (SSD1306)')

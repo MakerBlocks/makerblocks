@@ -1390,7 +1390,6 @@
         "when an input of expander [N] changes": "cuando cambie una entrada del expansor [N]",
         "ESP32-S3 robot dog with four leg servos, a tail, a 128x64 OLED face, a touch button, lights, a microphone, a speaker and a battery.": "Perro robot ESP32-S3 con cuatro servos para las patas, una cola, una cara OLED de 128x64, un botón táctil, luces, un micrófono, un altavoz y una batería.",
         "Screen": "Pantalla",
-        "Dogs come with one of two screens, and the board cannot tell which. With the wrong one the picture is shifted, garbled or upside down.": "Los perros llevan una de dos pantallas y la placa no puede saber cuál. Con la equivocada, la imagen sale desplazada, alterada o al revés.",
         "1.3 inch (SH1106)": "1,3 pulgadas (SH1106)",
         "The larger screen.": "La pantalla más grande.",
         "0.96 inch (SSD1306)": "0,96 pulgadas (SSD1306)",
@@ -1418,6 +1417,9 @@
         "switch all lights off": "apagar todas las luces",
         "touch button touched?": "¿botón táctil tocado?",
         "touch button [EVENT]?": "¿botón táctil: [EVENT]?",
-        "set fan to [PERCENT] %": "fijar el ventilador al [PERCENT] %"
+        "set fan to [PERCENT] %": "fijar el ventilador al [PERCENT] %",
+        "Dogs come with one of two screens, and the dog finds out which one it has. Choose it here if the picture is shifted, garbled or upside down.": "Los perros llevan una de dos pantallas, y el perro averigua cuál tiene. Elígela aquí si la imagen sale desplazada, alterada o al revés.",
+        "Automatic": "Automático",
+        "The dog asks the screen when a program starts.": "El perro consulta a la pantalla al iniciar un programa."
     }
 }

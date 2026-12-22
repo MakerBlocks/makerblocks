@@ -1,9 +1,9 @@
 # oled.py - the AI Dog's 128x64 monochrome OLED: an SSD1306 / SH1106 driver on machine.I2C and the LVGL 9 display
 # on top of it. WORK IN PROGRESS: not seen on a real dog yet (README.ESP32-S3-AI-Dog.md).
 #
-# Dogs come with one of two screens, and neither says which it is: the 1.3 inch SH1106 or the 0.96 inch SSD1306. The
-# board setting "dog-screen" chooses (the editor's Board settings; the SH1106 without one), "dog-flip" turns the
-# picture upside down. Both are read when the screen is set up.
+# Dogs come with one of two screens, the 1.3 inch SH1106 or the 0.96 inch SSD1306. detect() tells them apart by the
+# status byte they answer; the board setting "dog-screen" (the editor's Board settings) overrules it, and "dog-flip"
+# turns the picture upside down. All of that happens when the screen is set up.
 #
 # How the picture gets to the panel (README.ESP32-S3-AI-Dog.md, "Display"): LVGL renders RGB565 like on the other
 # boards (makerblocks_draw's canvas, sprites, shapes and text unchanged) into a full-frame draw buffer. The flush
@@ -17,9 +17,9 @@ import lvgl as lv
 import machine
 
 # ---- configuration -----------------------------------------------------------------------------------------------
-SCREEN_SETTING = "dog-screen"  # "sh1106" (the default) or "ssd1306"
+SCREEN_SETTING = "dog-screen"  # "sh1106" or "ssd1306"; without it the screen is asked
 FLIP_SETTING = "dog-flip"  # "on" turns the picture by 180 degrees
-CONTROLLER = "sh1106"
+CONTROLLER = "sh1106"  # when the screen gives no clear answer
 I2C_ID = 0
 I2C_SDA = 41
 I2C_SCL = 42
@@ -71,6 +71,28 @@ def _threshold(src, w: int, h: int, x0: int, y0: int, frame, fw: int, fh: int):
                 f[row + xx] = f[row + xx] & (0xFF ^ bit)
 
 
+def detect(i2c, addr=ADDR):
+    """"sh1106", "ssd1306", or None when the screen gives no clear answer.
+
+    Both answer a read after a command control byte with a status byte. The SH1106's data sheet (command 23, Read
+    Status) has its three lowest bits always 0. The SSD1306's calls them reserved, and they read 3 to 7: Meshtastic's
+    firmware tells the two apart by them. 0xFF is a bus nobody drives (a module may leave the data output open)."""
+    seen = None
+    for _ in range(3):
+        try:
+            i2c.writeto(addr, b"\x00")
+            status = i2c.readfrom(addr, 1)[0]
+        except OSError:
+            return None
+        if status == 0xFF:
+            return None
+        found = "ssd1306" if status & 0x07 else "sh1106"
+        if seen not in (None, found):
+            return None
+        seen = found
+    return seen
+
+
 class Panel:
     """The controller over I2C: init, contrast, power, invert and page writes."""
 
@@ -80,7 +102,7 @@ class Panel:
         import makerblocks_settings
 
         if controller is None:
-            controller = makerblocks_settings.get(SCREEN_SETTING, CONTROLLER)
+            controller = makerblocks_settings.get(SCREEN_SETTING) or detect(i2c, addr) or CONTROLLER
         if flip is None:
             flip = makerblocks_settings.get(FLIP_SETTING) == "on"
         controller = str(controller).lower()

@@ -10,7 +10,7 @@ from lvgl import _ColorP
 
 
 def cmds(i2c, start=0):
-    return [e[2][1:] for e in i2c.log[start:] if e[0] == "wt" and e[2][0] == 0x00]
+    return [e[2][1:] for e in i2c.log[start:] if e[0] == "wt" and e[2][0] == 0x00 and len(e[2]) > 1]
 
 
 def datas(i2c, start=0):
@@ -34,6 +34,31 @@ def way_up(**kw):
     p.init()
     return p.controller, [x.hex() for x in cmds(bus) if x[0] in (0xA0, 0xA1, 0xC0, 0xC8)]
 
+
+# Which screen it is: the SH1106's status byte ends in three 0 bits, the SSD1306's does not
+class Screen(machine.I2C):
+    def __init__(self, *answers):
+        machine.I2C.__init__(self, 0)
+        self.answers = list(answers)
+
+    def readfrom(self, addr, n):
+        a = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(a, Exception):
+            raise a
+        self.log.append(("rf", addr, n))
+        return bytes([a])
+
+
+for name, answers in (("off", (0x40,)), ("on", (0x08,)), ("1306 off", (0x46,)), ("1306 on", (0x03,)),
+                      ("nothing drives the bus", (0xFF,)), ("no answer", (OSError(19),)), ("wavering", (0x08, 0x06))):
+    print("status", name, oled.detect(Screen(*answers)), "->", oled.Panel(Screen(*answers)).controller)
+s = Screen(0x46)
+oled.detect(s)
+print("asked with", [e[2].hex() if e[0] == "wt" else e[0] for e in s.log])
+makerblocks_settings.set("dog-screen", "sh1106")
+s = Screen(0x46)
+print("the setting overrules", oled.Panel(s).controller, "without asking", s.log == [])
+makerblocks_settings.reset("dog-screen")
 
 # The board settings choose the screen and its way up; the two modules sit in the dog the opposite way round
 print("no setting", way_up())

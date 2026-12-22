@@ -169,7 +169,7 @@ describe("the ESP32 boards' primary display (makerblocks_screens reads it when a
   test('the AI Dog has its own instead: which screen, its direction and the optional fan, stored for the firmware', () => {
     const { settings } = readBoardFile('spotpear-s3-ai-dog', 'manifest.json')
     expect(settings.map(({ id, default: d, options }) => [id, d, options.map(({ value }) => value)])).toEqual([
-      ['dog-screen', 'sh1106', ['sh1106', 'ssd1306']],
+      ['dog-screen', 'auto', ['auto', 'sh1106', 'ssd1306']],
       ['dog-flip', 'off', ['off', 'on']],
       ['dog-fan', 'none', ['none', 'pcb12', 'pcb11']],
     ])

@@ -45,8 +45,8 @@ device library labels it "Work in progress", and there is no firmware for it in 
 
 - ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos and a tail servo, a microphone, a speaker, a battery.
 - A touch button, the BOOT button, four colour lights and a status LED.
-- Dogs differ, and the board cannot tell: choose the screen (1.3 or 0.96 inch), its direction and the optional fan
-  in the Board settings.
+- Dogs differ. The dog finds out which screen it has (1.3 or 0.96 inch); choose the screen in the Board settings if the
+  picture looks wrong, and its direction and the optional fan there too.
 - No user pins.
 - Wi-Fi, Bluetooth, ESP-NOW.
 - The screen has one colour: drawings in a colour light its pixels, black and very dark colours leave them off,

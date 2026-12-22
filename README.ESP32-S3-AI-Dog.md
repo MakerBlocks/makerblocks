@@ -18,7 +18,7 @@ the XiaoZhi voice-assistant firmware. This file is the wiring reference for the 
 | Part | What it is | Known / to verify |
 |---|---|---|
 | MCU | ESP32-S3 with **16 MB flash and octal PSRAM** (N16R8), native USB (USB-Serial-JTAG `303a:1001`) | the memory from the owner's firmware; *TO VERIFY*: that USB is native |
-| Display | a **128×64 monochrome OLED** on I2C, SDA IO41, SCL IO42, address 0x3C, 400 kHz: either a **1.3 inch SH1106** or a **0.96 inch SSD1306**, the second mounted the other way up | known; which one a dog has is the board setting *Screen* |
+| Display | a **128×64 monochrome OLED** on I2C, SDA IO41, SCL IO42, address 0x3C, 400 kHz: either a **1.3 inch SH1106** or a **0.96 inch SSD1306**, the second mounted the other way up | known; `oled.py` finds out which, *TO VERIFY* with both screens; the board setting *Screen* overrules it |
 | Legs | **four servos** at 4.2 V (straight from the battery), 50 Hz PWM, 500–2500 µs for 0–180°: front left IO17, front right IO13, back left IO18, back right IO14, the right-hand ones mirrored | known; *TO VERIFY*: how the poses look, a leg's free range |
 | Tail | a fifth servo on IO12; nothing tells whether it is fitted | known |
 | Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK, left slot | known; *TO VERIFY*: the loudness |
@@ -71,9 +71,11 @@ and it wants areas rounded to 8 pixels and writes rows, not pages; MicroPython's
 65536-entry palette (the width is 16 bits). The editor dithers sprite costumes and backdrops to black and white
 (Floyd-Steinberg, `display.monochrome` in the manifest) before uploading them.
 
-Which screen the dog has and its direction are **board settings** (`dog-screen`, `dog-flip`): the editor stores them on
-the board at every upload (`makerblocks_settings`, NVS) and `oled.py` reads them when it sets the screen up. The
-SH1106 (the default) has 132 columns, so its picture starts at column 2. Brightness maps to the contrast register.
+**Which screen.** `oled.detect()` asks for the status byte: the SH1106's data sheet has its three lowest bits always 0,
+the SSD1306's calls them reserved and they read 3 to 7 (Meshtastic's firmware tells the two apart by them). Without a
+clear answer it is the SH1106. The **board settings** `dog-screen` (overrules the detection) and `dog-flip` are stored on
+the board at every upload (`makerblocks_settings`, NVS) and read when the screen is set up. The SH1106 has 132 columns,
+so its picture starts at column 2. Brightness maps to the contrast register.
 
 **Legs: `dog.py`.** Leg angles are the leg's, not the servo's: 90 is straight down, more swings the foot forward. A
 left-hand servo has the foot forward at 0°, the right-hand ones are mounted mirrored, so `MIRROR` flips the left ones;
@@ -137,9 +139,10 @@ Do these in order. Keep the dog lifted off the table (legs in the air) for anyth
 3. **Identity**: the XiaoZhi boot log on the serial port (chip, flash, PSRAM).
 4. **I2C scan** from a MicroPython REPL (our image: `make -C board-firmware deploy-SPOTPEARS3AIDOG PORT=...`, only
    after the backup of step 1; it does not move a servo at boot): `SoftI2C(sda=Pin(41), scl=Pin(42)).scan()` finds 0x3C.
-5. **Screen**: with the right *Screen* setting, draw a 1-pixel frame round it
+5. **Screen**: `import makerblocks, oled; oled.detect(makerblocks.i2c())` names it (1.3 inch: `sh1106`,
+   0.96 inch: `ssd1306`); then draw a 1-pixel frame round it
    (`from makerblocks import *; init_display(); draw_rectangle_outline(0, 0, 128, 64, 0xffffff)`): all four edges show
-   and text is the right way up. Shifted by 2 columns: the other setting. Upside down: *Screen direction*, and `TURNED`
+   and text is the right way up. Shifted by 2 columns: the wrong screen, set *Screen* by hand. Upside down: *Screen direction*, and `TURNED`
    in `oled.py` if it is so on every dog with that screen.
 6. **Servos, one at a time, small range, dog lifted**: `import dog; dog.set_angle(1, 90)` then 80 and 100 only;
    check it holds still at 90 (a continuous servo would keep turning: stop with `dog.relax()` at once). If the
