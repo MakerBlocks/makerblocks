@@ -1,8 +1,10 @@
 # board: SPOTPEARS3AIDOG
 # oled.py: the SSD1306 / SH1106 driver over (fake) I2C and the LVGL display on top of it. The 1-bit conversion lights a
 # pixel when any of red, green or blue is at least half on; only the pages and columns a flush covers are sent.
+import esp32
 import lvgl as lv
 import machine
+import makerblocks_settings
 import oled
 from lvgl import _ColorP
 
@@ -24,6 +26,23 @@ def flush(disp, x1, y1, x2, y2, value):
 
 
 print("config", oled.CONTROLLER, oled.I2C_SDA, oled.I2C_SCL, hex(oled.ADDR), oled.WIDTH, oled.HEIGHT)
+
+
+def way_up(**kw):
+    bus = machine.I2C(0)
+    p = oled.Panel(bus, **kw)
+    p.init()
+    return p.controller, [x.hex() for x in cmds(bus) if x[0] in (0xA0, 0xA1, 0xC0, 0xC8)]
+
+
+# The board settings choose the screen and its way up; the two modules sit in the dog the opposite way round
+print("no setting", way_up())
+makerblocks_settings.set("dog-flip", "on")
+print("upside down", way_up())
+makerblocks_settings.set("dog-screen", "ssd1306")
+print("0.96 inch, upside down", way_up())
+makerblocks_settings.reset("dog-flip")
+print("0.96 inch", way_up())
 
 # SSD1306: init stream (charge pump, page addressing), then 8 blank pages, then display on
 bus = machine.I2C(0)
@@ -51,7 +70,7 @@ except ValueError as e:
 
 # The LVGL display: one full-frame RGB565 draw buffer, partial mode
 bus3 = machine.I2C(0)
-o = oled.OLED(panel=oled.Panel(bus3), event_loop=False)
+o = oled.OLED(panel=oled.Panel(bus3, "ssd1306"), event_loop=False)
 d = o.disp
 print("display", d.w, d.h, [x[0] for x in d.calls], "frame bytes", len(o.frame))
 

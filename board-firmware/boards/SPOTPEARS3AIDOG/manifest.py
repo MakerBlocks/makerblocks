@@ -7,9 +7,9 @@ module("_boot.py", opt=3)
 # LVGL binding helpers (lv_utils.event_loop, fs_driver)
 include("$(MPY_DIR)/user_modules/lv_binding_micropython/ports/esp32")
 
-# Board API and drivers: makerblocks.py (block API), oled.py (SSD1306 / SH1106 + LVGL display), dog.py (the four leg
-# servos, poses and gaits), battery.py, button.py, power.py, makerblocks_board.py, ble_serial.py (direct mode), ota.py,
-# flashbdev.py, inisetup.py, plus the modules shared with the other boards through modules-common (makerblocks_draw,
+# Board API and drivers: makerblocks.py (block API), oled.py (SH1106 / SSD1306 + LVGL display), dog.py (the leg and tail
+# servos, poses and gaits), lamp.py, led.py, fan.py, mic.py, battery.py, button.py, power.py, makerblocks_board.py,
+# ble_serial.py (direct mode), ota.py, flashbdev.py, inisetup.py, plus the modules shared with the other boards through modules-common (makerblocks_draw,
 # makerblocks_engines, makerblocks_sound, makerblocks_sprites).
 freeze("./modules")
 

@@ -4,35 +4,48 @@
   "deviceId": "spotpears3aidog",
   "name": "SpotPear S3 AI Dog",
   "vendor": "spotpear.com",
-  "description": "ESP32-S3 robot dog with four leg servos, a 128x64 OLED face, a speaker and a battery.",
+  "description": "ESP32-S3 robot dog with four leg servos, a tail, a 128x64 OLED face, a touch button, lights, a microphone, a speaker and a battery.",
   "mcu": "ESP32-S3",
   "icon": "icon.svg",
   "connectionIcon": "connection.svg",
   "status": "wip",
-  "tags": ["microPython"],
+  "tags": [
+    "microPython"
+  ],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://spotpear.com/shop/ESP32-S3-AI-DeepSeek-XiaoZhi-Dog/ESP32-S3-Ai-Dog-A-Case.html",
-  "programMode": ["upload"],
+  "programMode": [
+    "upload"
+  ],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": ["USB\\VID_303A&PID_1001"],
+    "pnpIds": [
+      "USB\\VID_303A&PID_1001"
+    ],
     "probe": {
       "bannerPrefix": "Spot"
     },
-    "recovery": ["reset-pulse", "reacquire"]
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
   },
   "blocks": "blocks.json",
   "python": {
     "module": "makerblocks",
-    "imports": ["from makerblocks import *"],
+    "imports": [
+      "from makerblocks import *"
+    ],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "features": [
     "display-128x64",
-    "servos-4",
-    "buttons-1",
+    "servos-5",
+    "buttons-2",
+    "led",
     "audio-out",
+    "audio-in",
     "battery",
     "wifi",
     "espnow",
@@ -57,7 +70,7 @@
         "devices": [
           {
             "addr": "0x3C",
-            "name": "SSD1306 / SH1106 OLED"
+            "name": "SH1106 / SSD1306 OLED"
           }
         ]
       }
@@ -69,7 +82,9 @@
       "audio": true,
       "sampled": true,
       "builtin": true,
-      "implicit": [1]
+      "implicit": [
+        1
+      ]
     }
   },
   "display": {
@@ -81,5 +96,85 @@
     },
     "swapGB": false,
     "monochrome": true
-  }
+  },
+  "settings": [
+    {
+      "id": "dog-screen",
+      "type": "choice",
+      "label": "Screen",
+      "description": "Dogs come with one of two screens, and the board cannot tell which. With the wrong one the picture is shifted, garbled or upside down.",
+      "default": "sh1106",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "sh1106",
+          "label": "1.3 inch (SH1106)",
+          "description": "The larger screen.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"dog-screen\")"
+        },
+        {
+          "value": "ssd1306",
+          "label": "0.96 inch (SSD1306)",
+          "description": "The smaller screen.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"dog-screen\", \"ssd1306\")"
+        }
+      ]
+    },
+    {
+      "id": "dog-flip",
+      "type": "choice",
+      "label": "Screen direction",
+      "description": "Turns the picture by 180 degrees, for a screen mounted the other way up.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": "Normal",
+          "description": "The picture as the screen is usually mounted.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"dog-flip\")"
+        },
+        {
+          "value": "on",
+          "label": "Upside down",
+          "description": "The picture turned by 180 degrees.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"dog-flip\", \"on\")"
+        }
+      ]
+    },
+    {
+      "id": "dog-fan",
+      "type": "choice",
+      "label": "Fan",
+      "description": "The optional fan is on a different pin on each version of the board. The version is printed on the board.",
+      "default": "none",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "none",
+          "label": "No fan",
+          "description": "The fan block stops with a message.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"dog-fan\")"
+        },
+        {
+          "value": "pcb12",
+          "label": "Fan on PCB 1.2",
+          "description": "The fan is on IO9.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"dog-fan\", \"pcb12\")"
+        },
+        {
+          "value": "pcb11",
+          "label": "Fan on PCB 1.0 or 1.1",
+          "description": "The fan is on IO19, which is also a USB line: the USB connection may stop when the fan starts.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"dog-fan\", \"pcb11\")"
+        }
+      ]
+    }
+  ]
 }

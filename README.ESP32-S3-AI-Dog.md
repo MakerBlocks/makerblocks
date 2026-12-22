@@ -1,47 +1,59 @@
 # ESP32-S3 AI Dog — pins, chips, open questions (WORK IN PROGRESS)
 
-> **Work in progress.** Everything for this board was written before the dog arrived. Nothing here has run on
-> the real dog: the firmware builds and passes its host tests, the editor board loads and generates Python, and
-> that is all. Every value marked *TO VERIFY* is a guess from the pin list, the parts and the XiaoZhi reference
-> design, and the firmware marks each such constant `# TO VERIFY on the real dog`.
+> **Work in progress.** Nothing of ours has run on the real dog: the firmware builds and passes its host tests, the
+> editor board loads and generates Python, and that is all. The wiring below is that of a firmware that works on a real
+> dog (see Sources); what is still a guess is marked *TO VERIFY*.
 
 The MakerBlocks **ESP32-S3 AI Dog**: a small four-legged robot with an OLED face, a speaker and a battery, sold with
 the XiaoZhi voice-assistant firmware. This file is the wiring reference for the editor board
 `spotpear-s3-ai-dog` (device id `spotpears3aidog`, manifest `"status": "wip"`) and the MicroPython port
-`board-firmware/boards/SPOTPEARS3AIDOG`. Sources: the pin list supplied at the bench (2026-12-17: the OLED on IO41
-and IO42, the four servos, the battery sense on IO2 and its divider, the NS4168 on IO7/IO15/IO16) and the XiaoZhi
-reference design `eda-robot-pro` (an SSD1306 at 0x3C, on other pins; read for the parts it uses, its code is not
-copied). No schematic is available.
+`board-firmware/boards/SPOTPEARS3AIDOG`. No schematic is available.
+
+**Sources.** The pin list supplied at the bench (2026-12-17), and the firmware its owner built and runs on the dog
+(`ZZPET-BOT_v1.2.8.bin`, a XiaoZhi 1.9.2 for a board called `zzpet-s3`). Its machine code was read with Espressif's
+`objdump` (2026-12-22): the pins, settings and angles each driver is given. None of its code is copied.
 
 ## 1. The board
 
 | Part | What it is | Known / to verify |
 |---|---|---|
-| MCU | ESP32-S3; taken to be **N16R8** (16 MB QSPI flash, 8 MB octal PSRAM) like the BOX, native USB (USB-Serial-JTAG `303a:1001`) | *TO VERIFY*: flash size, PSRAM size and mode (`esptool flash_id`, the XiaoZhi boot log) |
-| Display | a **128×64 monochrome OLED** on I2C (IO41, IO42); an ST7735 is ruled out (that is SPI and colour) | *TO VERIFY*: the controller (**SSD1306** or **SH1106**), which pin is SDA, the address (0x3C assumed) and the orientation |
-| Legs | **four hobby servos** at 4.2 V (straight from the battery), 50 Hz PWM: front left IO17, front right IO13, back left IO18, back right IO14 | *TO VERIFY*: 180° position servos (not 360° continuous), pulse range 500–2500 µs, which ones are mounted mirrored, the angles of the poses |
-| Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK | known from the pin list; *TO VERIFY*: whether its CTRL/SD pin is wired to a GPIO (left alone today), the loudness |
-| Microphone | unknown | *TO VERIFY*: a XiaoZhi dog listens, so there is probably one (a PDM or I2S MEMS mic); left out until its pins are known |
-| Battery | Li-ion cell, 3.0–4.2 V; VBAT through a 100 kΩ / 100 kΩ divider with 100 nF to IO2 (ADC1 channel 1), so the pin sees VBAT/2 | known from the pin list; *TO VERIFY*: the reading against a multimeter, the charger and whether a charge-status line exists |
-| Buttons | **BOOT** on GPIO0 (active low, strapping pin) | *TO VERIFY*: any other button, the power switch |
-| USB | Type-C: power, charging, firmware, REPL | *TO VERIFY*: native USB (USB-Serial-JTAG) rather than a USB-UART bridge |
+| MCU | ESP32-S3 with **16 MB flash and octal PSRAM** (N16R8), native USB (USB-Serial-JTAG `303a:1001`) | the memory from the owner's firmware; *TO VERIFY*: that USB is native |
+| Display | a **128×64 monochrome OLED** on I2C, SDA IO41, SCL IO42, address 0x3C, 400 kHz: either a **1.3 inch SH1106** or a **0.96 inch SSD1306**, the second mounted the other way up | known; which one a dog has is the board setting *Screen* |
+| Legs | **four servos** at 4.2 V (straight from the battery), 50 Hz PWM, 500–2500 µs for 0–180°: front left IO17, front right IO13, back left IO18, back right IO14, the right-hand ones mirrored | known; *TO VERIFY*: how the poses look, a leg's free range |
+| Tail | a fifth servo on IO12; nothing tells whether it is fitted | known |
+| Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK, left slot | known; *TO VERIFY*: the loudness |
+| Microphone | an **I2S microphone** on its own port: BCLK IO5, LRCLK IO4, data IO6, 32-bit left slots | known; *TO VERIFY*: the loudness scale |
+| Lights | **four WS2812** on IO8 (the lamp), one on IO48 (the status LED) | known |
+| Fan | optional: PWM on IO9 (PCB 1.2) or IO19 (PCB 1.0 and 1.1, also USB D-) | known; the board setting *Fan*; *TO VERIFY*: whether USB survives on PCB 1.0/1.1 |
+| Battery | Li-ion cell, 3.0–4.2 V; VBAT through a 100 kΩ / 100 kΩ divider with 100 nF to IO2 (ADC1 channel 1), so the pin sees VBAT/2 | known from the pin list; *TO VERIFY*: the reading against a multimeter |
+| Charging | the owner's firmware makes IO1 an input with a pull-up but never reads it | *TO VERIFY*: whether a charge-status line is there |
+| Buttons | **BOOT** on GPIO0 (active low, strapping pin); a **touch button** on IO10 (high while touched) | known |
+| USB | Type-C: power, charging, firmware, REPL | |
 
 ## 2. GPIO map
 
 | GPIO | Signal | Direction | Peripheral | Notes |
 |---|---|---|---|---|
 | 0 | BOOT | in | GPIO, `Pin(0, IN, PULL_UP)` | active low; strapping pin; held at boot: `main.py` is not run (recovery) |
+| 4 | microphone LRCLK | out | I2S1 WS | |
+| 5 | microphone BCLK | out | I2S1 BCLK | |
+| 6 | microphone data | in | I2S1 data in | 32-bit slots, left |
 | 2 | VBAT/2 | in (analog) | ADC1 channel 1, `ADC(Pin(2), atten=ADC.ATTN_11DB)` | `read_uv() * 2` is VBAT |
 | 7 | I2S SDATA | out | I2S0 data out | NS4168 SDATA |
-| 13 | servo front right (leg 2) | out | PWM 50 Hz | mirrored (assumed) |
-| 14 | servo back right (leg 4) | out | PWM 50 Hz | mirrored (assumed) |
+| 8 | lamp: 4 × WS2812 | out | `neopixel` | |
+| 9 | fan on PCB 1.2 | out | PWM 25 kHz | only with the board setting |
+| 10 | touch button | in | `Pin(10, IN, PULL_DOWN)` | high while touched |
+| 12 | servo tail | out | PWM 50 Hz | |
+| 13 | servo front right (leg 2) | out | PWM 50 Hz | mirrored |
+| 14 | servo back right (leg 4) | out | PWM 50 Hz | mirrored |
 | 15 | I2S BCLK | out | I2S0 BCLK | NS4168 BCLK |
 | 16 | I2S LRCLK | out | I2S0 WS | NS4168 LRCLK (it also picks the channel: left on low) |
 | 17 | servo front left (leg 1) | out | PWM 50 Hz | |
 | 18 | servo back left (leg 3) | out | PWM 50 Hz | |
-| 19, 20 | USB D-, D+ | — | USB | |
-| 41 | OLED SDA (assumed) | i/o | I2C0 | *TO VERIFY*: SDA and SCL may be the other way round |
-| 42 | OLED SCL (assumed) | out | I2C0, 400 kHz | |
+| 19, 20 | USB D-, D+ | — | USB | 19 is also the fan of PCB 1.0 and 1.1 |
+| 41 | OLED SDA | i/o | I2C0 | |
+| 42 | OLED SCL | out | I2C0, 400 kHz | |
+| 48 | status LED: WS2812 | out | `neopixel` | |
 
 Other GPIOs: unknown. The editor board lists **no pins** (no Pins or Engines blocks) until it is known which
 GPIOs, if any, reach a connector.
@@ -59,26 +71,34 @@ and it wants areas rounded to 8 pixels and writes rows, not pages; MicroPython's
 65536-entry palette (the width is 16 bits). The editor dithers sprite costumes and backdrops to black and white
 (Floyd-Steinberg, `display.monochrome` in the manifest) before uploading them.
 
-`oled.py` has its settings at the top: `CONTROLLER = "ssd1306"` (or `"sh1106"`, which adds the 2-column offset of
-its 132-column RAM), `I2C_SDA = 41`, `I2C_SCL = 42`, `ADDR = 0x3C`, `FLIP` (rotate 180°), `CONTRAST`. Brightness
-maps to the contrast register.
+Which screen the dog has and its direction are **board settings** (`dog-screen`, `dog-flip`): the editor stores them on
+the board at every upload (`makerblocks_settings`, NVS) and `oled.py` reads them when it sets the screen up. The
+SH1106 (the default) has 132 columns, so its picture starts at column 2. Brightness maps to the contrast register.
 
-**Legs: `dog.py`.** Leg angles are the leg's, not the servo's: 90 is straight down, more swings the foot forward.
-`MIRROR` flips the right-hand servos, `TRIM` corrects each leg by a few degrees (the **trim** block sets it at run
-time, ±30). A servo is powered by its first move and holds until **relax**; nothing moves at import or at boot.
-Poses: stand (all 90), sit (back legs 150), lie down (front 170, back 10), bow (front 160). Walking is a trot (the
-diagonal pairs swing together, `GAIT_AMPLITUDE` 25° either side), turning reverses one side; the dog stands after
-each walk.
+**Legs: `dog.py`.** Leg angles are the leg's, not the servo's: 90 is straight down, more swings the foot forward. A
+left-hand servo has the foot forward at 0°, the right-hand ones are mounted mirrored, so `MIRROR` flips the left ones;
+`TRIM` corrects each leg by a few degrees (the **trim** block sets it at run time, ±30). A servo is powered by its
+first move and holds until **relax**; nothing moves at import or at boot. Poses: stand (all 90), sit (back legs 160),
+lie down (front 180, back 0), bow (front 160). A walking step is eight moves in which one diagonal pair follows the
+other a quarter of the cycle behind (`GAIT`, 45° either side); turning reverses one side; the dog stands after each
+walk. The servo angles of forward and backward are those of the owner's firmware (`tests/dog_legs.py` compares them).
+
+**Tail, lights, fan, touch button.** `dog.py` drives the tail as servo 5 (`wag_tail`, `set_tail`), `lamp.py` the four
+lights, `led.py` the status LED, `fan.py` the fan on the pin of the board setting `dog-fan` (none: no pin is touched
+and the block stops with a message), `touch_button()` tells touches, taps, long presses and double taps.
+
+**Microphone: `mic.py`.** I2S1, so it runs beside the speaker; 32-bit samples become 16-bit ones, 16 times amplified
+and clipped. Loudness and recording work as on the BOX, but in mono.
 
 **Sound: NS4168 through `machine.I2S`.** Mono 16-bit at 16 kHz on I2S0 (BCLK 15, WS 16, SD 7), no MCLK. Tones,
 notes, sound files (WAV and IMA ADPCM) and the volume work as on the BOX ("speaker #1"); the volume scales the
 samples, since the amplifier has no volume control of its own.
 
-**Battery**: `battery.py`, VBAT = 2 × the pin, 3.0 V empty, 4.2 V full. **Button**: BOOT, `get_button(1)`.
+**Battery**: `battery.py`, VBAT = 2 × the pin, 3.0 V empty, 4.2 V full. **Buttons**: BOOT, `get_button(1)`; the touch button, `touch_button()`.
 
-**Blocks** (the BOX's, minus touch, microphone, LED and pins): Display (with the 16×16 image centred as a 64×64
+**Blocks** (the BOX's, minus the touch screen and pins): Display (with the 16×16 image centred as a 64×64
 square, text, shapes, brightness), Sprites, Animation, **Legs** (pose, walk N steps, wave a paw, set / move a leg,
-leg angle, relax, trim), Sound, Sound files, Power (battery, sleep, restart), Board (button, name, info, free
+leg angle, tail, relax, trim), **Lights**, Sound, Sound files, Microphone, Power (battery, sleep, restart), Board (button, name, info, free
 memory, BLE connected?), Timers, Console. Native MakeCode C++ extensions are not offered for the dog yet (the
 editor builds them against a header bundle that comes with a firmware release).
 
@@ -98,15 +118,11 @@ free in the 4 MB OTA slot; partition table as the BOX (two 4 MB OTA slots, 2 MB 
 
 ## 5. Open questions
 
-1. **Display controller and pins**: SSD1306 or SH1106? Which of IO41/IO42 is SDA? Address 0x3C or 0x3D? Mounted
-   upside down?
-2. **Servos**: 180° position servos or 360° continuous? Pulse range? Which ones are mirrored, which angle is
-   "straight down", what range a leg has before it hits the body? Do the servos brown out the ESP32 when all four
-   start at once on a low battery?
-3. **Microphone**: is there one, which kind (PDM or I2S), on which pins?
-4. **Flash and PSRAM**: N16R8 as assumed? If the flash is 8 MB, the partition table must shrink.
-5. **Power and charging**: a power switch, a charge-status line, an NS4168 shutdown line, a servo power switch?
-6. **Anything else** on the board: an LED, a second button, sensors, free GPIOs on a connector?
+1. **Servos**: what range does a leg have before it hits the body, how do the poses look, and do the servos brown out
+   the ESP32 when all of them start at once on a low battery?
+2. **Power and charging**: a power switch, a charge-status line (IO1?), an NS4168 shutdown line?
+3. **USB**: native, and does it survive the fan on PCB 1.0 and 1.1?
+4. **Loudness** of the speaker and the microphone, and the battery reading against a multimeter.
 
 ## 6. When the dog arrives: checklist
 
@@ -116,28 +132,25 @@ Do these in order. Keep the dog lifted off the table (legs in the air) for anyth
    only be restored from this copy.
    `esptool.py --chip esp32s3 --port /dev/ttyACMx read_flash 0 ALL aidog-xiaozhi-full.bin` (and `flash_id` for
    the flash size). Store it with the other board backups, not in `/tmp`.
-2. **Read the backup** (as data, never run it): `strings -n 6 aidog-xiaozhi-full.bin | grep -iE
-   'ssd1306|sh1106|oled|board|dog|i2c|servo|mic|es8311|ns4168'` for the panel driver, the board name in the
-   XiaoZhi build (its `BOARD_NAME`), I2C addresses and any microphone driver.
+2. **Read the backup** (as data, never run it): it should say `zzpet-s3` and show the settings its owner chose (the
+   NVS namespace `zzpet`: `display_type` 0 is the SH1106, 1 the SSD1306; `screen_flip`; `pcb_version`).
 3. **Identity**: the XiaoZhi boot log on the serial port (chip, flash, PSRAM).
-4. **I2C scan, both pin orders**, from a MicroPython REPL (our image: `make -C board-firmware
-   deploy-SPOTPEARS3AIDOG PORT=...`, only after the backup of step 1; it does not move a servo at boot): `SoftI2C(sda=Pin(41), scl=Pin(42)).scan()` and `SoftI2C(sda=Pin(42), scl=Pin(41)).scan()`; the
-   order that finds 0x3C (or 0x3D) is the right one; set `I2C_SDA`/`I2C_SCL`/`ADDR` in `oled.py` and in
-   `mpconfigboard.h` (`MICROPY_HW_I2C0_SCL/SDA`) and the manifest's `buses`.
-5. **SSD1306 or SH1106**: with `CONTROLLER = "ssd1306"`, draw a 1-pixel frame round the screen
-   (`from makerblocks import *; init_display(); draw_rectangle_outline(0, 0, 128, 64, 0xffffff)`). On an SSD1306 all four edges show. On an SH1106 the
-   picture is shifted by 2 columns: the left edge is missing (or the right one wraps) and with horizontal
-   addressing the rows smear. Then set `CONTROLLER = "sh1106"` and check the frame is whole. If the picture is
-   upside down, set `FLIP = True`.
+4. **I2C scan** from a MicroPython REPL (our image: `make -C board-firmware deploy-SPOTPEARS3AIDOG PORT=...`, only
+   after the backup of step 1; it does not move a servo at boot): `SoftI2C(sda=Pin(41), scl=Pin(42)).scan()` finds 0x3C.
+5. **Screen**: with the right *Screen* setting, draw a 1-pixel frame round it
+   (`from makerblocks import *; init_display(); draw_rectangle_outline(0, 0, 128, 64, 0xffffff)`): all four edges show
+   and text is the right way up. Shifted by 2 columns: the other setting. Upside down: *Screen direction*, and `TURNED`
+   in `oled.py` if it is so on every dog with that screen.
 6. **Servos, one at a time, small range, dog lifted**: `import dog; dog.set_angle(1, 90)` then 80 and 100 only;
    check it holds still at 90 (a continuous servo would keep turning: stop with `dog.relax()` at once). If the
-   ESP32 resets when a servo starts, the servos brown out the supply: note it before going further. Find which
-   way each leg swings and fix `MIRROR`; then widen slowly to find `ANGLE_MIN`/`ANGLE_MAX`, set `TRIM` so 90 is
+   ESP32 resets when a servo starts, the servos brown out the supply: note it before going further. More must swing
+   the foot forward on every leg; then widen slowly to find `ANGLE_MIN`/`ANGLE_MAX`, set `TRIM` so 90 is
    straight down, tune `POSES` and the gait. Watch the battery voltage while all four move.
 7. **Battery**: compare `battery_voltage()` with a multimeter on the cell at two charge levels; adjust `DIVIDER`
    in `battery.py` if they differ by more than a few percent.
 8. **Sound**: `play_tone(440, 500)` at volume 30 first; check the channel (mono left) and loudness.
-9. **Microphone**: look for it (step 2, the board photos), then add it like the BOX's.
+9. **Microphone, lights, touch button, fan**: `mic_level()` in silence and while talking; `set_lamp(0x200000)`;
+   `touch_button()` with and without a finger; the fan last, on the right board version.
 10. **Release**: when the above is done, take `SPOTPEARS3AIDOG` out of `WIP_BOARDS`, build, `make
     stage-SPOTPEARS3AIDOG` (it writes the manifest's `firmware` block), remove `"status": "wip"` from the
     manifest, run the hardware tests (`board-firmware/hw-tests/`) and release.

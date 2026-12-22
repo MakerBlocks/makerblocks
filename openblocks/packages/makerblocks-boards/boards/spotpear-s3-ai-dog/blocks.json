@@ -475,7 +475,7 @@
               "default": "stand"
             }
           },
-          "notes": "Blocks until the legs are there. The angles of each pose are in the firmware's dog.py (to verify on the real dog).",
+          "notes": "Blocks until the legs are there. How each pose looks is still to be checked on a real dog.",
           "python": {
             "code": "dog_pose(${POSE:field=stand|quote})\n"
           }
@@ -499,7 +499,7 @@
               "default": "50"
             }
           },
-          "notes": "A trot of the diagonal leg pairs, then the dog stands. Speed 1..100. Blocks until done.",
+          "notes": "Eight moves of the diagonal leg pairs a step, then the dog stands. Speed 1..100. Blocks until done.",
           "python": {
             "code": "dog_walk(${DIRECTION:field=forward|quote}, ${STEPS=2}, ${SPEED=50})\n"
           }
@@ -576,6 +576,36 @@
           "python": {
             "code": "leg_angle(${LEG:field=1})",
             "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "wagTail",
+          "blockType": "command",
+          "text": "wag tail [TIMES] times",
+          "arguments": {
+            "TIMES": {
+              "type": "number",
+              "default": "3"
+            }
+          },
+          "python": {
+            "code": "wag_tail(${TIMES=3})\n"
+          }
+        },
+        {
+          "opcode": "setTail",
+          "blockType": "command",
+          "text": "set tail to [ANGLE] degrees",
+          "arguments": {
+            "ANGLE": {
+              "type": "number",
+              "default": "90"
+            }
+          },
+          "notes": "0 to 180; 90 is the middle. A dog without a tail servo does nothing.",
+          "python": {
+            "code": "set_tail(${ANGLE=90})\n"
           }
         },
         "---",
@@ -658,6 +688,10 @@
             {
               "text": "back right",
               "value": "4"
+            },
+            {
+              "text": "tail",
+              "value": "5"
             }
           ]
         },
@@ -704,6 +738,84 @@
       }
     },
     {
+      "id": "lights",
+      "name": "Lights",
+      "color1": "#FFBF00",
+      "color2": "#E6AC00",
+      "color3": "#CC9900",
+      "blocks": [
+        {
+          "opcode": "setLamp",
+          "blockType": "command",
+          "text": "set all lights to [COLOR]",
+          "arguments": {
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "python": {
+            "code": "set_lamp(${COLOR|hex})\n"
+          }
+        },
+        {
+          "opcode": "setLight",
+          "blockType": "command",
+          "text": "set light [LIGHT] to [COLOR]",
+          "arguments": {
+            "LIGHT": {
+              "type": "number",
+              "default": "1"
+            },
+            "COLOR": {
+              "type": "color"
+            }
+          },
+          "notes": "The lamp has four lights, 1 to 4.",
+          "python": {
+            "code": "set_lamp(${COLOR|hex}, ${LIGHT=1})\n"
+          }
+        },
+        {
+          "opcode": "lampOff",
+          "blockType": "command",
+          "text": "switch all lights off",
+          "python": {
+            "code": "set_lamp(0)\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "setLED",
+          "blockType": "command",
+          "text": "set LED [STATE]",
+          "arguments": {
+            "STATE": {
+              "type": "number",
+              "menu": "ledStatus",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_led(${STATE:field=0})\n"
+          }
+        }
+      ],
+      "menus": {
+        "ledStatus": {
+          "items": [
+            {
+              "text": "on",
+              "value": "1"
+            },
+            {
+              "text": "off",
+              "value": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
       "include": "common:sound"
     },
     {
@@ -733,6 +845,43 @@
           "text": "audio off",
           "python": {
             "code": "audio_off()\n"
+          }
+        }
+      ]
+    },
+    {
+      "id": "microphone",
+      "name": "Microphone",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "loudness",
+          "blockType": "reporter",
+          "text": "loudness",
+          "python": {
+            "code": "mic_level()",
+            "order": "ATOMIC"
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "recordWav",
+          "blockType": "command",
+          "text": "record to file [PATH] for [MS] ms",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/rec.wav"
+            },
+            "MS": {
+              "type": "number",
+              "default": "2000"
+            }
+          },
+          "python": {
+            "code": "record_wav(${PATH}, ${MS})\n"
           }
         }
       ]
@@ -814,6 +963,48 @@
             "order": "ATOMIC"
           }
         },
+        {
+          "opcode": "touchButton",
+          "blockType": "boolean",
+          "text": "touch button touched?",
+          "python": {
+            "code": "touch_button() == 1",
+            "order": "RELATIONAL"
+          }
+        },
+        {
+          "opcode": "touchButtonWas",
+          "blockType": "boolean",
+          "text": "touch button [EVENT]?",
+          "arguments": {
+            "EVENT": {
+              "type": "string",
+              "menu": "touchEvents",
+              "default": "1"
+            }
+          },
+          "notes": "True once for each tap, long press or double tap.",
+          "python": {
+            "code": "touch_button(${EVENT:field=1}) == 1",
+            "order": "RELATIONAL"
+          }
+        },
+        "---",
+        {
+          "opcode": "setFan",
+          "blockType": "command",
+          "text": "set fan to [PERCENT] %",
+          "arguments": {
+            "PERCENT": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "notes": "For a dog with the optional fan: choose its board version under Fan in the Board settings first.",
+          "python": {
+            "code": "set_fan(${PERCENT=50})\n"
+          }
+        },
         "---",
         {
           "opcode": "boardName",
@@ -871,6 +1062,22 @@
             },
             {
               "text": "double click",
+              "value": "3"
+            }
+          ]
+        },
+        "touchEvents": {
+          "items": [
+            {
+              "text": "tap",
+              "value": "1"
+            },
+            {
+              "text": "long press",
+              "value": "2"
+            },
+            {
+              "text": "double tap",
               "value": "3"
             }
           ]

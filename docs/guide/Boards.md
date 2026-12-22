@@ -43,13 +43,16 @@ A round 1.43" AMOLED touch screen.
 A small robot dog with four legs and an OLED face. Its support was written before the dog could be tried: the
 device library labels it "Work in progress", and there is no firmware for it in the editor yet.
 
-- ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos, a speaker, a battery, the BOOT button.
+- ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos and a tail servo, a microphone, a speaker, a battery.
+- A touch button, the BOOT button, four colour lights and a status LED.
+- Dogs differ, and the board cannot tell: choose the screen (1.3 or 0.96 inch), its direction and the optional fan
+  in the Board settings.
 - No user pins.
 - Wi-Fi, Bluetooth, ESP-NOW.
 - The screen has one colour: drawings in a colour light its pixels, black and very dark colours leave them off,
   and costumes and backdrops are turned into black and white dots.
-- Blocks: Display, Sprites, Animation, Legs (poses, walking, waving, each leg's angle), Sound, Sound files,
-  Power, Board, Timers, Console.
+- Blocks: Display, Sprites, Animation, Legs (poses, walking, waving, the tail, each leg's angle), Lights, Sound,
+  Sound files, Microphone, Power, Board (the touch button and the fan too), Timers, Console.
 
 ## ESP32-C3 SuperMini (MakerGO ESP32-C3 SuperMini)
 

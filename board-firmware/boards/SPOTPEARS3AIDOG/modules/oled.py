@@ -1,8 +1,9 @@
 # oled.py - the AI Dog's 128x64 monochrome OLED: an SSD1306 / SH1106 driver on machine.I2C and the LVGL 9 display
-# on top of it. WORK IN PROGRESS: written before the dog arrived (README.ESP32-S3-AI-Dog.md).
+# on top of it. WORK IN PROGRESS: not seen on a real dog yet (README.ESP32-S3-AI-Dog.md).
 #
-# Which controller, which pin is SDA and the address are not known yet: they are the constants below, in one place.
-# Every one of them is marked TO VERIFY.
+# Dogs come with one of two screens, and neither says which it is: the 1.3 inch SH1106 or the 0.96 inch SSD1306. The
+# board setting "dog-screen" chooses (the editor's Board settings; the SH1106 without one), "dog-flip" turns the
+# picture upside down. Both are read when the screen is set up.
 #
 # How the picture gets to the panel (README.ESP32-S3-AI-Dog.md, "Display"): LVGL renders RGB565 like on the other
 # boards (makerblocks_draw's canvas, sprites, shapes and text unchanged) into a full-frame draw buffer. The flush
@@ -15,17 +16,19 @@ import micropython
 import lvgl as lv
 import machine
 
-# ---- configuration (TO VERIFY on the real dog) -------------------------------------------------------------------
-CONTROLLER = "ssd1306"  # TO VERIFY on the real dog: "ssd1306" or "sh1106" (the vendor firmware's strings say which)
+# ---- configuration -----------------------------------------------------------------------------------------------
+SCREEN_SETTING = "dog-screen"  # "sh1106" (the default) or "ssd1306"
+FLIP_SETTING = "dog-flip"  # "on" turns the picture by 180 degrees
+CONTROLLER = "sh1106"
 I2C_ID = 0
-I2C_SDA = 41  # TO VERIFY on the real dog: SDA may be IO42 and SCL IO41 (an I2C scan with both orders tells)
-I2C_SCL = 42  # TO VERIFY on the real dog
-I2C_FREQ = 400_000  # TO VERIFY on the real dog: 400 kHz is what both controllers are specified for
-ADDR = 0x3C  # TO VERIFY on the real dog: 0x3C (SA0 low) or 0x3D
+I2C_SDA = 41
+I2C_SCL = 42
+I2C_FREQ = 400_000
+ADDR = 0x3C
 WIDTH = 128
-HEIGHT = 64  # TO VERIFY on the real dog: a 128x32 panel would need 32 here and COM pins 0x02
-FLIP = False  # TO VERIFY on the real dog: True turns the picture by 180 degrees (segment remap + COM scan)
-SH1106_COLUMN_OFFSET = 2  # the SH1106 has 132 columns; a 128-wide glass usually starts at column 2 (TO VERIFY)
+HEIGHT = 64
+TURNED = {"sh1106": False, "ssd1306": True}  # the 0.96 inch module sits the other way up in the dog
+SH1106_COLUMN_OFFSET = 2  # the SH1106 has 132 columns, the glass shows 2..129
 CONTRAST = 0xCF  # TO VERIFY on the real dog
 
 PAGES = HEIGHT // 8
@@ -71,16 +74,22 @@ def _threshold(src, w: int, h: int, x0: int, y0: int, frame, fw: int, fh: int):
 class Panel:
     """The controller over I2C: init, contrast, power, invert and page writes."""
 
-    def __init__(self, i2c=None, controller=CONTROLLER, addr=ADDR, flip=FLIP):
+    def __init__(self, i2c=None, controller=None, addr=ADDR, flip=None):
         if i2c is None:
             i2c = machine.I2C(I2C_ID, scl=machine.Pin(I2C_SCL), sda=machine.Pin(I2C_SDA), freq=I2C_FREQ)
+        import makerblocks_settings
+
+        if controller is None:
+            controller = makerblocks_settings.get(SCREEN_SETTING, CONTROLLER)
+        if flip is None:
+            flip = makerblocks_settings.get(FLIP_SETTING) == "on"
         controller = str(controller).lower()
         if controller not in ("ssd1306", "sh1106"):
             raise ValueError("oled controller must be 'ssd1306' or 'sh1106', got %r" % controller)
         self.i2c = i2c
         self.controller = controller
         self.addr = addr
-        self.flip = flip
+        self.turned = TURNED[controller] != bool(flip)
         self.col_offset = SH1106_COLUMN_OFFSET if controller == "sh1106" else 0
         self._cmd = bytearray(2)
         self._cmd[0] = 0x00  # control byte: command stream
@@ -94,9 +103,9 @@ class Panel:
     def init(self, contrast=CONTRAST):
         for cmd in SSD1306_INIT if self.controller == "ssd1306" else SH1106_INIT:
             self.command(cmd)
-        # Segment remap and COM scan: A1 + C8 is the usual "right way up" of these modules (TO VERIFY with FLIP).
-        self.command(b"\xa0" if self.flip else b"\xa1")
-        self.command(b"\xc0" if self.flip else b"\xc8")
+        # Segment remap and COM scan: A1 + C8 or, turned by 180 degrees, A0 + C0.
+        self.command(b"\xa0" if self.turned else b"\xa1")
+        self.command(b"\xc0" if self.turned else b"\xc8")
         self.contrast(contrast)
         self.clear()
         self.command(b"\xaf")  # display on

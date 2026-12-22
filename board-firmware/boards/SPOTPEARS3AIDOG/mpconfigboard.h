@@ -1,5 +1,5 @@
 // SpotPear ESP32-S3 AI Dog -- WORK IN PROGRESS, written from the pin list before the dog arrived
-// (README.ESP32-S3-AI-Dog.md): ESP32-S3 (16 MB flash and 8 MB octal PSRAM assumed, TO VERIFY), a 128x64
+// (README.ESP32-S3-AI-Dog.md): ESP32-S3 (16 MB flash, 8 MB octal PSRAM), a 128x64
 // monochrome OLED on I2C (IO41 / IO42), four leg servos (IO17, IO13, IO18, IO14), an NS4168 I2S amplifier
 // (IO7 / IO15 / IO16), the battery on IO2.
 #if defined(__has_include)
@@ -31,7 +31,7 @@
 // The NS4168 amplifier is fed through machine.I2S (TX only: no codec, no MCLK, no microphone known yet).
 #define MICROPY_PY_MACHINE_I2S              (1)
 
-// Default I2C bus: the OLED's (SDA IO41, SCL IO42 assumed; TO VERIFY on the real dog, the order may be the other way).
+// Default I2C bus: the OLED's (SDA IO41, SCL IO42).
 #define MICROPY_HW_I2C0_SCL                 (42)
 #define MICROPY_HW_I2C0_SDA                 (41)
 

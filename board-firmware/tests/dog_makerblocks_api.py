@@ -47,5 +47,75 @@ sp.tone_stop()
 print("tone_stop released", not machine.I2S.instances[-1].alive)
 sp.audio_off()
 print("functions", all(hasattr(sp, n) for n in ("set_leg", "move_leg", "leg_angle", "dog_pose", "dog_walk",
-                                                 "dog_wave", "relax_legs", "set_leg_trim", "sound_play")),
-      "none of", [n for n in ("touch_get", "mic_level", "record_wav", "set_led", "codec_volume") if hasattr(sp, n)])
+                                                 "dog_wave", "relax_legs", "set_leg_trim", "set_tail", "wag_tail",
+                                                 "sound_play")),
+      "none of", [n for n in ("touch_get", "codec_volume") if hasattr(sp, n)])
+
+# the lamp (four LEDs on IO8) and the status LED (IO48)
+import neopixel
+
+sp.set_lamp(0xFF8000)
+sp.set_lamp(0x0000FF, 2)
+strip = neopixel.NeoPixel.instances[-1]
+print("lamp", strip.pin, strip.writes[-1])
+sp.set_led(1)
+print("status LED", neopixel.NeoPixel.instances[-1].pin, neopixel.NeoPixel.instances[-1].buf)
+try:
+    sp.set_lamp(0, 5)
+except ValueError as e:
+    print("ValueError", e)
+
+# the fan: nothing is driven until the board setting says which board it is
+import makerblocks_settings
+
+n = len(machine.PWM.instances)
+try:
+    sp.set_fan(50)
+except RuntimeError as e:
+    print("RuntimeError", e, "| pins driven", len(machine.PWM.instances) - n)
+makerblocks_settings.set("dog-fan", "pcb12")
+print("fan", sp.set_fan(50), machine.PWM.instances[-1].pin, machine.PWM.instances[-1].freq(), sp.set_fan(300))
+makerblocks_settings.set("dog-fan", "pcb11")
+import fan
+
+print("fan of PCB 1.0 and 1.1 on", fan.pin())
+
+# the microphone: 32-bit left slots on I2S1 while the speaker's I2S0 runs, 16-bit samples out, clipped
+import struct
+import mic
+
+machine.I2S.rx_pattern = struct.pack("<4i", 1000 << 12, -1000 << 12, 0x7FFFFFFF, -0x80000000)
+speaker = sp._i2s_out(16000, 1)
+print("samples", list(mic.read(6)))
+i2s = machine.I2S.instances[-1]
+print("i2s", i2s.id, i2s.sck, i2s.ws, i2s.sd, "rx", i2s.mode == machine.I2S.RX, i2s.bits, "speaker still on", speaker.alive)
+machine.I2S.rx_pattern = struct.pack("<2i", 800 << 12, -800 << 12)
+print("loudness", sp.mic_level(), "recorded", sp.record_wav("rec.wav", 100))
+with open("rec.wav", "rb") as f:
+    print("wav", sp.wav_info(f))
+sp.audio_off()
+print("off", i2s.alive, speaker.alive)
+
+# the touch button on IO10, high while touched
+print("touch button", sp.touch_button())
+b = sp._touch
+print("pin", b._pin, "active high", b._active)
+
+
+def press(down, up, t):
+    machine.Pin.levels[10] = 1
+    b.poll(t)
+    b.poll(t + 40)
+    held = sp.touch_button()
+    b.poll(t + down)
+    machine.Pin.levels[10] = 0
+    b.poll(t + down + 1)
+    b.poll(t + down + 41)
+    b.poll(t + down + up)
+    return held, [sp.touch_button(n) for n in (1, 2, 3)]
+
+
+print("tap", press(100, 500, 1000), "again", sp.touch_button(1))
+print("long", press(1000, 500, 5000))
+press(100, 100, 8000)
+print("double", press(100, 100, 8200))

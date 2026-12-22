@@ -1,5 +1,9 @@
-config ssd1306 41 42 0x3c 128 64
-ssd1306 init ['ae', 'd580', 'a83f', 'd300', '40', '8d14', '2002', 'da12', 'd9f1', 'db40', 'a4', 'a6', 'a1', 'c8'] on last af
+config sh1106 41 42 0x3c 128 64
+no setting ('sh1106', ['a1', 'c8'])
+upside down ('sh1106', ['a0', 'c0'])
+0.96 inch, upside down ('ssd1306', ['a1', 'c8'])
+0.96 inch ('ssd1306', ['a0', 'c0'])
+ssd1306 init ['ae', 'd580', 'a83f', 'd300', '40', '8d14', '2002', 'da12', 'd9f1', 'db40', 'a4', 'a6', 'a0', 'c0'] on last af
 charge pump True page mode True blank pages 8 of 128 bytes
 sh1106 no 0x8d True no 0x20 True dc-dc True first page write b00210
 sh1106 page 3 col 10 -> b30c10 0102
