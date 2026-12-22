@@ -15,3 +15,19 @@ muted amplitude 0
 tone_start feed timer 20 primed True
 tone_stop released True
 functions True none of []
+lamp Pin(8) [(255, 128, 0), (0, 0, 255), (255, 128, 0), (255, 128, 0)]
+status LED Pin(48) [(32, 32, 32)]
+ValueError light must be 1 to 4, or 0 for all, got 5
+RuntimeError no fan is chosen: pick the dog's board version under Fan in the Board settings | pins driven 0
+fan 50 Pin(9) 25000 100
+fan of PCB 1.0 and 1.1 on 19
+samples [1000, -1000, 32767, -32768, 1000, -1000]
+i2s 1 Pin(5) Pin(4) Pin(6) rx True 32 speaker still on True
+loudness 10 recorded 3200
+wav (1, 16000, 16, 44, 3200)
+off False False
+touch button 0
+pin Pin(10) active high 1
+tap (1, [1, 0, 0]) again 0
+long (1, [0, 1, 0])
+double (1, [0, 0, 1])

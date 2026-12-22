@@ -534,6 +534,51 @@
           "varargs": false,
           "kwargs": false
         },
+        "touch_button": {
+          "params": [
+            {
+              "name": "event",
+              "default": "0"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_led": {
+          "params": [
+            {
+              "name": "boolean"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_lamp": {
+          "params": [
+            {
+              "name": "color"
+            },
+            {
+              "name": "light",
+              "default": "0"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_fan": {
+          "params": [
+            {
+              "name": "percent"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
         "tone_samples": {
           "params": [
             {
@@ -638,6 +683,49 @@
         "audio_off": {
           "params": [],
           "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "rms_level": {
+          "params": [
+            {
+              "name": "samples"
+            },
+            {
+              "name": "full_scale",
+              "default": "8000"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "mic_level": {
+          "params": [
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "record_wav": {
+          "params": [
+            {
+              "name": "path"
+            },
+            {
+              "name": "ms",
+              "default": "2000"
+            },
+            {
+              "name": "rate",
+              "default": "16000"
+            }
+          ],
+          "required": 1,
           "varargs": false,
           "kwargs": false
         },
@@ -1639,6 +1727,27 @@
           "varargs": false,
           "kwargs": false
         },
+        "set_tail": {
+          "params": [
+            {
+              "name": "angle"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "wag_tail": {
+          "params": [
+            {
+              "name": "times",
+              "default": "3"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
         "relax_legs": {
           "params": [
             {
@@ -1689,6 +1798,7 @@
         "TOUCH_GPIOS",
         "TOUCH_THRESHOLD",
         "PWM_FREQ",
+        "TOUCH_BUTTON_PIN",
         "RADIO_MAX_LEN",
         "RADIO_QUEUE_LEN",
         "RADIO_BROADCAST",
@@ -2189,6 +2299,66 @@
         "DEBOUNCE_MS",
         "DOUBLE_MS",
         "LONG_MS"
+      ]
+    },
+    "led": {
+      "functions": {
+        "color": {
+          "params": [
+            {
+              "name": "r"
+            },
+            {
+              "name": "g"
+            },
+            {
+              "name": "b"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set": {
+          "params": [
+            {
+              "name": "on"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "on": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "toggle": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "value": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "LED_PIN",
+        "ON_COLOR",
+        "OFF_COLOR"
       ]
     },
     "ble_serial": {
