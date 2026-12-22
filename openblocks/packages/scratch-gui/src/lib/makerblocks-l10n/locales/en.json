@@ -1527,6 +1527,7 @@
         "{path} on the board has {found} bytes, {sent} were sent": "{path} on the board has {found} bytes, {sent} were sent",
         "{path} ({bytes} bytes) does not fit on the board": "{path} ({bytes} bytes) does not fit on the board",
         "This board has no folders: {path}": "This board has no folders: {path}",
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Greyed out: it uses a pin of {part}, which nothing sets up.",
         "{pin}: {what}": "{pin}: {what}",
         "{size} bytes": "{size} bytes",
         "{size} KB": "{size} KB",
@@ -2072,6 +2073,10 @@
         "Upload aborted; the board has no program now.": "Upload aborted; the board has no program now.",
         "Upload aborted; the board restarted with its previous program.": "Upload aborted; the board restarted with its previous program.",
         "Sprite costumes and backdrops are up to date.": "Sprite costumes and backdrops are up to date.",
-        "Sounds are up to date.": "Sounds are up to date."
+        "Sounds are up to date.": "Sounds are up to date.",
+        "Greyed out: this setup block is not in a script, so it never runs.": "Greyed out: this setup block is not in a script, so it never runs.",
+        "Greyed out: this setup block's part is not on the Wiring tab.": "Greyed out: this setup block's part is not on the Wiring tab.",
+        "Greyed out: no setup block in a script sets up what this block uses.": "Greyed out: no setup block in a script sets up what this block uses.",
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "A greyed-out block does nothing: a value reads as 0 and a condition as false."
     }
 }
