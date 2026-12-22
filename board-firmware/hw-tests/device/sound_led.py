@@ -31,6 +31,7 @@ def led_writes(count):
 # TODO 123: with a UART open every LED write failed (no interrupt left for the RMT driver)
 done, error = led_writes(20)
 result("led", done == 20, error or "20 writes")
+mb.disable("i2c", 1)  # the natmod suite leaves its I2C on these pins
 mb.enable_uart(*(ARGS["uart"] + [115200]))  # noqa: F821 - set by hwtest.py
 done, error = led_writes(100)
 result("led_with_uart", done == 100, error or "100 writes with UART %d open" % ARGS["uart"][0])  # noqa: F821
