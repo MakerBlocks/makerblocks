@@ -28,7 +28,7 @@ describe('SerialPort.close()', () => {
     expect(bridge.connectCount).toBe(1)
     expect(bridge.lineCodingWrites.map((c) => c.baudRate)).toEqual([115200, 921600])
     expect(bridge.ctrlLinesWrites).toEqual([0])
-    expect(bridge.hostCreditWrites).toEqual([16384, 16384])
+    expect(bridge.hostCreditWrites).toEqual([0, 16384, 0, 16384])
     expect(bridge.grants).toEqual([16384, 16384])
 
     await port.close()

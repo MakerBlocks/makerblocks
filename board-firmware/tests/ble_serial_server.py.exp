@@ -10,10 +10,13 @@ any 10 poll 5
 readinto 4 b'prin' read b't(1)\r\n' readinto empty None poll 4
 replenish after 25% [b'\x00\x01', b'F\x00'] grant 256
 write 500 notifies [244, 12] pending 0
+the host's first grant comes after it subscribed: granted now [256]
 throttled True credits left 100 notified []
 pending 50 notified [100]
 after grant pending 0 notified [100, 50] credits 950
 zero resets credits 0
+nothing goes out until the next grant 4
+the host starts over: granted again [256] [b'held']
 overflow status ['10'] status now 0 kept 256
 resets ['soft', 'hard'] ctrl 0e
 line coding (9600, 0, 2, 7, None) 80250000000207

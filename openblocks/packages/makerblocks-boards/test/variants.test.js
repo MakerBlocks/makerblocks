@@ -321,10 +321,10 @@ describe('a board on stock MicroPython with a flat filesystem', () => {
       identity: null,
       bannerPrefix: 'Spot',
       filesystem: null,
-      modules: ['makerblocks_settings'],
+      modules: ['makerblocks_settings', 'makerblocks_net'],
     })
     const { settings, ...noSettings } = c3Manifest()
-    expect(settings).toHaveLength(3)
+    expect(settings).toHaveLength(6)
     expect(toLinkDescriptor(noSettings)).toBe(null)
   })
 

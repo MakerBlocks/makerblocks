@@ -450,6 +450,8 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
         await this.#writeWithResponse(this.#v1.ctrlLines, encodeCtrlLines(0))
       }
       this.#rxConsumedSinceGrant = 0
+      // 0 first: a link that was in use already starts its count over, and the board grants anew
+      await this.#writeCredits(0)
       await this.#writeCredits(this.#options.receiveWindow)
     } else {
       this.#maxPayload = this.#options.nusMaxPayload

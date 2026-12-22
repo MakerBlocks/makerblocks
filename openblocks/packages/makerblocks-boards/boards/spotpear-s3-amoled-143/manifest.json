@@ -8,18 +8,27 @@
   "mcu": "ESP32-S3",
   "icon": "icon.svg",
   "connectionIcon": "connection.svg",
-  "tags": ["microPython"],
+  "tags": [
+    "microPython"
+  ],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://spotpear.com/wiki/ESP32-S3-1.43-inch-C-AMOLED-Display-Capacitive-TouchScreen.html",
-  "programMode": ["upload"],
+  "programMode": [
+    "upload"
+  ],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": ["USB\\VID_303A&PID_1001"],
+    "pnpIds": [
+      "USB\\VID_303A&PID_1001"
+    ],
     "probe": {
       "bannerPrefix": "Spot"
     },
-    "recovery": ["reset-pulse", "reacquire"]
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
   },
   "firmware": {
     "version": "cd8d9de6f5",
@@ -64,7 +73,9 @@
   "blocks": "blocks.json",
   "python": {
     "module": "makerblocks",
-    "imports": ["from makerblocks import *"],
+    "imports": [
+      "from makerblocks import *"
+    ],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "features": [
@@ -79,6 +90,7 @@
     "espnow",
     "ble",
     "ble-direct",
+    "wifi-direct",
     "ota",
     "bootloader-cmd",
     "littlefs-vfs",
@@ -118,7 +130,9 @@
       "audio": true,
       "sampled": true,
       "builtin": true,
-      "implicit": [1]
+      "implicit": [
+        1
+      ]
     }
   },
   "display": {
@@ -135,7 +149,7 @@
       "id": "matrix-size",
       "type": "choice",
       "label": "LED matrix size",
-      "description": "Where MakeCode extensions show the micro:bit's 5\u00d75 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.",
+      "description": "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.",
       "default": "full",
       "requires": {
         "module": "makerblocks_settings"
@@ -224,6 +238,103 @@
           "label": "An attached display",
           "description": "The first attached display the program sets up, such as an OLED, becomes the screen of the drawing blocks. Without one, they use the board's screen.",
           "python": "import makerblocks_settings\nmakerblocks_settings.set(\"primary-display\", \"attached\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "computer",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs and firmware without the cable. Upload once over USB with this on.",
+      "default": "keep",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "keep",
+          "label": "As it is on the board",
+          "description": "An upload changes nothing here.",
+          "python": ""
+        },
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "label": "Wi-Fi name",
+      "description": "Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "secret": true,
+      "label": "Wi-Fi password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-bluetooth",
+      "type": "choice",
+      "scope": "computer",
+      "label": "Programming over Bluetooth",
+      "description": "The board can be found over Bluetooth, and the editor can upload programs and firmware without the cable.",
+      "default": "keep",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "keep",
+          "label": "As it is on the board",
+          "description": "An upload changes nothing here.",
+          "python": ""
+        },
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board is visible to the editor whenever it runs.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "Bluetooth stays free for the program. In update mode the board can still be found.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"off\")"
         }
       ]
     }

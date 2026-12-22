@@ -19,9 +19,10 @@ import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/fir
 import {alternativeDescriptor, makerblocksFirmwareOf} from '../lib/boards/alternative-firmware';
 import {canReachBoards} from '../lib/makerblocks-browser';
 import {
-    CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice, transportFor,
-    usesBluetoothBridge
+    CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
+    transportFor, usesBluetoothBridge, waysToConnect
 } from '../lib/connect-transport';
+import {savedBoards} from '../lib/wifi-boards';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
@@ -48,6 +49,7 @@ class ConnectionModal extends React.Component {
             'handleBoardCompatibility',
             'handleChooseFirmwareFiles',
             'handleChooseTransport',
+            'handleWifiFailed',
             'handleOtherWay',
             'handleFirmwareFilesBack',
             'handleFlash',
@@ -74,7 +76,8 @@ class ConnectionModal extends React.Component {
         const noBrowser = boardFlow && !connected && !canReachBoards();
         // by USB cable or Bluetooth: asked when both routes exist, unless the answer is remembered (decisions 36-37)
         const transportChoice = boardFlow ? this.transportChoiceFor(peripheralExtensionId) : null;
-        const askTransport = Boolean(transportChoice && !(transportChoice.remember && transportChoice.last));
+        const askTransport = asksFirst(transportChoice, Boolean(transportChoice && savedBoards()
+            .some(board => !board.boardId || board.boardId === transportChoice.boardId)));
         let phase = boardFlow ? PHASES.identifying : PHASES.scanning;
         if (askTransport) phase = PHASES.transport;
         if (noBrowser) phase = PHASES.noBrowser;
@@ -87,7 +90,7 @@ class ConnectionModal extends React.Component {
             phase,
             transportChoice,
             // what the person answered (lib/connect-transport.js CONNECT_BY), or null: the browser decides
-            connectBy: transportChoice && !askTransport ? transportChoice.last : null,
+            connectBy: transportChoice && !askTransport && transportChoice.remember ? transportChoice.last : null,
             peripheralId: null,
             peripheralName: null,
             errorMessage: null,
@@ -113,6 +116,9 @@ class ConnectionModal extends React.Component {
         this.props.vm.on('PERIPHERAL_REQUEST_ERROR', this.handleError);
         if (this.state.boardFlow) {
             this.props.vm.on('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
+            if (this.props.vm.runtime && this.props.vm.runtime.on) {
+                this.props.vm.runtime.on('WIFI_CONNECT_FAILED', this.handleWifiFailed);
+            }
             this.props.vm.on('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
             this.props.vm.on('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
             this.props.vm.on('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
@@ -164,6 +170,9 @@ class ConnectionModal extends React.Component {
         this.props.vm.removeListener('PERIPHERAL_REQUEST_ERROR', this.handleError);
         if (this.state.boardFlow) {
             this.props.vm.removeListener('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
+            if (this.props.vm.runtime && this.props.vm.runtime.removeListener) {
+                this.props.vm.runtime.removeListener('WIFI_CONNECT_FAILED', this.handleWifiFailed);
+            }
             this.props.vm.removeListener('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
             this.props.vm.removeListener('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
             this.props.vm.removeListener('PERIPHERAL_UPLOAD_STDOUT', this.handleFlashStdout);
@@ -198,7 +207,8 @@ class ConnectionModal extends React.Component {
         const direct = (manifest.features || []).includes('ble-direct');
         let bluetoothReach = 'bridge';
         if (direct) bluetoothReach = bridge ? 'both' : 'direct';
-        return Object.assign({bluetoothReach}, rememberedChoice(manifest.id));
+        return Object.assign({bluetoothReach, boardId: manifest.id, ways: waysToConnect(manifest, {bridge})},
+            rememberedChoice(manifest.id));
     }
     /** The device catalogue (the library's list, or a fresh one when the library was never opened). */
     catalogue () {
@@ -216,26 +226,45 @@ class ConnectionModal extends React.Component {
     /**
      * Scan the port and identify what answers; the verdict picks the next step.
      * @param {object} [options] - `{reusePort}`: the port the last session used, no chooser (decision 21)
-     * @param {?string} [connectBy] - by cable or Bluetooth (CONNECT_BY); the person's answer when not given
+     * @param {?string} [connectBy] - CONNECT_BY; the person's answer when not given
+     * @param {?object} [wifi] - the board on the network: `{name, address, code}`
      */
-    startIdentify (options, connectBy = this.state.connectBy) {
-        this.setState({phase: PHASES.identifying, compatibility: null, errorMessage: null, connectBy});
+    startIdentify (options, connectBy = this.state.connectBy, wifi = null) {
+        this.wifiFailed = false;
+        this.setState({
+            phase: PHASES.identifying,
+            compatibility: null,
+            errorMessage: null,
+            connectBy,
+            wifiLast: wifi,
+            wifiProblem: null
+        });
         this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll,
-            Object.assign({}, options, {transport: transportFor(connectBy)}));
+            Object.assign({}, options, {transport: transportFor(connectBy), wifi}));
     }
     /**
      * The transport step's answer: remember it for the board and look for the board that way. The click is the
      * user gesture the browser's port list needs.
      * @param {string} connectBy - CONNECT_BY
      * @param {boolean} remember - connect this way next time without asking
+     * @param {?object} [wifi] - by Wi-Fi: the board on the network. Which one is asked each time
      */
-    handleChooseTransport (connectBy, remember) {
+    handleChooseTransport (connectBy, remember, wifi = null) {
         const board = this.selectedBoard();
-        if (board) rememberChoice(board.manifest.id, connectBy, remember);
+        if (board) rememberChoice(board.manifest.id, connectBy, remember && !wifi);
         this.setState(state => ({
             transportChoice: Object.assign({}, state.transportChoice, {last: connectBy, remember})
         }));
-        this.startIdentify(null, connectBy);
+        this.startIdentify(null, connectBy, wifi);
+    }
+    /**
+     * No board on the network answered, or it refused the code: ask again, saying which.
+     * @param {{reason: string}} problem - device-link's `WifiConnectError.reason`
+     */
+    handleWifiFailed (problem) {
+        if (this.state.phase !== PHASES.identifying || !this.state.transportChoice) return;
+        this.wifiFailed = true;
+        this.setState({phase: PHASES.transport, wifiProblem: problem.reason});
     }
     /** Over Bluetooth: use the cable instead; by cable: ask again how the board is connected. */
     handleOtherWay () {
@@ -475,6 +504,7 @@ class ConnectionModal extends React.Component {
         }
     }
     handleError (err) {
+        if (this.wifiFailed) return; // the transport step says why (handleWifiFailed came first)
         if (this.state.isDevice) {
             // Devices talk over Web Serial directly: errors are real errors, not "Scratch Link missing"
             this.setState({
@@ -576,8 +606,8 @@ class ConnectionModal extends React.Component {
         const board = this.selectedBoard();
         const manifestFirmware = board ? board.manifest.firmware || null : null;
         const {compatibility} = this.state;
-        // a board reached straight over Bluetooth cannot be flashed: that needs the cable (decision 39)
-        const cableNeeded = Boolean(compatibility && needsCable(compatibility.connection));
+        // a board reached over its own radio can be flashed only when its firmware can take the new one (decision 39)
+        const cableNeeded = needsCable(compatibility, board && board.manifest);
         const extensionName = this.state.extension && this.state.extension.name;
         const columns = versionColumns(compatibility, manifestFirmware, extensionName);
         const switchTarget = compatibility && compatibility.boardId ? this.findBoard(compatibility.boardId) : null;
@@ -605,6 +635,8 @@ class ConnectionModal extends React.Component {
                     connectBy={this.state.connectBy}
                     needsCable={cableNeeded}
                     transportChoice={this.state.transportChoice}
+                    wifiLast={this.state.wifiLast}
+                    wifiProblem={this.state.wifiProblem}
                     onChooseTransport={this.handleChooseTransport}
                     onOtherWay={this.state.transportChoice ? this.handleOtherWay : null}
                     stock={stock}

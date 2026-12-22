@@ -37,6 +37,8 @@ export class ReplError extends Error {
 }
 
 export interface ReplOptions {
+  /** The link is the board\'s own radio (Bluetooth without a bridge, Wi-Fi) and ends when the board resets. */
+  wireless?: boolean
   clock?: Clock
   /** Try raw-paste mode first (default). `false` always uses the plain raw REPL. */
   useRawPaste?: boolean
@@ -60,6 +62,24 @@ export interface EnterRawOptions {
   timeoutMs?: number
 }
 
+/** Forget the program (`main.py` ran in the same namespace) without a reset. */
+const CLEAR_NAMES = [
+  'import gc',
+  'for k in list(globals()):',
+  " if k[:2]!='__' and k not in('gc','k'):del globals()[k]",
+  'gc.collect()',
+].join('\n')
+
+/** Restart after the answer got out; a firmware without update mode restarts from a timer too. */
+const RESTART = [
+  'try:',
+  ' import makerblocks_update as u',
+  ' u.restart()',
+  'except ImportError:',
+  ' import machine',
+  ' machine.Timer(-1).init(mode=machine.Timer.ONE_SHOT,period=300,callback=lambda t:machine.reset())',
+].join('\n')
+
 export class Repl {
   readonly session: SerialSession
   private readonly clock: Clock
@@ -67,6 +87,10 @@ export class Repl {
   /** `undefined` until the first `exec()` tells us; then whether the board answered `R\x01`. */
   rawPasteSupported: boolean | undefined
   inRaw = false
+  /** The raw prompt after the last command was read already (by a caller that read the output itself). */
+  promptSeen = false
+  /** The link is the board's own radio (Bluetooth without a bridge, Wi-Fi) and ends when the board resets. */
+  wireless: boolean
   /** Bumped every time the board's namespace is wiped (soft reset), so callers can re-install helpers. */
   namespaceEpoch = 0
 
@@ -83,6 +107,7 @@ export class Repl {
     this.clock = options.clock ?? realClock
     this.timeoutMs = options.timeoutMs ?? 10000
     this.rawPasteSupported = options.useRawPaste === false ? false : undefined
+    this.wireless = options.wireless ?? false
   }
 
   /**
@@ -91,8 +116,17 @@ export class Repl {
    */
   reset(): void {
     this.inRaw = false
+    this.promptSeen = false
     this.rawPasteSupported = undefined
     this.session.mode = 'output'
+  }
+
+  /**
+   * Tell the REPL what came after a command's output, when the caller read that output itself.
+   * @param rest The text after it.
+   */
+  notePrompt(rest: string): void {
+    this.promptSeen = rest.includes('>')
   }
 
   /** Interrupt whatever is running (`\r\x03\x03`, profile §8). */
@@ -140,8 +174,10 @@ export class Repl {
    * Soft reset the board (`\x04`). In raw mode the board comes back in raw mode without running `main.py`;
    * in the friendly REPL it restarts normally and `main.py` runs.
    * @param timeoutMs Deadline for the `soft reboot` banner.
+   * @returns Once the board says so.
    */
   async softReset(timeoutMs = this.timeoutMs): Promise<void> {
+    if (this.wireless) return this.restartWireless(timeoutMs)
     if (this.inRaw) {
       await this.readUntil('>', timeoutMs)
       await this.session.write('\x04')
@@ -151,6 +187,26 @@ export class Repl {
       await this.session.write('\r\x04')
       // The user sees the board restart; what follows is main.py's output.
       await this.session.readUntil(SOFT_REBOOT, timeoutMs, 'output')
+    }
+    this.namespaceEpoch++
+  }
+
+  /**
+   * What a soft reset is for, over the board's own Bluetooth or Wi-Fi: a soft reset takes that link down before the
+   * board says so. In raw mode the program's names go instead, which frees its memory; in the friendly REPL the whole
+   * board restarts, its port connects again by itself, and `main.py` runs.
+   * @param timeoutMs Deadline for the command.
+   * @returns Once the board has the command.
+   */
+  private async restartWireless(timeoutMs: number): Promise<void> {
+    if (this.inRaw) {
+      await this.exec(CLEAR_NAMES, { timeoutMs })
+    } else {
+      await this.enterRaw({ timeoutMs })
+      await this.exec(RESTART, { timeoutMs })
+      this.inRaw = false
+      this.promptSeen = false
+      this.session.mode = 'output'
     }
     this.namespaceEpoch++
   }
@@ -178,7 +234,8 @@ export class Repl {
     if (!this.inRaw) await this.enterRaw({ timeoutMs })
     const bytes = toBytes(code)
     // The prompt of the previous command (or of the banner) is still queued.
-    await this.readUntil('>', timeoutMs)
+    if (!this.promptSeen) await this.readUntil('>', timeoutMs)
+    this.promptSeen = false
 
     if (this.rawPasteSupported !== false) {
       await this.session.write('\x05A\x01')

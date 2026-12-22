@@ -2,8 +2,7 @@
 #
 # 1. Mount the user "vfs" LittleFS at / (format on first boot via inisetup).
 # 2. Mount the read-mostly "assets" LittleFS at /assets (format if empty).
-# 3. Recovery: BOOT (GPIO0, active low) held during the first 100 ms after boot deletes main.py,
-#    so a program that hangs the board can always be cleared without a flasher.
+# Last, makerblocks_update.py: update mode, for a program that hangs the board, and programming without the cable.
 import gc
 import vfs
 from flashbdev import bdev
@@ -46,29 +45,8 @@ def _mount_assets():
 _mount_assets()
 gc.collect()
 
-import time
-import os
-from machine import Pin
+# Programming without the cable (Bluetooth, Wi-Fi), update mode (BOOT held for 3 s once the board runs) and keeping a
+# firmware that got this far.
+import makerblocks_update
 
-_boot_btn = Pin(0, Pin.IN, Pin.PULL_UP)
-for _ in range(10):  # 10 x 10 ms
-    if _boot_btn.value() == 0:
-        try:
-            os.remove("main.py")
-        except OSError:
-            pass
-        break
-    time.sleep_ms(10)
-del _boot_btn
-
-# Direct BLE serial (ble-serial-profile-v1 section 9) is the everyday link on this board; create
-# an empty file "ble.off" in the vfs to keep the radio off.
-try:
-    os.stat("ble.off")
-except OSError:
-    try:
-        import ble_serial
-
-        ble_serial.start(board="AMOLED143")
-    except Exception as _e:
-        print("ble_serial:", _e)
+makerblocks_update.boot("AMOLED143")

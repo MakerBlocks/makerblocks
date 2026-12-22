@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import {
   getBundledBoard,
   makeCodeSettingValues,
+  combineStored,
   resolveBoardSettings,
   settingModules,
   settingTexts,
@@ -16,6 +17,8 @@ import {
 } from '../src/index.ts'
 import { BOARDS_DIR, clone, readBoardFile } from './helpers.js'
 
+// The settings a project saves; those of the person's computer (over-the-air programming) have their own tests
+const projectSettings = (settings) => settings.filter((setting) => setting.scope !== 'computer')
 const microbit = () => readBoardFile('bbc-microbit', 'manifest.json')
 const security = () => microbit().settings[0]
 const schema = new Ajv2020({ strict: false, allErrors: true }).compile(
@@ -74,8 +77,8 @@ describe('the micro:bit declares its Bluetooth security', () => {
     expect(settingModules(microbit())).toEqual(['makerblocks_ble'])
     expect(toLinkDescriptor(microbit()).modules).toEqual(['makerblocks_ble'])
     const c3 = readBoardFile('spotpear-c3-minitv-144', 'manifest.json')
-    expect(settingModules(c3)).toEqual(['makerblocks_settings'])
-    expect(toLinkDescriptor(c3).modules).toEqual(['makerblocks_settings'])
+    expect(settingModules(c3)).toEqual(['makerblocks_settings', 'makerblocks_net'])
+    expect(toLinkDescriptor(c3).modules).toEqual(['makerblocks_settings', 'makerblocks_net'])
     expect(toLinkDescriptor(c3).identity).toBeNull()
   })
 
@@ -91,7 +94,7 @@ describe('the micro:bit declares its Bluetooth security', () => {
 const ESP32_BOARDS = ['spotpear-c3-minitv-144', 'spotpear-s3-lcd-128-box', 'spotpear-s3-amoled-143']
 
 describe("the ESP32 boards' settings for the micro:bit's LED matrix and buttons", () => {
-  const settingsOf = (board) => readBoardFile(board, 'manifest.json').settings
+  const settingsOf = (board) => projectSettings(readBoardFile(board, 'manifest.json').settings)
 
   test.each(ESP32_BOARDS)('%s: matrix size and LED colour, stored by makerblocks_settings', (board) => {
     const settings = settingsOf(board)
@@ -167,7 +170,7 @@ describe("the ESP32 boards' primary display (makerblocks_screens reads it when a
   })
 
   test('the AI Dog has its own instead: which screen, its direction and the optional fan, stored for the firmware', () => {
-    const { settings } = readBoardFile('spotpear-s3-ai-dog', 'manifest.json')
+    const settings = projectSettings(readBoardFile('spotpear-s3-ai-dog', 'manifest.json').settings)
     expect(settings.map(({ id, default: d, options }) => [id, d, options.map(({ value }) => value)])).toEqual([
       ['dog-screen', 'auto', ['auto', 'sh1106', 'ssd1306']],
       ['dog-flip', 'off', ['off', 'on']],
@@ -390,6 +393,7 @@ describe('settingsToApply: what an upload runs on the board', () => {
         id: 'ble-security',
         label: 'Bluetooth security',
         value: 'passkey',
+        shown: 'passkey',
         python: 'import makerblocks_ble\nmakerblocks_ble.set_security(3)',
         module: 'makerblocks_ble',
         isDefault: false,
@@ -400,6 +404,45 @@ describe('settingsToApply: what an upload runs on the board', () => {
       python: 'import makerblocks_ble\nmakerblocks_ble.set_security(None)',
       isDefault: true,
     })
+  })
+})
+
+describe('settings kept on the computer: programming without the cable', () => {
+  const settings = readBoardFile('spotpear-s3-lcd-128-box', 'manifest.json').settings
+  const apply = (project, computer) =>
+    settingsToApply(resolveBoardSettings(settings, combineStored(settings, project, computer), []).settings).filter(
+      ({ id }) => id.startsWith('ota-'),
+    )
+
+  test('nothing chosen: an upload leaves the board as it is', () => {
+    expect(apply({}, {})).toEqual([])
+  })
+
+  test('the network goes to the board as Python strings, and the log does not show the password', () => {
+    const list = apply({}, { 'ota-wifi': 'on', 'ota-ssid': 'My "net"\\', 'ota-password': 'a\nb${value}$&' })
+    expect(list.map(({ python }) => python.split('\n').slice(1).join('\n'))).toEqual([
+      'makerblocks_net.save(ota_wifi="on")',
+      'makerblocks_net.save(ssid="My \\"net\\"\\\\")',
+      'makerblocks_net.save(password="a\\nb${value}$&")',
+    ])
+    expect(list.map(({ shown }) => shown)).toEqual(['on', 'My "net"\\', '••••••'])
+  })
+
+  test('a network that is typed in but switched off is not sent', () => {
+    expect(apply({}, { 'ota-wifi': 'off', 'ota-ssid': 'Home', 'ota-password': 'x' }).map(({ id }) => id)).toEqual([
+      'ota-wifi',
+    ])
+  })
+
+  test('a project neither saves them nor has a say in them', () => {
+    const evil = { 'ota-wifi': { value: 'on', source: 'user' }, 'ota-ssid': { value: 'Evil', source: 'user' } }
+    expect(apply(evil, {})).toEqual([])
+    const mine = resolveBoardSettings(
+      settings,
+      combineStored(settings, {}, { 'ota-wifi': 'on', 'ota-ssid': 'Home' }),
+      [],
+    )
+    expect(settingsToStore(mine.settings)).toEqual({})
   })
 })
 

@@ -759,6 +759,12 @@
       }
     },
     {
+      "include": "common:json"
+    },
+    {
+      "include": "common:qr"
+    },
+    {
       "include": "common:timer"
     },
     {

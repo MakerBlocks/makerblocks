@@ -7,7 +7,7 @@ describe('validateBlocks: good catalogues', () => {
     const result = validateBlocks(c3Blocks())
     expect(result.errors).toEqual([])
     expect(result.ok).toBe(true)
-    expect(result.value.categories).toHaveLength(9)
+    expect(result.value.categories).toHaveLength(13)
     expect(result.value.hats).toHaveLength(3)
   })
 

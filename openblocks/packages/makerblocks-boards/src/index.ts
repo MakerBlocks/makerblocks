@@ -21,6 +21,7 @@ export {
   EXTENSION_SOURCE_PREFIX,
   USER_SOURCE,
   makeCodeSettingValues,
+  combineStored,
   resolveBoardSettings,
   settingModules,
   settingTexts,

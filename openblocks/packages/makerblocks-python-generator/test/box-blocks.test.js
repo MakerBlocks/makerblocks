@@ -179,6 +179,49 @@ const GOLDEN = {
     definitionsCode: ['on_timer_trigger_timer1 = None\n'],
   },
   console_consolePrint: { code: "print('Hello OpenBlock')\n" },
+  // Network, messages, JSON, QR codes and pictures (common sets on the S3 boards)
+  network_join: { code: "makerblocks_net.join('my network', '')\n" },
+  network_connected: { code: 'makerblocks_net.connected()' },
+  network_address: { code: 'makerblocks_net.address()' },
+  network_text: { code: "makerblocks_web.text('https://example.com/hello.txt')" },
+  network_lines: { code: "makerblocks_web.lines('https://example.com/hello.txt')" },
+  network_json: { code: "makerblocks_web.json('https://example.com/weather.json')" },
+  network_save: { code: "makerblocks_web.save('https://example.com/hello.txt', 'hello.txt')\n" },
+  network_error: { code: 'makerblocks_web.error()' },
+  network_tcpConnect: { code: "makerblocks_web.connect(1, '192.168.1.10', 7000)\n" },
+  network_tcpSend: { code: "makerblocks_web.send(1, 'hello')\n" },
+  network_tcpLine: { code: 'makerblocks_web.read_line(1, 5)' },
+  network_tcpConnected: { code: 'makerblocks_web.connected(1)' },
+  network_tcpClose: { code: 'makerblocks_web.close(1)\n' },
+  messages_send: { code: "makerblocks_msg.send('hello', 'wifi')\n" },
+  messages_received: { code: "makerblocks_msg.received('wifi')" },
+  messages_text: { code: "makerblocks_msg.text('wifi')" },
+  messages_sender: { code: "makerblocks_msg.sender('wifi')" },
+  json_parse: { code: 'makerblocks_json.parse(\'{"temp": 21}\')' },
+  json_get: { code: "makerblocks_json.get(None, 'weather[1].temp')" },
+  json_array: { code: "makerblocks_json.array(None, 'weather')" },
+  json_has: { code: "makerblocks_json.has(None, 'temp')" },
+  json_new: { code: '{}' },
+  json_put: { code: "makerblocks_json.put(None, 'temp', '21')\n" },
+  json_text: { code: 'makerblocks_json.text(None)' },
+  qr_draw: { code: "makerblocks_qr.draw('url', 'makerblocks.github.io', 0, 0, 120)\n" },
+  pictures_fetch: { code: "makerblocks_web.image('https://example.com/cat.jpg')" },
+  pictures_load: { code: "load_image('cat.jpg')" },
+  image_show: { code: 'show_image(None, 0, 0)\n' },
+  image_showFull: { code: 'show_image_full(None)\n' },
+  image_save: { code: "save_image(None, 'photo.bmp')\n" },
+  image_resize: { code: 'image_resize(None, 96, 96)' },
+  image_crop: { code: 'image_crop(None, 0, 0, 100, 100)' },
+  image_flip: { code: 'image_flip(None, True, False)' },
+  image_gray: { code: 'image_gray(None)' },
+  image_threshold: { code: 'image_threshold(None, 128)' },
+  image_width: { code: 'image_width(None)' },
+  image_height: { code: 'image_height(None)' },
+  image_colourAt: { code: 'image_colour(None, 0, 0)' },
+  image_average: { code: 'image_brightness(None)' },
+  image_motion: { code: 'image_motion(None, None)' },
+  image_cells: { code: 'image_cells(None, 16, 12)' },
+  image_findColour: { code: 'image_find_colour(None, 0xff8800)' },
 }
 
 const { categories, board } = defineBoardHeadless(BOARD_ID)
@@ -247,7 +290,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(102) // the AMOLED's 78 + common:pin (6) + common:engines (18)
+    expect(blocks).toHaveLength(144) // the AMOLED's 120 + common:pin (6) + common:engines (18)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {
@@ -394,7 +437,9 @@ describe.skipIf(!fs.existsSync(DEMOS_DIR))('hardware demo projects generate the 
     .sort()
 
   test('there is one demo per category', () => {
-    const categories = board.blocks.categories.map((c) => c.id)
+    // the network, a second board or a file are not in a demo (makerblocks-boards test/demos.test.js)
+    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+    const categories = board.blocks.categories.map((c) => c.id).filter((id) => !without.includes(id))
     expect(demos.map((f) => f.replace(/\.sb3$/, '')).sort()).toEqual([...categories, 'events'].sort())
   })
 

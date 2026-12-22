@@ -3,9 +3,11 @@
  * micro:bit's Bluetooth security). The runtime keeps what the project saved (`runtime.boardSettings`: setting id ->
  * `{value, source}`, `makerblocks.settings` in project.json); the value in force also depends on what the extensions
  * loaded for the board ask for (`targets[board].settings` of their pack.json), so it is worked out when asked for.
+ * Settings of the `computer` scope (the Wi-Fi network for programming a board) are the person's, not the project's:
+ * the editor gives them (`runtime.computerSettings`: setting id -> value) and keeps them in the browser.
  */
 const {
-    EXTENSION_SOURCE_PREFIX, resolveBoardSettings, settingsToApply, settingsToStore
+    EXTENSION_SOURCE_PREFIX, combineStored, resolveBoardSettings, settingsToApply, settingsToStore
 } = require('@makerblocks/boards');
 const log = require('../util/log');
 
@@ -74,8 +76,8 @@ const extensionRequests = function (runtime, boardId) {
 const resolvedSettings = function (runtime, board) {
     if (!board) return {board: null, settings: [], notices: []};
     const declared = board.manifest.settings || [];
-    const {settings, notices} = resolveBoardSettings(declared, runtime.boardSettings || {},
-        extensionRequests(runtime, board.id));
+    const stored = combineStored(declared, runtime.boardSettings || {}, runtime.computerSettings || {});
+    const {settings, notices} = resolveBoardSettings(declared, stored, extensionRequests(runtime, board.id));
     return {board, settings, notices};
 };
 

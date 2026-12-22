@@ -842,6 +842,16 @@
           "varargs": false,
           "kwargs": false
         },
+        "load_image": {
+          "params": [
+            {
+              "name": "path"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
         "image_resize": {
           "params": [
             {
@@ -2335,6 +2345,158 @@
         "COEFF",
         "MIC_GAIN_STEPS"
       ]
+    },
+    "makerblocks_json": {
+      "functions": {
+        "error": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "parse": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path",
+              "default": "\"\""
+            },
+            {
+              "name": "missing",
+              "default": "\"\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "array": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path",
+              "default": "\"\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "has": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "put": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path"
+            },
+            {
+              "name": "new"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "value"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": []
+    },
+    "makerblocks_qr": {
+      "functions": {
+        "encode": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "content": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "text"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "side"
+            },
+            {
+              "name": "dark",
+              "default": "0x000000"
+            },
+            {
+              "name": "light",
+              "default": "0xFFFFFF"
+            }
+          ],
+          "required": 5,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": []
     }
   }
 }

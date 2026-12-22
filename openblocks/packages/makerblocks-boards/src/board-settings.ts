@@ -7,6 +7,9 @@
  */
 import type { BoardManifest, BoardSetting, BoardSettingOption, BoardSettingRaw } from './types'
 
+/** Where a text setting's statements take the text, as a Python string. */
+// eslint-disable-next-line no-template-curly-in-string -- the manifests' placeholder, not a template
+const TEXT_VALUE = '${value}'
 /** The source of a value the person chose. */
 export const USER_SOURCE = 'user'
 /** A value an extension asked for has the source `extension:<pack id>`. */
@@ -33,6 +36,8 @@ export interface ResolvedSetting {
   /** `default`, `user` or `extension:<pack id>` */
   source: string
   isDefault: boolean
+  /** Whether it counts now (`setting.when`): the dialog shows it and an upload applies it only then. */
+  active: boolean
   /** What the extensions ask for, valid options only. */
   requests: { source: string; value: string }[]
 }
@@ -55,6 +60,8 @@ export interface SettingToApply {
   id: string
   label: string
   value: string
+  /** The value as the upload's log may show it: dots for a secret text. */
+  shown: string
   python: string
   /** The firmware module the statements import, or null. */
   module: string | null
@@ -90,7 +97,8 @@ export function settingTexts(manifest: Pick<BoardManifest, 'settings'>): string[
 /**
  * The value in force for each of a board's settings.
  * @param settings - the board's settings (`manifest.settings`)
- * @param stored - what the project saved: setting id -> value and source
+ * @param stored - what the project saved: setting id -> value and source; for a setting of the `computer` scope,
+ *   what this browser keeps (`splitStored` puts them together)
  * @param requests - what the extensions loaded for the board ask for, one entry per extension (with `values` `{}`
  *   when it asks for nothing): a saved `extension:` value stands in for an extension that is not among them
  * @returns each setting with its value and source, and what the editor should say about them
@@ -102,7 +110,15 @@ export function resolveBoardSettings(
 ): { settings: ResolvedSetting[]; notices: SettingNotice[] } {
   const notices: SettingNotice[] = []
   const loaded = new Set(requests.map((request) => request.source))
+  const values = new Map<string, string>()
   const resolved = settings.map((setting): ResolvedSetting => {
+    const entry = resolveOne(setting)
+    values.set(setting.id, entry.value)
+    return entry
+  })
+  return { settings: resolved, notices }
+
+  function resolveOne(setting: BoardSetting): ResolvedSetting {
     const id = setting.id
     const asked: { source: string; value: string }[] = []
     const ask = (source: string, value: string) => {
@@ -122,9 +138,11 @@ export function resolveBoardSettings(
       value,
       source,
       isDefault: value === setting.default,
+      active: !setting.when || values.get(setting.when.setting) === setting.when.value,
       requests: asked,
     })
 
+    if (setting.type === 'text') return done(saved?.value ?? '', saved?.value ? USER_SOURCE : 'default')
     if (saved?.source === USER_SOURCE) {
       if (optionOf(setting, saved.value)) {
         const others = asked.filter((request) => request.value !== saved.value)
@@ -143,8 +161,8 @@ export function resolveBoardSettings(
     if (!asked.length) return done(setting.default, 'default')
     const rank = (value: string) => setting.options.findIndex((option) => option.value === value)
     const winner = asked.reduce((best, request) => (rank(request.value) > rank(best.value) ? request : best))
-    const values = [...new Set(asked.map((request) => request.value))]
-    if (values.length > 1) {
+    const different = new Set(asked.map((request) => request.value))
+    if (different.size > 1) {
       notices.push({
         kind: 'conflict',
         setting: id,
@@ -154,8 +172,30 @@ export function resolveBoardSettings(
       })
     }
     return done(winner.value, winner.source)
-  })
-  return { settings: resolved, notices }
+  }
+}
+
+/**
+ * The saved values a board's settings are resolved with: the project's, and this browser's for the settings of the
+ * `computer` scope. A project's word on those does not count: opening somebody's project must not send a board to
+ * another network.
+ * @param settings - the board's settings
+ * @param project - what the project saved
+ * @param computer - what this browser keeps: setting id -> value
+ * @returns setting id -> value and source
+ */
+export function combineStored(
+  settings: readonly BoardSetting[],
+  project: Readonly<Record<string, StoredSetting>>,
+  computer: Readonly<Record<string, string>>,
+): Record<string, StoredSetting> {
+  const out: Record<string, StoredSetting> = {}
+  for (const { id, scope } of settings) {
+    if (scope === 'computer') {
+      if (Object.hasOwn(computer, id)) out[id] = { value: computer[id], source: USER_SOURCE }
+    } else if (Object.hasOwn(project, id)) out[id] = project[id]
+  }
+  return out
 }
 
 /**
@@ -167,7 +207,7 @@ export function resolveBoardSettings(
 export function settingsToStore(resolved: readonly ResolvedSetting[]): Record<string, StoredSetting> {
   const out: Record<string, StoredSetting> = {}
   for (const setting of resolved) {
-    if (setting.source === 'default') continue
+    if (setting.source === 'default' || setting.setting.scope === 'computer') continue
     if (setting.isDefault && !(setting.source === USER_SOURCE && setting.requests.length)) continue
     out[setting.id] = { value: setting.value, source: setting.source }
   }
@@ -181,15 +221,22 @@ export function settingsToStore(resolved: readonly ResolvedSetting[]): Record<st
  */
 export function settingsToApply(resolved: readonly ResolvedSetting[]): SettingToApply[] {
   return resolved.flatMap((entry) => {
-    const option = optionOf(entry.setting, entry.value)
-    if (!option) return []
+    const { setting, value } = entry
+    if (!entry.active) return []
+    // A JSON string is a Python string too: quotes, backslashes and line ends are escaped the same way
+    const python =
+      setting.type === 'text'
+        ? value && setting.python?.replace(TEXT_VALUE, () => JSON.stringify(value))
+        : optionOf(setting, value)?.python
+    if (!python) return []
     return [
       {
         id: entry.id,
-        label: entry.setting.label,
-        value: entry.value,
-        python: option.python,
-        module: entry.setting.requires?.module ?? null,
+        label: setting.label,
+        value,
+        shown: setting.secret ? '••••••' : value,
+        python,
+        module: setting.requires?.module ?? null,
         isDefault: entry.isDefault,
       },
     ]

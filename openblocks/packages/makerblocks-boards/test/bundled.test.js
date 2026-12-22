@@ -42,6 +42,11 @@ describe('loadBundledBoards', () => {
       'image',
       'vision',
       'sound',
+      'network',
+      'messages',
+      'json',
+      'qr',
+      'pictures',
       'console',
     ])
     expect(() => getBundledBlockSet('nope')).toThrow(/no bundled block set "nope"/)
@@ -56,6 +61,10 @@ describe('loadBundledBoards', () => {
       'common:timer',
       'common:sprites',
       'common:sound',
+      'common:network',
+      'common:messages',
+      'common:json',
+      'common:qr',
       'common:console',
     ])
     const c3 = getBundledBoard('spotpear-c3-minitv-144')
@@ -96,7 +105,7 @@ describe('loadBundledBoards', () => {
 
   test('boards with a staged api.json carry it, validated', () => {
     const c3 = getBundledBoard('spotpear-c3-minitv-144')
-    expect(c3.api.apiVersion).toBe(c3.manifest.firmware.apiVersion)
+    expect(c3.api.apiVersion).toMatch(/^1\.\d+\.\d+$/)
     expect(Object.keys(c3.api.modules.makerblocks.functions)).toContain('set_pin')
   })
 

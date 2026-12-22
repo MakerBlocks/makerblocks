@@ -129,6 +129,7 @@
     "spi",
     "onewire",
     "wifi",
+    "wifi-direct",
     "espnow",
     "ble",
     "bootloader-cmd",
@@ -206,5 +207,73 @@
       }
     ],
     "release": "fw-makergo-esp32c3-supermini-1.9.0-0c52161846"
-  }
+  },
+  "settings": [
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "computer",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.",
+      "default": "keep",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "keep",
+          "label": "As it is on the board",
+          "description": "An upload changes nothing here.",
+          "python": ""
+        },
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "label": "Wi-Fi name",
+      "description": "Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "secret": true,
+      "label": "Wi-Fi password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    }
+  ]
 }

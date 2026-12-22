@@ -12,7 +12,8 @@ import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import Modal from '../../containers/modal.jsx';
 import {MenuItem} from '../menu/menu.jsx';
-import {onOpenBoardSettings, openBoardSettings, useBoardSettings} from '../../lib/board-settings';
+import {keepComputerSettings, onOpenBoardSettings, openBoardSettings, useBoardSettings} from '../../lib/board-settings';
+import {followBoards} from '../../lib/wifi-boards';
 import {translateText} from '../../lib/makerblocks-l10n';
 
 import styles from './board-settings.css';
@@ -111,6 +112,53 @@ Notice.propTypes = {
 };
 
 /**
+ * A text setting's field. What is typed holds at once, so closing the dialog loses nothing.
+ * @param {object} props - `label` and `setting` (`value`, `secret`), `onChange(event)`
+ * @returns {React.ReactElement} the field
+ */
+const TextField = ({label, setting, onChange}) => {
+    const [shown, setShown] = useState(false);
+    const handleShow = useCallback(event => setShown(event.target.checked), []);
+    return (
+        <div className={styles.textRow}>
+            <input
+                aria-label={label}
+                autoComplete="off"
+                className={styles.text}
+                data-testid={`board-setting-text-${setting.id}`}
+                spellCheck="false"
+                type={setting.secret && !shown ? 'password' : 'text'}
+                value={setting.value}
+                onChange={onChange}
+            />
+            {setting.secret && (
+                <label className={styles.advanced}>
+                    <input
+                        checked={shown}
+                        type="checkbox"
+                        onChange={handleShow}
+                    />
+                    <FormattedMessage
+                        defaultMessage="Show"
+                        description="Board settings: check box that shows the password as it is typed"
+                        id="gui.boardSettings.showSecret"
+                    />
+                </label>
+            )}
+        </div>
+    );
+};
+TextField.propTypes = {
+    label: PropTypes.string.isRequired,
+    onChange: PropTypes.func.isRequired,
+    setting: PropTypes.shape({
+        id: PropTypes.string,
+        secret: PropTypes.bool,
+        value: PropTypes.string
+    }).isRequired
+};
+
+/**
  * One setting: its options, where the value came from, reset, and the raw names with Advanced.
  * @param {object} props - see propTypes
  * @returns {React.ReactElement} the section
@@ -153,7 +201,13 @@ const SettingSection = ({advanced, boardName, connected, setting, onChoose, onRe
                     />
                 </div>
             )}
-            <div
+            {setting.type === 'text' ? (
+                <TextField
+                    label={say(setting.label)}
+                    setting={setting}
+                    onChange={handleChange}
+                />
+            ) : <div
                 className={styles.options}
                 role="radiogroup"
                 aria-label={say(setting.label)}
@@ -190,7 +244,7 @@ const SettingSection = ({advanced, boardName, connected, setting, onChoose, onRe
                         </span>
                     </label>
                 ))}
-            </div>
+            </div>}
             {setting.notices.map(notice => (
                 <div
                     className={styles.notice}
@@ -205,7 +259,15 @@ const SettingSection = ({advanced, boardName, connected, setting, onChoose, onRe
             ))}
             <div className={styles.settingFoot}>
                 <span className={styles.applied}>
-                    {connected ? (
+                    {setting.scope === 'computer' ? (
+                        <FormattedMessage
+                            defaultMessage="Kept in this browser for all your projects, never in a project; stored on the {board} each time you upload." // eslint-disable-line @stylistic/max-len
+                            description="Board settings: where a setting of the person's own computer is kept (the Wi-Fi network)" // eslint-disable-line @stylistic/max-len
+                            id="gui.boardSettings.appliedComputer"
+                            values={{board: boardName}}
+                        />
+                    ) : null}
+                    {setting.scope === 'computer' ? null : connected ? (
                         <FormattedMessage
                             defaultMessage="Stored on the {board} at the next upload."
                             description="Board settings: when the value reaches the connected board"
@@ -287,6 +349,9 @@ SettingSection.propTypes = {
     onReset: PropTypes.func.isRequired,
     setting: PropTypes.shape({
         id: PropTypes.string,
+        type: PropTypes.string,
+        scope: PropTypes.string,
+        secret: PropTypes.bool,
         label: PropTypes.string,
         description: PropTypes.string,
         value: PropTypes.string,
@@ -380,6 +445,9 @@ const BoardSettings = ({vm}) => {
     const intl = useIntl();
     const [open, setOpen] = useState(false);
     useEffect(() => onOpenBoardSettings(() => setOpen(true)), []);
+    // The dialog is mounted with the editor: what this browser keeps for its boards starts and ends with it
+    useEffect(() => (vm && vm.setComputerSettings ? keepComputerSettings(vm) : void 0), [vm]);
+    useEffect(() => (vm && vm.runtime && vm.runtime.on ? followBoards(vm) : void 0), [vm]);
     const view = useBoardSettings(vm, open);
     const handleClose = useCallback(() => setOpen(false), []);
     const handleChoose = useCallback((id, value) => vm.setBoardSetting(id, value), [vm]);
@@ -407,7 +475,9 @@ BoardSettings.propTypes = {
         on: PropTypes.func,
         boardSettings: PropTypes.func,
         resetBoardSetting: PropTypes.func,
-        setBoardSetting: PropTypes.func
+        runtime: PropTypes.shape({on: PropTypes.func}),
+        setBoardSetting: PropTypes.func,
+        setComputerSettings: PropTypes.func
     })
 };
 

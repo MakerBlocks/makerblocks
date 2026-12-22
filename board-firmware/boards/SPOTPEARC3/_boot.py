@@ -47,3 +47,9 @@ for i in range(10):  # 10 x 10ms = 100 milliseconds
     #if i % 25 == 0:
     #    print(f"{i * 10}ms elapsed\n")
     time.sleep_ms(10)
+
+# Programming over Wi-Fi and update mode (BOOT held for 3 s once the board runs): makerblocks_update.py. There is no
+# Bluetooth programming on the C3: with both radios at work the chip ran out of what they share and stopped.
+import makerblocks_update
+
+makerblocks_update.boot("MINITV", button=9, ble=False)

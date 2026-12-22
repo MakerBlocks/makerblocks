@@ -52,6 +52,10 @@ module.exports = defineConfig({
         },
         {
             name: 'firefox',
+            // A whole test's time, 30 s by default. Without a graphics card (CI) Firefox draws the editor in software:
+            // on a slow runner the longer tests take more than that, each time at another step. What one step may
+            // take is unchanged.
+            timeout: 90000,
             use: {
                 ...devices['Desktop Firefox'],
                 // Firefox's built-in headless mode doesn't support WebGL,

@@ -87,9 +87,13 @@ const ConnectionModalComponent = props => {
             {props.phase === PHASES.transport && (
                 <TransportStep
                     bluetoothReach={props.transportChoice.bluetoothReach}
+                    boardId={props.transportChoice.boardId}
                     boardName={props.name}
                     last={props.transportChoice.last}
                     remember={props.transportChoice.remember}
+                    ways={props.transportChoice.ways}
+                    wifiLast={props.wifiLast}
+                    wifiProblem={props.wifiProblem}
                     onCancel={props.onCancel}
                     onChoose={props.onChooseTransport}
                 />
@@ -167,6 +171,7 @@ const ConnectionModalComponent = props => {
                     percent={props.flashPercent}
                     stage={props.flashStage}
                     version={props.columns.editor.api}
+                    wireless={props.connectBy === 'wifi' || props.connectBy === 'bluetooth'}
                 />
             )}
             {props.phase === PHASES.reconnecting && (
@@ -236,15 +241,19 @@ const ConnectionModalComponent = props => {
 ConnectionModalComponent.propTypes = {
     // OpenBlock / MakerBlocks: the board flow
     canFlash: PropTypes.bool,
-    connectBy: PropTypes.oneOf(['cable', 'bluetooth']),
+    connectBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
     needsCable: PropTypes.bool,
     onChooseTransport: PropTypes.func,
     onOtherWay: PropTypes.func,
     transportChoice: PropTypes.shape({
         bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']),
-        last: PropTypes.oneOf(['cable', 'bluetooth']),
-        remember: PropTypes.bool
+        boardId: PropTypes.string,
+        last: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
+        remember: PropTypes.bool,
+        ways: PropTypes.arrayOf(PropTypes.string)
     }),
+    wifiLast: PropTypes.object,
+    wifiProblem: PropTypes.string,
     stock: PropTypes.bool,
     columns: PropTypes.object,
     compatibility: PropTypes.object,

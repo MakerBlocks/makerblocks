@@ -622,6 +622,9 @@
     line-height: 1.5;
 }
 .board-frame {
+    /* The buttons below stay on a small screen: 100px margin above, the title and the buttons are the rest. */
+    max-height: calc(100vh - 15rem);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -816,7 +819,8 @@
 /* OpenBlock / MakerBlocks: how the board is connected, by USB cable or Bluetooth (docs/design-connect-flow.md 23-27) */
 .transport-tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* two or three in one row */
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: 0.75rem;
 }
 .transport-tile {
@@ -884,4 +888,58 @@
     background: hsla(39, 100%, 92%, 1);
     color: #8A5300;
     font-size: 0.8125rem;
+}
+
+.wifi-boards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+}
+.wifi-board {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid hsla(0, 0%, 0%, 0.15);
+    border-radius: 0.5rem;
+}
+.wifi-board-name {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: bold;
+}
+.wifi-online {
+    background: hsla(157, 47%, 93%, 1);
+    color: #0B7A57;
+}
+.wifi-forget {
+    border: 0;
+    background: none;
+    font-size: 1.125rem;
+    cursor: pointer;
+}
+.wifi-typed {
+    display: flex;
+    gap: 0.5rem;
+}
+.wifi-typed input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid hsla(0, 0%, 0%, 0.25);
+    border-radius: 0.25rem;
+    font: inherit;
+}
+.wifi-hint {
+    font-size: 0.75rem;
+    opacity: 0.8;
+}
+.wifi-problem {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: hsla(38, 90%, 92%, 1);
 }

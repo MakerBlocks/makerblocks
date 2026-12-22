@@ -938,6 +938,14 @@ def camera_stop(n=1):
         makerblocks_camera.close()
 
 
+def load_image(path):
+    """The picture (JPEG or BMP) in a file as an image ("/sd/..." on the SD card)."""
+    import makerblocks_image
+
+    with open(_file(path), "rb") as f:
+        return makerblocks_image.decode(f.read())
+
+
 def _image(image):
     import makerblocks_image
 

@@ -38,7 +38,7 @@ describe('reconnect', () => {
     expect(bridge.lineCodingWrites.map((c) => c.baudRate)).toEqual([460800, 460800])
     expect(bridge.ctrlLinesWrites).toEqual([0, 1, 1])
     expect(bridge.pins.dtr).toBe(true)
-    expect(bridge.hostCreditWrites).toEqual([16384, 0, 16384])
+    expect(bridge.hostCreditWrites).toEqual([0, 16384, 0, 16384])
 
     await pendingWrite
     const { value } = await pendingRead

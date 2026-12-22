@@ -1,0 +1,37 @@
+start ('program', 'bluetooth') quick starts 1
+after 11 s None
+start ('program', 'bluetooth')
+BOOT for 2.5 s None []
+BOOT for 3.5 s 1 [1]
+  Wi-Fi link listens
+then ('active', 'bluetooth') note None
+Update mode: waiting for the editor. The program did not start; it is still on the board.
+start after it ('program', 'bluetooth')
+BOOT held late belongs to the program None []
+  Wi-Fi link listens
+quick starts ('program', 'bluetooth') ('program', 'bluetooth') ('active', 'bluetooth') then ('program', 'bluetooth')
+the editor's restarts ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth') ('program', 'bluetooth')
+  Wi-Fi link listens
+Update mode: waiting for the editor. The program did not start; it is still on the board.
+hotspot MakerBlocks-0508 ['Wi-Fi: MakerBlocks-0508', '192.168.4.1']
+BOOT for 9 s in update mode True
+The program was deleted.
+for 11 s False
+nobody for 5 minutes True
+Bluetooth off ('program', 'no bluetooth')
+  Wi-Fi link listens
+but on in update mode ('active', 'bluetooth')
+READY
+GOT 33000
+GOT 66000
+DONE
+boots next ota_1 REPL again True
+READY
+another chip -> this firmware is for another chip | boots next ota_0 True
+READY
+GOT 33000
+GOT 66000
+a wrong checksum -> ota: sha256 mismatch 6f1b95b4ab8e104aa7a8cd537f90e34a5a2d9f0114799f807 | boots next ota_0 True
+READY
+cut off -> the firmware stopped coming after 5000 of 70016 bytes | boots next ota_0 True
+too large -> image size 1073741824 does not fit partition (3145728) | boots next ota_0 True

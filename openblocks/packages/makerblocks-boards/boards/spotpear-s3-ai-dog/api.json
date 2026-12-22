@@ -813,6 +813,243 @@
           "varargs": false,
           "kwargs": false
         },
+        "load_image": {
+          "params": [
+            {
+              "name": "path"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_resize": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "width",
+              "default": "96"
+            },
+            {
+              "name": "height",
+              "default": "96"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_crop": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "x",
+              "default": "0"
+            },
+            {
+              "name": "y",
+              "default": "0"
+            },
+            {
+              "name": "width",
+              "default": "100"
+            },
+            {
+              "name": "height",
+              "default": "100"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_flip": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "left_right",
+              "default": "True"
+            },
+            {
+              "name": "top_bottom",
+              "default": "False"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_gray": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_threshold": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "level",
+              "default": "128"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_width": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_height": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_colour": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "x",
+              "default": "0"
+            },
+            {
+              "name": "y",
+              "default": "0"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_brightness": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_motion": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "before"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_cells": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "columns",
+              "default": "16"
+            },
+            {
+              "name": "rows",
+              "default": "12"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_find_colour": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "colour"
+            },
+            {
+              "name": "tolerance",
+              "default": "10"
+            },
+            {
+              "name": "smallest",
+              "default": "20"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "show_image": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "x",
+              "default": "0"
+            },
+            {
+              "name": "y",
+              "default": "0"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "show_image_full": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "save_image": {
+          "params": [
+            {
+              "name": "image"
+            },
+            {
+              "name": "path"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
         "fs_rm": {
           "params": [
             {
@@ -2997,6 +3234,516 @@
       "constants": [
         "BLOCK"
       ]
+    },
+    "makerblocks_net": {
+      "functions": {
+        "config": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "save": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": true
+        },
+        "is_on": {
+          "params": [
+            {
+              "name": "key"
+            },
+            {
+              "name": "default",
+              "default": "False"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "name": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "code": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "station": {
+          "params": [
+            {
+              "name": "program",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "begin": {
+          "params": [
+            {
+              "name": "ssid"
+            },
+            {
+              "name": "password",
+              "default": "\"\""
+            },
+            {
+              "name": "program",
+              "default": "True"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "join": {
+          "params": [
+            {
+              "name": "ssid"
+            },
+            {
+              "name": "password",
+              "default": "\"\""
+            },
+            {
+              "name": "timeout",
+              "default": "20"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "leave": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connected": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "address": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "start_ota_network": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot_off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "info": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "FILE"
+      ]
+    },
+    "makerblocks_msg": {
+      "functions": {
+        "listen": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "send": {
+          "params": [
+            {
+              "name": "text"
+            },
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "received": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sender": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "WIFI",
+        "BLUETOOTH",
+        "PORT",
+        "MOST",
+        "MAX_BYTES",
+        "PART"
+      ]
+    },
+    "makerblocks_web": {
+      "functions": {
+        "error": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_limit": {
+          "params": [
+            {
+              "name": "size"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fetch": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "lines": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "json": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "save": {
+          "params": [
+            {
+              "name": "address"
+            },
+            {
+              "name": "path"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connect": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "host"
+            },
+            {
+              "name": "port"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connected": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "send": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "line"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "read_line": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "seconds",
+              "default": "5"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "close": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "TIMEOUT",
+        "QUIET_MS",
+        "MOST"
+      ]
+    },
+    "makerblocks_json": {
+      "functions": {
+        "error": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "parse": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "get": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path",
+              "default": "\"\""
+            },
+            {
+              "name": "missing",
+              "default": "\"\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "array": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path",
+              "default": "\"\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "has": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "put": {
+          "params": [
+            {
+              "name": "value"
+            },
+            {
+              "name": "path"
+            },
+            {
+              "name": "new"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "value"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": []
+    },
+    "makerblocks_qr": {
+      "functions": {
+        "encode": {
+          "params": [
+            {
+              "name": "text"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "content": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "text"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "draw": {
+          "params": [
+            {
+              "name": "kind"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "x"
+            },
+            {
+              "name": "y"
+            },
+            {
+              "name": "side"
+            },
+            {
+              "name": "dark",
+              "default": "0x000000"
+            },
+            {
+              "name": "light",
+              "default": "0xFFFFFF"
+            }
+          ],
+          "required": 5,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": []
     }
   }
 }

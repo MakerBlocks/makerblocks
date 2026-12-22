@@ -56,12 +56,15 @@ const boardSettingsView = vm => {
     return {
         boardName: board.manifest.name,
         connected: Boolean(connected),
-        settings: settings.map(entry => {
+        settings: settings.filter(entry => entry.active !== false).map(entry => {
             const {setting} = entry;
             const module = setting.requires ? setting.requires.module : null;
             const option = setting.options.find(item => item.value === entry.value);
             return {
                 id: entry.id,
+                type: setting.type,
+                scope: setting.scope || null,
+                secret: Boolean(setting.secret),
                 label: setting.label,
                 description: setting.description || null,
                 value: entry.value,
@@ -106,6 +109,36 @@ const useBoardSettings = (vm, open) => {
     return view;
 };
 
+const COMPUTER_KEY = 'makerblocks.computerSettings';
+
+/**
+ * Give the VM the settings this browser keeps for every project and board (`scope: 'computer'`: the Wi-Fi network for
+ * programming a board) and keep them when they change.
+ * @param {object} vm - the VM
+ * @returns {function} stop keeping them
+ */
+const keepComputerSettings = vm => {
+    let kept = {};
+    try {
+        const saved = JSON.parse(window.localStorage.getItem(COMPUTER_KEY));
+        if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+            kept = Object.fromEntries(Object.entries(saved).filter(([, value]) => typeof value === 'string'));
+        }
+    } catch (e) {
+        // nothing kept
+    }
+    vm.setComputerSettings(kept);
+    const store = settings => {
+        try {
+            window.localStorage.setItem(COMPUTER_KEY, JSON.stringify(settings));
+        } catch (e) {
+            // they hold until the page is closed
+        }
+    };
+    vm.on('COMPUTER_SETTINGS_CHANGED', store);
+    return () => vm.removeListener('COMPUTER_SETTINGS_CHANGED', store);
+};
+
 /** Open the Board settings dialog (the Settings menu's item). */
 const openBoardSettings = () => window.dispatchEvent(new CustomEvent(OPEN_EVENT));
 
@@ -119,4 +152,11 @@ const onOpenBoardSettings = handler => {
     return () => window.removeEventListener(OPEN_EVENT, handler);
 };
 
-export {boardSettingsView, hasBoardSettings, onOpenBoardSettings, openBoardSettings, useBoardSettings};
+export {
+    boardSettingsView,
+    hasBoardSettings,
+    keepComputerSettings,
+    onOpenBoardSettings,
+    openBoardSettings,
+    useBoardSettings
+};

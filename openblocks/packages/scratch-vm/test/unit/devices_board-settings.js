@@ -71,8 +71,9 @@ test('settings start at their defaults and a project saves none; the micro:bit h
     t.same(vm.boardSettings(), {board: null, settings: [], notices: []});
     await vm.extensionManager.loadDeviceURL('makerblocks');
     t.same(vm.boardSettings().settings.map(setting => [setting.id, setting.value]),
-        [['matrix-size', 'full'], ['matrix-color', 'red'], ['primary-display', 'board']],
-        'the C3 has its LED matrix and primary display settings at the defaults');
+        [['matrix-size', 'full'], ['matrix-color', 'red'], ['primary-display', 'board'],
+            ['ota-wifi', 'keep'], ['ota-ssid', ''], ['ota-password', '']],
+        'the C3 has its LED matrix, primary display and Wi-Fi programming settings at the defaults');
     t.equal(JSON.parse(vm.toJSON()).makerblocks.settings, void 0, 'a project at the defaults saves no settings');
 
     const microbit = await microbitVm();
@@ -174,12 +175,46 @@ test('a saved extension value stands in for its pack until the pack is removed',
     t.end();
 });
 
+test('the network for programming a board is the person\'s: in no project, and no project changes it', async t => {
+    const vm = new VirtualMachine();
+    vm.attachStorage(makeTestStorage());
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('spotpears3box');
+    const told = [];
+    let changed = 0;
+    vm.runtime.on(Runtime.PROJECT_CHANGED, () => changed++);
+    vm.on('COMPUTER_SETTINGS_CHANGED', settings => told.push(Object.assign({}, settings)));
+    vm.setComputerSettings({'ota-ssid': 'Home'});
+    vm.setBoardSetting('ota-wifi', 'on');
+    vm.setBoardSetting('ota-password', 'secret');
+    vm.setBoardSetting('matrix-color', 'white');
+    t.same(told, [{'ota-ssid': 'Home', 'ota-wifi': 'on'},
+        {'ota-ssid': 'Home', 'ota-wifi': 'on', 'ota-password': 'secret'}]);
+    t.equal(changed, 1, 'only the project\'s own setting changes the project');
+    const json = vm.toJSON();
+    t.notMatch(json, /secret|Home|ota-/);
+
+    const upload = settingsForUpload(vm.runtime, 'spotpear-s3-lcd-128-box').filter(({id}) => id.startsWith('ota-'));
+    t.same(upload.map(({id, shown}) => [id, shown]),
+        [['ota-wifi', 'on'], ['ota-ssid', 'Home'], ['ota-password', '••••••']]);
+    t.match(upload[2].python, /password="secret"/);
+
+    const evil = JSON.parse(json);
+    evil.makerblocks.settings['ota-ssid'] = {value: 'Evil', source: 'user'};
+    await vm.loadProject(JSON.stringify(evil));
+    t.match(vm.boardSettings().settings.find(({id}) => id === 'ota-ssid'), {value: 'Home'});
+    vm.resetBoardSetting('ota-wifi');
+    t.equal(settingsForUpload(vm.runtime, 'spotpear-s3-lcd-128-box').some(({id}) => id.startsWith('ota-')), false);
+    t.end();
+});
+
 test('settingsForUpload: every setting with the statements of the option in force', async t => {
     const vm = await microbitVm();
     t.same(settingsForUpload(vm.runtime, 'bbc-microbit'), [{
         id: 'ble-security',
         label: 'Bluetooth security',
         value: 'just-works',
+        shown: 'just-works',
         python: 'import makerblocks_ble\nmakerblocks_ble.set_security(None)',
         module: 'makerblocks_ble',
         isDefault: true
