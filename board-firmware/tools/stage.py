@@ -96,19 +96,19 @@ def dump_pretty(value, indent=0, prefix=0):
             return "{}"
         items = []
         for k, v in value.items():
-            head = f"{pad}  {json.dumps(k)}: "
+            head = f"{pad}  {json.dumps(k, ensure_ascii=False)}: "
             items.append(head + dump_pretty(v, indent + 2, len(head)))
         return "{\n" + ",\n".join(items) + "\n" + pad + "}"
     if isinstance(value, list):
         if not value:
             return "[]"
         if all(not isinstance(v, (dict, list)) for v in value):
-            inline = "[" + ", ".join(json.dumps(v) for v in value) + "]"
+            inline = "[" + ", ".join(json.dumps(v, ensure_ascii=False) for v in value) + "]"
             if prefix + len(inline) <= PRINT_WIDTH:
                 return inline
         items = [f"{pad}  {dump_pretty(v, indent + 2, indent + 2)}" for v in value]
         return "[\n" + ",\n".join(items) + "\n" + pad + "]"
-    return json.dumps(value)
+    return json.dumps(value, ensure_ascii=False)
 
 
 MANIFEST_IMAGE_NAMES = {"bootloader.bin": "bootloader", "partition-table.bin": "partitionTable",
@@ -119,7 +119,7 @@ def update_manifest(path: str, desc: dict, api=None) -> dict:
     """Set firmware.version / apiVersion / chip / flash settings / images from the descriptor.
     Image addresses are written as "0x..." strings (the form the committed manifests use); every
     other key of the manifest is left alone."""
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         manifest = json.load(f)
     fw = manifest.setdefault("firmware", {})
     fw["version"] = desc["version"]
@@ -141,7 +141,7 @@ def update_manifest(path: str, desc: dict, api=None) -> dict:
     # fw-<board id>-<API version>-<image version>.
     parts = [manifest.get("id"), fw.get("apiVersion"), desc["version"]]
     fw["release"] = "fw-" + "-".join(str(x) for x in parts if x)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write(dump_pretty(manifest) + "\n")
     return manifest
 
@@ -150,7 +150,7 @@ def update_manifest_type(path: str, desc: dict, kind: str, api=None) -> dict:
     """Another firmware type of the board (--type): its entry in firmware.alternatives, and the variant of that id
     (`variantKind: "firmware"`) is released now. The board's own firmware, and what the types share with it (the chip,
     the flash settings), stay as they are."""
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         manifest = json.load(f)
     fw = manifest.get("firmware")
     variant = next((v for v in manifest.get("variants", []) if v.get("firmware") == kind), None)
@@ -171,7 +171,7 @@ def update_manifest_type(path: str, desc: dict, kind: str, api=None) -> dict:
     others = [alt for alt in fw.get("alternatives", []) if alt.get("id") != kind]
     fw["alternatives"] = others + [entry]
     variant.pop("status", None)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write(dump_pretty(manifest) + "\n")
     return manifest
 
@@ -179,7 +179,7 @@ def update_manifest_type(path: str, desc: dict, kind: str, api=None) -> dict:
 def update_shared_manifest(path: str, main_manifest_path: str, main_manifest: dict) -> None:
     """A board that reuses another board's images (example-blink -> the C3): its firmware section becomes the main
     board's, every image URL made relative to the sharing manifest's folder."""
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         manifest = json.load(f)
     fw = json.loads(json.dumps(main_manifest["firmware"]))
     main_dir = os.path.dirname(os.path.abspath(main_manifest_path))
@@ -187,7 +187,7 @@ def update_shared_manifest(path: str, main_manifest_path: str, main_manifest: di
     for image in fw.get("images", []):
         image["url"] = os.path.relpath(os.path.join(main_dir, image["url"]), here).replace(os.sep, "/")
     manifest["firmware"] = fw
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write(dump_pretty(manifest) + "\n")
 
 

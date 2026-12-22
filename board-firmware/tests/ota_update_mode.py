@@ -172,3 +172,30 @@ for name, data, size, digest in (("another chip", head[:12] + b"\x05" + image[13
         print(name, "ACCEPTED")
     except (ValueError, OSError) as e:
         print(name, "->", str(e)[:70], "| boots next", esp32.Partition.boot_label, s.repl)
+
+
+# ---- the screen -----------------------------------------------------------------------------------------------------
+def inside(placed, width, height, is_round):
+    """Whether every line is on the screen: on a round one, all four corners of its text in the circle."""
+    r = width / 2
+    for line, x, y, size in placed:
+        w = measure(line, size)
+        for px in (x, x + w):
+            for py in (y, y + size * 5 // 4):
+                if is_round:
+                    if (px - r) ** 2 + (py - r) ** 2 > r * r:
+                        return False
+                elif not (0 <= px <= width and 0 <= py <= height):
+                    return False
+    return True
+
+
+measure = lambda line, size: len(line) * size * 58 // 100  # a little more than Montserrat needs for these lines
+wifi = ["Editor connected", "makerblocks-14ca", "192.168.100.157", "Code 57646548"]
+own = ["Update mode", "Join this Wi-Fi:", "MakerBlocks-14CA", "Password and code:", "57646548", "192.168.4.1"]
+few = ["Update mode", "MakerBlocks-14CA", "Code 57646548", "192.168.4.1"]
+for board, w, h, is_round in (("BOX", 240, 240, True), ("AMOLED", 466, 466, True), ("C3", 128, 128, False),
+                              ("dog", 128, 64, False)):
+    for text in (wifi, few if h <= 64 else own):
+        placed = u.place(text, w, h, is_round, measure)
+        print(board, "size", placed[0][3], len(placed), "lines, all on the screen:", inside(placed, w, h, is_round))

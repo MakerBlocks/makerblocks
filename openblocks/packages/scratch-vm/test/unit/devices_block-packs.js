@@ -229,7 +229,7 @@ test('a project records its packs and loads them again through the resolver', as
     t.same(recordedPacks({}), []);
     t.same(recordedPacks({makerblocks: {packs: [{id: 'Bad Id'}, null, {id: 'ok'}]}}).map(r => r.id), ['ok']);
     t.equal(record.version, undefined);
-    t.equal(recordOf(vm.runtime.packs.get('c3-header-neopixel')).version, '1.1.0');
+    t.equal(recordOf(vm.runtime.packs.get('c3-header-neopixel')).version, '1.1.1');
 
     // Save, forget the packs, load: the resolver hands them back from "the store".
     const blob = await vm.saveProjectSb3();
