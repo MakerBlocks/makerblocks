@@ -2,7 +2,7 @@
 from makerblocks import *
 
 def on_button_1():
-  play_wav('/assets/hello.wav')
+  play_wav('/assets/sounds/hello.wav')
 
 
 def on_button_2():
@@ -24,7 +24,7 @@ import lvgl as lv
 init_display()
 
 display_text_at_position('press the button', 40, 112, 0xffffff, 16, 'Montserrat')
-play_wav('/assets/hello.wav')
+sound_play('hello', True)
 
 while True:
   repeat()

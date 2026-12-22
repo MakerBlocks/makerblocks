@@ -311,6 +311,9 @@ class FakeBoard:
             self.pixels = {"args": args, "prelude": prelude}
             return 0, ("RESULT fill (True, '(255, 0, 0)')\nRESULT show_bits (False, '150 edges for 192 bits')\n"
                        "DONE\n")
+        if name == "sound_led.py":
+            self.sound_led = args
+            return 0, "RESULT led (True, '20 writes')\nRESULT led_with_uart (False, 'OSError(-261,)')\nDONE\n"
         if name == "fsstate.py":
             return 0, self.listings.pop(0)
         if name == "info.py":
@@ -416,6 +419,25 @@ def test_pixels_is_skipped_without_a_header_pin(capsys):
     session("amoled", dev, no_reset=True).run(["pixels"])
     assert "SKIP pixels: the S3 AMOLED has no header pin" in capsys.readouterr().out
     assert "neopixel_pack.py" not in dev.calls
+
+
+BOX_MACHINE = "Spotpear S3-1.28 LCD BOX (version c65a092c3f) with ESP32S3 (MakerBlocks ESP ABI 1)"
+
+
+def test_sound_led_opens_the_uart_of_the_box(capsys):
+    dev = FakeBoard(machine=BOX_MACHINE, board="spotpear-s3-lcd-128-box", features=("display-240x240",))
+    assert session("box", dev, no_reset=True).run(["sound_led"]) == 1
+    out = capsys.readouterr().out
+    assert dev.sound_led == {"uart": [1, 3, 4]}
+    assert "PASS sound_led.led: 20 writes" in out
+    assert "FAIL sound_led.led_with_uart: OSError(-261,)" in out
+
+
+def test_sound_led_is_skipped_on_the_other_boards(capsys):
+    dev = FakeBoard()
+    session("c3", dev, no_reset=True).run(["sound_led"])
+    assert "SKIP sound_led: not for the C3 MiniTV" in capsys.readouterr().out
+    assert "sound_led.py" not in dev.calls
 
 
 def test_media_skips_what_is_not_connected(capsys):

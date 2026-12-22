@@ -62,6 +62,20 @@ def scale(buf, gain):
     return buf
 
 
+def normalize(buf, peak, limit):
+    peak = max(0, min(32767, int(peak)))
+    limit = max(100, min(6400, int(limit)))
+    loudest = 0
+    for i in range(0, len(buf) - 1, 2):
+        loudest = max(loudest, abs(struct.unpack_from("<h", buf, i)[0]))
+    gain = max(100, min(limit, peak * 100 // loudest)) if loudest else 100
+    if gain > 100:
+        for i in range(0, len(buf) - 1, 2):
+            v = struct.unpack_from("<h", buf, i)[0] * gain
+            struct.pack_into("<h", buf, i, _clamp(v // 100 if v >= 0 else -(-v // 100)))
+    return gain
+
+
 # ---- encoder (tests only; the editor has its own in TypeScript, both must agree) ----------------
 
 def encode_block(samples, index=0):

@@ -1,1 +1,8 @@
 record_wav: all reads before the data is written True | bytes True | file = header + data True
+recorded at 0 -> file (0, 0)
+recorded at 100 -> file (1600, -1600)
+recorded at 1196 -> file (19136, -19136)
+recorded at 2000 -> file (29000, -29000)
+recorded at 30000 -> file (30000, -30000)
+play_wav ADPCM: bytes read 768 mono True rate 16000 samples 1515 loudest True
+settling: 2048-byte reads 7 for 200 ms True | again 0

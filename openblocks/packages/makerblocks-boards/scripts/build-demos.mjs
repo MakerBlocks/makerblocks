@@ -147,6 +147,25 @@ function svgCostume(costume) {
 }
 
 /**
+ * The project.json entry of a sound (`demo.sounds`, scripts/demos/sounds.mjs): what the editor uploads to the board as
+ * /assets/sounds/<name>.wav when the program plays it.
+ * @param {{name: string, wav: Buffer}} sound - its name and WAV file (a 44-byte header, 16-bit mono)
+ * @returns {object} the sound entry (the asset id is the md5 of the file)
+ */
+function wavSound(sound) {
+  const md5 = createHash('md5').update(sound.wav).digest('hex')
+  return {
+    name: sound.name,
+    assetId: md5,
+    dataFormat: 'wav',
+    format: '',
+    rate: sound.wav.readUInt32LE(24),
+    sampleCount: sound.wav.readUInt32LE(40) / 2,
+    md5ext: `${md5}.wav`,
+  }
+}
+
+/**
  * A sprite target with SVG costumes (`demo.sprites`): what the editor uploads to the board as
  * /assets/sprites/<name>/ when the program creates the sprite.
  * @param {{name: string, costumes: Array<{name: string, svg: string}>}} sprite - what to embed: a name and SVG costumes
@@ -209,7 +228,7 @@ function project(demo) {
           // more backdrops a demo draws on (`demo.backdrops`, e.g. the sprites demo's sky; TODO 110)
           ...(demo.backdrops ?? []).map(svgCostume),
         ],
-        sounds: [],
+        sounds: (demo.sounds ?? []).map(wavSound),
         volume: 100,
         layerOrder: 0,
         tempo: 60,
@@ -236,6 +255,7 @@ for (const [name, demo] of Object.entries(demos)) {
   for (const backdrop of demo.backdrops ?? []) {
     zip.file(`${createHash('md5').update(backdrop.svg).digest('hex')}.svg`, backdrop.svg, { date })
   }
+  for (const sound of demo.sounds ?? []) zip.file(wavSound(sound).md5ext, sound.wav, { date })
   for (const sprite of demo.sprites ?? []) {
     for (const costume of sprite.costumes) {
       zip.file(`${createHash('md5').update(costume.svg).digest('hex')}.svg`, costume.svg, { date })

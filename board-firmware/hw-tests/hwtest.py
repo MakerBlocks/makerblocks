@@ -69,6 +69,7 @@ BOARDS = {
         "display": "display-240x240",
         "pin": 1,
         "sen55_i2c": [1, 3, 4],  # no default I2C: makerblocks_engines.enable_i2c(1, 3, 4) first
+        "sound_led": [1, 3, 4],  # the UART (number, TX, RX) open while the LED is written
         "split": "box_split.py",
     },
     "amoled": {
@@ -119,7 +120,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "media", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -708,6 +709,19 @@ class Session:
             ok, detail = value if isinstance(value, tuple) else (False, value)
             r.check("pixels." + key, ok, detail)
         r.check("pixels.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_sound_led(self):
+        """The LED while a UART is open, a recording and a project sound played by its path (device/sound_led.py)."""
+        r = self.report
+        uart = self.prof.get("sound_led")
+        if not uart:
+            r.line("SKIP", "sound_led", "not for the %s" % self.prof["name"])
+            return
+        rc, out = self.dev.run_script("sound_led.py", {"uart": uart}, timeout=60)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            r.check("sound_led." + key, ok, detail)
+        r.check("sound_led.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_media(self):
         """The screen, touch, camera, SD card, speaker and microphone (device/media.py); what is not connected is
