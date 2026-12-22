@@ -51,9 +51,10 @@ describe('resolveManifestUrls', () => {
     expect(resolved.firmware.images.map((i) => i.url)).toEqual([
       `https://boards.test/c3/firmware/${v}/bootloader.bin`,
       `https://boards.test/c3/firmware/${v}/partition-table.bin`,
+      `https://boards.test/c3/firmware/${v}/ota_data_initial.bin`,
       `https://boards.test/c3/firmware/${v}/micropython.bin`,
     ])
-    expect(resolved.firmware.images.map((i) => i.addr)).toEqual(['0x0', '0x8000', '0x10000'])
+    expect(resolved.firmware.images.map((i) => i.addr)).toEqual(manifest.firmware.images.map((i) => i.addr))
   })
 
   test('resolves the older per-image shape too', () => {
@@ -70,7 +71,9 @@ describe('resolveManifestUrls', () => {
       'static/boards/example-blink/',
     )
     const v = c3Manifest().firmware.version // stage-SPOTPEARC3 keeps example-blink in step (--shared-by)
-    expect(resolved.firmware.images[2].url).toBe(`static/boards/spotpear-c3-minitv-144/firmware/${v}/micropython.bin`)
+    expect(resolved.firmware.images.find((i) => i.name === 'app').url).toBe(
+      `static/boards/spotpear-c3-minitv-144/firmware/${v}/micropython.bin`,
+    )
   })
 
   test('a board without firmware resolves without one', () => {

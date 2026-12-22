@@ -153,7 +153,7 @@ describe('toFirmwareDescriptor', () => {
       const entry = firmware.images.find((i) => i.name === name)
       return { url: `static/boards/spotpear-c3-minitv-144/${entry.url}`, size: entry.size, sha256: entry.sha256 }
     }
-    expect(firmware.images[2].url).toBe(`firmware/${firmware.version}/micropython.bin`)
+    expect(firmware.images.find((i) => i.name === 'app').url).toBe(`firmware/${firmware.version}/micropython.bin`)
     expect(toFirmwareDescriptor(c3Manifest(), 'static/boards/spotpear-c3-minitv-144/')).toEqual({
       version: firmware.version,
       board: 'spotpear-c3-minitv-144',
@@ -163,6 +163,7 @@ describe('toFirmwareDescriptor', () => {
       ...flash,
       bootloader: { addr: 0x0, ...image('bootloader') },
       partitionTable: { addr: 0x8000, ...image('partitionTable') },
+      otaData: { addr: 0xd000, ...image('otaData') },
       app: { addr: 0x10000, ...image('app') },
     })
   })

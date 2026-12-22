@@ -194,12 +194,12 @@ describe('checkCapabilities, static', () => {
   })
 
   test('requires.api against the API in force: manifest, then the live board', () => {
-    const packs = [sensorPack({ requires: { api: '>=1.10' }, peripherals: [] })] // ahead of the bundled 1.9.0
+    const packs = [sensorPack({ requires: { api: '>=1.99' }, peripherals: [] })] // ahead of every bundled API
     expect(checkCapabilities({ board, packs, now: NOW }).packs.sensors).toMatchObject({
       state: 'missing',
       reasons: [{ kind: 'api', text: expect.stringContaining(`manifest says ${c3.manifest.firmware.apiVersion}`) }],
     })
-    const newer = { ...c3.api, apiVersion: '1.10.0' }
+    const newer = { ...c3.api, apiVersion: '1.99.0' }
     const report = checkCapabilities({
       board,
       packs,
@@ -209,7 +209,7 @@ describe('checkCapabilities, static', () => {
     expect(report.packs.sensors.state).toBe('ok')
     expect(report.api).toEqual({
       state: 'compatible',
-      boardVersion: '1.10.0',
+      boardVersion: '1.99.0',
       manifestVersion: c3.manifest.firmware.apiVersion,
       source: 'live',
       firmwareVersion: 'abc',
@@ -228,15 +228,15 @@ describe('checkCapabilities, static', () => {
 
   test("a pack's target on the board replaces requires.api there", () => {
     const packs = [
-      sensorPack({ requires: { api: '>=1.10' }, peripherals: [], targets: { [c3.id]: { api: '>=1.0' } } }),
+      sensorPack({ requires: { api: '>=1.99' }, peripherals: [], targets: { [c3.id]: { api: '>=1.0' } } }),
     ]
     expect(checkCapabilities({ board, packs, now: NOW }).packs.sensors.state).toBe('ok')
     const other = [
-      sensorPack({ requires: { api: '>=1.0' }, peripherals: [], targets: { [c3.id]: { api: '>=1.10' } } }),
+      sensorPack({ requires: { api: '>=1.0' }, peripherals: [], targets: { [c3.id]: { api: '>=1.99' } } }),
     ]
     expect(checkCapabilities({ board, packs: other, now: NOW }).packs.sensors).toMatchObject({
       state: 'missing',
-      reasons: [{ kind: 'api', text: expect.stringContaining('needs API >=1.10') }],
+      reasons: [{ kind: 'api', text: expect.stringContaining('needs API >=1.99') }],
     })
   })
 
