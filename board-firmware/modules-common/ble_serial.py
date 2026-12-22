@@ -250,6 +250,7 @@ class BLESerial(io.IOBase):
         self.line_coding = DEFAULT_LINE_CODING + (None,)
         self._host_credits = 0  # bytes we may still notify (host -> us grants)
         self._throttled = False  # host has written CREDITS at least once
+        self._host_reset = False  # host has written 0: nothing is sent until its next grant
         self._grant = 0  # bytes the host may still write (our grants)
         self._consumed = 0
         self._on_dtr = on_dtr
@@ -364,6 +365,7 @@ class BLESerial(io.IOBase):
             self.ctrl = 0
             self._host_credits = 0
             self._throttled = False
+            self._host_reset = False
             self._consumed = 0
             if b"raw REPL;" in self._tx:  # a tool's own exchange over USB would confuse the editor's
                 self._tx = bytearray()
@@ -444,13 +446,19 @@ class BLESerial(io.IOBase):
         self._ble.gatts_write(self.h_line_coding, encode_line_coding(*lc))
 
     def _on_credits(self, grant):
-        self._throttled = True
         if grant == 0:
+            # The host starts over: its next grant is a first one again
             self._host_credits = 0
-        else:
-            self._host_credits += grant
-        if not self._grant:
+            self._throttled = False
+            self._host_reset = True
+            return
+        if not self._throttled:
+            # The host writes its first grant once it subscribed, which MicroPython does not report. What was granted
+            # when it connected came before that, and it never saw it.
+            self._throttled = True
             self._grant_initial()
+        self._host_reset = False
+        self._host_credits += grant
         self._pump()
 
     # ---- credits / status ----------------------------------------------------------------------
@@ -492,7 +500,7 @@ class BLESerial(io.IOBase):
             return
         while self._tx:
             n = min(len(self._tx), self.max_payload)
-            if self._throttled:
+            if self._throttled or self._host_reset:
                 n = min(n, self._host_credits)
             if n <= 0:
                 break

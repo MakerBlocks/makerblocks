@@ -23,7 +23,7 @@ describe('SerialPort.open()', () => {
     expect(bridge.ctrlLinesWrites).toEqual([0])
     expect(bridge.pins).toEqual({ dtr: false, rts: false, en: 'released', boot: 'released' })
     // The initial RXD grant is the whole receive window; the bridge's initial TXD grant reached the port.
-    expect(bridge.hostCreditWrites).toEqual([BUFFERS.rxRingBytes])
+    expect(bridge.hostCreditWrites).toEqual([0, BUFFERS.rxRingBytes])
     expect(bridge.grants).toEqual([BUFFERS.txRingBytes])
 
     const info = port.getBridgeInfo()

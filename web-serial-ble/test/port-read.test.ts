@@ -21,24 +21,24 @@ describe('SerialPort.readable', () => {
     const { bridge, port } = await createRig()
     await port.open({ baudRate: 115200 })
     await settle()
-    expect(bridge.hostCreditWrites).toEqual([BUFFERS.rxRingBytes])
+    expect(bridge.hostCreditWrites).toEqual([0, BUFFERS.rxRingBytes])
 
     // 4000 bytes sit in the port's queue: nothing has been consumed, no credits go back.
     bridge.fromTarget(pattern(4000))
     await settle(2)
     expect(bridge.rxdNotifications.reduce((a, b) => a + b, 0)).toBe(4000)
-    expect(bridge.hostCreditWrites).toEqual([BUFFERS.rxRingBytes])
+    expect(bridge.hostCreditWrites).toEqual([0, BUFFERS.rxRingBytes])
 
     const reader = getReader(port)
     await readExactly(reader, 4000)
     await settle()
-    expect(bridge.hostCreditWrites).toEqual([BUFFERS.rxRingBytes])
+    expect(bridge.hostCreditWrites).toEqual([0, BUFFERS.rxRingBytes])
 
     // Crossing 16384 / 4 = 4096 consumed bytes returns exactly what was consumed.
     bridge.fromTarget(pattern(200))
     await readExactly(reader, 200)
     await settle()
-    expect(bridge.hostCreditWrites).toEqual([BUFFERS.rxRingBytes, 4200])
+    expect(bridge.hostCreditWrites).toEqual([0, BUFFERS.rxRingBytes, 4200])
     expect(bridge.hostRxdAllowance).toBe(BUFFERS.rxRingBytes)
     reader.releaseLock()
     await port.close()
