@@ -309,6 +309,32 @@ export default function (vm) {
         this.jsonInit(json);
     };
 
+    // OpenBlock / MakerBlocks: scratch-blocks 2 still asks the workspace for its variables, which Blockly 12 calls
+    // deprecated; the variable map gives the same answer
+    ScratchBlocks.Workspace.prototype.getVariablesOfType = function (type) {
+        return this.getVariableMap().getVariablesOfType(type || '');
+    };
+
+    // OpenBlock / MakerBlocks: Blockly fills in a category made while the editor runs (variables, My Blocks), then
+    // also looks for a way to draw the category itself. There is none: the same answer, without the warning
+    const getInflaterForType = ScratchBlocks.Flyout.prototype.getInflaterForType;
+    if (!getInflaterForType.makerblocks) {
+        ScratchBlocks.Flyout.prototype.getInflaterForType = function (type) {
+            return type === 'category' ? null : getInflaterForType.call(this, type);
+        };
+        ScratchBlocks.Flyout.prototype.getInflaterForType.makerblocks = true;
+    }
+
+    // OpenBlock / MakerBlocks: a colour that changes while its sliders are closed has no sliders to move
+    ['updateDom_', 'updateSliderHandles_'].forEach(name => {
+        const update = ScratchBlocks.FieldColourSlider.prototype[name];
+        if (update.makerblocks) return;
+        ScratchBlocks.FieldColourSlider.prototype[name] = function (...args) {
+            if (this.hueSlider_) update.apply(this, args);
+        };
+        ScratchBlocks.FieldColourSlider.prototype[name].makerblocks = true;
+    });
+
     ScratchBlocks.CheckboxBubble.prototype.isChecked = function (blockId) {
         const monitoredBlock = vm.runtime.monitorBlocks._blocks[blockId];
         return monitoredBlock ? monitoredBlock.isMonitored : false;

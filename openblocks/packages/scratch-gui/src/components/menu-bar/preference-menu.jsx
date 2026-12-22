@@ -83,7 +83,8 @@ const PreferenceMenu = ({
             ref={menuRef}
             onKeyDown={handleKeyDown}
         >
-            <button
+            {/* OpenBlock / MakerBlocks: not a button, it is inside the Settings button; the row takes the focus */}
+            <div
                 className={styles.option}
                 onClick={handleOnOpen}
                 data-menu-item
@@ -99,7 +100,7 @@ const PreferenceMenu = ({
                     className={styles.expandCaret}
                     src={dropdownCaret}
                 />
-            </button>
+            </div>
             <Submenu
                 place={isRtl ? 'left' : 'right'}
                 className={styles.preferenceSubmenu}

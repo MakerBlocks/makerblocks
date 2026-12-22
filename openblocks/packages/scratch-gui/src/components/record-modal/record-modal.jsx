@@ -21,6 +21,7 @@ const RecordModal = props => {
         <Modal
             className={styles.modalContent}
             contentLabel={intl.formatMessage(messages.title)}
+            id="recordModal"
             onRequestClose={props.onCancel}
         >
             <Box className={styles.body}>
