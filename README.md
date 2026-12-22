@@ -447,7 +447,9 @@ equivalence checks, so route A is dropped (plan decision 5).
 **The words.**
 - *Fork*: a private copy of someone else's code that we edit directly. `openblocks/` is a fork of
   `scratch-editor` (base `develop` at `d4eb487`, 2026-09-05; the 4.7 GB upstream history is not
-  carried, so an upstream update is `git diff d4eb487..develop` applied under `openblocks/`).
+  carried, so an upstream update is `git diff d4eb487..develop` applied under `openblocks/`. Taken over early from
+  Scratch 16.1.0, so an update finds them in place: the repair of missing variables on load (scratch-vm), and the SVG
+  tag prefixes and the sandbox without `unsafe-eval` (scratch-svg-renderer, scratch-paint)).
 - *Upstream*: the original project we copied from, the Scratch Foundation's repository.
 - *Consume from npm*: install their published packages (`@scratch/scratch-gui`,
   `@scratch/scratch-vm`) as dependencies and write our code around them, never editing their files.
