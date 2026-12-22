@@ -427,9 +427,11 @@ arguments say the part's number (`key`), settings (`params`), address, I2C bus a
   program runs (a reporter dropped on it) leaves that one alone.
 - **A setup block removed** removes its part and the part's wires. Undo brings both back as they were.
   Parts wired to the removed part stay, with their wires loose.
-- **A part placed on the Wiring tab** whose pack has a setup block gets one, appended to the
-  "when board starts" script (or set apart when there is none). A copy of a numbered part takes the
-  next free number. Its block is made once the pack is loaded.
+- **A part placed on the Wiring tab** whose pack has a setup block gets one in a "when board starts"
+  script: the one that has setup blocks already, else the top one, after its last setup block, else
+  straight under the hat (so before the blocks that use the part, and never after a `forever`). With no
+  such script the block is set apart, and greyed out until it is put under one. A copy of a numbered part
+  takes the next free number. Its block is made once the pack is loaded.
 - **A part changed on the Wiring tab** (jumpers, number, rewired) changes its block. A pin argument
   that names the part's own pin (`@neopixel-1:DIN`) is left as it is, since it follows the wiring.
 - **A part removed on the Wiring tab** removes its setup block (the stack closes up); undo brings it back.
@@ -437,7 +439,11 @@ arguments say the part's number (`key`), settings (`params`), address, I2C bus a
   without its part; a block that names a part (by the pack's key, or a pin of the part in a pin menu)
   that no running setup block sets up. On the Wiring tab such a part is drawn faded. The generator
   writes nothing for a greyed statement or hat script, `False` for a greyed condition and `0` for a
-  greyed value. An upload with greyed blocks asks first ("3 blocks are greyed out … Upload anyway?").
+  greyed value; live, the VM does the same (`vm.setGreyedBlocks`, per sprite: a greyed block runs
+  nothing, not even its inputs). A greyed block's tooltip says why ("Greyed out: it uses a pin of
+  Expander 1, which nothing sets up.") and what it does then; the pin plan's warnings follow it in the
+  same tooltip (`makerblocks-block-notes.js`). An upload with greyed blocks asks first ("3 blocks are
+  greyed out … Upload anyway?").
 - **Loading a project** links its setup blocks to the parts of the same kind and number; it neither
   places nor removes parts. Projects from before the link are not upgraded (nobody used it yet).
 

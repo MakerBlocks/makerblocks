@@ -846,7 +846,8 @@
         "{pin} ⚠": "{pin} ⚠",
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin}은(는) {use}을(를) 지원하지 않아요: 다른 핀을 고르세요",
-        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "배선 탭에서 {pin}에 {parts}이(가) 연결되어 있어요: 이 블록이 그것을 위한 것인지 확인하세요"
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "배선 탭에서 {pin}에 {parts}이(가) 연결되어 있어요: 이 블록이 그것을 위한 것인지 확인하세요",
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "회색: 설정되지 않은 {part}의 핀을 쓰고 있어요."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "LED 25개, 버튼 2개, 핀 한 줄이 있는 주머니 크기의 컴퓨터. V1과 V2가 있어요.",
@@ -1420,6 +1421,10 @@
         "set fan to [PERCENT] %": "팬을 [PERCENT] %로 정하기",
         "Dogs come with one of two screens, and the dog finds out which one it has. Choose it here if the picture is shifted, garbled or upside down.": "강아지에는 두 가지 화면 중 하나가 달려 있고, 어느 것인지 강아지가 스스로 알아냅니다. 그림이 밀리거나 깨지거나 거꾸로 보이면 여기에서 고르세요.",
         "Automatic": "자동",
-        "The dog asks the screen when a program starts.": "프로그램이 시작될 때 강아지가 화면에 물어봅니다."
+        "The dog asks the screen when a program starts.": "프로그램이 시작될 때 강아지가 화면에 물어봅니다.",
+        "Greyed out: this setup block is not in a script, so it never runs.": "회색: 이 설정 블록은 어떤 스크립트에도 들어 있지 않아서 실행되지 않아요.",
+        "Greyed out: this setup block's part is not on the Wiring tab.": "회색: 이 설정 블록의 부품이 배선 탭에 없어요.",
+        "Greyed out: no setup block in a script sets up what this block uses.": "회색: 이 블록이 쓰는 것을 설정하는 설정 블록이 어떤 스크립트에도 없어요.",
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "회색 블록은 아무것도 하지 않아요. 값은 0, 조건은 거짓이 돼요."
     }
 }

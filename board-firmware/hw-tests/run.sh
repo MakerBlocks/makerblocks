@@ -2,7 +2,7 @@
 # Pre-release hardware tests for the SpotPear boards: one entry point, always through the board lock.
 #
 #   run.sh [options] <board> <suite>...     board: c3 | box | amoled | supermini | microbit
-#                                           suite: info | abi | natmod | bench | all | clean
+#                                           suite: info | abi | natmod | pixels | bench | all | clean
 #   run.sh ports                            list the serial ports (touches no board)
 #
 # Options (before the board):

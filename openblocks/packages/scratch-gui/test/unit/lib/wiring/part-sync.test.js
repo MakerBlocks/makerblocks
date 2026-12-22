@@ -1,8 +1,8 @@
 import {bundledPartsFor, getBundledBoard, getBundledPack} from '@makerblocks/boards';
 
 import {
-    addressOf, addressText, applyValues, blockChangesForDiagram, busOfPins, busPins, diagramForBlocks, greyedBlocks, linkToParts,
-    linksOf, unusedParts, valuesOfPart
+    addressOf, addressText, applyValues, blockChangesForDiagram, busOfPins, busPins, diagramForBlocks, greyedBlocks,
+    greyedNote, greyReasons, linkToParts, linksOf, unusedParts, valuesOfPart
 } from '../../../../src/lib/wiring/part-sync';
 import {configurePart, removePart} from '../../../../src/lib/wiring/diagram';
 
@@ -199,6 +199,34 @@ describe('greyed out', () => {
     test('a block that names an expander no setup block sets up; a key worked out while running is left alone', () => {
         expect([...greyedBlocks(placed, links, [setup('s1')], [use('b1', '2'), use('b2', null)], partOf)])
             .toEqual(['b1']);
+    });
+
+    test('says why each block is greyed out', () => {
+        const floating = [setup('s1', {}, false)];
+        const reasons = greyReasons(placed, links, floating, [use('b1', '1'), plain('b2', [`@${part.id}:P3`])],
+            partOf);
+        expect(Object.fromEntries(reasons)).toEqual({
+            s1: {why: 'loose'},
+            b1: {why: 'notSetUp'},
+            b2: {why: 'partUnused', part: part.id}
+        });
+        const empty = Object.assign({}, placed, {parts: placed.parts.filter(p => p.id !== part.id)});
+        expect(Object.fromEntries(greyReasons(empty, links, [setup('s1')], [], partOf))).toEqual({
+            s1: {why: 'noPart'}
+        });
+    });
+
+    test('a greyed block says why in its tooltip, in the app\'s language', () => {
+        const say = text => `«${text}»`;
+        expect(greyedNote({why: 'loose'}, placed, say)).toBe(
+            '«Greyed out: this setup block is not in a script, so it never runs.»\n' +
+            '«A greyed-out block does nothing: a value reads as 0 and a condition as false.»');
+        expect(greyedNote({why: 'partUnused', part: part.id}, placed, say).split('\n')[0]).toBe(
+            `«Greyed out: it uses a pin of ${part.name}, which nothing sets up.»`);
+        expect(greyedNote({why: 'notSetUp'}, placed, say).split('\n')[0]).toBe(
+            '«Greyed out: no setup block in a script sets up what this block uses.»');
+        expect(greyedNote({why: 'noPart'}, placed, say).split('\n')[0]).toBe(
+            '«Greyed out: this setup block\'s part is not on the Wiring tab.»');
     });
 
     test('a part with no setup block at all (a project from before) is unused', () => {

@@ -846,7 +846,8 @@
         "{pin} ⚠": "{pin} ⚠",
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} 不支持 {use}：请选择其他引脚",
-        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "在“接线”标签页里，{pin} 接着 {parts}：请确认这个积木是给它用的"
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "在“接线”标签页里，{pin} 接着 {parts}：请确认这个积木是给它用的",
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "已变灰：它用到了未被设置的 {part} 的引脚。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",
@@ -1420,6 +1421,10 @@
         "set fan to [PERCENT] %": "将风扇设为 [PERCENT] %",
         "Dogs come with one of two screens, and the dog finds out which one it has. Choose it here if the picture is shifted, garbled or upside down.": "机器狗有两种屏幕，它会自己识别装的是哪一种。如果画面偏移、花屏或上下颠倒，请在这里选择。",
         "Automatic": "自动",
-        "The dog asks the screen when a program starts.": "程序启动时，机器狗会查询屏幕。"
+        "The dog asks the screen when a program starts.": "程序启动时，机器狗会查询屏幕。",
+        "Greyed out: this setup block is not in a script, so it never runs.": "已变灰：这个设置积木不在任何脚本里，所以永远不会运行。",
+        "Greyed out: this setup block's part is not on the Wiring tab.": "已变灰：这个设置积木的元件不在“接线”标签页上。",
+        "Greyed out: no setup block in a script sets up what this block uses.": "已变灰：没有任何脚本里的设置积木设置这个积木用到的东西。",
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "变灰的积木什么也不做：数值为 0，条件为假。"
     }
 }

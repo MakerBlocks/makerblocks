@@ -846,7 +846,8 @@
         "{pin} ⚠": "{pin} ⚠",
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} no admite {use}: elige otro pin",
-        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} está cableado a {parts} en la pestaña Cableado: comprueba que este bloque es para eso"
+        "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} está cableado a {parts} en la pestaña Cableado: comprueba que este bloque es para eso",
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Atenuado: usa un pin de {part}, que no está configurado."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "El ordenador de bolsillo con 25 LED, dos botones y una fila de pines, en sus versiones V1 y V2.",
@@ -1420,6 +1421,10 @@
         "set fan to [PERCENT] %": "fijar el ventilador al [PERCENT] %",
         "Dogs come with one of two screens, and the dog finds out which one it has. Choose it here if the picture is shifted, garbled or upside down.": "Los perros llevan una de dos pantallas, y el perro averigua cuál tiene. Elígela aquí si la imagen sale desplazada, alterada o al revés.",
         "Automatic": "Automático",
-        "The dog asks the screen when a program starts.": "El perro consulta a la pantalla al iniciar un programa."
+        "The dog asks the screen when a program starts.": "El perro consulta a la pantalla al iniciar un programa.",
+        "Greyed out: this setup block is not in a script, so it never runs.": "Atenuado: este bloque de configuración no está en ningún programa, así que nunca se ejecuta.",
+        "Greyed out: this setup block's part is not on the Wiring tab.": "Atenuado: el componente de este bloque de configuración no está en la pestaña Cableado.",
+        "Greyed out: no setup block in a script sets up what this block uses.": "Atenuado: ningún bloque de configuración de un programa configura lo que usa este bloque.",
+        "A greyed-out block does nothing: a value reads as 0 and a condition as false.": "Un bloque atenuado no hace nada: un valor vale 0 y una condición, falso."
     }
 }

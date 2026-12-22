@@ -287,6 +287,19 @@ class BlockCached {
         this._blockFunction = runtime.getOpcodeFunction(opcode);
         this._definedBlockFunction = typeof this._blockFunction !== 'undefined';
 
+        // OpenBlock / MakerBlocks: a greyed-out block (`runtime.greyedBlocks`) runs nothing, not even its inputs: a
+        // statement is skipped, a value is the constant it is greyed to.
+        if (!this._isHat && runtime.greyedBlocks && runtime.greyedBlocks.has(this.id)) {
+            const value = runtime.greyedBlocks.get(this.id);
+            this._blockFunction = null;
+            this._definedBlockFunction = false;
+            if (value !== null) {
+                this._isShadowBlock = true;
+                this._shadowValue = value;
+            }
+            return;
+        }
+
         // Store the current shadow value if there is a shadow value.
         const fieldKeys = Object.keys(fields);
         this._isShadowBlock = (
