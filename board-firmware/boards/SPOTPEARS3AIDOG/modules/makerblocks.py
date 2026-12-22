@@ -1,13 +1,14 @@
 name = "makerblocks"
 
-# MakerBlocks block API for the SpotPear ESP32-S3 AI Dog. WORK IN PROGRESS: written from the pin list before the dog
-# arrived, build-verified only (README.ESP32-S3-AI-Dog.md; every unverified constant says TO VERIFY).
+# MakerBlocks block API for the SpotPear ESP32-S3 AI Dog. WORK IN PROGRESS: build-verified only, not run on
+# a real dog yet (README.ESP32-S3-AI-Dog.md; what is still open says TO VERIFY).
 #
 # The S3 BOX's makerblocks.py with this board's wiring: the same public functions where the hardware is the same kind
 # (drawing, sprites, sound, buttons, battery, radio, files), so programs move between the S3 boards, plus the dog's
-# legs (set_leg, dog_pose, dog_walk, ...). Hardware goes through the frozen drivers: oled (SSD1306 / SH1106 128x64
-# over I2C, LVGL), dog (the four leg servos), button (BOOT), battery, power and machine.I2S for the NS4168
-# amplifier. No touch, no LCD, no codec, no microphone, no LED.
+# legs and tail (set_leg, dog_pose, dog_walk, wag_tail, ...), touch button, lamp and fan. Hardware goes through the
+# frozen drivers: oled (SH1106 / SSD1306 128x64 over I2C, LVGL), dog (the servos), button (BOOT and the touch button),
+# led (status LED), lamp (four colour LEDs), fan, mic, battery, power and machine.I2S for the NS4168 amplifier.
+# No touch screen, no codec.
 
 # System/General imports
 import os
@@ -34,7 +35,7 @@ import makerblocks_engines
 import makerblocks_sound
 
 BOARD = "spotpear-s3-ai-dog"
-SCREEN_WIDTH = 128  # TO VERIFY on the real dog: 128x64 is the usual size of these OLEDs
+SCREEN_WIDTH = 128
 SCREEN_HEIGHT = 64
 
 # The legacy generator always passes 128x128 to draw_grid (the C3 panel size). When True, a grid requested at exactly
@@ -54,6 +55,7 @@ I2S_SDOUT = 7
 _i2c = None
 _display = None
 _button = None
+_touch = None
 _i2s_tx = None
 _i2s_tx_rate = 0
 _i2s_tx_channels = 0
@@ -549,13 +551,62 @@ def button_setup_event_handler():
     _btn().start()
 
 
+# The touch button: a touch chip that holds GPIO10 high while a finger is on it.
+TOUCH_BUTTON_PIN = 10
+
+
+def touch_button(event=0):
+    """The touch button: 0 = a finger is on it now; 1 a tap, 2 a long press, 3 a double tap, each told once."""
+    global _touch
+    if _touch is None:
+        import button
+
+        _touch = button.Button(TOUCH_BUTTON_PIN, active_low=False)
+        _touch.on_double(lambda: None)  # wait for a second tap, so a double tap is not also a tap
+        _touch.start()
+    event = int(event)
+    if event == 1:
+        v = _touch.pressed()
+    elif event == 2:
+        v = _touch.long_pressed()
+    elif event == 3:
+        v = _touch.double_clicked()
+    else:
+        v = _touch.is_down()
+    return 1 if v else 0
+
+
+#
+# LEDs and fan
+#
+
+def set_led(boolean):
+    """The status LED (a WS2812 on GPIO48) on, a soft white, or off."""
+    import led
+
+    led.set(boolean != 0)
+
+
+def set_lamp(color, light=0):
+    """Give one of the lamp's lights (1..4) or all (0) a colour 0xRRGGBB; 0 switches it off."""
+    import lamp
+
+    lamp.color(color, light)
+
+
+def set_fan(percent):
+    """Run the optional fan at 0..100 % (the board setting Fan says where it is)."""
+    import fan
+
+    return fan.speed(percent)
+
+
 ##############################################################################
 ##############################################################################
 #
 # Audio: an NS4168 mono class-D amplifier straight on I2S0 (data IO7, BCLK IO15, LRCLK IO16), no codec, no MCLK and
 # so no hardware volume: the volume is a gain on the samples (makerblocks_adpcm.scale for files, the tone's amplitude
-# for tones). The NS4168 plays the left slot, the right one or their mix depending on how its CTRL pin is strapped
-# (TO VERIFY on the real dog); mono I2S sends the left slot, as xiaozhi's boards with this amplifier do.
+# for tones). Mono I2S sends the left slot, the one this dog's amplifier plays.
 #
 
 def _i2s_release():
@@ -690,8 +741,45 @@ def set_speaker_mute(mute=1):
 
 
 def audio_off():
-    """Stop I2S (the NS4168 goes quiet without a clock)."""
+    """Stop I2S (the NS4168 goes quiet without a clock) and the microphone."""
     _i2s_release()
+    import mic
+
+    mic.stop()
+
+
+def rms_level(samples, full_scale=8000):
+    """0..100 loudness of an array of 16-bit samples (RMS relative to full_scale)."""
+    n = len(samples)
+    if n == 0:
+        return 0
+    acc = 0
+    for s in samples:
+        acc += s * s
+    rms = math.sqrt(acc / n)
+    return min(100, int(rms * 100 // full_scale))
+
+
+def mic_level(rate=16000):
+    """0..100 microphone loudness from 1024 samples (64 ms)."""
+    import mic
+
+    return rms_level(mic.read(1024, rate))
+
+
+def record_wav(path, ms=2000, rate=16000):
+    """Record the microphone (mono, 16-bit) for ms milliseconds into a WAV file, written when the sound is complete.
+    Returns the bytes of sound."""
+    import struct
+    import mic
+
+    data = mic.read(rate * int(ms) // 1000, rate)
+    size = len(data) * 2
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + size, b"WAVE", b"fmt ", 16, 1, 1, rate, rate * 2, 2,
+                            16, b"data", size))
+        f.write(data)
+    return size
 
 
 
@@ -1310,9 +1398,9 @@ def note_frequency(note):
 ##############################################################################
 ##############################################################################
 #
-# The dog's legs (dog.py): four hip servos, 1 front left, 2 front right, 3 back left, 4 back right. Angles are the
-# leg's: 90 = straight down, more = the foot forward. Every move blocks until it is done. WORK IN PROGRESS: the
-# servo type, direction, range and the poses are TO VERIFY on the real dog.
+# The dog's servos (dog.py): the legs 1 front left, 2 front right, 3 back left, 4 back right and the tail. Leg angles
+# are the leg's: 90 = straight down, more = the foot forward. Every move blocks until it is done. WORK IN PROGRESS:
+# the range and how the poses look are TO VERIFY on the real dog.
 #
 
 def set_leg(leg, angle):
@@ -1344,7 +1432,7 @@ def dog_pose(name="stand", ms=400):
 
 
 def dog_walk(direction="forward", steps=1, speed=50):
-    """Trot steps steps "forward", "backward", "left" or "right" at a speed 1..100, then stand."""
+    """Walk steps steps "forward", "backward", "left" or "right" at a speed 1..100, then stand."""
     import dog
 
     return dog.walk(direction, steps, speed)
@@ -1357,8 +1445,22 @@ def dog_wave(times=3):
     dog.wave(times)
 
 
+def set_tail(angle):
+    """Turn the tail to an angle (0..180, 90 = the middle) at once."""
+    import dog
+
+    return dog.tail(angle)
+
+
+def wag_tail(times=3):
+    """Wag the tail and stop in the middle."""
+    import dog
+
+    dog.wag(times)
+
+
 def relax_legs(leg=0):
-    """Let one leg (1..4) or all (0) go limp: the servo stops holding its angle."""
+    """Let one leg (1..4), the tail (5) or all (0) go limp: the servo stops holding its angle."""
     import dog
 
     dog.relax(leg)

@@ -1,6 +1,6 @@
-# SpotPear ESP32-S3 AI Dog (WORK IN PROGRESS). The module is assumed to be an N16R8 like the S3 BOX: 16 MB QIO flash
+# SpotPear ESP32-S3 AI Dog (WORK IN PROGRESS). The module is an N16R8 like the S3 BOX's: 16 MB QIO flash
 # at 80 MHz, 8 MB octal PSRAM (sdkconfig.spiram_oct), 240 MHz (sdkconfig.240mhz), BLE (sdkconfig.ble).
-# TO VERIFY on the real dog: the flash size (esptool flash_id) and the PSRAM type (the vendor firmware's boot log).
+# The flash size and the PSRAM type are those the owner's firmware for the dog is built with.
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=
