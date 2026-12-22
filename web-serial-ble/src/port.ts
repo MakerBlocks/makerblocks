@@ -141,6 +141,16 @@ function clampPayload(value: number): number {
   return Math.min(LINK.maxPayload, Math.max(LINK.minPayload, Math.floor(value)))
 }
 
+/** How often `open()` connects before it gives up on a link that breaks off. */
+const OPEN_ATTEMPTS = 3
+
+/**
+ * Whether an operation failed because the link is gone (or never came up), not because of what the device is.
+ * @param error What a Web Bluetooth call threw.
+ * @returns `true` for Chrome's NetworkError ("GATT Server is disconnected", "Connection attempt failed").
+ */
+const isLinkLoss = (error: unknown): boolean => error instanceof DOMException && error.name === 'NetworkError'
+
 /**
  * A Web Serial `SerialPort` carried over GATT.
  *
@@ -278,9 +288,7 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
     const coding = lineCodingFromSerialOptions(options)
     this.#state = 'opening'
     try {
-      const reused = await this.#connectLink()
-      if (!reused || (!this.#v1 && !this.#nus)) await this.#discover()
-      await this.#configure(coding, !reused)
+      await this.#establish(coding)
       this.#createStreams()
       this.#state = 'open'
     } catch (error) {
@@ -372,6 +380,28 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
   // ---- link ------------------------------------------------------------------------------------------------
 
   /**
+   * Connect, find the services and set the link up. A connection that breaks off meanwhile is tried again: with a weak
+   * signal the first attempts often do (a board at -91 dBm never answered, at -27 dBm it always did).
+   * @param coding The line coding to write.
+   */
+  async #establish(coding: LineCoding): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const reused = await this.#connectLink()
+        if (!reused || (!this.#v1 && !this.#nus)) await this.#discover()
+        await this.#configure(coding, !reused)
+        return
+      } catch (error) {
+        if (!isLinkLoss(error)) throw error
+        await this.#dropLink()
+        if (attempt >= OPEN_ATTEMPTS)
+          throw new DOMException('The Bluetooth connection to the board broke off.', 'NetworkError')
+        await sleep(this.#options.reconnectBackoffMs)
+      }
+    }
+  }
+
+  /**
    * Connect the GATT server, or reuse a link lingering from the last `close()`. Returns `true` when reused.
    * @returns `true` when a lingering link was reused.
    */
@@ -396,7 +426,8 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
     let v1Service: BluetoothRemoteGATTService | null = null
     try {
       v1Service = await server.getPrimaryService(SERVICE_UUID)
-    } catch {
+    } catch (error) {
+      if (isLinkLoss(error)) throw error // it could not be asked, which says nothing about the device
       v1Service = null
     }
     if (v1Service) {
@@ -418,7 +449,8 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
     let nusService: BluetoothRemoteGATTService | null = null
     try {
       nusService = await server.getPrimaryService(NUS.SERVICE)
-    } catch {
+    } catch (error) {
+      if (isLinkLoss(error)) throw error
       nusService = null
     }
     if (!nusService) {

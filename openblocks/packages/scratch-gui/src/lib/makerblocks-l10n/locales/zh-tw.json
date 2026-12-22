@@ -721,7 +721,8 @@
         "gui.connection.insecurePage.what": "請在 {site} 開啟編輯器，或向此頁面的管理者索取 https 網址。",
         "gui.hardwareHeader.insecurePage": "連接開發板需要 https 網址",
         "gui.connection.nothingChosen": "沒有在瀏覽器的清單中選擇開發板。",
-        "gui.connection.wifi.hintOwnNetwork": "開發板還沒有設定 Wi-Fi？等它啟動後按住 BOOT 3 秒：螢幕會顯示一個 Wi-Fi 名稱和一個代碼。用這台電腦加入該 Wi-Fi（密碼就是代碼），然後輸入螢幕上的位址和代碼。"
+        "gui.connection.wifi.hintOwnNetwork": "開發板還沒有設定 Wi-Fi？等它啟動後按住 BOOT 3 秒：螢幕會顯示一個 Wi-Fi 名稱和一個代碼。用這台電腦加入該 Wi-Fi（密碼就是代碼），然後輸入螢幕上的位址和代碼。",
+        "gui.connection.bluetooth.brokeOff": "藍牙連線中斷了。開發板可能離得太遠：請把它放到同一個房間、靠近電腦的地方，然後重試。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",

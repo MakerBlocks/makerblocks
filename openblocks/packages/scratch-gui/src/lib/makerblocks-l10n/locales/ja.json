@@ -721,7 +721,8 @@
         "gui.connection.insecurePage.what": "{site} でエディターを開くか、このページの管理者に https のアドレスを聞いてください。",
         "gui.hardwareHeader.insecurePage": "ボードには https のアドレスが必要です",
         "gui.connection.nothingChosen": "ブラウザーの一覧でボードが選ばれませんでした。",
-        "gui.connection.wifi.hintOwnNetwork": "ボードにまだ Wi-Fi を設定していない場合は、起動してから BOOT を3秒押します。画面に Wi-Fi 名とコードが表示されます。このコンピューターをその Wi-Fi につなぎ（パスワードはコードと同じ）、画面のアドレスとコードを入力してください。"
+        "gui.connection.wifi.hintOwnNetwork": "ボードにまだ Wi-Fi を設定していない場合は、起動してから BOOT を3秒押します。画面に Wi-Fi 名とコードが表示されます。このコンピューターをその Wi-Fi につなぎ（パスワードはコードと同じ）、画面のアドレスとコードを入力してください。",
+        "gui.connection.bluetooth.brokeOff": "Bluetooth の接続が切れました。ボードが遠すぎるようです。同じ部屋のコンピューターの近くに置いて、もう一度試してください。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",

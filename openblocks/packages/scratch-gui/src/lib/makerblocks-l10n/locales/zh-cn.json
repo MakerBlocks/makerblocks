@@ -721,7 +721,8 @@
         "gui.connection.insecurePage.what": "请在 {site} 打开编辑器，或向此页面的管理者索取 https 地址。",
         "gui.hardwareHeader.insecurePage": "连接开发板需要 https 地址",
         "gui.connection.nothingChosen": "没有在浏览器的列表中选择开发板。",
-        "gui.connection.wifi.hintOwnNetwork": "开发板还没有设置 Wi-Fi？等它启动后按住 BOOT 3 秒：屏幕会显示一个 Wi-Fi 名称和一个代码。用这台电脑加入该 Wi-Fi（密码就是代码），然后输入屏幕上的地址和代码。"
+        "gui.connection.wifi.hintOwnNetwork": "开发板还没有设置 Wi-Fi？等它启动后按住 BOOT 3 秒：屏幕会显示一个 Wi-Fi 名称和一个代码。用这台电脑加入该 Wi-Fi（密码就是代码），然后输入屏幕上的地址和代码。",
+        "gui.connection.bluetooth.brokeOff": "蓝牙连接中断了。开发板可能离得太远：请把它放到同一个房间、靠近电脑的地方，然后重试。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",
