@@ -6,7 +6,7 @@ import sys
 import json
 
 BOARD = "makergo-esp32c3-supermini"
-FEATURES = ["buttons-1", "led", "pins-13", "pwm", "adc", "i2c", "uart", "spi", "onewire", "wifi", "espnow", "ble",
+FEATURES = ["buttons-1", "led", "pins-13", "pwm", "adc", "i2c", "uart", "spi", "onewire", "wifi", "wifi-direct", "espnow", "ble",
             "bootloader-cmd", "fat-vfs"]
 
 
@@ -52,8 +52,23 @@ def info_dict(machine=None, release=None):
         "micropython": release,
         "built": _build_date(),
         "api": api_version(),
-        "features": list(FEATURES),
+        "type": firmware_type(),
+        "features": list(FEATURES) + list(_firmware("FEATURES", ())),
     }
+
+
+def _firmware(name, default):
+    try:
+        import makerblocks_firmware  # one per firmware type: ../types
+
+        return getattr(makerblocks_firmware, name)
+    except ImportError:
+        return default
+
+
+def firmware_type():
+    """Which firmware type runs: "standard" or "wireless"."""
+    return _firmware("TYPE", "standard")
 
 
 def info(machine=None, release=None):

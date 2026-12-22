@@ -271,3 +271,51 @@ def test_a_missing_or_broken_header_bundle_is_refused(tmp_path, capsys):
     (tmp_path / "bad.tar.gz").write_bytes(b"not gzip")
     assert run_stage(tmp_path, b, extra=["--headers", str(tmp_path / "bad.tar.gz")]) == 1
     assert "not a .tar.gz" in capsys.readouterr().err
+
+
+def make_types_manifest(tmp_path):
+    p = make_manifest(tmp_path)
+    m = json.loads(p.read_text())
+    m.update({"id": "makergo-esp32c3-supermini", "variantKind": "firmware",
+              "variants": [{"id": "wireless", "name": "Wireless updates", "firmware": "wireless", "status": "wip"},
+                           {"id": "standard", "name": "Standard"}]})
+    m["firmware"].update({"flashFreq": "80m", "flashMode": "dio"})
+    p.write_text(json.dumps(m))
+    return p
+
+
+def test_another_firmware_type_is_an_alternative_and_no_longer_wip(tmp_path):
+    manifest = make_types_manifest(tmp_path)
+    own = json.loads(manifest.read_text())["firmware"]
+    build = make_build(tmp_path, "abc1234567_wireless", ota=True)
+    assert run_stage(tmp_path, build, manifest=manifest, api=make_api(tmp_path, "1.10.0"), extra=["--type", "wireless"]) == 0
+    m = json.loads(manifest.read_text())
+    [alt] = m["firmware"].pop("alternatives")
+    assert m["firmware"] == own, "the board's own firmware stays"
+    assert (alt["id"], alt["version"], alt["apiVersion"], alt["built"]) == (
+        "wireless", "abc1234567_wireless", "1.10.0", "2026-09-10")
+    assert alt["release"] == "fw-makergo-esp32c3-supermini-abc1234567_wireless"
+    assert [(i["name"], i["addr"]) for i in alt["images"]] == [
+        ("bootloader", "0x0"), ("partitionTable", "0x8000"), ("otaData", "0xd000"), ("app", "0x10000")]
+    assert "status" not in m["variants"][0]
+
+
+def test_each_firmware_type_keeps_the_others_images(tmp_path):
+    manifest = make_types_manifest(tmp_path)
+    previous = tmp_path / "previous"
+    folder = tmp_path / "board" / "firmware"
+    for version, extra in (("aaaaaaaaaa_wireless", ["--type", "wireless"]), ("aaaaaaaaaa", []), ("bbbbbbbbbb", []),
+                           ("bbbbbbbbbb_wireless", ["--type", "wireless"])):
+        assert run_stage(tmp_path, make_build(tmp_path, version), version=version.split("_")[0], manifest=manifest,
+                         previous=previous, extra=extra) == 0
+    assert sorted(os.listdir(folder)) == ["bbbbbbbbbb", "bbbbbbbbbb_wireless"]
+    assert len(json.loads(manifest.read_text())["firmware"]["alternatives"]) == 1
+
+
+def test_a_type_needs_its_own_image_and_a_variant(tmp_path, capsys):
+    manifest = make_types_manifest(tmp_path)
+    assert run_stage(tmp_path, make_build(tmp_path, "abc1234567"), manifest=manifest, extra=["--type", "wireless"]) == 1
+    assert "is not the wireless firmware" in capsys.readouterr().err
+    build = make_build(tmp_path, "abc1234567_huge")
+    assert run_stage(tmp_path, build, manifest=manifest, extra=["--type", "huge"]) == 1
+    assert "has no firmware type 'huge'" in capsys.readouterr().err

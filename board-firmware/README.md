@@ -729,10 +729,25 @@ Bluetooth on while an extension's UART service still runs.
   Wi-Fi stops the chip (`BLE assert emi.c`), even with Wi-Fi switched off again. A program that uses Bluetooth
   therefore restarts the board once without Wi-Fi (`makerblocks_net._take_bluetooth()`).
 
+The SuperMini has two firmware types, since both cannot fit in its 4 MB (`boards/MAKERGOC3SUPERMINI/mpconfigvariant_WIRELESS.cmake`):
+
+| | Standard | Wireless updates |
+|---|---|---|
+| Build | `make build-MAKERGOC3SUPERMINI` | `make build-MAKERGOC3SUPERMINI-WIRELESS` |
+| Image / slot | 2.75 MB / 3 MB | 1.77 MB / two slots of 1.81 MB (about 43 KB left) |
+| Files | 960 KB | 320 KB |
+| LVGL | yes | no |
+| Compiler | -O2 | -Os: loops 5 %, floats 15 %, making text 28 % slower (measured on a C3 MiniTV) |
+
+`makerblocks_board.info()["type"]` says which one runs (`types/<type>/makerblocks_firmware.py`); the board's manifest has a
+variant per type (`variantKind: "firmware"`). Each type has its own partition table. The editor's installer reads the board's
+present one and clears the start of a file area that moved, because `inisetup.py` stops on anything else it finds there.
+
 Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused,
 a broken one rolled back; on the C3 MiniTV: programs over Wi-Fi, update mode. The other board was the computer's
 Wi-Fi or Bluetooth adapter, so the speeds measured (Wi-Fi about 1 minute, Bluetooth about 7 for 2.8 MB) are not those of a
-computer's own. Built only: the AMOLED, the AI Dog, the SuperMini.
+computer's own. Built only: the AMOLED, the AI Dog. The SuperMini's
+Wireless image ran on the C3 MiniTV (the same chip) from its app partition; its two slots have not been tried.
 
 ## Tests
 
