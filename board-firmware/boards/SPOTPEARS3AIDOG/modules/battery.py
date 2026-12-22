@@ -1,8 +1,8 @@
 # battery.py - Li-ion voltage / percentage for the SpotPear ESP32-S3 AI Dog (WORK IN PROGRESS).
 #
 # GPIO2 = ADC1 channel 1 behind a 100k / 100k divider with 100 nF to GND (from the pin list's picture), so the
-# battery is twice the pin voltage. One Li-ion cell, 3.0..4.2 V. No charger status pin is known on this board:
-# is_charging() answers False. The S3 BOX's curve and code otherwise.
+# battery is twice the pin voltage. One Li-ion cell, 3.0..4.2 V. No charger status is known on this board (the
+# owner's firmware sets GPIO1 up as an input for one but never reads it): is_charging() answers False. The S3 BOX's curve and code otherwise.
 import machine
 from micropython import const
 

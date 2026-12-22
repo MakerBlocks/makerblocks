@@ -7,7 +7,7 @@ import json
 
 BOARD = "spotpear-s3-ai-dog"
 FEATURES = [
-    "display-128x64", "servos-4", "buttons-1", "audio-out", "battery",
+    "display-128x64", "servos-5", "buttons-2", "led", "audio-out", "audio-in", "battery",
     "wifi", "espnow", "ble", "ble-direct", "ota", "bootloader-cmd", "littlefs-vfs", "assets",
 ]
 
