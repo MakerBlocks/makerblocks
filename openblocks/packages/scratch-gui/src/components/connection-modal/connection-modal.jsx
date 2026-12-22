@@ -103,6 +103,7 @@ const ConnectionModalComponent = props => {
                     connectBy={props.connectBy}
                     switchingTo={props.switchingTo}
                     onCancel={props.onCancel}
+                    ways={props.transportChoice ? props.transportChoice.ways : null}
                     onOtherWay={props.onOtherWay}
                     onRetry={props.onScanning}
                 />

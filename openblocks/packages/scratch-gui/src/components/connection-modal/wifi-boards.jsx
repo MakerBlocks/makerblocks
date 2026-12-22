@@ -13,7 +13,7 @@ import styles from './connection-modal.css';
 const messages = defineMessages({
     address: {
         id: 'gui.connection.wifi.address',
-        defaultMessage: 'Name or address, such as makerblocks-1a2b',
+        defaultMessage: 'Name or address',
         description: 'Field of the connection dialog for a board on the network that is not in the list'
     },
     code: {
@@ -151,28 +151,39 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
                 </div>
             ))}
             <div className={styles.wifiTyped}>
-                <input
-                    aria-label={intl.formatMessage(messages.address)}
-                    data-testid="wifi-address"
-                    placeholder={intl.formatMessage(messages.address)}
-                    spellCheck="false"
-                    value={place}
-                    onChange={handlePlace}
-                />
-                <input
-                    aria-label={intl.formatMessage(messages.code)}
-                    data-testid="wifi-code"
-                    inputMode="numeric"
-                    placeholder={intl.formatMessage(messages.code)}
-                    value={code}
-                    onChange={handleCode}
+                <label>
+                    <span>{intl.formatMessage(messages.address)}</span>
+                    <input
+                        data-testid="wifi-address"
+                        placeholder="makerblocks-1a2b"
+                        spellCheck="false"
+                        value={place}
+                        onChange={handlePlace}
+                    />
+                </label>
+                <label>
+                    <span>{intl.formatMessage(messages.code)}</span>
+                    <input
+                        data-testid="wifi-code"
+                        inputMode="numeric"
+                        placeholder="12345678"
+                        value={code}
+                        onChange={handleCode}
+                    />
+                </label>
+            </div>
+            <div className={styles.wifiHint}>
+                <FormattedMessage
+                    defaultMessage="A browser cannot search the network. Boards appear here once you connected them by USB with “Programming over Wi-Fi” on in the Board settings." // eslint-disable-line @stylistic/max-len
+                    description="Connection dialog: where the list of boards on the network comes from"
+                    id="gui.connection.wifi.hint"
                 />
             </div>
             <div className={styles.wifiHint}>
                 <FormattedMessage
-                    defaultMessage="A browser cannot search the network. Boards appear here once you connected them by USB with “Programming over Wi-Fi” on in the Board settings. In update mode a board shows its name and code on its screen." // eslint-disable-line @stylistic/max-len
-                    description="Connection dialog: where the list of boards on the network comes from"
-                    id="gui.connection.wifi.hint"
+                    defaultMessage="No Wi-Fi set up on the board yet? Let it start, then hold BOOT for 3 seconds: its screen shows a Wi-Fi name and a code. Join that Wi-Fi with this computer (the code is the password), then type the address and the code from the screen." // eslint-disable-line @stylistic/max-len
+                    description="Connection dialog: reaching a board that knows no network, in its update mode"
+                    id="gui.connection.wifi.hintOwnNetwork"
                 />
             </div>
         </div>

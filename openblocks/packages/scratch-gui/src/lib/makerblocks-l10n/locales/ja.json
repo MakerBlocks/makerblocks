@@ -695,10 +695,10 @@
         "gui.connection.transport.connectWifi": "Wi-Fi で接続",
         "gui.connection.transport.wifi": "Wi-Fi",
         "gui.connection.transport.wifiText": "ケーブルなしで、同じネットワークのどこからでも。",
-        "gui.connection.wifi.address": "名前またはアドレス（例：makerblocks-1a2b）",
+        "gui.connection.wifi.address": "名前またはアドレス",
         "gui.connection.wifi.code": "コード（8桁）",
         "gui.connection.wifi.forget": "{board} を忘れる",
-        "gui.connection.wifi.hint": "ブラウザーはネットワークの中を探せません。ボードの設定で「Wi-Fi でプログラミング」をオンにして、一度 USB で接続したボードがここに表示されます。更新モードでは、ボードの画面に名前とコードが出ます。",
+        "gui.connection.wifi.hint": "ブラウザーはネットワークの中を探せません。ボードの設定で「Wi-Fi でプログラミング」をオンにして、一度 USB で接続したボードがここに表示されます。",
         "gui.connection.wifi.insecure": "Wi-Fi での接続は、エディターのアドレスが https で始まるときだけ使えます。",
         "gui.connection.wifi.offline": "応答なし",
         "gui.connection.wifi.online": "オンライン",
@@ -715,7 +715,13 @@
         "gui.changeFirmware.type": "ファームウェア：{type}",
         "gui.changeFirmware.unreleased": "このファームウェアはまだ公開されていないため、エディターからインストールできません。",
         "gui.changeFirmware.wireless": "これには USB ケーブルを使ってください。Wi-Fi や Bluetooth では、別のファームウェアを入れる空きがボードにないことがあり、メモリーの分け方も違います。ボードを USB で接続してから、ここで変更してください。",
-        "gui.connection.installErases": "このバージョンをインストールすると、ファイルの置き場所が変わるため、プログラムを含むボード上のファイルが消えます。終わったら、もう一度プログラムをアップロードしてください。"
+        "gui.connection.installErases": "このバージョンをインストールすると、ファイルの置き場所が変わるため、プログラムを含むボード上のファイルが消えます。終わったら、もう一度プログラムをアップロードしてください。",
+        "gui.connection.insecurePage.title": "ボードには安全なアドレスが必要です",
+        "gui.connection.insecurePage.text": "ブラウザーに問題はありません。ページが USB、Bluetooth、Wi-Fi 上のボードを使えるのは、アドレスが https で始まるか、同じコンピューターの localhost のときだけです。このページのアドレスは {address} です。",
+        "gui.connection.insecurePage.what": "{site} でエディターを開くか、このページの管理者に https のアドレスを聞いてください。",
+        "gui.hardwareHeader.insecurePage": "ボードには https のアドレスが必要です",
+        "gui.connection.nothingChosen": "ブラウザーの一覧でボードが選ばれませんでした。",
+        "gui.connection.wifi.hintOwnNetwork": "ボードにまだ Wi-Fi を設定していない場合は、起動してから BOOT を3秒押します。画面に Wi-Fi 名とコードが表示されます。このコンピューターをその Wi-Fi につなぎ（パスワードはコードと同じ）、画面のアドレスとコードを入力してください。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",

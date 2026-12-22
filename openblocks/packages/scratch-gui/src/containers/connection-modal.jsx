@@ -267,10 +267,11 @@ class ConnectionModal extends React.Component {
         this.wifiFailed = true;
         this.setState({phase: PHASES.transport, wifiProblem: problem.reason});
     }
-    /** Over Bluetooth: use the cable instead; by cable: ask again how the board is connected. */
+    /** Another way to the board: the cable when that is the only other one, else ask again how it is connected. */
     handleOtherWay () {
-        if (this.state.connectBy === CONNECT_BY.bluetooth) {
-            const {remember} = this.state.transportChoice || {remember: false};
+        const {remember, ways} = this.state.transportChoice || {remember: false, ways: []};
+        // The cable is the only other way: straight to it. With Wi-Fi among them, ask
+        if (this.state.connectBy === CONNECT_BY.bluetooth && !(ways.length > 2)) {
             this.handleChooseTransport(CONNECT_BY.cable, remember);
             return;
         }

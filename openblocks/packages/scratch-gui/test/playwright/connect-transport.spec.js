@@ -119,7 +119,7 @@ test.describe('How is the board connected (decisions 35-39)', () => {
         expect(pageErrors).toEqual([]);
     });
 
-    test('the remembered answer is used without asking; a cancelled list offers the USB cable', async ({page}) => {
+    test('the remembered answer is used without asking; a cancelled list offers another way', async ({page}) => {
         const pageErrors = await openWith(page, {
             deviceId: AMOLED.deviceId,
             storage: {
@@ -143,10 +143,14 @@ test.describe('How is the board connected (decisions 35-39)', () => {
         // no question: straight to the list, with what to pick in it
         await expect(page.getByText('Pick the board in the browser\'s list')).toBeVisible();
         await expect(page.getByTestId('bluetooth-tips')).toContainText('Board not in the list?');
-        await expect(page.getByTestId('connect-other-way')).toHaveText('Use the USB cable instead');
-        await expect(page.getByText('No port selected by the user.')).toBeVisible({timeout: 10000});
-        await expect(page.getByTestId('connect-other-way')).toHaveText('Use the USB cable instead');
+        await expect(page.getByTestId('connect-other-way')).toHaveText('Connect another way');
+        await expect(page.getByText('No board was chosen in the browser\'s list.')).toBeVisible({timeout: 10000});
+        await expect(page.getByTestId('connect-other-way')).toHaveText('Connect another way');
+        // three ways: asked again, and the remembered answer no longer goes by itself
         await page.getByTestId('connect-other-way').click();
+        await expect(outcome(page)).toHaveAttribute('data-outcome', 'transport');
+        await page.getByTestId('connect-transport-cable').click();
+        await page.getByTestId('connect-transport-go').click();
         await expect(outcome(page)).toHaveAttribute('data-outcome', 'version', {timeout: 20000});
         expect(await portRequests(page)).toEqual([{transport: 'ble'}, {transport: 'serial'}]);
         // over the cable the update is offered as usual
