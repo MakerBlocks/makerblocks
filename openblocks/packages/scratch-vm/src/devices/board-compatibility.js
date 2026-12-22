@@ -20,6 +20,8 @@
  * Pure: no I/O, so the unit tests cover every state without a board.
  */
 
+const {firmwareTypeOf} = require('@makerblocks/boards');
+
 const parseVersion = version => String(version || '')
     .replace(/-.*$/, '')
     .split('.')
@@ -87,14 +89,18 @@ const imageNote = (info, api, expected) => {
  * @param {object} found - what the link found: `info` (device-link `BoardInfo`, null when no REPL answered),
  * `api` (the parsed `api.json`, null when the build has none), `error` (the probe / api error text, if any),
  * `diagnosis` (device-link's recovery diagnosis when the probe could not be recovered: `unreadable-port`, `port-gone`)
- * @param {?object} expected - the firmware descriptor of the manifest (`version`, `apiVersion`, `board`), or null
+ * @param {?object} descriptor - the firmware descriptor of the manifest (`version`, `apiVersion`, `board`), or null
  * @param {?object} link - the manifest's link descriptor (`toLinkDescriptor`: `board`, `name`, `identity`,
  * `bannerPrefix`), or null for a board that answers `makerblocks_board.info()`
  * @returns {object} `{state, reason, action, boardId, boardName, built, boardApi, manifestApi, firmwareVersion,
- * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, api}`
+ * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, firmwareType, api}`
  */
-const classifyBoard = (found, expected, link = null) => {
+const classifyBoard = (found, descriptor, link = null) => {
     const info = found.info || null;
+    // A board with several firmware types is compared with the editor's image of the type it runs, whichever is
+    // chosen in the editor.
+    const type = info && link && link.types ? firmwareTypeOf(link.types, info) : null;
+    const expected = type ? type.firmware : descriptor;
     const api = found.api || null;
     const manifestApi = (expected && expected.apiVersion) || null;
     const expectedVersion = (expected && expected.version) || null;
@@ -109,6 +115,7 @@ const classifyBoard = (found, expected, link = null) => {
         firmwareVersion,
         expectedVersion,
         features: info ? info.features || [] : [],
+        firmwareType: type ? type.id : null,
         machine: info ? info.machine : null,
         api,
         updateAvailable: false,

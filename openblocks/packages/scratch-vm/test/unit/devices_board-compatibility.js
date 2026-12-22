@@ -243,3 +243,29 @@ test('a SpotPear board on the port keeps its own verdict while a banner board is
     t.match(silent, {state: 'no-firmware', uploadBlocked: true});
     t.end();
 });
+
+test('a board with firmware types is compared with the editor\'s image of the type it runs', t => {
+    const link = {board: 'makergo-esp32c3-supermini',
+        types: [
+            {id: 'wireless', name: 'Wireless updates', bannerPrefix: 'MakerGO ESP32-C3 SuperMini Wireless', firmware: null},
+            {id: 'standard',
+                name: 'Standard',
+                bannerPrefix: 'MakerGO ESP32-C3 SuperMini',
+                firmware: {version: 'abc', apiVersion: '1.2.0'}}
+        ]};
+    const machine = 'MakerGO ESP32-C3 SuperMini (version abc)';
+    // the editor has the other type chosen: no update to that one is suggested
+    const chosen = {version: 'abc_wireless', apiVersion: '1.2.0'};
+    const old = classifyBoard({info: info({machine, firmwareVersion: 'abc', type: null}), api: api('1.2.0')}, chosen, link);
+    t.match(old, {state: 'compatible', firmwareType: 'standard', expectedVersion: 'abc', updateAvailable: false});
+    const wireless = classifyBoard({
+        info: info({machine: 'MakerGO ESP32-C3 SuperMini Wireless (version abc_wireless)',
+            firmwareVersion: 'abc_wireless',
+            type: 'wireless'}),
+        api: api('1.2.0')
+    }, chosen, link);
+    t.match(wireless, {state: 'compatible', firmwareType: 'wireless', expectedVersion: null, updateAvailable: false},
+        'a type that is not released has nothing to compare with');
+    t.equal(classifyBoard({info: info(), api: api('1.2.0')}, expected).firmwareType, null);
+    t.end();
+});

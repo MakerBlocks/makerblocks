@@ -843,15 +843,17 @@ class VirtualMachine extends EventEmitter {
 
     /**
      * The connected board says which version of itself it is (the micro:bit's `os.uname().machine` names its
-     * processor): that version becomes the one in force, whatever was chosen by hand.
+     * processor; the ESP32-C3 SuperMini says its firmware type): that version becomes the one in force, whatever was
+     * chosen by hand.
      * @param {object} info - the connect policy's verdict (`deviceId`, `state`, `machine`)
      */
     _followConnectedVariant (info) {
-        if (!info || info.state !== 'compatible' || !info.machine) return;
+        if (!info || !info.machine || !(info.state === 'compatible' || info.firmwareType)) return;
         const deviceId = this.runtime.analysisRealDeviceId(info.deviceId || '');
         const entry = this.runtime.boards.get(deviceId);
         if (!entry || !entry.variant) return;
-        const variant = require('@makerblocks/boards').variantOfBanner(entry.written, info.machine);
+        const variant = require('@makerblocks/boards').variantOfBoard(entry.written,
+            {type: info.firmwareType, machine: info.machine});
         if (variant && variant !== entry.variant) this.setBoardVariant(deviceId, variant);
     }
 

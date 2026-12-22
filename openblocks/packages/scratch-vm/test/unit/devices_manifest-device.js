@@ -391,3 +391,21 @@ test('the connected micro:bit says which version it is, and that version comes i
     });
     t.end();
 });
+
+test('the firmware type a connected board says it runs comes into force, with its features', t => {
+    const vm = new VirtualMachine();
+    const entry = vm.runtime.boards.list().find(board => board.id === 'makergo-esp32c3-supermini');
+    t.equal(entry.variant, 'standard', 'the wireless type is not released yet');
+    t.ok(entry.manifest.features.includes('lvgl'));
+    t.equal(entry.DeviceClass.FIRMWARE.version, entry.written.firmware.version);
+    vm.runtime.emit('BOARD_COMPATIBILITY', {
+        deviceId: entry.deviceId,
+        state: 'older',
+        firmwareType: 'wireless',
+        machine: 'MakerGO ESP32-C3 SuperMini Wireless (version abc_wireless)'
+    });
+    t.equal(entry.variant, 'wireless');
+    t.ok(entry.manifest.features.includes('ota') && !entry.manifest.features.includes('lvgl'));
+    t.equal(entry.DeviceClass.FIRMWARE, null, 'nothing to install for a type that is not released');
+    t.end();
+});
