@@ -532,7 +532,8 @@ class BLESerial(io.IOBase):
         import os
 
         if self.dupterm_active and self.repl and hasattr(os, "dupterm_notify"):
-            micropython.schedule(_dupterm_notify, None)
+            # The C function itself: a Ctrl-C it finds would be raised in a Python function around it, and lost
+            micropython.schedule(os.dupterm_notify, None)
 
     def any(self):
         return len(self._rx)
@@ -563,12 +564,6 @@ class BLESerial(io.IOBase):
                 flags |= _MP_STREAM_POLL_RD
             return flags
         return 0
-
-
-def _dupterm_notify(_):
-    import os
-
-    os.dupterm_notify(None)
 
 
 class _StrUUID:

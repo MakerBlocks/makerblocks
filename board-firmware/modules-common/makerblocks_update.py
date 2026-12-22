@@ -49,8 +49,21 @@ def request():
 
 
 def restart(ms=300):
-    """Restart soon, so the answer to the editor still gets out."""
-    machine.Timer(-1).init(mode=machine.Timer.ONE_SHOT, period=ms, callback=lambda t: machine.reset())
+    """Restart soon, so the answer to the editor still gets out; its Wi-Fi connection is closed first, so it knows."""
+    machine.Timer(-1).init(mode=machine.Timer.ONE_SHOT, period=ms, callback=_restart)
+
+
+def _restart(t):
+    import sys
+
+    ws = sys.modules.get("makerblocks_ws")
+    if ws:
+        try:
+            ws.stop()
+            time.sleep_ms(100)
+        except Exception:
+            pass
+    machine.reset()
 
 
 def _count_start():

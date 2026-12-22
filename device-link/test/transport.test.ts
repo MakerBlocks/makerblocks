@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import {
   describeConnection,
+  isWireless,
   getCurrentTransport,
   getTransportPreference,
   pulseReset,
@@ -48,7 +49,7 @@ describe('selectTransport', () => {
 
   test('getTransportPreference is null outside a browser', () => {
     expect(getTransportPreference()).toBeNull()
-    expect(TRANSPORT_KINDS).toEqual(['serial', 'usb', 'ble'])
+    expect(TRANSPORT_KINDS).toEqual(['serial', 'usb', 'ble', 'wifi'])
   })
 
   test('selectSerialApi and requestPort fail with a clear message where nothing is available', async () => {
@@ -160,13 +161,27 @@ describe('choosing the transport', () => {
     expect(describeConnection(blePort('direct'), 'ble')).toEqual({
       transport: 'ble',
       bluetooth: { via: 'direct', name: 'MakerBlocks-BOX-3F2A' },
+      wifi: null,
     })
     expect(describeConnection(blePort('bridge', 'MakerBlocks-Bridge-1C07'), 'ble')).toEqual({
       transport: 'ble',
       bluetooth: { via: 'bridge', name: 'MakerBlocks-Bridge-1C07' },
+      wifi: null,
     })
     // the Nordic UART Service: a board's own service
     expect(describeConnection(blePort(null), 'ble').bluetooth?.via).toBe('direct')
-    expect(describeConnection({} as SerialPort, 'serial')).toEqual({ transport: 'serial', bluetooth: null })
+    expect(describeConnection({} as SerialPort, 'serial')).toEqual({
+      transport: 'serial',
+      bluetooth: null,
+      wifi: null,
+    })
+    const wifi = { target: { name: 'makerblocks-1a2b' }, host: '192.168.1.57' } as unknown as SerialPort
+    expect(describeConnection(wifi, 'wifi').wifi).toEqual({ name: 'makerblocks-1a2b', host: '192.168.1.57' })
+    expect(
+      [describeConnection(wifi, 'wifi'), describeConnection(blePort('direct'), 'ble')].map((info) =>
+        isWireless(info),
+      ),
+    ).toEqual([true, true])
+    expect(isWireless(describeConnection(blePort('bridge'), 'ble'))).toBe(false)
   })
 })

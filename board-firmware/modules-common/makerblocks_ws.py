@@ -4,7 +4,8 @@
 #   GET /            a page that says which board this is
 #   GET /info        {"name": ..., "board": ...}, for the editor to see that the board is on
 #   WebSocket /      the board sends {"nonce": hex, ...}; the editor answers with the hex HMAC-SHA256 of the nonce, its
-#                    key the board's code (makerblocks_net.code()); "ok", then the REPL's bytes in binary messages
+#                    key the board's code (makerblocks_net.code()); "ok", then the REPL's bytes in binary messages,
+#                    and a text message "." every 3 s: a board that was reset says no goodbye, so silence means it
 # The code itself never crosses the network. After five wrong answers the board refuses everyone for a minute.
 import binascii
 import hashlib
@@ -21,11 +22,13 @@ _SO_CALLBACK = 20  # MicroPython: setsockopt(SOL_SOCKET, 20, function) calls it 
 _MP_STREAM_POLL = 3
 _MAX_WRONG = 5
 _LOCK_MS = 60000
+_BEAT_MS = 3000
 
 _server = None
 _link = None  # the editor's connection
 _wrong = 0
 _locked_at = 0
+_beat = None
 
 
 def hmac(key, message):
@@ -49,7 +52,7 @@ class Link(io.IOBase):
         self.ws = websocket.websocket(sock)
         self.nonce = os.urandom(16)
         self.open = False  # the editor proved it knows the code
-        self.repl = True  # False while a firmware update reads the bytes itself
+        self._repl = True
         self._rx = b""
         self._before = None  # the stream the REPL used until now (Bluetooth)
         self._send(1, json.dumps({"makerblocks": 1, "name": makerblocks_net.name(), "board": board(),
@@ -86,13 +89,24 @@ class Link(io.IOBase):
             self.close()
 
     def _ready(self, _):
-        if not self.open:
-            self._fill()
-            if self._rx:
-                answer, self._rx = self._rx, b""
-                self._check(answer)
-        elif self.repl:
-            os.dupterm_notify(None)
+        """Something came before the link is open: the answer to the nonce."""
+        self._fill()
+        if self._rx:
+            answer, self._rx = self._rx, b""
+            self._check(answer)
+
+    @property
+    def repl(self):
+        """Whether the bytes are the REPL's; False while a firmware update reads them itself."""
+        return self._repl
+
+    @repl.setter
+    def repl(self, on):
+        self._repl = on
+        if self.sock is not None:
+            # The C function itself: called from Python, a Ctrl-C it finds would be raised in that Python function
+            # and lost, and the program would run on.
+            self.sock.setsockopt(socket.SOL_SOCKET, _SO_CALLBACK, os.dupterm_notify if on else None)
 
     def _check(self, answer):
         global _link, _wrong, _locked_at
@@ -111,6 +125,8 @@ class Link(io.IOBase):
         self.open = True
         self._send(1, "ok")
         self._before = os.dupterm(self)
+        self.repl = True
+        _start_beat()
 
     # ---- the stream ------------------------------------------------------------------------------
     def readinto(self, buf):
@@ -147,6 +163,21 @@ class Link(io.IOBase):
             os.dupterm(self._before)
         if _link is self:
             _link = None
+            _beat.deinit()
+
+
+def _start_beat():
+    global _beat
+    import machine
+
+    if _beat is None:
+        _beat = machine.Timer(-1)
+    _beat.init(mode=machine.Timer.PERIODIC, period=_BEAT_MS, callback=_send_beat)
+
+
+def _send_beat(_):
+    if _link is not None:
+        _link._send(1, ".")
 
 
 def board():

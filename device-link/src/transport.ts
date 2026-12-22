@@ -8,10 +8,11 @@
  */
 import { serial as bleSerial, type BridgeInfo } from '@makerblocks/web-serial-ble'
 import { serial as usbSerial } from 'web-serial-polyfill'
+import { type WifiSerialPort, wifiSerial } from './wifi-serial'
 
-export type TransportKind = 'serial' | 'usb' | 'ble'
+export type TransportKind = 'serial' | 'usb' | 'ble' | 'wifi'
 
-export const TRANSPORT_KINDS: readonly TransportKind[] = ['serial', 'usb', 'ble']
+export const TRANSPORT_KINDS: readonly TransportKind[] = ['serial', 'usb', 'ble', 'wifi']
 
 /** What the browser offers, as `selectTransport()` sees it. */
 export interface TransportEnv {
@@ -119,6 +120,10 @@ export function getCurrentTransport(): TransportKind | null {
  * @returns The native `navigator.serial`, the WebUSB polyfill, or the BLE polyfill.
  */
 export async function selectSerialApi(kind?: TransportKind | null): Promise<Serial> {
+  if (kind === 'wifi') {
+    currentTransport = 'wifi'
+    return wifiSerial as unknown as Serial
+  }
   const env = await detectTransportEnv()
   const transport = kind ? selectTransport({ ...env, preference: kind }) : selectTransport(env)
   if (kind && transport !== kind) {
@@ -150,6 +155,17 @@ export interface ConnectionInfo {
   transport: TransportKind
   /** Bluetooth only: `direct` when the board runs the BLE serial service itself, `bridge` through a bridge. */
   bluetooth: { via: 'direct' | 'bridge'; name: string | null } | null
+  /** Wi-Fi only: the board's name and the host that answered. */
+  wifi: { name: string | null; host: string | null } | null
+}
+
+/**
+ * Whether a connection is the board's own radio: it has no reset lines, no USB loader, and ends when the board resets.
+ * @param info The connection.
+ * @returns True for Wi-Fi and for Bluetooth without a bridge.
+ */
+export function isWireless(info: ConnectionInfo | null): boolean {
+  return !!info && (info.wifi !== null || info.bluetooth?.via === 'direct')
 }
 
 /**
@@ -160,11 +176,15 @@ export interface ConnectionInfo {
  */
 export function describeConnection(port: SerialPort, transport?: TransportKind | null): ConnectionInfo {
   const kind = transport ?? currentTransport ?? 'serial'
-  if (kind !== 'ble') return { transport: kind, bluetooth: null }
+  if (kind === 'wifi') {
+    const wifi = port as unknown as WifiSerialPort
+    return { transport: kind, bluetooth: null, wifi: { name: wifi.target.name ?? null, host: wifi.host } }
+  }
+  if (kind !== 'ble') return { transport: kind, bluetooth: null, wifi: null }
   const bridge = (port as { getBridgeInfo?: () => BridgeInfo | null }).getBridgeInfo?.() ?? null
   // The Nordic UART Service has no INFO: it is a board's own service (no reset lines to drive).
   const via = bridge?.info?.mode === 'bridge' ? 'bridge' : 'direct'
-  return { transport: kind, bluetooth: { via, name: bridge?.deviceName ?? null } }
+  return { transport: kind, bluetooth: { via, name: bridge?.deviceName ?? null }, wifi: null }
 }
 
 /**

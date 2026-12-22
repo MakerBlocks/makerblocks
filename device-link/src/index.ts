@@ -224,6 +224,7 @@ export {
 export {
   type ConnectionInfo,
   describeConnection,
+  isWireless,
   detectTransportEnv,
   getTransportPreference,
   requestPort,
@@ -257,6 +258,17 @@ export {
   type FakeProbeTable,
   normalizePath,
 } from './fake-board'
+export { type OtaOptions, type OtaStage, OtaUnsupportedError, updateFirmware } from './ota'
+export {
+  lookForBoard,
+  setWifiTarget,
+  WIFI_PORT,
+  type WifiBoardInfo,
+  WifiConnectError,
+  WifiSerialPort,
+  wifiHosts,
+  type WifiTarget,
+} from './wifi-serial'
 export { FakeSerialPort, type FakeSerialPortOptions } from './fake-port'
 export { parsePyArgs, pyBytes, pyStr, unescapePy } from './py'
 
