@@ -20,14 +20,15 @@ const fetcherForFiles = function (files) {
 };
 
 /**
- * The kinds of failure the dialog has a step for; `usb` is the board's DAPLink interface (the micro:bit); `chip` and
- * `flashSize` are the flasher refusing a board the firmware is not for (nothing was written).
+ * The kinds of failure the dialog has a step for; `usb` is the board's DAPLink interface (the micro:bit); `chip`,
+ * `chipRevision` and `flashSize` are the flasher refusing a board the firmware is not for (nothing was written).
  */
 const KINDS = {
     FirmwareDownloadError: 'download',
     FirmwareIntegrityError: 'integrity',
     DaplinkError: 'usb',
     ChipMismatchError: 'chip',
+    ChipRevisionError: 'chipRevision',
     FlashSizeError: 'flashSize'
 };
 
@@ -52,10 +53,18 @@ const chipName = chip => chip.split('(')[0].trim()
 /**
  * What the board has and what the firmware needs, when the flasher refused the board.
  * @param {Error} error - what the flash threw
- * @returns {object} `{board, firmware}`: chip names (`chip`) or flash sizes (`flashSize`); empty otherwise
+ * @returns {object} `{board, firmware}`: chip names (`chip`; with their revision, `ESP32-P4 v1.3`: `chipRevision`) or
+ * flash sizes (`flashSize`); empty otherwise
  */
 const refusal = function (error) {
     if (error.name === 'ChipMismatchError') return {board: chipName(error.chip), firmware: chipName(error.expected)};
+    if (error.name === 'ChipRevisionError') {
+        const name = chipName(error.chip);
+        return {
+            board: `${name} v${Math.floor(error.revision / 100)}.${error.revision % 100}`,
+            firmware: `${name} v${Math.floor(error.required / 100)}`
+        };
+    }
     if (error.name === 'FlashSizeError') {
         return {board: flashBytes(error.detected), firmware: flashBytes(error.required)};
     }
@@ -66,9 +75,10 @@ const refusal = function (error) {
  * What the dialog needs of a failed flash.
  * @param {Error} error - what the flash threw
  * @returns {{message: string, kind: string, url: ?string, touched: boolean}} `kind` is `download`, `integrity`,
- * `usb`, `chip`, `flashSize` or `other`; `message` is the download's reason when there is one; `touched` is true
- * when a write through the USB interface had begun, so the board may hold part of an image; a refusal (`chip`,
- * `flashSize`) adds `board` and `firmware`, what the board has and what the firmware needs
+ * `usb`, `chip`, `chipRevision`, `flashSize` or `other`; `message` is the download's reason when there is one;
+ * `touched` is true when a write through the USB interface had begun, so the board may hold part of an image; a
+ * refusal (`chip`, `chipRevision`, `flashSize`) adds `board` and `firmware`, what the board has and what the firmware
+ * needs
  */
 const flashFailure = function (error) {
     return Object.assign({

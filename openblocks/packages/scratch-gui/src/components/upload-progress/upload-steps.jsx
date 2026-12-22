@@ -122,12 +122,13 @@ const CAUSE_TEXT = {
  * The known causes of a failed firmware install, read from the link's error (`flashFailure`).
  * @param {{kind: ?string, touched: ?boolean}} error - the `uploadError` notification's params
  * @returns {string} notWritten (the download or its check failed, or the USB interface refused before writing) |
- * partial (the USB interface stopped during the write) | wrongChip, flashTooSmall (the flasher refused the board:
- * the firmware is not for it) | other
+ * partial (the USB interface stopped during the write) | wrongChip, oldChip, flashTooSmall (the flasher refused the
+ * board: the firmware is not for it) | other
  */
 const firmwareCause = error => {
     const kind = error && error.kind;
     if (kind === 'chip') return 'wrongChip';
+    if (kind === 'chipRevision') return 'oldChip';
     if (kind === 'flashSize') return 'flashTooSmall';
     if (kind === 'usb') return error.touched ? 'partial' : 'notWritten';
     if (kind === 'download' || kind === 'integrity') return 'notWritten';
@@ -141,6 +142,14 @@ const FIRMWARE_CAUSE_TEXT = {
             defaultMessage="This board has an {board} chip, but this firmware is for an {firmware}. Nothing was written, so the board still runs its previous firmware. Check that the board you chose is the one on the cable." // eslint-disable-line @stylistic/max-len
             description="Firmware install window: the flasher refused the board because its chip is not the one the firmware is built for. {board} and {firmware} are chip names such as ESP32-C3." // eslint-disable-line @stylistic/max-len
             id="gui.uploadProgress.firmware.cause.wrongChip"
+            values={values}
+        />
+    ),
+    oldChip: values => (
+        <FormattedMessage
+            defaultMessage="This board has an {board} chip. Only {firmware} is supported for now. Nothing was written, so the board still runs its previous firmware." // eslint-disable-line @stylistic/max-len
+            description="Firmware install window: the flasher refused the board because its chip is an older revision than the firmware is built for. {board} is the chip with its revision, such as ESP32-P4 v1.3; {firmware} the revision needed, such as ESP32-P4 v3." // eslint-disable-line @stylistic/max-len
+            id="gui.uploadProgress.firmware.cause.oldChip"
             values={values}
         />
     ),
@@ -682,7 +691,7 @@ UploadStep.propTypes = {
     autoCloseCount: PropTypes.number,
     cause: PropTypes.oneOf([
         'check', 'firmware', 'driver', 'noAnswer', 'portLost', 'full', 'other', 'notWritten', 'partial', 'wrongChip',
-        'flashTooSmall'
+        'oldChip', 'flashTooSmall'
     ]),
     causeValues: PropTypes.shape({board: PropTypes.string, firmware: PropTypes.string}),
     log: PropTypes.string.isRequired,

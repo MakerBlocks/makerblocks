@@ -69,6 +69,25 @@ try it on the board: tell us how it goes.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Console.
 
+## ESP32-P4 WIFI6 DEV KIT (Waveshare ESP32-P4-WIFI6-DEV-KIT)
+
+A fast ESP32-P4 board with connectors for a touch display and a camera. Work in progress: the editor has its blocks,
+but its firmware has not been tried on a board yet, so the editor does not install it.
+
+- ESP32-P4, chip version 3 only for now (a board with a version 1 chip is refused with a message), 32 MB of PSRAM,
+  16 MB of flash, the BOOT button, a reset button, a microSD slot, a speaker connector, a headphone jack and a
+  microphone. The Wi-Fi chip on the board (ESP32-C6) is not used, so there is no Wi-Fi or Bluetooth.
+- Connect the USB socket marked USB TO UART.
+- DISPLAY connector: Waveshare's 7-DSI-TOUCH-A or 10.1-DSI-TOUCH-A touch display. The touch blocks give every finger.
+- CAMERA connector: a Raspberry Pi Camera Module 1, 2 or 3. The picture is an image, which the Images blocks take.
+- Twenty-six pins on the 40-pin header (digital, PWM; IO20 to IO23, IO53 and IO54 read analog). IO7 and IO8 are the
+  board's I2C bus, shared with the display, the camera and the audio chip; IO53 switches the speaker amplifier too.
+- Files on the microSD card start with `/sd/`, for example `/sd/photo.bmp`.
+- AI vision blocks find faces, hands with their gesture (one to five fingers, thumb up, thumb down, ok, call me) and QR
+  codes in an image. They run on the board itself: no picture leaves it.
+- Blocks: Pins, Engines, Display, Touch, Camera, Images, AI vision, Sprites, Animation, Sound, Sound files, Microphone, SD card,
+  Sensor (the BOOT button), Timers, Console.
+
 ## BBC micro:bit (V1 and V2)
 
 The pocket-sized board with 25 LEDs. It runs the micro:bit's own MicroPython. The editor connects to the board,

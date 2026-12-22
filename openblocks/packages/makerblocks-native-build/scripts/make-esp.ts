@@ -86,7 +86,7 @@ const makerblocks = cxx ? resolve(values.makerblocks ?? '') : ''
 // libstdc++ of the ESP-IDF toolchain, and the multilib folder of its c++config.h for the firmware's
 // flags (ESP-IDF builds C++ without RTTI).
 const cxxCompiler = `${gcc}/bin/${target.gcc.replace(/gcc$/, 'g++')}`
-const cxxArchFlags = arch === 'rv32imc' ? ['-march=rv32imc_zicsr_zifencei', '-mabi=ilp32'] : []
+const cxxArchFlags = target.clang.filter((flag) => /^-m(arch|abi)=/.test(flag))
 let cxxInclude = ''
 let cxxTarget = ''
 if (cxx) {
@@ -293,6 +293,9 @@ const extra = { ...(intTypes ? {} : { intTypes }), ...(libraries.length ? { libr
 let info: NatmodFirmwareInfo | FirmwareInfo
 if (cxx) {
   const list = readTableList(tablePath)
+  // A firmware that passes floats in FPU registers has an ABI number of its own (makerblocks_abi.h,
+  // MAKERBLOCKS_ABI_NUMBER): the same table, called differently.
+  if (target.toolchain === 'riscv32-esp-elf' && target.floatAbi === 'single') list.abi += 1000
   info = {
     name: values.name,
     arch,

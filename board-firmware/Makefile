@@ -79,12 +79,13 @@ STAGE_SUBDIR_SPOTPEARS3AMOLED143 := spotpear-s3-amoled-143
 STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
 STAGE_SUBDIR_SPOTPEARS3AIDOG     := spotpear-s3-ai-dog
 STAGE_SUBDIR_MAKERGOC3SUPERMINI  := makergo-esp32c3-supermini
+STAGE_SUBDIR_WAVESHAREP4WIFI6    := waveshare-esp32-p4-wifi6-dev-kit
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
 # they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
 # would give the editor's manifest a firmware block, and the editor would then offer an image nobody has run on the
 # board. ALLOW_WIP=1 stages or releases one anyway, once it has been tried on the real hardware.
-WIP_BOARDS := SPOTPEARS3AIDOG
+WIP_BOARDS := SPOTPEARS3AIDOG WAVESHAREP4WIFI6
 
 BOARDS := $(notdir $(wildcard $(ROOT)/boards/*))
 MPY_CROSS := $(MPDIR)/mpy-cross/build/mpy-cross
@@ -185,9 +186,11 @@ $(MPY_CROSS): pin
 	$(MAKE) -C $(MPDIR)/mpy-cross -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
 unix: $(UNIX_MPY)
-$(UNIX_MPY): pin-micropython
+# With our C modules that need no ESP-IDF (those with a micropython.mk), so that the tests run them.
+UNIX_MODULES := $(dir $(wildcard $(ROOT)/cmodules/*/micropython.mk))
+$(UNIX_MPY): $(wildcard $(addsuffix *,$(UNIX_MODULES))) | pin-micropython
 	$(MAKE) -C $(MPDIR)/ports/unix submodules
-	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
+	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)" USER_C_MODULES=$(ROOT)/cmodules
 
 # ---- boards ----------------------------------------------------------------------------------
 # Version header (untracked) consumed by mpconfigboard.h; only rewritten when it changes so ninja
@@ -254,7 +257,7 @@ check-api:
 # mtime 0, gzip header without a time: the bundle carries no clock time) and the firmware description next to it,
 # which must equal the one committed in @makerblocks/native-build/firmware (the editor's copy). stage-<BOARD> puts the
 # bundle next to the images, where the editor looks for it, and release-<BOARD> publishes it with them.
-# The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin).
+# The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin); the first word names the chip's builtins library.
 NATIVE_BUILD     := $(REPO)/openblocks/packages/makerblocks-native-build
 NODE             ?= node
 # The ESP-IDF's GCC (IDF 6.1.1: esp-15.2.0), in IDF_TOOLS_PATH.
@@ -272,7 +275,11 @@ HEADERS_SPOTPEARS3AMOLED143 := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3LCD128BOX := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3AIDOG     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_MAKERGOC3SUPERMINI  := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
-headers_name = makerblocks-$(word 2,$(HEADERS_$(1)))-abi$(ESP_ABI)
+# The P4 passes floats in FPU registers: builtins of its own, and an ABI number 1000 above the table's (make-esp.ts).
+HEADERS_WAVESHAREP4WIFI6    := rv32imafc esp32p4 riscv riscv32-esp-elf ESP32-P4
+HEADERS_ABI_WAVESHAREP4WIFI6 := 1001
+headers_abi = $(or $(HEADERS_ABI_$(1)),$(ESP_ABI))
+headers_name = makerblocks-$(word 2,$(HEADERS_$(1)))-abi$(call headers_abi,$(1))
 
 headers-%: pxt-headers
 	@h="$(HEADERS_$*)"; [ -n "$$h" ] || { echo "no header bundle settings for $*"; exit 1; }
@@ -281,10 +288,10 @@ headers-%: pxt-headers
 	mkdir -p $$out; tmp=$$(mktemp -d $$out/headers-tmp.XXXXXX)
 	clang_headers=$(CLANG_HEADERS_riscv); [ $$backend = xtensa ] && clang_headers=$(CLANG_HEADERS_xtensa)
 	cd $(NATIVE_BUILD)
-	TMPDIR=$$tmp $(NODE) --no-warnings --experimental-strip-types scripts/make-esp.ts --arch $$arch --tree $(MPDIR) \
+	TMPDIR=$$tmp $(NODE) --no-warnings --experimental-strip-types scripts/make-esp.ts --chip $$chip --tree $(MPDIR) \
 	  --gcc $(IDF_TOOLS_PATH)/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
 	  --lib $(BUILTINS_DIR)/libclang_rt.builtins-$$arch.a \
-	  --name "MakerBlocks $$label firmware (MakerBlocks ESP ABI $(ESP_ABI))" --table $(ESP_TABLE) \
+	  --name "MakerBlocks $$label firmware (MakerBlocks ESP ABI $(call headers_abi,$*))" --table $(ESP_TABLE) \
 	  --codal $(ROOT)/cmodules/makerblocks_codal --compat $(ROOT)/compat --pxt $(TOOLS)/pxt-headers \
 	  --makerblocks $(REPO)/tools/makecode-import/cpp \
 	  --headers $$out/$$name.headers.tar.gz --firmware $$out/$$name.json

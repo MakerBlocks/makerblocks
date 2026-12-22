@@ -126,6 +126,11 @@ export interface BoardFirmware {
   built?: string
   apiVersion?: string
   chip?: string
+  /**
+   * The oldest revision of the chip the images run on, as major * 100 + minor (300 is v3.0): the flasher refuses an
+   * older one before it writes anything.
+   */
+  minChipRevision?: number
   flashSize?: string
   flashMode?: string
   flashFreq?: string
@@ -398,9 +403,15 @@ export interface BoardSetting {
   requires?: { module: string }
 }
 
-/** Argument (input or field) types a block can declare. */
+/** Values that are neither a number nor a text: an array (1D or 2D) and an image. */
+export type BoardObjectType = 'array' | 'image'
+
+/**
+ * Argument (input or field) types a block can declare. An `array` or `image` argument is an empty socket that takes a
+ * reporter giving one (`BoardBlock.gives`) or a variable, and nothing else.
+ */
 export type BoardArgumentType =
-  'number' | 'string' | 'menu' | 'matrix' | 'matrix16x16' | 'color' | 'angle' | 'boolean'
+  'number' | 'string' | 'menu' | 'matrix' | 'matrix16x16' | 'color' | 'angle' | 'boolean' | BoardObjectType
 
 export interface BoardMenuItem {
   text: string
@@ -563,6 +574,8 @@ export interface BoardBlock {
   blockType: BoardBlockType
   text: string
   arguments?: Record<string, BoardArgument>
+  /** Reporter blocks: the block gives an array or an image, not a number or a text. */
+  gives?: BoardObjectType
   /** Reporter blocks: hide the monitor checkbox. */
   disableMonitor?: boolean
   /** Free-form note kept with the block (legacy quirks, for instance). */

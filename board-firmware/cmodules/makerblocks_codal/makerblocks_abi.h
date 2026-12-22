@@ -5,7 +5,8 @@
 // firmware symbol it uses is an entry of this table, found by its index: the table is append-only
 // (function-table.txt next to this file), so a module keeps loading on every later firmware with the same ABI. The
 // ESP32 boards have a table of their own ("MakerBlocks ESP ABI", in os.uname().machine), with the same entries on the
-// three boards; a module is built per board for its architecture (rv32imc for the C3, xtensawin for the S3 boards).
+// boards; a module is built per board for its architecture (rv32imc for the C3 and the P4, xtensawin for the S3
+// boards) and calling convention (MAKERBLOCKS_ABI_NUMBER).
 //
 // Relocation ops, read by mp_native_relocate (py/persistentcode.c, patch 0007) from a module's relocation stream,
 // beyond MicroPython 1.29's ops 0-8 and 9+n (entry n of mp_fun_table):
@@ -20,6 +21,15 @@
 #include <stdint.h>
 
 #include "makerblocks_table.h"
+
+// The ABI number modules and boards name: the function table's (@abi), plus 1000 where calls pass floating point
+// numbers in FPU registers (RISC-V's ilp32f, the ESP32-P4). The table is the same, but a module built for the other
+// convention would hand over and read garbage, and MicroPython names both architectures rv32imc.
+#if defined(__riscv_float_abi_single)
+#define MAKERBLOCKS_ABI_NUMBER (MAKERBLOCKS_ABI + 1000)
+#else
+#define MAKERBLOCKS_ABI_NUMBER (MAKERBLOCKS_ABI)
+#endif
 
 // "MBFT", in a little-endian word: tools find the table in an image by it.
 #define MAKERBLOCKS_TABLE_MAGIC (0x5446424D)

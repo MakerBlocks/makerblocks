@@ -48,6 +48,11 @@ try:
         R("probe_gpname", s.gpname())
     except Exception as e:
         R("shimprobe_error", err(e))
+    if ARGS.get("refuses"):  # a module built for another calling convention: the firmware must not run it
+        try:
+            __import__(ARGS["refuses"])
+        except ImportError as e:
+            R("refused", str(e))
 finally:
     sys.path.remove(ARGS["dir"])
 gc.collect()

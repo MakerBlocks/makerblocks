@@ -1,8 +1,8 @@
 // What the CODAL-shaped runtime's headers give MakeCode extensions on the ESP32 boards beyond CODAL's own API
 // (README.MakeCode.md 5.10): the nRF register layer (nrf.h), mbed's and the DAL's names, CODAL's font and long double,
 // compiled by clang.wasm against the ABI 1 header bundles and linked against the firmware's function table, as the
-// editor does. Gated: NATIVE_BUILD_ESP_ABI1_HEADERS is a folder with makerblocks-esp32c3-abi1.headers.tar.gz and
-// makerblocks-esp32s3-abi1.headers.tar.gz (board-firmware's `make headers-<BOARD>`), and NATIVE_BUILD_RISCV_CLANG_WASM and
+// editor does. Gated: NATIVE_BUILD_ESP_ABI1_HEADERS is a folder with makerblocks-esp32c3-abi1.headers.tar.gz,
+// makerblocks-esp32p4-abi1001.headers.tar.gz and makerblocks-esp32s3-abi1.headers.tar.gz (board-firmware's `make headers-<BOARD>`), and NATIVE_BUILD_RISCV_CLANG_WASM and
 // NATIVE_BUILD_XTENSA_CLANG_WASM the two compilers. A chip whose files are missing is skipped.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,8 +17,10 @@ const {
   NATIVE_BUILD_RISCV_CLANG_WASM: riscvWasm,
   NATIVE_BUILD_XTENSA_CLANG_WASM: xtensaWasm,
 } = process.env
-const CHIPS = { esp32c3: riscvWasm, esp32s3: xtensaWasm }
-const headersOf = (chip: string) => join(headersDir ?? '', `makerblocks-${chip}-abi1.headers.tar.gz`)
+const CHIPS = { esp32c3: riscvWasm, esp32p4: riscvWasm, esp32s3: xtensaWasm }
+// The firmware's ABI number: the ESP32-P4's is 1000 above the table's (floats in FPU registers).
+const abiOf = (chip: string) => (chip === 'esp32p4' ? 1001 : 1)
+const headersOf = (chip: string) => join(headersDir ?? '', `makerblocks-${chip}-abi${abiOf(chip)}.headers.tar.gz`)
 const ready = Object.entries(CHIPS)
   .filter(([chip, wasm]) => !!headersDir && !!wasm && existsSync(headersOf(chip)))
   .map(([chip]) => chip)
@@ -30,7 +32,10 @@ describe('the runtime headers for old micro:bit extensions, with clang.wasm', ()
     '%s: compiles and links them against the function table',
     async (chip) => {
       const firmware = JSON.parse(
-        readFileSync(fileURLToPath(new URL(`../firmware/makerblocks-${chip}-abi1.json`, import.meta.url)), 'utf8'),
+        readFileSync(
+          fileURLToPath(new URL(`../firmware/makerblocks-${chip}-abi${abiOf(chip)}.json`, import.meta.url)),
+          'utf8',
+        ),
       ) as FirmwareInfo
       const wasm = CHIPS[chip as keyof typeof CHIPS] ?? ''
       const clang = createWasiClang({
@@ -56,7 +61,7 @@ describe('the runtime headers for old micro:bit extensions, with clang.wasm', ()
       const members = (r.libraryObjects ?? []).map((m) => m.split(':')[1])
       // long double is quad precision on RISC-V: its builtins, and sinl and roundl over the double functions. On
       // Xtensa it is double, and clang calls sin and round themselves.
-      if (chip === 'esp32c3') {
+      if (chip !== 'esp32s3') {
         expect(members).toEqual(
           expect.arrayContaining(['sinl.o', 'roundl.o', 'multf3.o', 'divtf3.o', 'trunctfdf2.o']),
         )
@@ -71,7 +76,10 @@ describe('the runtime headers for old micro:bit extensions, with clang.wasm', ()
     "%s: links the firmware's arrays, SPI, data log, storage and stdio, and says how long the table must be",
     async (chip) => {
       const firmware = JSON.parse(
-        readFileSync(fileURLToPath(new URL(`../firmware/makerblocks-${chip}-abi1.json`, import.meta.url)), 'utf8'),
+        readFileSync(
+          fileURLToPath(new URL(`../firmware/makerblocks-${chip}-abi${abiOf(chip)}.json`, import.meta.url)),
+          'utf8',
+        ),
       ) as FirmwareInfo
       const wasm = CHIPS[chip as keyof typeof CHIPS] ?? ''
       const clang = createWasiClang({

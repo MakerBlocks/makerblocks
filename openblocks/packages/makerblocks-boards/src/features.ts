@@ -23,6 +23,7 @@ export const FEATURES: readonly string[] = Object.freeze([
   'wifi',
   'ble',
   'display',
+  'camera',
   'audio-out',
   'audio-in',
   'battery',

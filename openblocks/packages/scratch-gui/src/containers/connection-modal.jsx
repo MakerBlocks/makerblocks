@@ -388,7 +388,7 @@ class ConnectionModal extends React.Component {
             this.setState({phase: PHASES.flashFailed, flashFailure: data, fileCheck: null});
             return;
         }
-        if (data && ['chip', 'flashSize'].includes(data.kind) && data.board) {
+        if (data && ['chip', 'chipRevision', 'flashSize'].includes(data.kind) && data.board) {
             // The flasher refused the board before writing: the firmware is not for it, so trying again cannot help.
             this.setState({phase: PHASES.flashRefused, flashFailure: data});
             return;
@@ -594,7 +594,7 @@ class ConnectionModal extends React.Component {
             imageNames: manifestFirmware ? manifestFirmware.images.map(image => imageName(image.url)) : [],
             releaseHref: releaseUrl(manifestFirmware),
             releaseTag: manifestFirmware ? manifestFirmware.release || null : null,
-            // a refusal (`chip`, `flashSize`): what the board has and what the firmware needs
+            // a refusal (`chip`, `chipRevision`, `flashSize`): what the board has and what the firmware needs
             board: failure.board || null,
             firmware: failure.firmware || null
         } : null;

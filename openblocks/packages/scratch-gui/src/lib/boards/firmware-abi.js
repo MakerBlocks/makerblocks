@@ -24,7 +24,8 @@ const ESP_BOARDS = {
     'spotpear-c3-minitv-144': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},
     'spotpear-s3-ai-dog': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'spotpear-s3-amoled-143': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
-    'spotpear-s3-lcd-128-box': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'}
+    'spotpear-s3-lcd-128-box': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
+    'waveshare-esp32-p4-wifi6-dev-kit': {arch: 'rv32imc', chip: 'esp32p4', backend: 'riscv'}
 };
 
 /** The last firmware seen per board, for a browser without local storage. */

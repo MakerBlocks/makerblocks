@@ -34,6 +34,8 @@ export interface DeviceArgumentInfo {
 
 export interface DeviceBlockInfo {
   opcode: string
+  /** A reporter's value when it is neither a number nor a text: the VM `ArgumentType` `array` or `picture`. */
+  outputType?: string
   text: string
   blockType: string
   arguments?: Record<string, DeviceArgumentInfo>
@@ -63,6 +65,8 @@ const ARGUMENT_TYPES: Record<string, string> = {
   color: 'color',
   angle: 'angle',
   boolean: 'Boolean',
+  array: 'array',
+  image: 'picture',
 }
 
 /**
@@ -125,6 +129,7 @@ function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinI
       info.arguments[name] = toArgumentInfo(arg, context)
     }
   }
+  if (block.gives) info.outputType = ARGUMENT_TYPES[block.gives]
   if (block.disableMonitor) info.disableMonitor = true
   return info
 }
@@ -368,6 +373,8 @@ export interface FirmwareDescriptor {
   flashMode?: string
   flashFreq?: string
   chip?: string
+  /** The oldest chip revision the images run on, major * 100 + minor (`manifest.firmware.minChipRevision`). */
+  minChipRevision?: number
   /** `manifest.connection.recovery`: what the link may try when the board stops answering. */
   recovery?: string[]
   /** The GitHub release holding the images (`manifest.firmware.release`), for a manual download. */
@@ -385,6 +392,7 @@ export interface FirmwareDescriptor {
     | FirmwareAlternativeDescriptor[]
     | FirmwareFile
     | string
+    | number
     | string[]
     | undefined
 }
@@ -414,6 +422,7 @@ export function toFirmwareDescriptor(
   for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq'] as const) {
     if (firmware[key] !== undefined) descriptor[key] = firmware[key]
   }
+  if (firmware.minChipRevision !== undefined) descriptor.minChipRevision = firmware.minChipRevision
   const file = (entry: { url: string; size?: number; sha256?: string }): FirmwareFile => ({
     url: resolveUrl(entry.url, baseUrl),
     ...(entry.size !== undefined ? { size: entry.size } : {}),

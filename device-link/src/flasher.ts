@@ -25,6 +25,8 @@ export interface FlashImage {
 export interface FlashManifest {
   version?: string
   chip?: string
+  /** The oldest revision of the chip the images run on, as major * 100 + minor (300 is v3.0). */
+  minChipRevision?: number
   flashSize?: string
   flashMode?: string
   flashFreq?: string
@@ -40,6 +42,8 @@ export interface LegacyFirmwareDescriptor {
   flashMode?: string
   flashFreq?: string
   version?: string
+  chip?: string
+  minChipRevision?: number
 }
 
 export type FirmwareDescriptor = FlashManifest | LegacyFirmwareDescriptor
@@ -61,6 +65,8 @@ export function normalizeManifest(descriptor: FirmwareDescriptor): FlashManifest
   }
   return {
     version: legacy.version,
+    chip: legacy.chip,
+    minChipRevision: legacy.minChipRevision,
     flashSize: legacy.flashSize,
     flashMode: legacy.flashMode,
     flashFreq: legacy.flashFreq,
@@ -141,6 +147,8 @@ export interface EsptoolLike {
 
 export interface EspLoaderLike {
   main(mode?: string): Promise<string>
+  /** The connected chip, once `main()` is done; its revision as major * 100 + minor on the ESP32-P4. */
+  chip?: { getChipRevision?(loader: EspLoaderLike): Promise<number> }
   /** The flash chip's JEDEC ID (RDID): manufacturer in bits 0–7, type in 8–15, size ID in 16–23. */
   readFlashId(): Promise<number>
   writeFlash(options: {
@@ -298,6 +306,35 @@ export class ChipMismatchError extends Error {
     this.name = 'ChipMismatchError'
     this.chip = chip
     this.expected = expected
+  }
+}
+
+/**
+ * A chip revision the way Espressif writes it.
+ * @param revision major * 100 + minor.
+ * @returns `v1.3`.
+ */
+export function formatChipRevision(revision: number): string {
+  return `v${Math.floor(revision / 100)}.${revision % 100}`
+}
+
+/** The flasher refused to write because the chip is an older revision than the firmware is built for. */
+export class ChipRevisionError extends Error {
+  readonly chip: string
+  /** The chip's revision, major * 100 + minor. */
+  readonly revision: number
+  /** The oldest revision the firmware runs on. */
+  readonly required: number
+  constructor(chip: string, revision: number, required: number) {
+    super(
+      `This board has an ${chip.split('(')[0].trim()} revision ${formatChipRevision(revision)}; only revision ` +
+        `${formatChipRevision(required)} and newer is supported for now. ` +
+        'Nothing was written: the board still runs what it ran before.',
+    )
+    this.name = 'ChipRevisionError'
+    this.chip = chip
+    this.revision = revision
+    this.required = required
   }
 }
 
@@ -467,6 +504,20 @@ export async function flash(
       await transport.setRTS(true)
       await loader.after('hard_reset')
       throw new ChipMismatchError(chip, expectedChip)
+    }
+    // Another revision of the same chip can have another ROM and memory map (the ESP32-P4 before v3.0).
+    if (manifest.minChipRevision !== undefined && loader.chip?.getChipRevision) {
+      const revision = await loader.chip.getChipRevision(loader)
+      if (revision < manifest.minChipRevision) {
+        log(
+          `Refusing to flash: this chip is revision ${formatChipRevision(revision)}; ` +
+            `the firmware needs ${formatChipRevision(manifest.minChipRevision)} or newer.`,
+        )
+        await transport.setRTS(true)
+        await loader.after('hard_reset')
+        throw new ChipRevisionError(chip, revision, manifest.minChipRevision)
+      }
+      log(`Chip revision: ${formatChipRevision(revision)}`)
     }
     // The chip's flash must hold the firmware: a 16 MB image on a 4 MB board writes fine and then never boots.
     const flashId = await loader.readFlashId()

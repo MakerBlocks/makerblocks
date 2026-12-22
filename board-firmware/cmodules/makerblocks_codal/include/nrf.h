@@ -21,7 +21,8 @@
 // so a write to OUTSET or a read of IN takes a few tens of CPU cycles here with the pin lookup (160 MHz on the C3, 240
 // MHz on the S3), against a few on the nRF. Loops that time by counting reads of IN therefore run longer here.
 //
-// The register layout of these chips: soc/gpio_reg.h of ESP-IDF's esp32c3 and esp32s3 (GPIO base 0x60004000).
+// The register layout of these chips: soc/gpio_reg.h of ESP-IDF's esp32c3 and esp32s3 (GPIO base 0x60004000) and of
+// its esp32p4 (the same offsets from 0x500E0000).
 // SPDX-License-Identifier: MIT
 #ifndef MAKERBLOCKS_NRF_H
 #define MAKERBLOCKS_NRF_H
@@ -34,14 +35,20 @@
 #define SPNRF_GPIO_COUNT 22
 #elif defined(MAKERBLOCKS_SOC_ESP32S3)
 #define SPNRF_GPIO_COUNT 49
+#elif defined(MAKERBLOCKS_SOC_ESP32P4)
+#define SPNRF_GPIO_COUNT 55
+#define SPNRF_GPIO_BASE 0x500E0000u
 #else
 // Another chip: the layer compiles, and the first pin it is asked for raises.
 #define SPNRF_GPIO_COUNT 0
 #endif
 
 // One GPIO register (a test may point this elsewhere).
+#ifndef SPNRF_GPIO_BASE
+#define SPNRF_GPIO_BASE 0x60004000u
+#endif
 #ifndef SPNRF_GPIO_REG
-#define SPNRF_GPIO_REG(offset) (*(volatile uint32_t *)(0x60004000u + (offset)))
+#define SPNRF_GPIO_REG(offset) (*(volatile uint32_t *)(SPNRF_GPIO_BASE + (offset)))
 #endif
 
 namespace spnrf {

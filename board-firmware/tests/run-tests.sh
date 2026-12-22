@@ -43,7 +43,7 @@ for t in "${tests[@]}"; do
     exp=$t.exp
     out=$HERE/$name.out
     (cd "$WORK" && rm -rf ./* && MAKERBLOCKS_BOARD=$board MAKERBLOCKS_BOARD_DIR=$ROOT/boards/$board \
-        MICROPYPATH="$HERE/fakes:$mods:$ROOT/boards/$board:$COMPAT" "$MP" -X heapsize=8M "$t" > "$out" 2>&1)
+        MICROPYPATH="$HERE/fakes:$mods:$ROOT/boards/$board:$COMPAT" "$MP" -X heapsize=24M "$t" > "$out" 2>&1)
     if [ "${UPDATE:-0}" = 1 ]; then
         cp "$out" "$exp"; echo "updated $name.py.exp"; continue
     fi

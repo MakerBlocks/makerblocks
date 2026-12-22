@@ -1,0 +1,11 @@
+description: Finds faces, hands and QR codes in a picture, for the MakerBlocks firmware
+targets: [esp32p4]
+dependencies:
+  idf: ">=6.1.1"
+  # Espressif's ESP-DL and its trained models (MIT), and quirc (ISC). Exact versions: a firmware build must not change
+  # when a registry does.
+  espressif/esp-dl: "3.3.17"
+  espressif/human_face_detect: "0.5.3"
+  espressif/hand_detect: "0.2.2"
+  espressif/hand_gesture_recognition: "0.2.2"
+  espressif/quirc: "1.2.0~1"

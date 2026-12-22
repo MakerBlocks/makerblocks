@@ -35,7 +35,7 @@ test('a failure names its kind and the image for the dialog', t => {
 });
 
 test('a refused flash names the board and the firmware: another chip, or too little flash', t => {
-    const {ChipMismatchError, FlashSizeError} = require('@makerblocks/device-link');
+    const {ChipMismatchError, ChipRevisionError, FlashSizeError} = require('@makerblocks/device-link');
     t.same(flashFailure(new ChipMismatchError('ESP32-C3', 'esp32s3')), {
         message: 'This is an ESP32-C3; the selected board needs an ESP32-S3. Select the right board and try again.',
         kind: 'chip',
@@ -44,6 +44,8 @@ test('a refused flash names the board and the firmware: another chip, or too lit
         board: 'ESP32-C3',
         firmware: 'ESP32-S3'
     });
+    t.match(flashFailure(new ChipRevisionError('ESP32-P4 (revision v1.3)', 103, 300)),
+        {kind: 'chipRevision', url: null, touched: false, board: 'ESP32-P4 v1.3', firmware: 'ESP32-P4 v3'});
     const tooSmall = flashFailure(new FlashSizeError(4 * 1024 * 1024, 16 * 1024 * 1024));
     t.match(tooSmall, {kind: 'flashSize', url: null, touched: false, board: '4 MB', firmware: '16 MB'});
     t.match(tooSmall.message, /4 MB of flash; this firmware needs 16 MB/);
