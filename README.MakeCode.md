@@ -578,6 +578,12 @@ firmware"). Modules are built per board, so the layouts need not match the real 
 
   It is append-only, like the micro:bit's. Adding entries keeps ABI 1. Removing or reordering
   entries means a new ABI.
+- **The ESP32-P4** (`waveshare-esp32-p4-wifi6-dev-kit`) has the same function table under an ABI number of its own,
+  1001. MicroPython calls its architecture `rv32imc` like the C3's, but its firmware passes floating point numbers in
+  FPU registers (`-mabi=ilp32f`), so a C3 module would load and hand over garbage: with another ABI number the
+  firmware refuses it ("module is for MakerBlocks ESP ABI 1, this firmware has ABI 1001"). Its bundle is
+  `makerblocks-esp32p4-abi1001.headers.tar.gz`, built with `libclang_rt.builtins-rv32imafc.a`. On 2026-12-22, 120 of
+  the 192 surveyed extensions build with every function, the same ones as on the C3. No module has run on a P4 yet.
 - **Marking the firmware:** `os.uname().machine` ends in `(MakerBlocks ESP ABI 1)`, e.g.
   `Spotpear C3-1.44 MiniTV (version c65a092c3f) with ESP32C3 (MakerBlocks ESP ABI 1)`. The
   micro:bit's `/MakerBlocks ABI (\d+)/` does not match it. `import makerblocks_abi` gives `ABI`,

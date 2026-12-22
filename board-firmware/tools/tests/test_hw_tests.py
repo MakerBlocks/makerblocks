@@ -256,7 +256,15 @@ def test_natmods_match_their_checksums():
             continue
         for names in hwtest.UPLOADS.values():
             for n in names:
-                assert "%s/%s" % (prof["arch"], n) in sums
+                assert "%s/%s" % (hwtest.natmods_of(prof), n) in sums
+        if prof.get("refuses"):
+            assert "%s/%s.mpy" % (hwtest.natmods_of(prof), prof["refuses"]) in sums
+
+
+def test_the_p4s_other_module_is_the_c3s():
+    """What the ESP32-P4 must refuse is a module that works on the C3."""
+    sums = hwtest.read_sums()
+    assert sums["rv32imafc/c3probe.mpy"] == sums["rv32imc/shimprobe.mpy"] != sums["rv32imafc/shimprobe.mpy"]
 
 
 def test_device_scripts_compile():
@@ -410,6 +418,28 @@ def test_pixels_is_skipped_without_a_header_pin(capsys):
     assert "neopixel_pack.py" not in dev.calls
 
 
+def test_media_skips_what_is_not_connected(capsys):
+    class P4(FakeBoard):
+        def hard_reset(self, settle):
+            self.calls.append("hard_reset")
+
+        def run_script(self, name, args=None, timeout=120, prelude=None):
+            if name != "media.py":
+                return super().run_script(name, args, timeout, prelude)
+            self.media = args
+            return 0, "RESULT screen (None, 'no display on the DISPLAY connector')\nRESULT card (True, '7580 MB')\n" \
+                      "RESULT exposure (False, 'average brightness 0 of 255')\nDONE\n"
+
+    dev = P4(machine="Waveshare ESP32-P4-WIFI6-DEV-KIT (version x) with ESP32P4 (MakerBlocks ESP ABI 1001)")
+    assert session("p4", dev, no_reset=True).run(["media"]) == 1
+    out = capsys.readouterr().out
+    assert dev.media == {"write_card": True, "sound": False} and "hard_reset" in dev.calls
+    assert "SKIP media.screen: no display on the DISPLAY connector" in out
+    assert "PASS media.card: 7580 MB" in out and "FAIL media.exposure" in out
+    session("c3", FakeBoard(), no_reset=True).run(["media"])
+    assert "SKIP media: the C3 MiniTV has no camera or display connector" in capsys.readouterr().out
+
+
 # ---- sizes.py --------------------------------------------------------------------------------
 
 
@@ -422,7 +452,7 @@ def test_parse_size():
 
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("factory", 0x300000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
-            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000)}
+            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000), "WAVESHAREP4WIFI6": ("factory", 0x600000)}
     for board, slot in want.items():
         with open(os.path.join(sizes.BOARDS_DIR, board, "partitions.csv")) as f:
             assert sizes.app_slot(sizes.parse_partitions(f.read())) == slot

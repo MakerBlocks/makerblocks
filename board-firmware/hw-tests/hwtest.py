@@ -46,7 +46,7 @@ PIXELS_DRIVER = os.path.join(HERE, "..", "..", "openblocks", "packages", "makerb
 # ABI 1 firmware may have more, never fewer.
 ABI = 1
 ABI_MIN_COUNT = 190
-ABI_MARKER = "(MakerBlocks ESP ABI %d)" % ABI
+ABI_MARKER = "(MakerBlocks ESP ABI %d)"
 
 BOARDS = {
     "c3": {
@@ -94,6 +94,24 @@ BOARDS = {
         "sen55_i2c": None,  # a default I2C (IO6/IO7), as on the C3 MiniTV
         "split": None,
     },
+    "p4": {
+        "name": "ESP32-P4-WIFI6-DEV-KIT",
+        "kind": "esp32",
+        "match": "Waveshare ESP32-P4-WIFI6-DEV-KIT",
+        "board_id": "waveshare-esp32-p4-wifi6-dev-kit",
+        "arch": "rv32imc",
+        # The C3's architecture for MicroPython, but floats are passed in FPU registers: its modules are a set of
+        # their own, and the board has an ABI number of its own and refuses the C3's.
+        "natmods": "rv32imafc",
+        "abi": 1001,
+        "refuses": "c3probe",
+        "display": None,  # the DSI panel is optional: the media suite looks for it
+        "pin": 1,  # header pin IO1 (pin 22): nothing may be connected
+        "absent_pin": 11,  # as on the SuperMini: the board has IO0 to IO8 but no IO11
+        "sen55_i2c": None,  # a default I2C (IO7/IO8)
+        "split": None,
+        "media": True,
+    },
     "microbit": {
         "name": "micro:bit V2",
         "kind": "microbit",
@@ -101,13 +119,24 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
     "abi": ("strprobe.mpy", "shimprobe.mpy"),
     "natmod": ("pybit_infrared.mpy", "ds18b20.mpy", "sen55.mpy", "features1.mpy"),
 }
+
+
+def natmods_of(prof):
+    """The folder of natmods/ with the modules built for a board."""
+    return prof.get("natmods", prof["arch"])
+
+
+def abi_of(prof):
+    """The MakerBlocks ESP ABI number a board states."""
+    return prof.get("abi", ABI)
+
 
 # Measurements where a bigger value is better (free memory); every other one is a time.
 HIGHER_IS_BETTER = re.compile(r"(heap|free|largest)")
@@ -458,7 +487,9 @@ class Session:
         if not names:
             return True
         sums = read_sums()
-        arch = self.prof["arch"]
+        arch = natmods_of(self.prof)
+        if "abi" in suites and self.prof.get("refuses"):
+            names.append(self.prof["refuses"] + ".mpy")
         local = []
         for n in names:
             rel = "%s/%s" % (arch, n)
@@ -555,7 +586,7 @@ class Session:
             r.line("MEAS", "info.api", info.get("api"))
             r.line("MEAS", "info.built", info.get("built"))
         r.line("MEAS", "info.uname_version", res.get("version"))
-        r.line("MEAS", "info.abi_marker", "yes" if ABI_MARKER in machine else "no")
+        r.line("MEAS", "info.abi_marker", "yes" if ABI_MARKER % abi_of(self.prof) in machine else "no")
         running = res.get("running")
         if isinstance(running, list) and len(running) == 3:
             r.line("MEAS", "info.running_slot", "%s at 0x%x, 0x%x bytes" % (running[0], running[1], running[2]))
@@ -575,14 +606,14 @@ class Session:
 
     def suite_abi(self):
         r = self.report
-        rc, out = self.dev.run_script("abi.py", {"dir": UPLOAD_DIR}, timeout=60)
+        rc, out = self.dev.run_script("abi.py", {"dir": UPLOAD_DIR, "refuses": self.prof.get("refuses")}, timeout=60)
         res = parse_results(out)
         machine = res.get("machine", "")
-        r.check("abi.marker", machine.endswith(ABI_MARKER), machine)
+        r.check("abi.marker", machine.endswith(ABI_MARKER % abi_of(self.prof)), machine)
         if "makerblocks_abi_error" in res:
             r.check("abi.makerblocks_abi", False, res["makerblocks_abi_error"])
         else:
-            r.check("abi.abi", res.get("abi") == ABI, "makerblocks_abi.ABI %s" % res.get("abi"))
+            r.check("abi.abi", res.get("abi") == abi_of(self.prof), "makerblocks_abi.ABI %s" % res.get("abi"))
             count = res.get("count")
             r.check("abi.table_count", isinstance(count, int) and count >= ABI_MIN_COUNT,
                     "%s entries (ABI 1 had %d when the test modules were built)" % (count, ABI_MIN_COUNT))
@@ -602,6 +633,9 @@ class Session:
             r.check("abi.probe_neg", res.get("probe_neg") == -1000, "neg(16) %s, expected -1000" % res.get("probe_neg"))
             r.line("MEAS", "abi.probe_pin_offsets", res.get("probe_pin_offsets"))
             r.line("MEAS", "abi.probe_gpname", res.get("probe_gpname"))
+        if self.prof.get("refuses"):
+            said = res.get("refused", "")
+            r.check("abi.refuses_other_abi", "MakerBlocks ESP ABI %d" % ABI in said, said or "it loaded a module of ABI 1")
         r.check("abi.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def natmod_checks(self, res, out, prefix):
@@ -674,6 +708,24 @@ class Session:
             ok, detail = value if isinstance(value, tuple) else (False, value)
             r.check("pixels." + key, ok, detail)
         r.check("pixels.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_media(self):
+        """The screen, touch, camera, SD card, speaker and microphone (device/media.py); what is not connected is
+        skipped."""
+        r = self.report
+        if not self.prof.get("media"):
+            r.line("SKIP", "media", "the %s has no camera or display connector" % self.prof["name"])
+            return
+        # A display starts only after a hard reset (as after an upload).
+        self.dev.hard_reset(self.opts.settle)
+        rc, out = self.dev.run_script("media.py", {"write_card": True, "sound": bool(self.opts.sound)}, timeout=120)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            if ok is None:
+                r.line("SKIP", "media." + key, detail)
+            else:
+                r.check("media." + key, ok, detail)
+        r.check("media.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def bench_script(self, label, name, args=None, timeout=200):
         r = self.report

@@ -109,6 +109,16 @@ describe('nativeTarget', () => {
             backend: 'xtensa'
         }],
         [{id: 'spotpear-c3-minitv-144'}, {abi: null}, {state: 'esp-runtime', abi: null}],
+        // the ESP32-P4 has an ABI number of its own (floats in FPU registers): its own headers and description
+        [{id: 'waveshare-esp32-p4-wifi6-dev-kit'}, {abi: 1001}, {
+            state: 'ready',
+            abi: 1001,
+            kind: 'esp',
+            boardId: 'waveshare-esp32-p4-wifi6-dev-kit',
+            arch: 'rv32imc',
+            chip: 'esp32p4',
+            backend: 'riscv'
+        }],
         [{id: 'spotpear-s3-amoled-143'}, null, {state: 'esp-unknown', abi: null}],
         [{id: 'some-other-board'}, {abi: 1}, {state: 'not-microbit', abi: null}],
         [null, null, {state: 'not-microbit', abi: null}]

@@ -16,8 +16,11 @@
 
 #define MAKERBLOCKS_BOARD_ID "waveshare-esp32-p4-wifi6-dev-kit"
 #define MICROPY_HW_BOARD_NAME "Waveshare ESP32-P4-WIFI6-DEV-KIT (version " MAKERBLOCKS_FW_VERSION ")"
-#define MICROPY_HW_MCU_NAME "ESP32P4"
-#define MAKERBLOCKS_ESP_ABI 1
+// The MakerBlocks ESP ABI of the native-module runtime: os.uname().machine ends in "(MakerBlocks ESP ABI 1001)", which
+// tells the editor it may build MakeCode C++ for the board. 1001 is function table 1 with hardware float calls
+// (cmodules/makerblocks_codal/makerblocks_abi.h).
+#define MICROPY_HW_MCU_NAME "ESP32P4 (MakerBlocks ESP ABI 1001)"
+#define MAKERBLOCKS_ESP_ABI 1001
 #define MICROPY_PORT_NATIVE_RELOC makerblocks_native_reloc
 #define MICROPY_PORT_NATIVE_RELOC_FIRST_OP (125)
 // Closes the camera, then makerblocks_codal_soft_reset().
