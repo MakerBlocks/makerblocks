@@ -452,7 +452,7 @@ def test_parse_size():
 
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("factory", 0x300000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
-            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000), "WAVESHAREP4WIFI6": ("factory", 0x600000)}
+            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000), "WAVESHAREP4WIFI6": ("factory", 0x800000)}
     for board, slot in want.items():
         with open(os.path.join(sizes.BOARDS_DIR, board, "partitions.csv")) as f:
             assert sizes.app_slot(sizes.parse_partitions(f.read())) == slot

@@ -39,3 +39,6 @@ CONFIG_CAMERA_IMX219=y
 CONFIG_CAMERA_IMX708=y
 CONFIG_CAM_MOTOR_DW9807=y
 CONFIG_CAM_MOTOR_DW9807_AUTO_DETECT=y
+
+# The vision models (components/makerblocks_vision): only the operations they use are compiled in (1.5 MB less code).
+CONFIG_ESPDL_COMPILE_STRIP=y

@@ -1777,6 +1777,94 @@
       }
     },
     {
+      "id": "vision",
+      "name": "AI vision",
+      "color1": "#D9468F",
+      "color2": "#C23A7D",
+      "color3": "#A3306A",
+      "blocks": [
+        {
+          "opcode": "faces",
+          "blockType": "reporter",
+          "text": "faces in [IMAGE] as a 2D array (x, y, width, height, certainty)",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_faces(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "faceCount",
+          "blockType": "reporter",
+          "text": "number of faces in [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "len(image_faces(${IMAGE=None}))",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "gesture",
+          "blockType": "reporter",
+          "text": "gesture of the hand in [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_gesture(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "hands",
+          "blockType": "reporter",
+          "text": "hands in [IMAGE] as a 2D array (x, y, width, height, certainty, gesture)",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "image_hands(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        },
+        "---",
+        {
+          "opcode": "qr",
+          "blockType": "reporter",
+          "text": "text of the QR code in [IMAGE]",
+          "arguments": {
+            "IMAGE": {
+              "type": "image"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "image_qr(${IMAGE=None})",
+            "order": "ATOMIC"
+          }
+        }
+      ]
+    },
+    {
       "id": "sound",
       "name": "Sound",
       "color1": "#CF63CF",

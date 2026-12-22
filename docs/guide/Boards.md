@@ -80,7 +80,9 @@ but its firmware has not been tried on a board yet, so the editor does not insta
 - Twenty-six pins on the 40-pin header (digital, PWM; IO20 to IO23, IO53 and IO54 read analog). IO7 and IO8 are the
   board's I2C bus, shared with the display, the camera and the audio chip; IO53 switches the speaker amplifier too.
 - Files on the microSD card start with `/sd/`, for example `/sd/photo.bmp`.
-- Blocks: Pins, Engines, Display, Touch, Camera, Images, Sprites, Animation, Sound, Sound files, Microphone, SD card,
+- AI vision blocks find faces, hands with their gesture (one to five fingers, thumb up, thumb down, ok, call me) and QR
+  codes in an image. They run on the board itself: no picture leaves it.
+- Blocks: Pins, Engines, Display, Touch, Camera, Images, AI vision, Sprites, Animation, Sound, Sound files, Microphone, SD card,
   Sensor (the BOOT button), Timers, Console.
 
 ## BBC micro:bit (V1 and V2)

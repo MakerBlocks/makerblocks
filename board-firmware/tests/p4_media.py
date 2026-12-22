@@ -91,6 +91,16 @@ print("changed", mb.image_motion(dot, Image(100, 60)), "cells", mb.image_cells(d
 wrong("an empty socket", mb.image_gray, None)
 wrong("a text", mb.show_image, "photo")
 
+# faces, hands and codes (the models themselves run on the board only: hw-tests, suite media)
+import makerblocks_vision
+
+print("nobody", mb.image_faces(photo), repr(mb.image_gesture(photo)), repr(mb.image_qr(photo)))
+makerblocks_vision.seen_faces = [[160, 120, 80, 100, 97]]
+makerblocks_vision.seen_hands = [[50, 60, 40, 40, 91, "thumb up"], [200, 60, 40, 40, 70, "2"]]
+makerblocks_vision.seen_codes = ["https://makerblocks.github.io"]
+print("somebody", mb.image_faces(mb.image_gray(photo)), mb.image_gesture(photo), mb.image_qr(photo))
+wrong("no picture for the faces", mb.image_faces, None)
+
 # SD card
 print("card", mb.sd_mount())
 refused("save without a card", mb.save_image, photo, "/sd/a.bmp")

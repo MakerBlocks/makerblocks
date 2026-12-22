@@ -1003,6 +1003,36 @@ def image_find_colour(image, colour, tolerance=10, smallest=20):
     return _image(image).find_color(colour, tolerance, smallest)
 
 
+def image_faces(image):
+    """The faces in an image as a 2D array, the surest first: [[x, y, width, height, certainty], ...], x and y the
+    middle of the face, the certainty in per cent. The first call loads the model, which takes a moment."""
+    import makerblocks_vision
+
+    return makerblocks_vision.faces(_image(image).rgb())
+
+
+def image_hands(image):
+    """The hands in an image as a 2D array, the surest first: [[x, y, width, height, certainty, gesture], ...]."""
+    import makerblocks_vision
+
+    return makerblocks_vision.hands(_image(image).rgb())
+
+
+def image_gesture(image):
+    """The gesture of the surest hand in an image: "1" to "5" fingers, "thumb up", "thumb down", "ok", "call me" or
+    "none"; "" without a hand."""
+    hands = image_hands(image)
+    return hands[0][5] if hands else ""
+
+
+def image_qr(image):
+    """The text of a QR code in an image; "" when none can be read."""
+    import makerblocks_vision
+
+    texts = makerblocks_vision.qr(_image(image))
+    return texts[0] if texts else ""
+
+
 def show_image(image, x=0, y=0):
     """Paint an image on the screen with its top left corner at x, y."""
     import framebuf

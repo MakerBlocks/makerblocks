@@ -1028,6 +1028,46 @@
           "varargs": false,
           "kwargs": false
         },
+        "image_faces": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_hands": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_gesture": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image_qr": {
+          "params": [
+            {
+              "name": "image"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
         "show_image": {
           "params": [
             {

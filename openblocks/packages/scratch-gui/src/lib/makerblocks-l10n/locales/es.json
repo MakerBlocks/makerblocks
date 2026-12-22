@@ -1450,6 +1450,12 @@
         "SD card in the slot?": "¿hay una tarjeta SD?",
         "finish with the SD card, so that it can be taken out": "terminar con la tarjeta SD para poder sacarla",
         "The console (GPIO37), used by the editor through the USB TO UART socket.": "La consola (GPIO37), que el editor usa por la toma USB TO UART.",
-        "The console (GPIO38), used by the editor through the USB TO UART socket.": "La consola (GPIO38), que el editor usa por la toma USB TO UART."
+        "The console (GPIO38), used by the editor through the USB TO UART socket.": "La consola (GPIO38), que el editor usa por la toma USB TO UART.",
+        "AI vision": "Visión IA",
+        "faces in [IMAGE] as a 2D array (x, y, width, height, certainty)": "caras en [IMAGE] como array 2D (x, y, ancho, alto, certeza)",
+        "number of faces in [IMAGE]": "número de caras en [IMAGE]",
+        "gesture of the hand in [IMAGE]": "gesto de la mano en [IMAGE]",
+        "hands in [IMAGE] as a 2D array (x, y, width, height, certainty, gesture)": "manos en [IMAGE] como array 2D (x, y, ancho, alto, certeza, gesto)",
+        "text of the QR code in [IMAGE]": "texto del código QR en [IMAGE]"
     }
 }

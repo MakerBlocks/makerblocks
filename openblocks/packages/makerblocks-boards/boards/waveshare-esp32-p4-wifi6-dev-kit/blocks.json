@@ -327,6 +327,9 @@
       "include": "common:image"
     },
     {
+      "include": "common:vision"
+    },
+    {
       "include": "common:sprites"
     },
     {

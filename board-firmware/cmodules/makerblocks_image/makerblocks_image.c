@@ -338,6 +338,14 @@ void makerblocks_image_fit(mp_obj_t image, const uint16_t *pixels, int width, in
     }
 }
 
+const void *makerblocks_image_pixels(mp_obj_t image, int *width, int *height, int *format) {
+    image_obj_t *im = image_arg(image);
+    *width = im->width;
+    *height = im->height;
+    *format = im->format;
+    return im->data;
+}
+
 mp_obj_t makerblocks_image_new(mp_int_t width, mp_int_t height, mp_int_t format) {
     return MP_OBJ_FROM_PTR(image_new(width, height, format));
 }

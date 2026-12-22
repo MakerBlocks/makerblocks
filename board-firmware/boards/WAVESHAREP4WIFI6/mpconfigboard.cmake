@@ -13,6 +13,9 @@ get_filename_component(MAKERBLOCKS_BOARD_REAL_DIR ${MICROPY_BOARD_DIR} REALPATH)
 list(APPEND EXTRA_COMPONENT_DIRS ${MAKERBLOCKS_BOARD_REAL_DIR}/../../components/makerblocks_camera)
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_image/micropython.cmake)
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_camera/micropython.cmake)
+# Faces, hands and QR codes in a picture.
+list(APPEND EXTRA_COMPONENT_DIRS ${MAKERBLOCKS_BOARD_REAL_DIR}/../../components/makerblocks_vision)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_vision/micropython.cmake)
 # The DSI display connector.
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_dsi/micropython.cmake)
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_fonts/micropython.cmake)

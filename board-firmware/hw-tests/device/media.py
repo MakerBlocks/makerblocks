@@ -89,6 +89,36 @@ def camera():
 
 attempt("camera", camera)
 
+# "MakerBlocks" as a QR code (version 1-L), a row of 21 squares per number
+QR = (
+    0x1FCB7F, 0x104E41, 0x175B5D, 0x174A5D, 0x17455D, 0x104141, 0x1FD57F,
+    0x001B00, 0x1DFEC4, 0x19B07B, 0x1CC5BF, 0x0D9C20, 0x03D122, 0x001ABE,
+    0x1FDEBB, 0x105731, 0x175210, 0x174AE2, 0x1751BD, 0x105932, 0x1FD59B,
+)
+
+
+def vision():
+    from makerblocks_image import Image
+
+    blank = Image(320, 240)
+    blank.fill(0xFFFFFF)
+    seen, ms = timed(mb.image_faces, blank)
+    _, again = timed(mb.image_faces, blank)
+    result("no_face", seen == [], "%s, %.0f ms with the model's start, %.0f ms after it" % (seen, ms, again))
+    seen, ms = timed(mb.image_hands, blank)
+    _, again = timed(mb.image_hands, blank)
+    result("no_hand", seen == [], "%s, %.0f ms with the model's start, %.0f ms after it" % (seen, ms, again))
+    result("no_qr", mb.image_qr(blank) == "")
+    for y in range(168):
+        for x in range(168):
+            if QR[y // 8] >> (20 - x // 8) & 1:
+                blank.set(76 + x, 36 + y, 0)
+    text, ms = timed(mb.image_qr, blank)
+    result("qr", text == "MakerBlocks", "%r in %.0f ms" % (text, ms))
+
+
+attempt("vision", vision)
+
 
 def card():
     if not mb.sd_mount():

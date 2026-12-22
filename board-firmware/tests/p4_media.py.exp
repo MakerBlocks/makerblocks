@@ -25,5 +25,8 @@ patches [[30, 15, 20, 10, 200]] flipped [[70, 15, 20, 10, 200]]
 changed 3 cells [0, 39, 0, 0, 0] bright 3
 an empty socket -> this block needs an image: put a picture from the camera, or a variable with one, in it
 a text -> this block needs an image: put a picture from the camera, or a variable with one, in it
+nobody [] '' ''
+somebody [[160, 120, 80, 100, 97]] thumb up https://makerblocks.github.io
+no picture for the faces -> this block needs an image: put a picture from the camera, or a variable with one, in it
 card False
 save without a card -> no SD card in the slot

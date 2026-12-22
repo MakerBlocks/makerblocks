@@ -40,6 +40,7 @@ describe('loadBundledBoards', () => {
       'sprites',
       'camera',
       'image',
+      'vision',
       'sound',
       'console',
     ])

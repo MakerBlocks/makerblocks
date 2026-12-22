@@ -1450,6 +1450,12 @@
         "SD card in the slot?": "SD カードが入っている？",
         "finish with the SD card, so that it can be taken out": "SD カードを取り出せるようにする",
         "The console (GPIO37), used by the editor through the USB TO UART socket.": "コンソール（GPIO37）。エディターが USB TO UART ソケットを通して使います。",
-        "The console (GPIO38), used by the editor through the USB TO UART socket.": "コンソール（GPIO38）。エディターが USB TO UART ソケットを通して使います。"
+        "The console (GPIO38), used by the editor through the USB TO UART socket.": "コンソール（GPIO38）。エディターが USB TO UART ソケットを通して使います。",
+        "AI vision": "AI 画像認識",
+        "faces in [IMAGE] as a 2D array (x, y, width, height, certainty)": "[IMAGE] の中の顔を2次元配列で（x、y、幅、高さ、確かさ）",
+        "number of faces in [IMAGE]": "[IMAGE] の中の顔の数",
+        "gesture of the hand in [IMAGE]": "[IMAGE] の中の手のジェスチャー",
+        "hands in [IMAGE] as a 2D array (x, y, width, height, certainty, gesture)": "[IMAGE] の中の手を2次元配列で（x、y、幅、高さ、確かさ、ジェスチャー）",
+        "text of the QR code in [IMAGE]": "[IMAGE] の中の QR コードの文字"
     }
 }

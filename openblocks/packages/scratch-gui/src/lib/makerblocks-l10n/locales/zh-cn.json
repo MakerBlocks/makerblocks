@@ -1450,6 +1450,12 @@
         "SD card in the slot?": "SD 卡已插入？",
         "finish with the SD card, so that it can be taken out": "结束使用 SD 卡，以便取出",
         "The console (GPIO37), used by the editor through the USB TO UART socket.": "控制台（GPIO37），编辑器通过 USB TO UART 插座使用。",
-        "The console (GPIO38), used by the editor through the USB TO UART socket.": "控制台（GPIO38），编辑器通过 USB TO UART 插座使用。"
+        "The console (GPIO38), used by the editor through the USB TO UART socket.": "控制台（GPIO38），编辑器通过 USB TO UART 插座使用。",
+        "AI vision": "AI 视觉",
+        "faces in [IMAGE] as a 2D array (x, y, width, height, certainty)": "[IMAGE] 中人脸的二维数组（x、y、宽、高、可信度）",
+        "number of faces in [IMAGE]": "[IMAGE] 中的人脸数",
+        "gesture of the hand in [IMAGE]": "[IMAGE] 中手的手势",
+        "hands in [IMAGE] as a 2D array (x, y, width, height, certainty, gesture)": "[IMAGE] 中手的二维数组（x、y、宽、高、可信度、手势）",
+        "text of the QR code in [IMAGE]": "[IMAGE] 中二维码的文字"
     }
 }

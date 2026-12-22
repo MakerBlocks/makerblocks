@@ -23,7 +23,7 @@ test('the ESP32-P4 board: a picture from the camera is shown and searched for a 
     await page.locator('button#wavesharep4').click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     const labels = page.locator('.blocklyToolboxCategoryLabel');
-    for (const name of ['Camera', 'Images', 'Touch', 'Microphone', 'SD card']) {
+    for (const name of ['Camera', 'Images', 'AI vision', 'Touch', 'Microphone', 'SD card']) {
         await expect(labels.filter({hasText: new RegExp(`^${name}$`)})).toHaveCount(1);
     }
 

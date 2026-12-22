@@ -1450,6 +1450,12 @@
         "SD card in the slot?": "SD 카드가 꽂혀 있나?",
         "finish with the SD card, so that it can be taken out": "SD 카드를 뺄 수 있게 마치기",
         "The console (GPIO37), used by the editor through the USB TO UART socket.": "콘솔(GPIO37). 에디터가 USB TO UART 소켓으로 써요.",
-        "The console (GPIO38), used by the editor through the USB TO UART socket.": "콘솔(GPIO38). 에디터가 USB TO UART 소켓으로 써요."
+        "The console (GPIO38), used by the editor through the USB TO UART socket.": "콘솔(GPIO38). 에디터가 USB TO UART 소켓으로 써요.",
+        "AI vision": "AI 비전",
+        "faces in [IMAGE] as a 2D array (x, y, width, height, certainty)": "[IMAGE] 속 얼굴을 2차원 배열로 (x, y, 너비, 높이, 확실도)",
+        "number of faces in [IMAGE]": "[IMAGE] 속 얼굴 수",
+        "gesture of the hand in [IMAGE]": "[IMAGE] 속 손의 제스처",
+        "hands in [IMAGE] as a 2D array (x, y, width, height, certainty, gesture)": "[IMAGE] 속 손을 2차원 배열로 (x, y, 너비, 높이, 확실도, 제스처)",
+        "text of the QR code in [IMAGE]": "[IMAGE] 속 QR 코드의 텍스트"
     }
 }
