@@ -9,6 +9,10 @@ set(LV_CFLAGS -DLV_COLOR_DEPTH=16)
 
 # MICROPY_BOARD_DIR is the symlink under ports/esp32/boards, so resolve it before walking up.
 get_filename_component(MAKERBLOCKS_BOARD_REAL_DIR ${MICROPY_BOARD_DIR} REALPATH)
+# The picture type, and the CSI camera connector (an ESP-IDF component, with its libraries from Espressif's registry).
+list(APPEND EXTRA_COMPONENT_DIRS ${MAKERBLOCKS_BOARD_REAL_DIR}/../../components/makerblocks_camera)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_image/micropython.cmake)
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_camera/micropython.cmake)
 # The DSI display connector.
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_dsi/micropython.cmake)
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_fonts/micropython.cmake)

@@ -56,6 +56,15 @@ for y in range(120):
         w.set(x, y, 0xFFFFFF)
 print(w.motion(v))
 
+# fit: a wide picture's middle in a square, nothing stretched
+b = Image(192, 108)
+for x in range(192):
+    for y in range(108):
+        b.set(x, y, 0xFF0000 if x < 42 or x >= 150 else (0x0000FF if y < 54 else 0x00FF00))
+s = b.fit(20, 20)
+print("fit", s, sorted({hex(s.get(x, y)) for x in range(20) for y in range(20)}), hex(s.get(0, 0)), hex(s.get(19, 19)))
+print("same size", bytes(b.fit(192, 108)) == bytes(b), "larger", b.fit(300, 10))
+
 refused("0 wide", Image, 0, 5)
 refused("too wide", Image, 5000, 5)
 refused("format", Image, 5, 5, 7)

@@ -22,7 +22,10 @@
 #include "py/objarray.h"
 #include "py/runtime.h"
 
-enum { FORMAT_RGB565, FORMAT_GRAY };
+#include "makerblocks_image.h"
+
+#define FORMAT_RGB565 MAKERBLOCKS_IMAGE_RGB565
+#define FORMAT_GRAY MAKERBLOCKS_IMAGE_GRAY
 
 #define MAX_SIDE 4096
 
@@ -241,6 +244,51 @@ static mp_obj_t image_resize(mp_obj_t self_in, mp_obj_t w_in, mp_obj_t h_in) {
     return MP_OBJ_FROM_PTR(out);
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(image_resize_obj, image_resize);
+
+// Each new pixel is the average of up to 2 x 2 points of the area it stands for: quick on a camera's large frames.
+void makerblocks_image_fit(mp_obj_t image, const uint16_t *pixels, int width, int height) {
+    image_obj_t *out = MP_OBJ_TO_PTR(image);
+    // The largest area in the middle of the picture with the image's shape.
+    int w = width, h = (int)((int64_t)width * out->height / out->width);
+    if (h > height) {
+        h = height;
+        w = (int)((int64_t)height * out->width / out->height);
+    }
+    w = MAX(w, 1);
+    h = MAX(h, 1);
+    int left = (width - w) / 2, top = (height - h) / 2;
+    for (int y = 0; y < out->height; y++) {
+        const uint16_t *a = pixels + (size_t)(top + (4 * y + 1) * h / (4 * out->height)) * width + left;
+        const uint16_t *b = pixels + (size_t)(top + (4 * y + 3) * h / (4 * out->height)) * width + left;
+        for (int x = 0; x < out->width; x++) {
+            int x0 = (4 * x + 1) * w / (4 * out->width), x1 = (4 * x + 3) * w / (4 * out->width);
+            const uint32_t c[4] = { rgb_of_565(a[x0]), rgb_of_565(a[x1]), rgb_of_565(b[x0]), rgb_of_565(b[x1]) };
+            uint32_t rb = 0, g = 0;
+            for (int i = 0; i < 4; i++) {
+                rb += c[i] & 0xFF00FF;
+                g += c[i] >> 8 & 0xFF;
+            }
+            pixel_put(out, (size_t)y * out->width + x, ((rb + 0x20002) >> 2 & 0xFF00FF) | (g + 2) / 4 << 8);
+        }
+    }
+}
+
+mp_obj_t makerblocks_image_new(mp_int_t width, mp_int_t height, mp_int_t format) {
+    return MP_OBJ_FROM_PTR(image_new(width, height, format));
+}
+
+// fit(width, height): the middle of the picture in another shape and size, nothing stretched (what a camera's
+// capture(width, height) gives).
+static mp_obj_t image_fit(mp_obj_t self_in, mp_obj_t w_in, mp_obj_t h_in) {
+    image_obj_t *im = MP_OBJ_TO_PTR(self_in);
+    if (im->format != FORMAT_RGB565) {
+        mp_raise_ValueError(MP_ERROR_TEXT("a colour image only"));
+    }
+    mp_obj_t out = makerblocks_image_new(mp_obj_get_int(w_in), mp_obj_get_int(h_in), im->format);
+    makerblocks_image_fit(out, (const uint16_t *)im->data, im->width, im->height);
+    return out;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(image_fit_obj, image_fit);
 
 // crop(x, y, width, height): the part of the area that is inside the image.
 static mp_obj_t image_crop(size_t n_args, const mp_obj_t *args) {
@@ -463,6 +511,7 @@ static const mp_rom_map_elem_t image_locals_table[] = {
     { MP_ROM_QSTR(MP_QSTR_gray), MP_ROM_PTR(&image_gray_obj) },
     { MP_ROM_QSTR(MP_QSTR_threshold), MP_ROM_PTR(&image_threshold_obj) },
     { MP_ROM_QSTR(MP_QSTR_resize), MP_ROM_PTR(&image_resize_obj) },
+    { MP_ROM_QSTR(MP_QSTR_fit), MP_ROM_PTR(&image_fit_obj) },
     { MP_ROM_QSTR(MP_QSTR_crop), MP_ROM_PTR(&image_crop_obj) },
     { MP_ROM_QSTR(MP_QSTR_flip), MP_ROM_PTR(&image_flip_obj) },
     { MP_ROM_QSTR(MP_QSTR_average), MP_ROM_PTR(&image_average_obj) },

@@ -12,6 +12,8 @@ only big red [[60, 110, 40, 20, 800]]
 green [[115, 201, 30, 2, 60]] blue []
 gray is matched by brightness True []
 motion 0 100 25
+fit <image 20x20 colour> ['0xff', '0xff00'] 0xff 0xff00
+same size True larger <image 300x10 colour>
 0 wide -> ValueError an image is 1 to 4096 pixels wide and high
 too wide -> ValueError an image is 1 to 4096 pixels wide and high
 format -> ValueError unknown image format

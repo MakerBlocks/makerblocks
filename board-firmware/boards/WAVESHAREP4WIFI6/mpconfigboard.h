@@ -20,7 +20,8 @@
 #define MAKERBLOCKS_ESP_ABI 1
 #define MICROPY_PORT_NATIVE_RELOC makerblocks_native_reloc
 #define MICROPY_PORT_NATIVE_RELOC_FIRST_OP (125)
-#define MICROPY_PORT_SOFT_RESET_HOOK makerblocks_codal_soft_reset
+// Closes the camera, then makerblocks_codal_soft_reset().
+#define MICROPY_PORT_SOFT_RESET_HOOK makerblocks_camera_soft_reset
 
 #define MICROPY_PY_ESPNOW                   (0)
 #define MICROPY_PY_NETWORK_WLAN             (0)
