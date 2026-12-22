@@ -721,7 +721,8 @@
         "gui.connection.insecurePage.what": "Abre el editor en {site}, o pide una dirección https a quien gestione esta página.",
         "gui.hardwareHeader.insecurePage": "Las placas necesitan una dirección https",
         "gui.connection.nothingChosen": "No se eligió ninguna placa en la lista del navegador.",
-        "gui.connection.wifi.hintOwnNetwork": "¿La placa todavía no tiene Wi-Fi? Deja que arranque y mantén pulsado BOOT 3 segundos: su pantalla muestra el nombre de una red Wi-Fi y un código. Conecta este ordenador a esa red (el código es la contraseña) y escribe la dirección y el código de la pantalla."
+        "gui.connection.wifi.hintOwnNetwork": "¿La placa todavía no tiene Wi-Fi? Deja que arranque y mantén pulsado BOOT 3 segundos: su pantalla muestra el nombre de una red Wi-Fi y un código. Conecta este ordenador a esa red (el código es la contraseña) y escribe la dirección y el código de la pantalla.",
+        "gui.connection.bluetooth.brokeOff": "La conexión Bluetooth se ha cortado. Seguramente la placa está demasiado lejos: tráela a la misma habitación, cerca del ordenador, e inténtalo de nuevo."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

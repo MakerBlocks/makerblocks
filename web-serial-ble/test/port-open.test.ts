@@ -74,9 +74,34 @@ describe('SerialPort.open()', () => {
 
   test('a link failure while opening leaves the port closed and reopenable', async () => {
     const { bridge, port } = await createRig()
-    bridge.connectFailures = 1
-    await expect(port.open({ baudRate: 115200 })).rejects.toMatchObject({ name: 'NetworkError' })
+    bridge.connectFailures = 3
+    await expect(port.open({ baudRate: 115200 })).rejects.toMatchObject({
+      name: 'NetworkError',
+      message: 'The Bluetooth connection to the board broke off.',
+    })
     expect(port.state).toBe('closed')
+    await port.open({ baudRate: 115200 })
+    expect(port.state).toBe('open')
+    await port.close()
+  })
+
+  test('a link that breaks off at first is tried again', async () => {
+    const { bridge, port } = await createRig()
+    bridge.connectFailures = 2
+    await port.open({ baudRate: 115200 })
+    expect(port.state).toBe('open')
+    await port.close()
+  })
+
+  test('a link that breaks off while the services are looked up says nothing about the device', async () => {
+    const { bridge, port } = await createRig()
+    const server = bridge.device.gatt
+    const lookUp = server.getPrimaryService.bind(server)
+    let breaks = 1
+    server.getPrimaryService = (uuid: string) => {
+      if (breaks-- > 0) server.forceDisconnect()
+      return lookUp(uuid)
+    }
     await port.open({ baudRate: 115200 })
     expect(port.state).toBe('open')
     await port.close()

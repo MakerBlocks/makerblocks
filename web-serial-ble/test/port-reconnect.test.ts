@@ -110,7 +110,9 @@ describe('reconnect', () => {
     reader.releaseLock()
     writer.releaseLock()
     await expect(port.close()).resolves.toBeUndefined()
-    await expect(port.open({ baudRate: 115200 })).rejects.toMatchObject({ name: 'NetworkError' })
+    const opening = expect(port.open({ baudRate: 115200 })).rejects.toMatchObject({ name: 'NetworkError' })
+    await vi.advanceTimersByTimeAsync(2000) // the pauses between the attempts
+    await opening
   })
 
   test('close() during a reconnect gives up on the link without a disconnect event', async () => {

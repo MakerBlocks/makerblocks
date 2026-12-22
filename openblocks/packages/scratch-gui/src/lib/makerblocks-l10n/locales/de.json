@@ -721,7 +721,8 @@
         "gui.connection.insecurePage.what": "Öffne den Editor unter {site}, oder frage nach einer https-Adresse, wer diese Seite betreibt.",
         "gui.hardwareHeader.insecurePage": "Boards brauchen eine https-Adresse",
         "gui.connection.nothingChosen": "In der Liste des Browsers wurde kein Board ausgewählt.",
-        "gui.connection.wifi.hintOwnNetwork": "Kennt das Board noch kein WLAN? Lass es starten und halte dann BOOT 3 Sekunden gedrückt: Sein Bildschirm zeigt einen WLAN-Namen und einen Code. Verbinde diesen Computer mit dem WLAN (der Code ist das Passwort) und gib dann die Adresse und den Code vom Bildschirm ein."
+        "gui.connection.wifi.hintOwnNetwork": "Kennt das Board noch kein WLAN? Lass es starten und halte dann BOOT 3 Sekunden gedrückt: Sein Bildschirm zeigt einen WLAN-Namen und einen Code. Verbinde diesen Computer mit dem WLAN (der Code ist das Passwort) und gib dann die Adresse und den Code vom Bildschirm ein.",
+        "gui.connection.bluetooth.brokeOff": "Die Bluetooth-Verbindung ist abgebrochen. Das Board ist wahrscheinlich zu weit weg: Bring es in denselben Raum, nah an den Computer, und versuche es noch einmal."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
