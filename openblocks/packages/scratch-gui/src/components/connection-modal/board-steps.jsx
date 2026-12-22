@@ -18,6 +18,7 @@ import {translateText} from '../../lib/makerblocks-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
 import refreshIcon from './icons/refresh.svg';
+import WifiBoards from './wifi-boards.jsx';
 import styles from './connection-modal.css';
 
 /** The glyph of a dialog button: the back arrow, the flash glyph or the refresh arrows, left of the label. */
@@ -416,10 +417,11 @@ const SpinnerRow = ({children}) => (
 );
 SpinnerRow.propTypes = {children: PropTypes.node};
 
-/** The two ways to reach a board (lib/connect-transport.js CONNECT_BY), as drawn on the transport step's tiles. */
+/** The ways to reach a board (lib/connect-transport.js CONNECT_BY), as drawn on the transport step's tiles. */
 const TRANSPORT_GLYPHS = {
     cable: 'M9 2v4M15 2v4M7 6h10v5a5 5 0 0 1-10 0zM12 16v6',
-    bluetooth: 'M7 7l10 10-5 5V2l5 5L7 17'
+    bluetooth: 'M7 7l10 10-5 5V2l5 5L7 17',
+    wifi: 'M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.2a5 5 0 0 1 6 0M12 20h.01'
 };
 
 const TransportGlyph = ({kind}) => (
@@ -437,7 +439,7 @@ const TransportGlyph = ({kind}) => (
         <path d={TRANSPORT_GLYPHS[kind]} />
     </svg>
 );
-TransportGlyph.propTypes = {kind: PropTypes.oneOf(['cable', 'bluetooth']).isRequired};
+TransportGlyph.propTypes = {kind: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']).isRequired};
 
 const TRANSPORT_WORDS = {
     cable: {
@@ -485,6 +487,29 @@ const TRANSPORT_WORDS = {
                 id="gui.connection.transport.connectBluetooth"
             />
         )
+    },
+    wifi: {
+        name: (
+            <FormattedMessage
+                defaultMessage="Wi-Fi"
+                description="Tile of the connection dialog: the board is reached over the Wi-Fi network"
+                id="gui.connection.transport.wifi"
+            />
+        ),
+        text: (
+            <FormattedMessage
+                defaultMessage="No cable, anywhere on your network."
+                description="Text of the Wi-Fi tile of the connection dialog"
+                id="gui.connection.transport.wifiText"
+            />
+        ),
+        connect: (
+            <FormattedMessage
+                defaultMessage="Connect with Wi-Fi"
+                description="Button of the connection dialog that connects to the board over the network"
+                id="gui.connection.transport.connectWifi"
+            />
+        )
     }
 };
 
@@ -514,16 +539,19 @@ const BLUETOOTH_REACH = {
 };
 
 /**
- * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for the USB cable and one for
- * Bluetooth, the last answer marked, and "Remember this" to skip the question next time.
+ * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for each way (USB cable, Bluetooth,
+ * Wi-Fi), the last answer marked, and "Remember this" to skip the question next time.
  * @param {object} props - `boardName`, `last` and `remember` (lib/connect-transport.js `rememberedChoice`),
- * `bluetoothReach` (direct | bridge | both), `onChoose(connectBy, remember)`, `onCancel`
+ * `ways` (CONNECT_BY values), `bluetoothReach` (direct | bridge | both), `boardId`, `wifiProblem` (why the last try by
+ * Wi-Fi failed), `onChoose(connectBy, remember, wifi)` with the board on the network, `onCancel`
  * @returns {React.ReactElement} the step
  */
 const TransportStep = props => {
-    const [selected, setSelected] = useState(props.last || 'cable');
+    const [selected, setSelected] = useState(props.ways.includes(props.last) ? props.last : props.ways[0]);
+    const [wifi, setWifi] = useState(null);
     const [remember, setRemember] = useState(props.remember);
-    const handleConnect = useCallback(() => props.onChoose(selected, remember), [props.onChoose, selected, remember]);
+    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null),
+        [props.onChoose, selected, remember, wifi]);
     const handleRemember = useCallback(event => setRemember(event.target.checked), []);
     return (
         <BoardStep
@@ -531,6 +559,7 @@ const TransportStep = props => {
                 <React.Fragment>
                     <StayOfflineButton onClick={props.onCancel} />
                     <ActionButton
+                        disabled={selected === 'wifi' && !wifi}
                         testId="connect-transport-go"
                         variant="primary"
                         onClick={handleConnect}
@@ -543,7 +572,7 @@ const TransportStep = props => {
             <Verdict
                 glyph="info"
                 outcome="transport"
-                text={(
+                text={selected === 'wifi' ? null : (
                     <FormattedMessage
                         defaultMessage="The browser will then show a list to pick the board from."
                         description="Sentence under the heading of the connection dialog's transport step"
@@ -563,7 +592,7 @@ const TransportStep = props => {
                 className={styles.transportTiles}
                 role="radiogroup"
             >
-                {['cable', 'bluetooth'].map(kind => (
+                {props.ways.map(kind => (
                     <button
                         aria-checked={selected === kind}
                         className={classNames(styles.transportTile,
@@ -594,7 +623,14 @@ const TransportStep = props => {
                     </button>
                 ))}
             </div>
-            <label className={styles.transportRemember}>
+            {selected === 'wifi' ? (
+                <WifiBoards
+                    boardId={props.boardId}
+                    last={props.wifiLast}
+                    problem={props.wifiProblem}
+                    onSelect={setWifi}
+                />
+            ) : <label className={styles.transportRemember}>
                 <input
                     checked={remember}
                     data-testid="connect-transport-remember"
@@ -607,17 +643,21 @@ const TransportStep = props => {
                     id="gui.connection.transport.remember"
                     values={{board: props.boardName}}
                 />
-            </label>
+            </label>}
         </BoardStep>
     );
 };
 TransportStep.propTypes = {
     bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']).isRequired,
+    boardId: PropTypes.string,
     boardName: PropTypes.node,
-    last: PropTypes.oneOf(['cable', 'bluetooth']),
+    last: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
     onCancel: PropTypes.func.isRequired,
     onChoose: PropTypes.func.isRequired,
-    remember: PropTypes.bool
+    remember: PropTypes.bool,
+    ways: PropTypes.arrayOf(PropTypes.string).isRequired,
+    wifiLast: PropTypes.object,
+    wifiProblem: PropTypes.string
 };
 
 const IDENTIFYING_TEXT = (
@@ -779,7 +819,7 @@ const IdentifyStep = props => {
     );
 };
 IdentifyStep.propTypes = {
-    connectBy: PropTypes.oneOf(['cable', 'bluetooth']),
+    connectBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
     onCancel: PropTypes.func.isRequired,
     onOtherWay: PropTypes.func,
     onRetry: PropTypes.func,
@@ -1740,7 +1780,13 @@ const FlashingStep = props => (
         <Verdict
             glyph="chip"
             outcome="flashing"
-            text={(
+            text={props.wireless ? (
+                <FormattedMessage
+                    defaultMessage="Keep the board on and close by. It restarts by itself, and its old software stays until the new one is complete." // eslint-disable-line @stylistic/max-len
+                    description="Instruction shown while the firmware is sent over Wi-Fi or Bluetooth"
+                    id="gui.connection.flashing.keepOn"
+                />
+            ) : (
                 <FormattedMessage
                     defaultMessage="Keep the board plugged in. It restarts by itself when this is done."
                     description="Instruction shown while the firmware is written"
@@ -1805,6 +1851,7 @@ const FlashingStep = props => (
     </BoardStep>
 );
 FlashingStep.propTypes = {
+    wireless: PropTypes.bool,
     lines: PropTypes.arrayOf(PropTypes.string).isRequired,
     percent: PropTypes.number.isRequired,
     stage: PropTypes.number,

@@ -1,0 +1,49 @@
+import EventEmitter from 'events';
+
+import {followBoards, forgetBoard, saveBoard, savedBoards} from '../../../src/lib/wifi-boards';
+import {whereIs} from '../../../src/components/connection-modal/wifi-boards.jsx';
+
+beforeEach(() => window.localStorage.clear());
+
+describe('the boards this browser can reach over Wi-Fi', () => {
+    test('the last used first; what a board does not say stays', () => {
+        saveBoard({name: 'makerblocks-1a2b', address: '192.168.1.57', code: '12345678', boardId: 'box'});
+        saveBoard({name: 'robot', address: '', code: '1', boardId: null});
+        saveBoard({name: 'makerblocks-1a2b', address: '', code: '12345678'});
+        expect(savedBoards()).toEqual([
+            {name: 'makerblocks-1a2b', address: '192.168.1.57', code: '12345678', boardId: 'box'},
+            {name: 'robot', code: '1'}
+        ]);
+        forgetBoard({name: 'robot'});
+        expect(savedBoards()).toHaveLength(1);
+    });
+
+    test('a broken list is an empty one', () => {
+        window.localStorage.setItem('makerblocks.wifiBoards', '{"a":');
+        expect(savedBoards()).toEqual([]);
+        window.localStorage.setItem('makerblocks.wifiBoards', '[null, {}, {"address": "1.2.3.4"}]');
+        expect(savedBoards()).toEqual([{address: '1.2.3.4'}]);
+    });
+
+    test('a connected board says how to reach it, or that it no longer can be', () => {
+        const runtime = new EventEmitter();
+        runtime.boards = {get: id => ({id: `board of ${id}`})};
+        runtime.analysisRealDeviceId = id => id;
+        const stop = followBoards({runtime});
+        const link = {deviceId: 'spotpears3box', name: 'makerblocks-1a2b', address: '', code: '12345678', wifi: true};
+        runtime.emit('BOARD_LINK', link);
+        expect(savedBoards()).toEqual([
+            {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box'}
+        ]);
+        runtime.emit('BOARD_LINK', Object.assign({}, link, {wifi: false, code: ''}));
+        expect(savedBoards()).toEqual([]);
+        stop();
+        expect(runtime.listenerCount('BOARD_LINK')).toBe(0);
+    });
+
+    test('what a person types: a name, with or without .local, an address, or the whole link', () => {
+        expect(whereIs(' makerblocks-1a2b ')).toEqual({name: 'makerblocks-1a2b', address: null});
+        expect(whereIs('http://robot.local/')).toEqual({name: 'robot', address: null});
+        expect(whereIs('192.168.4.1')).toEqual({name: null, address: '192.168.4.1'});
+    });
+});

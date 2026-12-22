@@ -3,7 +3,7 @@
  */
 import {
     CONNECT_BY, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
-    setUsesBluetoothBridge, transportFor, usesBluetoothBridge
+    setUsesBluetoothBridge, transportFor, usesBluetoothBridge, waysToConnect
 } from '../../../src/lib/connect-transport';
 
 const BOX = {id: 'spotpear-s3-lcd-128-box', features: ['wifi', 'ble', 'ble-direct']};
@@ -66,10 +66,33 @@ describe('the remembered answer', () => {
 });
 
 describe('needsCable', () => {
-    test('only a board reached straight over Bluetooth', () => {
-        expect(needsCable({transport: 'ble', bluetooth: {via: 'direct', name: 'MakerBlocks-BOX-3F2A'}})).toBe(true);
-        expect(needsCable({transport: 'ble', bluetooth: {via: 'bridge', name: 'MakerBlocks-Bridge-1C07'}})).toBe(false);
-        expect(needsCable({transport: 'serial', bluetooth: null})).toBe(false);
-        expect(needsCable(null)).toBe(false);
+    const box = {id: 'spotpear-s3-lcd-128-box', features: ['ota']};
+    const direct = {transport: 'ble', bluetooth: {via: 'direct', name: 'MakerBlocks-BOX-3F2A'}, wifi: null};
+    const wifi = {transport: 'wifi', bluetooth: null, wifi: {name: 'makerblocks-1a2b', host: null}};
+    test('a board reached over its own radio, unless its firmware can take the new one', () => {
+        [direct, wifi].forEach(connection => {
+            expect(needsCable({connection}, box)).toBe(true);
+            expect(needsCable({connection, modules: {makerblocks_net: false}}, box)).toBe(true);
+            expect(needsCable({connection, modules: {makerblocks_net: true}}, box)).toBe(false);
+            // room for one firmware only
+            expect(needsCable({connection, modules: {makerblocks_net: true}}, {features: []})).toBe(true);
+        });
+    });
+    test('not the cable itself, nor a bridge that drives the reset lines', () => {
+        const bridge = {transport: 'ble', bluetooth: {via: 'bridge', name: 'MakerBlocks-Bridge-1C07'}, wifi: null};
+        expect(needsCable({connection: bridge}, box)).toBe(false);
+        expect(needsCable({connection: {transport: 'serial', bluetooth: null, wifi: null}}, box)).toBe(false);
+        expect(needsCable(null, box)).toBe(false);
+    });
+});
+
+describe('waysToConnect', () => {
+    test('what the browser and the board have in common, the cable first', () => {
+        const box = {id: 'box', features: ['ble-direct', 'wifi-direct']};
+        expect(waysToConnect(box, {nav: DESKTOP, bridge: false})).toEqual(['cable', 'bluetooth', 'wifi']);
+        // Firefox and Safari: neither USB nor Bluetooth
+        expect(waysToConnect(box, {nav: {}, bridge: false})).toEqual(['wifi']);
+        expect(waysToConnect(C3, {nav: DESKTOP, bridge: false})).toEqual(['cable']);
+        expect(transportFor(CONNECT_BY.wifi, DESKTOP)).toBe('wifi');
     });
 });

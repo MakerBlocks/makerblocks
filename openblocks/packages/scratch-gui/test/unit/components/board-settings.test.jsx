@@ -5,7 +5,7 @@ import {getBundledBoard, resolveBoardSettings} from '@makerblocks/boards';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BoardSettings, {BoardSettingsMenuItem} from '../../../src/components/board-settings/board-settings.jsx';
-import {boardSettingsView, hasBoardSettings, openBoardSettings} from '../../../src/lib/board-settings';
+import {boardSettingsView, hasBoardSettings, keepComputerSettings, openBoardSettings} from '../../../src/lib/board-settings';
 import {translateText} from '../../../src/lib/makerblocks-l10n';
 
 // The modal chrome (it needs the GUI's store) is not under test.
@@ -37,6 +37,7 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
     const entries = {
         bbcmicrobit: {id: 'bbc-microbit', manifest: microbit.manifest},
         makerblocks: {id: 'spotpear-c3-minitv-144', manifest: getBundledBoard('spotpear-c3-minitv-144').manifest},
+        spotpears3box: {id: 'spotpear-s3-lcd-128-box', manifest: getBundledBoard('spotpear-s3-lcd-128-box').manifest},
         exampleblink: {id: 'example-blink', manifest: getBundledBoard('example-blink').manifest}
     };
     vm.stored = stored;
@@ -240,5 +241,36 @@ describe('the upload\'s warning about a setting', () => {
         expect(translateText(warning, 'de')).toBe('Bluetooth-Sicherheit wurde nicht auf dem Board gesetzt: ' +
             'Dafür ist eine neuere Firmware mit dem Modul makerblocks_ble nötig.');
         expect(translateText(warning, 'ja')).toContain('Bluetooth のセキュリティ');
+    });
+});
+
+describe('programming without the cable', () => {
+    beforeEach(() => window.localStorage.clear());
+
+    test('the network\'s fields come with the switch; the password is not readable, and nothing goes to the project', () => {
+        const vm = fakeVm();
+        vm.device = 'spotpears3box';
+        renderWithIntl(<BoardSettings vm={vm} />);
+        act(() => openBoardSettings());
+        expect(screen.queryByTestId('board-setting-ota-ssid')).toBeNull();
+        fireEvent.click(screen.getByTestId('board-setting-ota-wifi').querySelector('input[value="on"]'));
+        fireEvent.change(screen.getByTestId('board-setting-text-ota-ssid'), {target: {value: 'Home'}});
+        const password = screen.getByTestId('board-setting-text-ota-password');
+        expect(password.type).toBe('password');
+        fireEvent.change(password, {target: {value: 'secret'}});
+        expect(vm.setBoardSetting).toHaveBeenLastCalledWith('ota-password', 'secret');
+        expect(screen.getByTestId('board-setting-ota-wifi').textContent).toMatch(/never in a project/);
+        expect(screen.getByTestId('board-setting-matrix-size').textContent).toMatch(/Saved with the project/);
+    });
+
+    test('this browser keeps them for the next time', () => {
+        const vm = Object.assign(new EventEmitter(), {setComputerSettings: jest.fn()});
+        window.localStorage.setItem('makerblocks.computerSettings', '{"ota-ssid": "Home", "junk": 3}');
+        const stop = keepComputerSettings(vm);
+        expect(vm.setComputerSettings).toHaveBeenCalledWith({'ota-ssid': 'Home'});
+        vm.emit('COMPUTER_SETTINGS_CHANGED', {'ota-ssid': 'Office'});
+        stop();
+        vm.emit('COMPUTER_SETTINGS_CHANGED', {'ota-ssid': 'too late'});
+        expect(JSON.parse(window.localStorage.getItem('makerblocks.computerSettings'))).toEqual({'ota-ssid': 'Office'});
     });
 });

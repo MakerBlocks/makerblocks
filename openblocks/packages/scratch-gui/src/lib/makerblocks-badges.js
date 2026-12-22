@@ -8,6 +8,7 @@
  */
 import {BADGE_FIELD, BADGE_TEXT, badgeDataUrl, describeState, worstState} from '@makerblocks/boards';
 import {installPinPlan, pinPlanIssues, pinPlanWarnings} from './makerblocks-pin-plan';
+import {installOtaAdvice} from './ota-advice';
 import '../css/makerblocks-badges.raw.css';
 
 const CATEGORY_BADGE_CLASS = 'makerblocks-category-badge';
@@ -263,6 +264,7 @@ const installCapabilityBadges = (ScratchBlocks, workspace, vm) => {
     // The pin plan follows every workspace change and re-badges the blocks it flags.
     const detachPinPlan = installPinPlan(ScratchBlocks, workspace, vm,
         () => updateWorkspaceBadges(workspace, report()));
+    const detachOtaAdvice = installOtaAdvice(ScratchBlocks, workspace, vm);
     let observer = null;
     const toolbox = typeof workspace.getToolbox === 'function' ? workspace.getToolbox() : null;
     const toolboxDiv = toolbox && (toolbox.HtmlDiv || (toolbox.getContainer && toolbox.getContainer()));
@@ -278,6 +280,7 @@ const installCapabilityBadges = (ScratchBlocks, workspace, vm) => {
     schedule();
     return () => {
         detachPinPlan();
+        detachOtaAdvice();
         vm.removeListener('CAPABILITY_UPDATE', onReport);
         vm.removeListener('BOARD_COMPATIBILITY', onReport);
         vm.removeListener('PERIPHERAL_DISCONNECTED', onReport);
