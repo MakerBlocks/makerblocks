@@ -7,7 +7,8 @@ import {alternativeDescriptor} from './alternative-firmware';
 
 /**
  * Whether the editor's firmware for a board divides the flash differently from the one the board runs: one of them has
- * two slots for firmware (`ota`), the other one. The files are then in another place, and the board starts without them.
+ * two slots for firmware (`ota`), the other has one. The files are then in another place, and the board starts without
+ * them.
  * @param {?object} board - the board registry entry (`manifest`)
  * @param {?object} compatibility - the connected board's verdict (`features`, `boardId`)
  * @returns {boolean} true when the board said enough to know that its files go
@@ -29,7 +30,8 @@ const layoutChanges = (board, compatibility) => {
  * (the alternative), `micropython` (the board's maker's own MicroPython, the micro:bit) or `makerblocks` (MakerBlocks
  * Blocks firmware); `erases`: the install wipes the board's files (an image written through the board's USB
  * interface chip replaces the whole flash; esptool writes the bootloader, the partition table and the app, and
- * leaves the filesystem where it is, unless `layoutChanges`); `descriptor`: the flasher's descriptor, null for the board's own (the VM has it)
+ * leaves the filesystem where it is, unless `layoutChanges`);
+ * `descriptor`: the flasher's descriptor, null for the board's own (the VM has it)
  */
 const firmwareInstallOf = (board, alternative = null, compatibility = null) => {
     const manifest = board && board.manifest ? board.manifest : {};

@@ -745,11 +745,12 @@ The SuperMini has two firmware types, since both cannot fit in its 4 MB (`boards
 variant per type (`variantKind: "firmware"`). Each type has its own partition table. The editor's installer reads the board's
 present one and clears the start of a file area that moved, because `inisetup.py` stops on anything else it finds there.
 
-Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused,
-a broken one rolled back; on the C3 MiniTV: programs over Wi-Fi, update mode. The other board was the computer's
-Wi-Fi or Bluetooth adapter, so the speeds measured (Wi-Fi about 1 minute, Bluetooth about 7 for 2.8 MB) are not those of a
-computer's own. Built only: the AMOLED, the AI Dog. The SuperMini's
-Wireless image ran on the C3 MiniTV (the same chip) from its app partition; its two slots have not been tried.
+Tried on 2026-12-22 on the S3 LCD BOX: programs and firmware over Wi-Fi and Bluetooth, an image for another chip refused, a
+broken one rolled back. On the C3 MiniTV: the installer going from the one-slot layout to this one (files erased, 8128 KB
+free), programs and firmware over Wi-Fi (2.9 MB in 80 s), the same refusal and rollback, update mode. The other board was the
+computer's Wi-Fi or Bluetooth adapter, so the times are not those of a computer's own radio (Bluetooth took 7 minutes on
+the BOX). Built only: the AMOLED, the AI Dog. The SuperMini's Wireless image ran on the C3 MiniTV (the same chip) from an app
+partition; its own two-slot layout has not been tried.
 
 ## Tests
 
