@@ -831,6 +831,12 @@
           "varargs": false,
           "kwargs": false
         },
+        "firmware_type": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
         "info": {
           "params": [
             {
