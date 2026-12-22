@@ -703,7 +703,18 @@
         "gui.connection.wifi.offline": "Sin respuesta",
         "gui.connection.wifi.online": "En línea",
         "gui.connection.wifi.unreachable": "La placa no respondió. ¿Está encendida, y está este ordenador en la misma red Wi-Fi? El navegador también puede pedir permiso para acceder a dispositivos de tu red: permítelo.",
-        "gui.connection.wifi.wrongCode": "La placa rechazó el código. En modo de actualización lo muestra en la pantalla; por USB el editor lo aprende solo."
+        "gui.connection.wifi.wrongCode": "La placa rechazó el código. En modo de actualización lo muestra en la pantalla; por USB el editor lo aprende solo.",
+        "gui.changeFirmware.cancel": "Cancelar",
+        "gui.changeFirmware.choose": "Usar este firmware",
+        "gui.changeFirmware.erases": "La instalación tarda cerca de un minuto y borra los archivos de la placa, incluido tu programa. Después, vuelve a subir tu programa. Los bloques que no funcionan con el nuevo firmware se marcan, y el editor no los sube.",
+        "gui.changeFirmware.install": "Instalar por USB",
+        "gui.changeFirmware.offline": "No hay ninguna placa conectada. El editor comprueba tus bloques para el firmware que elijas; conecta la placa por USB para instalarlo.",
+        "gui.changeFirmware.onBoard": "En tu placa",
+        "gui.changeFirmware.running": "La placa conectada tiene este firmware.",
+        "gui.changeFirmware.title": "Cambiar la versión del firmware",
+        "gui.changeFirmware.type": "Firmware: {type}",
+        "gui.changeFirmware.unreleased": "Este firmware todavía no se ha publicado, así que el editor no puede instalarlo.",
+        "gui.changeFirmware.wireless": "Usa el cable USB para esto. Por Wi-Fi o Bluetooth puede que no haya espacio en la placa para el otro firmware, y este divide la memoria de la placa de otra manera. Conecta la placa por USB y cámbialo aquí."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",
@@ -864,7 +875,8 @@
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} no admite {use}: elige otro pin",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} está cableado a {parts} en la pestaña Cableado: comprueba que este bloque es para eso",
-        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Atenuado: usa un pin de {part}, que no está configurado."
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Atenuado: usa un pin de {part}, que no está configurado.",
+        "needs {feature}, which the firmware type \"{type}\" does not have": "necesita {feature}, que el firmware «{type}» no tiene"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "El ordenador de bolsillo con 25 LED, dos botones y una fila de pines, en sus versiones V1 y V2.",
@@ -1562,6 +1574,11 @@
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "La extensión de este bloque usa el Bluetooth ella misma. Mientras funciona, el editor puede no encontrar la placa por Bluetooth: usa el cable USB, la Wi-Fi o el modo de actualización (mantén BOOT 3 segundos después de que la placa arranque).",
         "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "La placa se une a tu red Wi-Fi al arrancar, y el editor puede subir programas sin cable. Sube un programa una vez por USB con esto activado. El firmware nuevo de esta placa sigue necesitando el cable.",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "Esta placa tiene memoria para Wi-Fi o para Bluetooth, no para los dos. Un programa con este bloque reinicia la placa sin Wi-Fi, y el editor no puede llegar a ella por Wi-Fi: usa el cable USB o el modo de actualización (mantén pulsado BOOT 3 segundos después de que arranque la placa).",
-        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "Esta placa tiene memoria para Wi-Fi o para Bluetooth, no para los dos, y la extensión de este bloque usa el Bluetooth ella misma. Desactiva la programación por Wi-Fi en los ajustes de la placa, o la placa se parará cuando funcione el programa."
+        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "Esta placa tiene memoria para Wi-Fi o para Bluetooth, no para los dos, y la extensión de este bloque usa el Bluetooth ella misma. Desactiva la programación por Wi-Fi en los ajustes de la placa, o la placa se parará cuando funcione el programa.",
+        "Another firmware type needs the USB cable: it divides the board's memory differently": "Otro tipo de firmware necesita el cable USB: divide la memoria de la placa de otra manera",
+        "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "El firmware nuevo también va por Wi-Fi, y un firmware que no arranca se sustituye por el anterior. Poco espacio para archivos (320 KB) y sin LVGL, la biblioteca para pantallas.",
+        "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "960 KB para archivos, y LVGL para una pantalla que conectes a la placa. El firmware nuevo necesita el cable USB.",
+        "Wireless updates": "Actualizaciones sin cable",
+        "Standard": "Estándar"
     }
 }

@@ -6,7 +6,8 @@ it up.
 | Board | Programs over Wi-Fi | Programs over Bluetooth | New firmware without the cable |
 |---|---|---|---|
 | S3-1.28 LCD BOX, S3-1.43 AMOLED, S3 AI Dog | yes | yes | yes |
-| C3-1.44 MiniTV, ESP32-C3 SuperMini | yes | no | no |
+| ESP32-C3 SuperMini with the *Wireless updates* firmware | yes | no | yes, over Wi-Fi |
+| C3-1.44 MiniTV, ESP32-C3 SuperMini with the *Standard* firmware | yes | no | no |
 | ESP32-P4 WIFI6, BBC micro:bit | no | no | no |
 
 The board needs firmware with API 1.10 or newer. Install it once over USB.
@@ -49,6 +50,22 @@ address and the code.
 
 Update mode ends when the board restarts, or after 5 minutes without an editor. In update mode, holding BOOT for
 10 seconds deletes the program from the board.
+
+## Boards with two firmware versions
+
+The ESP32-C3 SuperMini has 4 MB of memory, too little for everything. You choose what it is for:
+
+- **Wireless updates:** new firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before.
+  There is little room for files (320 KB), and no LVGL, the library for screens.
+- **Standard:** 960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.
+
+The board tells the editor which one it has when you connect. Extensions that need something it lacks are marked ✗, and
+the editor does not upload them.
+
+To change it, connect the board **with the USB cable** and click the **Firmware** button above the blocks (or **Change
+firmware version** in the board's information or the Board settings). This erases the files on the board, so upload your
+program again afterwards. It does not work over Wi-Fi or Bluetooth: there may be no space for the other firmware, and it
+divides the memory differently.
 
 ## Blocks that use Wi-Fi or Bluetooth
 

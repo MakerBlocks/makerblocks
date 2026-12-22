@@ -703,7 +703,18 @@
         "gui.connection.wifi.offline": "応答なし",
         "gui.connection.wifi.online": "オンライン",
         "gui.connection.wifi.unreachable": "ボードが応答しませんでした。電源は入っていますか？このコンピューターは同じ Wi-Fi につながっていますか？ネットワーク上の機器へのアクセスをブラウザーが確認してきたら、許可してください。",
-        "gui.connection.wifi.wrongCode": "ボードがコードを受け付けませんでした。更新モードでは画面にコードが表示されます。USB でつなぐと、エディターが自動で読み取ります。"
+        "gui.connection.wifi.wrongCode": "ボードがコードを受け付けませんでした。更新モードでは画面にコードが表示されます。USB でつなぐと、エディターが自動で読み取ります。",
+        "gui.changeFirmware.cancel": "キャンセル",
+        "gui.changeFirmware.choose": "このファームウェアを使う",
+        "gui.changeFirmware.erases": "インストールには約1分かかり、プログラムを含むボード上のファイルが消えます。終わったら、もう一度プログラムをアップロードしてください。新しいファームウェアで動かないブロックには印がつき、エディターはそれらをアップロードしません。",
+        "gui.changeFirmware.install": "USB でインストール",
+        "gui.changeFirmware.offline": "ボードが接続されていません。エディターは、選んだファームウェアに合わせてブロックを確認します。インストールするには、ボードを USB で接続してください。",
+        "gui.changeFirmware.onBoard": "あなたのボード",
+        "gui.changeFirmware.running": "接続中のボードは、このファームウェアで動いています。",
+        "gui.changeFirmware.title": "ファームウェアのバージョンを変更",
+        "gui.changeFirmware.type": "ファームウェア：{type}",
+        "gui.changeFirmware.unreleased": "このファームウェアはまだ公開されていないため、エディターからインストールできません。",
+        "gui.changeFirmware.wireless": "これには USB ケーブルを使ってください。Wi-Fi や Bluetooth では、別のファームウェアを入れる空きがボードにないことがあり、メモリーの分け方も違います。ボードを USB で接続してから、ここで変更してください。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",
@@ -864,7 +875,8 @@
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} は {use} に対応していません：別のピンを選んでください",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "「配線」タブで {pin} に {parts} がつながっています：このブロックがそのためのものか確かめてください",
-        "Greyed out: it uses a pin of {part}, which nothing sets up.": "グレー：設定されていない {part} のピンを使っています。"
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "グレー：設定されていない {part} のピンを使っています。",
+        "needs {feature}, which the firmware type \"{type}\" does not have": "{feature} が必要ですが、ファームウェア「{type}」にはありません"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "25 個の LED、2 つのボタン、ピンの列があるポケットサイズのコンピューター。V1 と V2 があります。",
@@ -1562,6 +1574,11 @@
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "このブロックの拡張機能は Bluetooth を自分で使います。動いている間、エディターは Bluetooth でボードを見つけられないことがあります。USB ケーブル、Wi-Fi、または更新モード（ボードの起動後に BOOT を3秒押す）を使ってください。",
         "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "ボードは起動時に Wi-Fi につながり、エディターはケーブルなしでプログラムをアップロードできます。これをオンにして、一度 USB でアップロードしてください。このボードの新しいファームウェアには、これまでどおりケーブルが必要です。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "このボードには Wi-Fi か Bluetooth のどちらか一方の分のメモリーしかありません。このブロックを使うプログラムは、ボードを Wi-Fi なしで再起動するので、エディターは Wi-Fi でボードに接続できません。USB ケーブル、または更新モード（ボードの起動後に BOOT を3秒押す）を使ってください。",
-        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "このボードには Wi-Fi か Bluetooth のどちらか一方の分のメモリーしかなく、このブロックの拡張機能は Bluetooth を自分で使います。ボード設定で Wi-Fi でのプログラミングをオフにしてください。オフにしないと、プログラムの実行時にボードが止まります。"
+        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "このボードには Wi-Fi か Bluetooth のどちらか一方の分のメモリーしかなく、このブロックの拡張機能は Bluetooth を自分で使います。ボード設定で Wi-Fi でのプログラミングをオフにしてください。オフにしないと、プログラムの実行時にボードが止まります。",
+        "Another firmware type needs the USB cable: it divides the board's memory differently": "別の種類のファームウェアには USB ケーブルが必要です。ボードのメモリーの分け方が違うためです",
+        "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "新しいファームウェアも Wi-Fi で入れられ、起動しないファームウェアは前のものに戻ります。ファイル用の空きは少なく（320 KB）、画面用ライブラリーの LVGL はありません。",
+        "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "ファイル用に 960 KB あり、ボードにつないだ画面用の LVGL も入っています。新しいファームウェアには USB ケーブルが必要です。",
+        "Wireless updates": "ワイヤレス更新",
+        "Standard": "標準"
     }
 }

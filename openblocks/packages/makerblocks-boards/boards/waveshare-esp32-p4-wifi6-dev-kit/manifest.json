@@ -393,7 +393,8 @@
     "camera",
     "audio-out",
     "audio-in",
-    "fat-vfs"
+    "fat-vfs",
+    "lvgl"
   ],
   "buses": {
     "i2c": [

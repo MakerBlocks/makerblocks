@@ -54,6 +54,7 @@ export const FEATURE_GLYPHS: Readonly<Record<string, string>> = Object.freeze({
     'battery',
     '<rect x="1.5" y="5" width="11" height="6" rx="1"/><path d="M13 7v2"/><path d="M4 7v2M7 7v2"/>',
   ),
+  lvgl: wrap('LVGL', '<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><path d="M1.5 6h13M4 9h4M4 11h6"/>'),
 })
 
 /**

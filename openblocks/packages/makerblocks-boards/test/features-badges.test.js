@@ -45,6 +45,7 @@ describe('the feature vocabulary', () => {
       'audio-out',
       'audio-in',
       'battery',
+      'lvgl',
     ])
     expect(PACK_FEATURES).toBe(FEATURES)
   })
@@ -100,6 +101,7 @@ describe('the feature vocabulary', () => {
       'onewire',
       'wifi',
       'ble',
+      'lvgl',
     ])
     expect(c3.manifest.features).not.toContain('touch')
     expect(c3.manifest.buses.i2c[0]).toMatchObject({ bus: 0, sda: 6, scl: 7 })
@@ -114,6 +116,7 @@ describe('the feature vocabulary', () => {
       'audio-out',
       'audio-in',
       'battery',
+      'lvgl',
     ])
     expect(s3.manifest.buses.i2c[0].internal).toBe(true)
     expect(s3.manifest.buses.i2c[0].devices.map((d) => d.addr)).toEqual(['0x15', '0x18', '0x40'])

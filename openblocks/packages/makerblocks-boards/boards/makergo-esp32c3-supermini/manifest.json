@@ -275,5 +275,24 @@
       },
       "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
     }
+  ],
+  "variantKind": "firmware",
+  "variants": [
+    {
+      "id": "wireless",
+      "name": "Wireless updates",
+      "description": "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.",
+      "bannerPrefix": "MakerGO ESP32-C3 SuperMini Wireless",
+      "firmware": "wireless",
+      "status": "wip",
+      "features": ["ota"]
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "description": "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.",
+      "bannerPrefix": "MakerGO ESP32-C3 SuperMini",
+      "features": ["lvgl"]
+    }
   ]
 }

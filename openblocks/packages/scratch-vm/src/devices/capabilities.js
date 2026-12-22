@@ -290,7 +290,9 @@ class CapabilityChecker {
                 api: board.api || null,
                 variant: board.variant ? {
                     name: boardVariant(board.written, board.variant).name,
-                    fullApi: board.writtenApi || null
+                    fullApi: board.writtenApi || null,
+                    isFirmware: board.written.variantKind === 'firmware',
+                    features: board.written.variants.flatMap(variant => variant.features || [])
                 } : void 0
             } : null,
             packs,

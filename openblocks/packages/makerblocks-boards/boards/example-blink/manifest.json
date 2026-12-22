@@ -57,5 +57,5 @@
     "imports": ["from makerblocks import *"],
     "setup": "init_display()\n\n"
   },
-  "features": ["led", "buttons-2"]
+  "features": ["led", "buttons-2", "lvgl"]
 }

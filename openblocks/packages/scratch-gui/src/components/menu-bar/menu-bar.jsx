@@ -83,6 +83,7 @@ import debugIcon from '../debug-modal/icons/icon--debug.svg';
 import {makerblocksLogo as scratchLogo, makerblocksLogoAndroid as scratchLogoAndroid} from '../makerblocks-branding';
 import MakerBlocksAbout from '../makerblocks-about/makerblocks-about.jsx'; // OpenBlock / MakerBlocks: the About box
 import BoardSettings from '../board-settings/board-settings.jsx'; // OpenBlock / MakerBlocks: the board's settings
+import ChangeFirmware from '../change-firmware/change-firmware.jsx'; // OpenBlock / MakerBlocks: firmware types
 import BoardSwitchSummary from '../makerblocks-board-switch/board-switch-summary.jsx'; // OpenBlock / MakerBlocks
 import KitVariantQuestion from '../../containers/kit-variant-question.jsx'; // OpenBlock / MakerBlocks: kits
 import ConnectedToast from '../makerblocks-toast/connected-toast.jsx'; // OpenBlock / MakerBlocks: the Connected toast
@@ -393,6 +394,7 @@ class MenuBar extends React.Component {
                         </button>
                         <MakerBlocksAbout vm={this.props.vm} />{/* OpenBlock / MakerBlocks: opened from Settings */}
                         <BoardSettings vm={this.props.vm} />{/* OpenBlock / MakerBlocks: opened from Settings */}
+                        <ChangeFirmware />{/* OpenBlock / MakerBlocks: opened from the hardware header */}
                         {/* OpenBlock / MakerBlocks: what a change of board did to the project */}
                         <BoardSwitchSummary vm={this.props.vm} />
                         <KitVariantQuestion vm={this.props.vm} />

@@ -1,0 +1,4 @@
+
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/MAKERGOC3SUPERMINI/partitions_wireless.csv"
+# A new firmware that does not get through _boot.py is replaced by the old one at the next reset (ota.mark_valid())
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

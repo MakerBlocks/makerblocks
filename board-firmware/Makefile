@@ -12,6 +12,7 @@
 #   make check-api                 committed api.json (in @makerblocks/boards) == fresh generation, append-only vs baseline
 #   make build-SPOTPEARC3          build one board (also build-SPOTPEARS3AMOLED143, build-SPOTPEARS3LCD128BOX,
 #                                  build-MAKERGOC3SUPERMINI); regenerates the API table first
+#   make build-MAKERGOC3SUPERMINI-WIRELESS   another firmware type of a board (stage- and release- take it too)
 #   make deploy-<BOARD> PORT=...   esptool flash through idf.py
 #   make monitor-<BOARD> PORT=...
 #   make serial-ready PORT=...      put the port back in the state the browser can read (after esptool)
@@ -193,29 +194,36 @@ $(UNIX_MPY): $(wildcard $(addsuffix *,$(UNIX_MODULES))) | pin-micropython
 	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)" USER_C_MODULES=$(ROOT)/cmodules
 
 # ---- boards ----------------------------------------------------------------------------------
+# A board with more than one firmware type has a variant of its build for each further one, named <BOARD>-<VARIANT>
+# (build-MAKERGOC3SUPERMINI-WIRELESS: boards/MAKERGOC3SUPERMINI/mpconfigvariant_WIRELESS.cmake).
+board_of   = $(firstword $(subst -, ,$(1)))
+variant_of = $(word 2,$(subst -, ,$(1)))
+board_args = BOARD=$(call board_of,$(1)) $(if $(call variant_of,$(1)),BOARD_VARIANT=$(call variant_of,$(1)))
+lower      = $(shell echo $(1) | tr A-Z a-z)
+
 # Version header (untracked) consumed by mpconfigboard.h; only rewritten when it changes so ninja
 # does not rebuild everything on every invocation.
 version-%:
-	@f=$(ROOT)/boards/$*/makerblocks_version.h; \
+	@f=$(ROOT)/boards/$(call board_of,$*)/makerblocks_version.h; \
 	new='#define MAKERBLOCKS_FW_VERSION "$(VERSION)"'; \
 	if [ ! -f $$f ] || [ "$$(cat $$f)" != "$$new" ]; then echo "$$new" > $$f; echo "version $(VERSION) -> $$f"; fi
 
 submodules-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* submodules
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 $(call board_args,$*) submodules
 
 build-%: check-idf link-boards mpy-cross version-% api-%
-	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT)
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 $(call board_args,$*) PORT=$(PORT)
 
 deploy-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) deploy
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 $(call board_args,$*) PORT=$(PORT) deploy
 	@$(MAKE) --no-print-directory serial-ready
 
 monitor-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) monitor
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 $(call board_args,$*) PORT=$(PORT) monitor
 	@$(MAKE) --no-print-directory serial-ready
 
 erase-%: check-idf link-boards
-	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 BOARD=$* PORT=$(PORT) erase
+	$(IDF_ENV); $(MAKE) -C $(MPDIR)/ports/esp32 $(call board_args,$*) PORT=$(PORT) erase
 	@$(MAKE) --no-print-directory serial-ready
 
 # esptool (and anything else built on pyserial) leaves the tty with VMIN = 0, where a read with no
@@ -231,7 +239,7 @@ serial-ready:
 # modules/makerblocks_api.py (frozen; makerblocks_board.api() returns it). Both are git-ignored; the
 # committed baseline is the api.json that stage-<BOARD> puts next to the board manifest.
 api-%:
-	@python3 $(ROOT)/tools/gen_api.py $*
+	@python3 $(ROOT)/tools/gen_api.py $(call board_of,$*)
 
 api: $(addprefix api-,$(BOARDS))
 
@@ -282,16 +290,16 @@ headers_abi = $(or $(HEADERS_ABI_$(1)),$(ESP_ABI))
 headers_name = makerblocks-$(word 2,$(HEADERS_$(1)))-abi$(call headers_abi,$(1))
 
 headers-%: pxt-headers
-	@h="$(HEADERS_$*)"; [ -n "$$h" ] || { echo "no header bundle settings for $*"; exit 1; }
+	@h="$(HEADERS_$(call board_of,$*))"; [ -n "$$h" ] || { echo "no header bundle settings for $*"; exit 1; }
 	set -- $$h; arch=$$1 chip=$$2 backend=$$3 toolchain=$$4 label=$$5
-	name=$(call headers_name,$*); out=$(MPDIR)/ports/esp32/build-$*
+	name=$(call headers_name,$(call board_of,$*)); out=$(MPDIR)/ports/esp32/build-$*
 	mkdir -p $$out; tmp=$$(mktemp -d $$out/headers-tmp.XXXXXX)
 	clang_headers=$(CLANG_HEADERS_riscv); [ $$backend = xtensa ] && clang_headers=$(CLANG_HEADERS_xtensa)
 	cd $(NATIVE_BUILD)
 	TMPDIR=$$tmp $(NODE) --no-warnings --experimental-strip-types scripts/make-esp.ts --chip $$chip --tree $(MPDIR) \
 	  --gcc $(IDF_TOOLS_PATH)/tools/$$toolchain/$(ESP_GCC_VERSION)/$$toolchain --clang-headers $$clang_headers \
 	  --lib $(BUILTINS_DIR)/libclang_rt.builtins-$$arch.a \
-	  --name "MakerBlocks $$label firmware (MakerBlocks ESP ABI $(call headers_abi,$*))" --table $(ESP_TABLE) \
+	  --name "MakerBlocks $$label firmware (MakerBlocks ESP ABI $(call headers_abi,$(call board_of,$*)))" --table $(ESP_TABLE) \
 	  --codal $(ROOT)/cmodules/makerblocks_codal --compat $(ROOT)/compat --pxt $(TOOLS)/pxt-headers \
 	  --makerblocks $(REPO)/tools/makecode-import/cpp \
 	  --headers $$out/$$name.headers.tar.gz --firmware $$out/$$name.json
@@ -314,13 +322,14 @@ stage-%: wip-check-% api-% headers-%
 	@b=$(MPDIR)/ports/esp32/build-$*; \
 	for f in $$b/bootloader/bootloader.bin $$b/partition_table/partition-table.bin $$b/micropython.bin $$b/flasher_args.json; do \
 	  [ -f $$f ] || { echo "missing $$f: run make build-$* first"; exit 1; }; done; \
-	sub=$(STAGE_SUBDIR_$*); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
+	sub=$(STAGE_SUBDIR_$(call board_of,$*)); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
 	shared=""; for m in $(BOARDS_DIR)/*/manifest.json; do \
 	  grep -q "\.\./$$sub/firmware/" $$m && shared="$$shared --shared-by $$m"; done; \
 	python3 $(ROOT)/tools/stage.py --board $* --build-dir $$b --dest $(BOARDS_DIR)/$$sub/firmware $$shared \
 	  --url-prefix firmware --version $(VERSION) --manifest $(BOARDS_DIR)/$$sub/manifest.json \
-	  --api $(ROOT)/boards/$*/api.json --api-dest $(BOARDS_DIR)/$$sub/api.json \
-	  --previous-dir $(ROOT)/.staged/$* --headers $$b/$(call headers_name,$*).headers.tar.gz; \
+	  $(if $(call variant_of,$*),--type $(call lower,$(call variant_of,$*))) \
+	  --api $(ROOT)/boards/$(call board_of,$*)/api.json --api-dest $(BOARDS_DIR)/$$sub/api.json \
+	  --previous-dir $(ROOT)/.staged/$* --headers $$b/$(call headers_name,$(call board_of,$*)).headers.tar.gz; \
 	echo "staged $*: the editor bundles @makerblocks/boards from its dist/, so now run"; \
 	echo "  (cd $(REPO)/openblocks && npm --workspace @makerblocks/boards run build)   # then restart the dev server and reload the tab"
 
@@ -346,8 +355,9 @@ release-microbit:
 	  --work-dir $(ROOT)/.staged/release-microbit $(if $(DRY_RUN),--dry-run)
 
 release-%: wip-check-%
-	@sub=$(STAGE_SUBDIR_$*); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
-	python3 $(ROOT)/tools/release.py --board-dir $(BOARDS_DIR)/$$sub --repo $(FIRMWARE_REPO) --git-dir $(REPO) \
+	@sub=$(STAGE_SUBDIR_$(call board_of,$*)); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
+	python3 $(ROOT)/tools/release.py --board-dir $(BOARDS_DIR)/$$sub --repo $(FIRMWARE_REPO) \
+	  $(if $(call variant_of,$*),--alternative $(call lower,$(call variant_of,$*)),--git-dir $(REPO)) \
 	  $(foreach l,$(LICENSES),--license $(l)) --work-dir $(ROOT)/.staged/release-$* $(if $(DRY_RUN),--dry-run)
 
 # ---- tests -----------------------------------------------------------------------------------

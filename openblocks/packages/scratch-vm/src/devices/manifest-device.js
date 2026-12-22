@@ -176,14 +176,16 @@ const spriteSettings = function (manifest) {
  * force; `useManifest` puts another variant's in its place)
  * @param {object} blocks - the board's validated block catalogue
  * @param {?string} baseUrl - the manifest's location or folder, to resolve the firmware image URLs
+ * @param {object} [written] - the manifest as its file has it, with all of the board's variants
  * @returns {typeof ManifestDevice} the device class
  */
-const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
+const createManifestDeviceClass = function (boardManifest, blocks, baseUrl, written = boardManifest) {
     let manifest = boardManifest;
-    // What the device library, the port and the flasher read is the same for every variant of a board.
+    // What the device library and the port read is the same for every variant of a board; a firmware type has images
+    // of its own.
     const libraryInfo = toLibraryInfo(manifest);
-    const firmware = toFirmwareDescriptor(manifest, baseUrl);
-    const link = toLinkDescriptor(manifest);
+    let firmware = toFirmwareDescriptor(manifest, baseUrl);
+    const link = toLinkDescriptor(written);
     const pnpidList = libraryInfo.pnpidList;
     const serialConfig = libraryInfo.serialConfig;
     const deviceOpt = {type: manifest.deviceId};
@@ -196,6 +198,16 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
          */
         constructor (runtime, deviceId, originalDeviceId) {
             super(runtime, deviceId, originalDeviceId, pnpidList, serialConfig, deviceOpt, firmware, link);
+        }
+
+        /**
+         * Install the firmware of the variant in force now, which may have changed since this peripheral was made (a
+         * connected board says which firmware type it runs), or another one.
+         * @param {?Object.<string, Uint8Array>} [files] - firmware images the user chose (file name -> bytes)
+         * @param {?object} [other] - the descriptor of another firmware
+         */
+        uploadFirmware (files = null, other = null) {
+            super.uploadFirmware(files, other || firmware);
         }
 
         /**
@@ -250,11 +262,13 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl) {
         }
 
         /**
-         * Put the manifest of another variant of the board in force: the pins the menus list, the display box.
+         * Put the manifest of another variant of the board in force: the pins the menus list, the display box, the
+         * firmware.
          * @param {object} next - the variant's manifest (`withVariant`, @makerblocks/boards)
          */
         static useManifest (next) {
             manifest = next;
+            firmware = toFirmwareDescriptor(manifest, baseUrl);
         }
 
         /**

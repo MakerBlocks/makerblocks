@@ -516,10 +516,10 @@ describe('firmware installed as a .hex through the DAPLink interface', () => {
       ['manifest.firmware.universal: only with the daplink flasher'],
       false,
     ])
-    expect(errors((f) => (f.alternatives = clone(microbit.manifest.firmware.alternatives)))).toEqual([
-      ['manifest.firmware.alternatives: only with the daplink flasher'],
-      false,
-    ])
+    // an alternative of an esptool board has flash images, not the micro:bit's .hex
+    const [messages, accepted] = errors((f) => (f.alternatives = clone(microbit.manifest.firmware.alternatives)))
+    expect(messages.join()).toContain('alternatives[0].images[0].addr: required')
+    expect(accepted).toBe(false)
     expect(errors((f) => delete f.images[0].addr)).toEqual([['manifest.firmware.images[0].addr: required'], false])
   })
 })

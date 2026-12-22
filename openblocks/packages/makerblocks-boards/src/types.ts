@@ -81,9 +81,9 @@ export interface FirmwareImage {
 }
 
 /**
- * Other firmware a `daplink` board can run instead of its default (`BoardFirmware.alternatives`): the MakerBlocks
- * micro:bit firmware, which loads C++ extension modules. Published in a release of its own and offered on request;
- * the default firmware stays what the editor installs.
+ * Other firmware a board can run instead of its default (`BoardFirmware.alternatives`): the MakerBlocks micro:bit
+ * firmware, which loads C++ extension modules, or another firmware type of an ESP32 board (`BoardVariant.firmware`).
+ * Published in a release of its own and offered on request; the default firmware stays what the editor installs.
  */
 export interface FirmwareAlternative {
   /** What the editor knows the firmware by (`makerblocks`). */
@@ -102,7 +102,10 @@ export interface FirmwareAlternative {
   abi?: number
   /** The variants (`BoardVariant.id`) the firmware runs on; every variant when absent. */
   requires?: string[]
-  /** One .hex per kind of board, shaped as the default firmware's `images`. */
+  /** `esptool`: as the default firmware's (`BoardFirmware`); its chip and flash settings are the default's. */
+  apiVersion?: string
+  built?: string
+  /** Shaped as the default firmware's `images`: one .hex per kind of board, or the flash images at their `addr`. */
   images: FirmwareImage[]
 }
 
@@ -137,7 +140,7 @@ export interface BoardFirmware {
   images?: FirmwareImage[]
   /** The GitHub release holding these images, `fw-<board id>-<api>-<version>` (docs/design-repo-migration.md). */
   release?: string
-  /** `daplink` only: other firmware the board can run instead of this one (`FirmwareAlternative`). */
+  /** Other firmware the board can run instead of this one (`FirmwareAlternative`). */
   alternatives?: FirmwareAlternative[]
   bootloader?: Omit<FirmwareImage, 'name'>
   partitionTable?: Omit<FirmwareImage, 'name'>
@@ -240,6 +243,13 @@ export interface BoardVariant {
    * (`microbit.set_volume`). Blocks that call it carry the ✗ badge while the variant is chosen.
    */
   without?: string[]
+  /**
+   * `variantKind: "firmware"`: the entry of `firmware.alternatives` that is this type; the board's own `firmware` when
+   * absent.
+   */
+  firmware?: string
+  /** `wip`: a firmware type that is not released yet. It is recognised on a board, and never the one to start with. */
+  status?: 'wip'
   /** Memory sizes, shown side by side where a kit asks which version the person has. */
   facts?: VariantFacts
 }
@@ -355,6 +365,11 @@ export interface BoardManifest {
   engines?: Record<string, BoardEngine>
   /** The board's versions, the first being the one a new session starts with (`variants.ts`). */
   variants?: BoardVariant[]
+  /**
+   * What tells the variants apart: another board (`board`, the default: the micro:bit V1 and V2), or the firmware that
+   * is on the same board (`firmware`), which says its type in `makerblocks_board.info()` and can be changed.
+   */
+  variantKind?: 'board' | 'firmware'
   /** The display's size and how images are converted for it. */
   display?: BoardDisplay
   /** Settings a project chooses for the board and the editor stores on it at every upload (`board-settings.ts`). */

@@ -54,13 +54,18 @@ const boardOf = (vm, deviceId) => {
  * The versions of a board and the one in force.
  * @param {object} vm - the VM
  * @param {?string} deviceId - a device id
- * @returns {{deviceId: ?string, variants: Array<object>, variant: ?string}} `variants` is empty for a board with
- * one version
+ * @returns {{deviceId: ?string, variants: Array<object>, variant: ?string, firmware: boolean}} `variants` is empty for
+ * a board with one version; `firmware`: they are firmware types of one board (components/change-firmware)
  */
 const variantState = (vm, deviceId) => {
     const board = boardOf(vm, deviceId);
-    if (!board) return {deviceId: null, variants: [], variant: null};
-    return {deviceId: board.deviceId, variants: boardVariants(board.written), variant: board.variant};
+    if (!board) return {deviceId: null, variants: [], variant: null, firmware: false};
+    return {
+        deviceId: board.deviceId,
+        variants: boardVariants(board.written),
+        variant: board.variant,
+        firmware: board.written.variantKind === 'firmware'
+    };
 };
 
 /**

@@ -37,6 +37,7 @@ const MANIFEST_KEYS = [
   'engines',
   'display',
   'variants',
+  'variantKind',
   'settings',
 ]
 const SETTING_KEYS = [
@@ -71,6 +72,8 @@ const VARIANT_KEYS = [
   'pins',
   'without',
   'facts',
+  'firmware',
+  'status',
 ]
 /** `module` or `module.function`: what a variant's `without` may name. */
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
@@ -99,7 +102,18 @@ const FIRMWARE_KEYS = [
 const IMAGE_KEYS = ['name', 'addr', 'url', 'size', 'sha256']
 const HEX_IMAGE_KEYS = ['name', 'url', 'size', 'sha256', 'usbBoardIds']
 const UNIVERSAL_KEYS = ['url', 'size', 'sha256']
-const ALTERNATIVE_KEYS = ['id', 'name', 'description', 'version', 'release', 'abi', 'requires', 'images']
+const ALTERNATIVE_KEYS = [
+  'id',
+  'name',
+  'description',
+  'version',
+  'release',
+  'abi',
+  'requires',
+  'images',
+  'apiVersion',
+  'built',
+]
 const USB_BOARD_ID = /^[0-9a-f]{4}$/
 const LEGACY_IMAGE_KEYS = ['addr', 'url']
 const LEGACY_IMAGE_NAMES = ['bootloader', 'partitionTable', 'app'] as const
@@ -327,6 +341,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
           if (release === fw.release) c.fail(`${path}.release`, "the default firmware's release")
         }
         c.number(`${path}.abi`, alt.abi, false, { integer: true, min: 1 })
+        c.string(`${path}.built`, alt.built, false, /^\d{4}-\d{2}-\d{2}$/, 'expected a YYYY-MM-DD build date')
+        c.string(`${path}.apiVersion`, alt.apiVersion, false, SEMVER, 'expected a version like "1.0" or "1.2.3"')
         const requires = c.stringArray(`${path}.requires`, alt.requires, false, true)
         if (requires && m.variants === undefined) c.fail(`${path}.requires`, 'the board has no variants')
         // a variants list that is not valid is reported with the variants
@@ -337,7 +353,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         const boardIds = new Set<string>()
         c.array(`${path}.images`, alt.images, true, true)?.forEach((image, j) => {
           const imagePath = `${path}.images[${j}]`
-          checkHexImage(imagePath, image, boardIds)
+          if (daplink) checkHexImage(imagePath, image, boardIds)
+          else checkImage(imagePath, image, true)
           const url = (image as { url?: unknown } | null)?.url
           if (version !== null && typeof url === 'string' && !url.startsWith(`firmware/${version}/`))
             c.fail(`${imagePath}.url`, `expected a file in firmware/${version}/, where the release's files go`)
@@ -366,16 +383,14 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         c.onlyKeys('manifest.firmware.universal', universal, UNIVERSAL_KEYS)
         checkFile('manifest.firmware.universal', universal)
       }
-      checkAlternatives(firmware)
     } else {
       if (firmware.universal !== undefined) c.fail('manifest.firmware.universal', 'only with the daplink flasher')
-      if (firmware.alternatives !== undefined)
-        c.fail('manifest.firmware.alternatives', 'only with the daplink flasher')
       for (const name of legacy) checkImage(`manifest.firmware.${name}`, firmware[name], false)
       if (!images && legacy.length === 0) {
         c.fail('manifest.firmware.images', 'required (or the bootloader/partitionTable/app entries)')
       }
     }
+    checkAlternatives(firmware)
   }
 
   c.string('manifest.blocks', m.blocks)
@@ -427,6 +442,8 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     })
   }
   const variants = c.array('manifest.variants', m.variants, false, true)
+  c.oneOf('manifest.variantKind', m.variantKind, ['board', 'firmware'], false)
+  if (m.variantKind !== undefined && !variants) c.fail('manifest.variantKind', 'the board has no variants')
   const variantIds = new Set<string>()
   variants?.forEach((variant, i) => {
     const path = `manifest.variants[${i}]`
@@ -456,6 +473,14 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.string(`${path}.mcu`, v.mcu, false)
     c.string(`${path}.bannerPrefix`, v.bannerPrefix, false)
     checkFeatures(`${path}.features`, v.features)
+    c.oneOf(`${path}.status`, v.status, ['wip'], false)
+    const type = c.string(`${path}.firmware`, v.firmware, false)
+    if (type !== null) {
+      if (m.variantKind !== 'firmware') c.fail(`${path}.firmware`, 'only with "variantKind": "firmware"')
+      const listed = Array.isArray(firmware?.alternatives) ? (firmware.alternatives as unknown[]) : []
+      if (v.status !== 'wip' && !listed.some((alt) => (alt as { id?: unknown } | null)?.id === type))
+        c.fail(`${path}.firmware`, `"${type}" is not one of firmware.alternatives`)
+    }
     const seen = new Set<string>()
     c.array(`${path}.pins`, v.pins, false)?.forEach((pin, j) => {
       const name = checkPin(`${path}.pins[${j}]`, pin)

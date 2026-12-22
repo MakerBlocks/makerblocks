@@ -15,7 +15,12 @@
 #endif
 
 #define MAKERBLOCKS_BOARD_ID "makergo-esp32c3-supermini"
+// The firmware type is in the name too, for tools that only see the banner (makerblocks_board.info() says it as "type").
+#if MAKERBLOCKS_FW_WIRELESS
+#define MICROPY_HW_BOARD_NAME "MakerGO ESP32-C3 SuperMini Wireless (version " MAKERBLOCKS_FW_VERSION "_wireless)"
+#else
 #define MICROPY_HW_BOARD_NAME "MakerGO ESP32-C3 SuperMini (version " MAKERBLOCKS_FW_VERSION ")"
+#endif
 // The MakerBlocks ESP ABI of the native-module runtime (board-firmware/cmodules/makerblocks_codal, its function-table.txt):
 // os.uname().machine ends in "(MakerBlocks ESP ABI 1)", which tells the editor it may build MakeCode C++ for the board.
 #define MAKERBLOCKS_ESP_ABI 1

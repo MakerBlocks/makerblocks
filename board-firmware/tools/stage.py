@@ -10,6 +10,8 @@ copies bootloader.bin, partition-table.bin and micropython.bin, and writes a des
 
 With --api/--api-dest the board's api.json (tools/gen_api.py) is copied next to the manifest and
 --manifest gets firmware.version, firmware.apiVersion, the flash settings and firmware.images.
+With --type the build is another firmware type of the board (`make stage-<BOARD>-<VARIANT>`): the manifest gets it as an
+entry of firmware.alternatives, and the variant that names it is no longer `wip`.
 With --headers the firmware's header bundle (the .tar.gz the editor compiles MakeCode extension C++ against,
 `make headers-<BOARD>`) goes next to the images and firmware.json names it (`headers`: file, size, sha256); a
 bundle whose gzip header or tar entries carry a file time is refused (a published file carries no clock time).
@@ -139,6 +141,36 @@ def update_manifest(path: str, desc: dict, api=None) -> dict:
     return manifest
 
 
+def update_manifest_type(path: str, desc: dict, kind: str, api=None) -> dict:
+    """Another firmware type of the board (--type): its entry in firmware.alternatives, and the variant of that id
+    (`variantKind: "firmware"`) is released now. The board's own firmware, and what the types share with it (the chip,
+    the flash settings), stay as they are."""
+    with open(path) as f:
+        manifest = json.load(f)
+    fw = manifest.get("firmware")
+    variant = next((v for v in manifest.get("variants", []) if v.get("firmware") == kind), None)
+    if fw is None or variant is None:
+        raise ValueError(f"{path} has no firmware type {kind!r} (a variant with \"firmware\": \"{kind}\") next to a "
+                         "firmware of its own")
+    for key in ("chip", "flashSize", "flashMode", "flashFreq"):
+        if desc.get(key) and fw.get(key) != desc[key]:
+            raise ValueError(f"{path}: the {kind} firmware has {key} {desc[key]}, the board's own {fw.get(key)}")
+    entry = {"id": kind, "name": variant["name"], "version": desc["version"],
+             "release": f"fw-{manifest['id']}-{desc['version']}"}
+    if api:
+        entry["apiVersion"] = api["apiVersion"]
+    if desc.get("built"):
+        entry["built"] = desc["built"]
+    entry["images"] = [{"name": MANIFEST_IMAGE_NAMES.get(i["name"], i["name"]), "addr": "0x%x" % i["addr"],
+                        "url": i["url"], "size": i["size"], "sha256": i["sha256"]} for i in desc["images"]]
+    others = [alt for alt in fw.get("alternatives", []) if alt.get("id") != kind]
+    fw["alternatives"] = others + [entry]
+    variant.pop("status", None)
+    with open(path, "w") as f:
+        f.write(dump_pretty(manifest) + "\n")
+    return manifest
+
+
 def update_shared_manifest(path: str, main_manifest_path: str, main_manifest: dict) -> None:
     """A board that reuses another board's images (example-blink -> the C3): its firmware section becomes the main
     board's, every image URL made relative to the sharing manifest's folder."""
@@ -162,6 +194,8 @@ def main() -> int:
     ap.add_argument("--url-prefix", required=True, help="URL prefix relative to the GUI origin")
     ap.add_argument("--version", required=True, help="expected version (the current git HEAD)")
     ap.add_argument("--manifest", help="board manifest.json whose firmware.version/apiVersion/images get updated")
+    ap.add_argument("--type", help="another firmware type of the board (firmware.alternatives, the variant of that id): "
+                    "its image's version ends in _<type>")
     ap.add_argument("--api", help="api.json generated for this build (tools/gen_api.py)")
     ap.add_argument("--api-dest", help="where to copy --api (the board folder next to manifest.json)")
     ap.add_argument("--shared-by", action="append", default=[],
@@ -194,7 +228,12 @@ def main() -> int:
     if embedded is None:
         print("no '(version ...)' string found in micropython.bin", file=sys.stderr)
         return 1
-    if embedded != a.version:
+    suffix = f"_{a.type}" if a.type else ""
+    if a.type and not embedded.endswith(suffix):
+        print(f"the image's version {embedded} does not end in {suffix}: this is not the {a.type} firmware",
+              file=sys.stderr)
+        return 1
+    if embedded != a.version + suffix:
         print(f"warning: image was built as version {embedded}, HEAD is now {a.version}; "
               f"firmware.json uses {embedded}", file=sys.stderr)
     version = embedded
@@ -240,9 +279,15 @@ def main() -> int:
         if a.api_dest and os.path.isfile(a.api_dest):
             shutil.copyfile(a.api_dest, os.path.join(keep, "api.json"))
         print(f"  moved the previous {old_ver} images to {keep}")
+    # Each firmware type replaces its own images only.
+    others = set()
+    if a.manifest and os.path.exists(a.manifest):
+        with open(a.manifest) as f:
+            others = {alt.get("version") for alt in json.load(f).get("firmware", {}).get("alternatives", [])}
     for name in sorted(os.listdir(a.dest)):
         folder = os.path.join(a.dest, name)
-        if name != version and os.path.isdir(folder):
+        mine = name.endswith(suffix) if a.type else name not in others
+        if name != version and mine and os.path.isdir(folder):
             keep = keep_dir(name)
             for entry in os.listdir(folder):
                 shutil.move(os.path.join(folder, entry), os.path.join(keep, entry))
@@ -300,7 +345,14 @@ def main() -> int:
         os.makedirs(os.path.dirname(os.path.abspath(a.api_dest)), exist_ok=True)
         shutil.copyfile(a.api, a.api_dest)
         print(f"  {a.api_dest} (api {api['apiVersion']}, {len(api.get('modules', {}))} modules)")
-    if a.manifest and os.path.exists(a.manifest):
+    if a.type:
+        try:
+            update_manifest_type(a.manifest, desc, a.type, api)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(f"  {a.manifest}: firmware type {a.type} = {version}")
+    elif a.manifest and os.path.exists(a.manifest):
         main_manifest = update_manifest(a.manifest, desc, api)
         for shared in a.shared_by:
             update_shared_manifest(shared, a.manifest, main_manifest)

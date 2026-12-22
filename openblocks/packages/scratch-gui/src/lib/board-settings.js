@@ -55,6 +55,7 @@ const boardSettingsView = vm => {
     const nameOf = source => (source === 'user' ? null : sourceOf(source, vm).name);
     return {
         boardName: board.manifest.name,
+        deviceId: board.deviceId,
         connected: Boolean(connected),
         settings: settings.filter(entry => entry.active !== false).map(entry => {
             const {setting} = entry;

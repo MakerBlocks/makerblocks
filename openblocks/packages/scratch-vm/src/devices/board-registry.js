@@ -85,7 +85,7 @@ class BoardRegistry {
             writtenApi: options.api || null,
             /** The steps upgrading saved projects to this block set; null when the board has none. */
             upgrades,
-            DeviceClass: createManifestDeviceClass(manifestInForce, validBlocks, baseUrl)
+            DeviceClass: createManifestDeviceClass(manifestInForce, validBlocks, baseUrl, validManifest)
         };
         this._boards.set(deviceId, entry);
         return entry;

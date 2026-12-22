@@ -8,6 +8,7 @@ import {
   FlashSizeError,
   formatFlashBytes,
   parseFlashSize,
+  movedFileAreas,
   partitionTableEnd,
   FirmwareDownloadError,
   FirmwareIntegrityError,
@@ -104,6 +105,7 @@ interface Call {
  * @param flashId What `readFlashId()` answers (JEDEC: manufacturer, type, size ID); default a 16 MB chip.
  * @param chip The chip `main()` reports.
  * @param revision Its revision, major * 100 + minor.
+ * @param onBoard What `readFlash()` answers: the partition table on the board, or an error.
  * @returns The module and its call log.
  */
 function fakeEsptool(
@@ -111,6 +113,7 @@ function fakeEsptool(
   flashId = 0x184020,
   chip = 'ESP32-C3',
   revision = 4,
+  onBoard: Uint8Array | Error | null = null,
 ): {
   esptool: EsptoolLike
   calls: Call[]
@@ -150,6 +153,10 @@ function fakeEsptool(
     readFlashId(): Promise<number> {
       calls.push({ name: 'readFlashId', args: [] })
       return Promise.resolve(flashId)
+    }
+    readFlash(addr: number, size: number): Promise<Uint8Array> {
+      calls.push({ name: 'readFlash', args: [addr, size] })
+      return onBoard instanceof Error ? Promise.reject(onBoard) : Promise.resolve(onBoard ?? new Uint8Array(size))
     }
     writeFlash(options: {
       fileArray: { data: Uint8Array; address: number }[]
@@ -587,5 +594,73 @@ describe('flash', () => {
   test('rejects a manifest without images', async () => {
     const port = new FakeSerialPort()
     await expect(flash(port, { images: [] }, { esptool: fakeEsptool().esptool })).rejects.toThrow('no images')
+  })
+})
+
+describe('another firmware type of a board, with files in another place', () => {
+  // the ESP32-C3 SuperMini's two layouts: [type, subtype, offset, size]
+  const table = (parts: [number, number, number, number][]): Uint8Array => {
+    const out = new Uint8Array(0xc00).fill(0xff)
+    const view = new DataView(out.buffer)
+    parts.forEach(([type, subtype, offset, size], index) => {
+      out.set([0xaa, 0x50, type, subtype], index * 32)
+      view.setUint32(index * 32 + 4, offset, true)
+      view.setUint32(index * 32 + 8, size, true)
+    })
+    return out
+  }
+  const standard = table([
+    [1, 2, 0x9000, 0x6000],
+    [0, 0, 0x10000, 0x300000],
+    [1, 0x81, 0x310000, 0xf0000],
+  ])
+  const wireless = table([
+    [1, 2, 0x9000, 0x4000],
+    [1, 0, 0xd000, 0x2000],
+    [0, 0x10, 0x10000, 0x1d0000],
+    [0, 0x11, 0x1e0000, 0x1d0000],
+    [1, 0x81, 0x3b0000, 0x50000],
+  ])
+  const images = [
+    { name: 'partitionTable', addr: 0x8000, url: 'p.bin' },
+    { name: 'app', addr: 0x10000, url: 'static/app.bin' },
+  ]
+  const install = async (before: Uint8Array | Error) => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x164020, 'ESP32-C3', 4, before)
+    const log: string[] = []
+    const result = await flash(
+      port,
+      { images },
+      {
+        esptool,
+        clock,
+        fetchImage: (url) => (url === 'p.bin' ? Promise.resolve(wireless) : fetchImage(url)),
+        onLog: (line) => log.push(line),
+      },
+    )
+    const written = calls.find((call) => call.name === 'writeFlash')?.args[0] as { address: number }[]
+    return { result, log, addresses: written.map(({ address }) => address) }
+  }
+
+  test('only a file area that moved is one', () => {
+    expect(movedFileAreas(standard, wireless).map(({ offset }) => offset)).toEqual([0x3b0000])
+    expect(movedFileAreas(wireless, standard).map(({ offset }) => offset)).toEqual([0x310000])
+    expect(movedFileAreas(wireless, wireless)).toEqual([])
+    expect(movedFileAreas(new Uint8Array(0xc00).fill(0xff), wireless)).toHaveLength(1)
+  })
+
+  test('its start is cleared, so that MicroPython makes a new file system there', async () => {
+    const { result, addresses, log } = await install(standard)
+    expect(addresses).toEqual([0x8000, 0x10000, 0x3b0000])
+    expect(result.filesErased).toBe(true)
+    expect(log.join()).toContain('starts without files')
+  })
+
+  test('the same layout keeps the files, and so does a board whose table cannot be read', async () => {
+    expect((await install(wireless)).addresses).toEqual([0x8000, 0x10000])
+    const unread = await install(new Error('no answer'))
+    expect(unread.addresses).toEqual([0x8000, 0x10000])
+    expect(unread.result.filesErased).toBe(false)
   })
 })

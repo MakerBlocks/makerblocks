@@ -703,7 +703,18 @@
         "gui.connection.wifi.offline": "无应答",
         "gui.connection.wifi.online": "在线",
         "gui.connection.wifi.unreachable": "开发板没有应答。它开机了吗？这台电脑在同一个 Wi-Fi 网络中吗？浏览器可能还会询问是否允许访问你网络中的设备：请允许。",
-        "gui.connection.wifi.wrongCode": "开发板拒绝了代码。在更新模式下它会在屏幕上显示代码；通过 USB 时编辑器会自动获知。"
+        "gui.connection.wifi.wrongCode": "开发板拒绝了代码。在更新模式下它会在屏幕上显示代码；通过 USB 时编辑器会自动获知。",
+        "gui.changeFirmware.cancel": "取消",
+        "gui.changeFirmware.choose": "使用此固件",
+        "gui.changeFirmware.erases": "安装大约需要一分钟，并会清除开发板上的文件，包括你的程序。安装后请重新上传程序。新固件无法运行的积木会被标记，编辑器会拒绝上传它们。",
+        "gui.changeFirmware.install": "通过 USB 安装",
+        "gui.changeFirmware.offline": "没有连接开发板。编辑器会按你选择的固件检查积木；要安装它，请用 USB 连接开发板。",
+        "gui.changeFirmware.onBoard": "你的开发板",
+        "gui.changeFirmware.running": "已连接的开发板正在运行此固件。",
+        "gui.changeFirmware.title": "更改固件版本",
+        "gui.changeFirmware.type": "固件：{type}",
+        "gui.changeFirmware.unreleased": "此固件尚未发布，因此编辑器无法安装它。",
+        "gui.changeFirmware.wireless": "请使用 USB 线进行此操作。通过 Wi-Fi 或蓝牙时，开发板上可能没有空间存放另一种固件，而且它划分内存的方式不同。请用 USB 连接开发板，然后在这里更改。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",
@@ -864,7 +875,8 @@
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} 不支持 {use}：请选择其他引脚",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "在“接线”标签页里，{pin} 接着 {parts}：请确认这个积木是给它用的",
-        "Greyed out: it uses a pin of {part}, which nothing sets up.": "已变灰：它用到了未被设置的 {part} 的引脚。"
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "已变灰：它用到了未被设置的 {part} 的引脚。",
+        "needs {feature}, which the firmware type \"{type}\" does not have": "需要 {feature}，而固件“{type}”没有它"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",
@@ -1562,6 +1574,11 @@
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "这个积木的扩展自己使用蓝牙。它运行时，编辑器可能无法通过蓝牙找到开发板：请使用 USB 线、Wi-Fi 或更新模式（开发板启动后按住 BOOT 3 秒）。",
         "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "开发板启动时加入你的 Wi-Fi 网络，编辑器无需线缆即可上传程序。请在打开此项后先用 USB 上传一次。此开发板的新固件仍需要线缆。",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "此开发板的内存只够 Wi-Fi 或蓝牙其中之一使用。含有这个积木的程序会让开发板在不启用 Wi-Fi 的情况下重新启动，编辑器无法通过 Wi-Fi 连接它：请使用 USB 线或更新模式（开发板启动后按住 BOOT 3 秒）。",
-        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "此开发板的内存只够 Wi-Fi 或蓝牙其中之一使用，而这个积木的扩展自己使用蓝牙。请在开发板设置中关闭 Wi-Fi 编程，否则程序运行时开发板会停止工作。"
+        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "此开发板的内存只够 Wi-Fi 或蓝牙其中之一使用，而这个积木的扩展自己使用蓝牙。请在开发板设置中关闭 Wi-Fi 编程，否则程序运行时开发板会停止工作。",
+        "Another firmware type needs the USB cable: it divides the board's memory differently": "另一种固件需要使用 USB 线：它划分开发板内存的方式不同",
+        "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "新固件也可以通过 Wi-Fi 安装，无法启动的固件会恢复为之前的固件。文件空间较小（320 KB），并且没有用于屏幕的 LVGL 库。",
+        "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "有 960 KB 的文件空间，并带有 LVGL，可用于接在开发板上的屏幕。新固件需要 USB 线。",
+        "Wireless updates": "无线更新",
+        "Standard": "标准"
     }
 }

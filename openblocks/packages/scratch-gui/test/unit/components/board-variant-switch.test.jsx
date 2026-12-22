@@ -138,8 +138,12 @@ describe('the version chosen for a board', () => {
     });
 
     test('no board, no versions', () => {
-        expect(variantState(fakeVm(), 'nosuchboard')).toEqual({deviceId: null, variants: [], variant: null});
-        expect(variantState(null, 'bbcmicrobit')).toEqual({deviceId: null, variants: [], variant: null});
+        expect(variantState(fakeVm(), 'nosuchboard')).toEqual({
+            deviceId: null, variants: [], variant: null, firmware: false
+        });
+        expect(variantState(null, 'bbcmicrobit')).toEqual({
+            deviceId: null, variants: [], variant: null, firmware: false
+        });
     });
 });
 

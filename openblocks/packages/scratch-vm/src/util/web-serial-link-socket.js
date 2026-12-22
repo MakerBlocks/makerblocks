@@ -621,7 +621,9 @@ class WebSerialLinkSocket {
      * @param {object} info - the `BoardInfo` from device-link's `probe()`.
      */
     _checkFirmwareVersion (info) {
-        const expectedVersion = this._firmware && this._firmware.version;
+        // of a board with several firmware types: the version of the one it runs
+        const expectedVersion = this._link && this._link.types && this._compatibility ?
+            this._compatibility.expectedVersion : this._firmware && this._firmware.version;
         const deviceVersion = info.firmwareVersion;
         if (!expectedVersion || !deviceVersion) return;
         if (deviceVersion !== expectedVersion) {
@@ -1459,6 +1461,12 @@ class WebSerialLinkSocket {
     async _updateOverTheAir (firmware, files = null) {
         const {normalizeManifest, downloadImages, fetchImage, updateFirmware} = deviceLink();
         this._notify('setUploadAbortEnabled', false);
+        const runs = this._compatibility && this._compatibility.firmwareType;
+        const type = runs && this._link && this._link.types.find(({id}) => id === runs);
+        if (type && !(type.firmware && type.firmware.version === firmware.version)) {
+            // another type has another partition table, and may not fit into the slot this one leaves
+            throw new Error('Another firmware type needs the USB cable: it divides the board\'s memory differently');
+        }
         const manifest = normalizeManifest(firmware);
         const image = manifest.images.find(({name, url}) => name === 'app' || /(^|\/)micropython\.bin$/.test(url));
         if (!image) throw new Error('This firmware has no application image to send to the board');

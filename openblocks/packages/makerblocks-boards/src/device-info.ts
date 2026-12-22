@@ -14,6 +14,7 @@ import type {
   BoardPin,
   FirmwareImage,
 } from './types'
+import { type FirmwareType, firmwareTypesOf } from './variants'
 
 /** One `getInfo()` entry of a VM device (the shape `scratch-vm` extension metadata has, one per category). */
 export interface DeviceCategoryInfo {
@@ -307,19 +308,22 @@ export interface LinkDescriptor {
   filesystem: 'flat' | null
   /** Firmware modules the connect probe looks for: those the board's settings need (`settingModules`). */
   modules?: string[]
+  /** The board's firmware types (`variantKind: "firmware"`): the board says which it runs, the editor compares with it. */
+  types?: FirmwareType[]
 }
 
 /**
  * The manifest's `connection.probe.identity` and `connection.filesystem` for the serial link.
- * @param manifest - the board's manifest
- * @returns the descriptor, or `null` for a board that answers `makerblocks_board.info()`, has a filesystem with folders
- *   and no settings that need a firmware module
+ * @param manifest - the board's manifest, as written
+ * @returns the descriptor, or `null` for a board that answers `makerblocks_board.info()`, has a filesystem with folders,
+ *   no settings that need a firmware module and one firmware type
  */
 export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null {
   const identity = manifest.connection.probe?.identity ?? null
   const filesystem = manifest.connection.filesystem ?? null
   const modules = settingModules(manifest)
-  if (identity === null && filesystem === null && !modules.length) return null
+  const types = firmwareTypesOf(manifest)
+  if (identity === null && filesystem === null && !modules.length && !types.length) return null
   return {
     board: manifest.id,
     name: manifest.name,
@@ -327,6 +331,7 @@ export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null
     bannerPrefix: manifest.connection.probe?.bannerPrefix ?? null,
     filesystem,
     ...(modules.length ? { modules } : {}),
+    ...(types.length ? { types } : {}),
   }
 }
 

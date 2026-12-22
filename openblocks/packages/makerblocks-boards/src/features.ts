@@ -27,6 +27,8 @@ export const FEATURES: readonly string[] = Object.freeze([
   'audio-out',
   'audio-in',
   'battery',
+  // the LVGL screen library in the firmware: not for a screen of the board, but for drivers that import it
+  'lvgl',
 ])
 
 /** Bare words the firmware's `makerblocks_board.info()["features"]` reports that are not capabilities. */
