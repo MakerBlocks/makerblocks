@@ -280,13 +280,14 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         expect(asked).toBe(true);
         await page.getByTestId('board-banner-action').click();
 
-        // a firmware install, not a program upload: what is written, and that the board's files stay
+        // a firmware install, not a program upload: what is written, and that the files of a C3 MiniTV on the older
+        // layout go (firmware with two slots keeps them in another place)
         const dialog = page.getByTestId('upload-progress');
         await expect(dialog).toHaveAttribute('data-mode', 'firmware');
         const verdict = dialog.getByTestId('connect-outcome');
         await expect(verdict).toHaveAttribute('data-outcome', 'installing');
         await expect(verdict).toHaveText(`Installing MakerBlocks firmware ${await editorImage(page)}`);
-        await expect(dialog.getByTestId('version-verdict')).toContainText('the files saved on the board stay');
+        await expect(dialog.getByTestId('version-verdict')).toContainText('Installing erases every file on the board');
         await expect(dialog).not.toContainText('Uploading your program');
         await expect(dialog.getByTestId('upload-stages').locator('li')).toHaveText(['Download', 'Connect', 'Write', 'Restart']);
         await expect(dialog.getByTestId('upload-stages').locator('li')
@@ -306,7 +307,7 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await expect(verdict).toHaveAttribute('data-outcome', 'installed');
         await expect(verdict).toHaveText(`Firmware ${await editorImage(page)} installed`);
         await expect(dialog.getByTestId('version-verdict')).toHaveText(
-            'The board restarted with the new firmware. The files saved on it are still there.');
+            'The board restarted with the new firmware. Its files were erased: upload your program again.');
         await expect(dialog).not.toContainText('Program uploaded');
         await dialog.getByTestId('upload-close').click();
         await expect(dialog).toHaveCount(0);

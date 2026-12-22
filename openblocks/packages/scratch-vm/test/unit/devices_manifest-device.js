@@ -142,6 +142,7 @@ test('the manifest device for the C3 reports its getInfo() snapshot (pins as inp
     }, flash, {
         bootloader: Object.assign({addr: 0x0}, image('bootloader')),
         partitionTable: Object.assign({addr: 0x8000}, image('partitionTable')),
+        otaData: Object.assign({addr: 0xd000}, image('otaData')),
         app: Object.assign({addr: 0x10000}, image('app'))
     }));
     t.equal(Device.MANIFEST, c3.manifest);
