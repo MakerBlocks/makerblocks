@@ -48,7 +48,7 @@ const useProjectKit = vm => {
 
 const BoardVariantSwitchBase = ({className, deviceId, vm}) => {
     const intl = useIntl();
-    const {variants, variant} = useBoardVariant(vm, deviceId);
+    const {firmware, variants, variant} = useBoardVariant(vm, deviceId);
     const kit = useProjectKit(vm);
     const [comparing, setComparing] = useState(null);
     const handleChoose = useCallback(
@@ -60,7 +60,7 @@ const BoardVariantSwitchBase = ({className, deviceId, vm}) => {
         [vm, deviceId, kit, intl.locale]
     );
     const handleCloseCompare = useCallback(() => setComparing(null), []);
-    if (variants.length < 2) return null;
+    if (firmware || variants.length < 2) return null;
     return (
         <div
             aria-label={intl.formatMessage(messages.label)}

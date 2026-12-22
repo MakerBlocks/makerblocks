@@ -703,7 +703,18 @@
         "gui.connection.wifi.offline": "Keine Antwort",
         "gui.connection.wifi.online": "Online",
         "gui.connection.wifi.unreachable": "Das Board hat nicht geantwortet. Ist es an, und ist dieser Computer im selben WLAN? Der Browser fragt vielleicht auch, ob er Geräte in deinem Netzwerk erreichen darf: Erlaube es.",
-        "gui.connection.wifi.wrongCode": "Das Board hat den Code abgelehnt. Im Update-Modus zeigt es den Code auf dem Bildschirm; über USB erfährt der Editor ihn von selbst."
+        "gui.connection.wifi.wrongCode": "Das Board hat den Code abgelehnt. Im Update-Modus zeigt es den Code auf dem Bildschirm; über USB erfährt der Editor ihn von selbst.",
+        "gui.changeFirmware.cancel": "Abbrechen",
+        "gui.changeFirmware.choose": "Diese Firmware verwenden",
+        "gui.changeFirmware.erases": "Das Installieren dauert etwa eine Minute und löscht die Dateien auf dem Board, auch dein Programm. Lade dein Programm danach neu hoch. Blöcke, die mit der neuen Firmware nicht laufen, werden markiert, und der Editor lädt sie nicht hoch.",
+        "gui.changeFirmware.install": "Über USB installieren",
+        "gui.changeFirmware.offline": "Es ist kein Board verbunden. Der Editor prüft deine Blöcke für die gewählte Firmware; verbinde das Board über USB, um sie zu installieren.",
+        "gui.changeFirmware.onBoard": "Auf deinem Board",
+        "gui.changeFirmware.running": "Das verbundene Board hat diese Firmware.",
+        "gui.changeFirmware.title": "Firmware-Version wechseln",
+        "gui.changeFirmware.type": "Firmware: {type}",
+        "gui.changeFirmware.unreleased": "Diese Firmware ist noch nicht veröffentlicht, der Editor kann sie daher nicht installieren.",
+        "gui.changeFirmware.wireless": "Nimm dafür das USB-Kabel. Über WLAN oder Bluetooth ist auf dem Board vielleicht kein Platz für die andere Firmware, und sie teilt den Speicher des Boards anders auf. Verbinde das Board über USB und wechsle sie dann hier."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",
@@ -864,7 +875,8 @@
         "{pin} ⚠ {note}": "{pin} ⚠ {note}",
         "{pin} cannot do {use}: choose another pin": "{pin} kann kein {use}: wähle einen anderen Pin",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} ist im Tab „Verkabelung“ mit {parts} verbunden: prüfe, ob dieser Block dafür gedacht ist",
-        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Ausgegraut: Dieser Block nutzt einen Pin von {part}, das nicht eingerichtet ist."
+        "Greyed out: it uses a pin of {part}, which nothing sets up.": "Ausgegraut: Dieser Block nutzt einen Pin von {part}, das nicht eingerichtet ist.",
+        "needs {feature}, which the firmware type \"{type}\" does not have": "braucht {feature}, das die Firmware „{type}“ nicht hat"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "Der Computer im Taschenformat mit 25 LEDs, zwei Knöpfen und einer Reihe von Pins, als V1 und als V2.",
@@ -1562,6 +1574,11 @@
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).": "Die Erweiterung dieses Blocks nutzt Bluetooth selbst. Solange sie läuft, findet der Editor das Board vielleicht nicht über Bluetooth: Nimm das USB-Kabel, WLAN oder den Update-Modus (BOOT 3 Sekunden halten, nachdem das Board gestartet ist).",
         "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. Upload once over USB with this on. New firmware for this board still needs the cable.": "Das Board verbindet sich beim Start mit deinem WLAN, und der Editor kann Programme ohne Kabel hochladen. Lade einmal über USB hoch, während dies eingeschaltet ist. Neue Firmware für dieses Board braucht weiterhin das Kabel.",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).": "Dieses Board hat Speicher für WLAN oder für Bluetooth, nicht für beides. Ein Programm mit diesem Block startet das Board ohne WLAN neu, und der Editor erreicht es nicht über WLAN: Nimm das USB-Kabel oder den Update-Modus (BOOT 3 Sekunden halten, nachdem das Board gestartet ist).",
-        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "Dieses Board hat Speicher für WLAN oder für Bluetooth, nicht für beides, und die Erweiterung dieses Blocks nutzt Bluetooth selbst. Schalte das Programmieren über WLAN in den Board-Einstellungen aus, sonst bleibt das Board stehen, wenn das Programm läuft."
+        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.": "Dieses Board hat Speicher für WLAN oder für Bluetooth, nicht für beides, und die Erweiterung dieses Blocks nutzt Bluetooth selbst. Schalte das Programmieren über WLAN in den Board-Einstellungen aus, sonst bleibt das Board stehen, wenn das Programm läuft.",
+        "Another firmware type needs the USB cable: it divides the board's memory differently": "Eine andere Art von Firmware braucht das USB-Kabel: Sie teilt den Speicher des Boards anders auf",
+        "New firmware goes over Wi-Fi too, and a firmware that does not start is replaced by the one before. Little room for files (320 KB), and no LVGL, the library for screens.": "Neue Firmware geht auch über WLAN, und eine Firmware, die nicht startet, wird durch die vorige ersetzt. Wenig Platz für Dateien (320 KB) und kein LVGL, die Bibliothek für Bildschirme.",
+        "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "960 KB für Dateien und LVGL für einen Bildschirm, den du an das Board anschließt. Neue Firmware braucht das USB-Kabel.",
+        "Wireless updates": "Updates ohne Kabel",
+        "Standard": "Standard"
     }
 }

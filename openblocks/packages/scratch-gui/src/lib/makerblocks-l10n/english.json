@@ -54,6 +54,7 @@
         "needs API {wanted}, the board manifest says {version}",
         "needs API {wanted}; the board's API version is not known",
         "needs {feature}, which the board does not have",
+        "needs {feature}, which the firmware type \"{type}\" does not have",
         "needs {feature}; the board declares no features",
         "{call}: not in the board API",
         "{state}: {ok} ok, {unknown} unknown, {missing} cannot run",
@@ -167,6 +168,9 @@
         "This board also joins a Wi-Fi network for programming without the cable (Board settings). Wireless messages then use that network's channel: boards on another channel do not hear them.",
         "This block's extension uses Bluetooth itself. While it runs, the editor may not find the board over Bluetooth: use the USB cable, Wi-Fi, or update mode (hold BOOT for 3 seconds after the board started).",
         "This board has memory for Wi-Fi or for Bluetooth, not for both. A program with this block restarts the board without Wi-Fi, and the editor cannot reach it over Wi-Fi: use the USB cable, or update mode (hold BOOT for 3 seconds after the board started).",
-        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs."
+        "This board has memory for Wi-Fi or for Bluetooth, not for both, and this block's extension uses Bluetooth itself. Switch programming over Wi-Fi off in the Board settings, or the board stops when the program runs.",
+        "Another firmware type needs the USB cable: it divides the board's memory differently",
+        "Wireless updates",
+        "Standard"
     ]
 }

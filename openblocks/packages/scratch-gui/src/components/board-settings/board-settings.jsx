@@ -16,6 +16,7 @@ import {keepComputerSettings, onOpenBoardSettings, openBoardSettings, useBoardSe
 import {followBoards} from '../../lib/wifi-boards';
 import {translateText} from '../../lib/makerblocks-l10n';
 
+import {ChangeFirmwareButtonBase} from '../change-firmware/change-firmware.jsx';
 import styles from './board-settings.css';
 
 const messages = defineMessages({
@@ -369,7 +370,7 @@ SettingSection.propTypes = {
  * @param {object} props - see propTypes
  * @returns {React.ReactElement} the body
  */
-const BoardSettingsPanel = ({view, onChoose, onClose, onReset}) => {
+const BoardSettingsPanel = ({firmware, view, onChoose, onClose, onReset}) => {
     const [advanced, setAdvanced] = useState(false);
     const handleAdvanced = useCallback(event => setAdvanced(event.target.checked), []);
     return (
@@ -385,6 +386,7 @@ const BoardSettingsPanel = ({view, onChoose, onClose, onReset}) => {
                     values={{board: <b>{view.boardName}</b>}}
                 />
             </div>
+            {firmware}
             {view.settings.map(setting => (
                 <SettingSection
                     advanced={advanced}
@@ -426,6 +428,8 @@ const BoardSettingsPanel = ({view, onChoose, onClose, onReset}) => {
 };
 
 BoardSettingsPanel.propTypes = {
+    /** The button that changes the board's firmware type, for a board that has several. */
+    firmware: PropTypes.node,
     onChoose: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
     onReset: PropTypes.func.isRequired,
@@ -461,6 +465,13 @@ const BoardSettings = ({vm}) => {
             onRequestClose={handleClose}
         >
             <BoardSettingsPanel
+                firmware={(
+                    <ChangeFirmwareButtonBase
+                        deviceId={view.deviceId}
+                        vm={vm}
+                        onOpen={handleClose}
+                    />
+                )}
                 view={view}
                 onChoose={handleChoose}
                 onClose={handleClose}

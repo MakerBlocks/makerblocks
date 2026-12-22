@@ -16,6 +16,7 @@ import {makerblocksFirmwareOf, makerblocksFirmwareState} from '../../lib/boards/
 import {firmwareInstallOf, startFirmwareInstall} from '../../lib/boards/firmware-install';
 import {openUploadProgress} from '../../reducers/modals';
 import {setRealtimeConnection} from '../../reducers/connection-modal';
+import {ChangeFirmwareButton} from '../change-firmware/change-firmware.jsx';
 import {VersionTable} from '../connection-modal/board-steps.jsx';
 import styles from './hardware-header.css';
 
@@ -150,6 +151,12 @@ const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm, onOpenUploadP
                                 values={{features: features.join(', ')}}
                             />
                         </div>
+                    ) : null}
+                    {board && board.written && board.written.variantKind === 'firmware' ? (
+                        <ChangeFirmwareButton
+                            className={styles.boardInfoAction}
+                            onOpen={handleToggle}
+                        />
                     ) : null}
                     {firmwareState === 'none' || firmwareState === 'not-v2' ? null : (
                         <MakerBlocksFirmware
