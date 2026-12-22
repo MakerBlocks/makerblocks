@@ -1,4 +1,5 @@
 // Polyfills
+import '../lib/quiet-default-props'; // OpenBlock / MakerBlocks: before React renders
 import 'es6-object-assign/auto';
 import 'core-js/fn/array/includes';
 import 'core-js/fn/promise/finally';

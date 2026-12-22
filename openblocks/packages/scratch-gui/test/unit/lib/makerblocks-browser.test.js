@@ -20,6 +20,8 @@ describe('needsSecurePage', () => {
     const plain = {isSecureContext: false};
     test('a Chrome at an address without https', () => {
         expect(needsSecurePage(chrome, plain)).toBe(true);
+        ['HeadlessChrome/159.0', 'Chromium/159.0', 'Chrome/159.0 Edg/159.0', 'Chrome/159.0 OPR/140.0'].forEach(userAgent =>
+            expect(needsSecurePage({userAgent}, plain)).toBe(true));
         expect(needsSecurePage(chrome, {isSecureContext: true})).toBe(false);
         expect(needsSecurePage(Object.assign({serial: {}}, chrome), plain)).toBe(false);
     });

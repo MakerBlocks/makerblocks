@@ -26,7 +26,7 @@ const needsSecurePage = function (
     win = (typeof window === 'undefined' ? null : window)
 ) {
     if (!nav || !win || win.isSecureContext !== false || canReachBoards(nav)) return false;
-    return /\bChrom(e|ium)\/|\bEdgA?\/|\bOPR\//.test(nav.userAgent || '');
+    return /Chrom(e|ium)\/|Edg[A-Z]?\/|OPR\//.test(nav.userAgent || '');
 };
 
 /**
