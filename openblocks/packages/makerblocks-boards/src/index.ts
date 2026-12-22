@@ -105,6 +105,7 @@ export {
   type CapabilityReason,
   type CapabilityReport,
   checkCapabilities,
+  featuresOfDriver,
   describeState,
   missingOpcodes,
   type PackCapability,
@@ -340,7 +341,17 @@ export {
 } from './types'
 export { assertBlocks, validateBlocks, type ValidateBlocksOptions } from './resolve-blocks'
 export { assertManifest, validateManifest } from './validate-manifest'
-export { boardVariant, boardVariants, variantOfBanner, withVariant, withVariantApi } from './variants'
+export {
+  type FirmwareType,
+  boardVariant,
+  boardVariants,
+  firmwareTypeOf,
+  firmwareTypesOf,
+  variantOfBanner,
+  variantOfBoard,
+  withVariant,
+  withVariantApi,
+} from './variants'
 export { BoardValidationError } from './validation'
 export {
   EDITOR_FORMAT,

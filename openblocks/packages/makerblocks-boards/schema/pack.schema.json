@@ -71,7 +71,8 @@
               "camera",
               "audio-out",
               "audio-in",
-              "battery"
+              "battery",
+              "lvgl"
             ]
           }
         }

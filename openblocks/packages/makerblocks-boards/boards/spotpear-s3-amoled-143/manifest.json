@@ -96,7 +96,8 @@
     "littlefs-vfs",
     "assets",
     "i2c",
-    "i2s"
+    "i2s",
+    "lvgl"
   ],
   "buses": {
     "i2c": [

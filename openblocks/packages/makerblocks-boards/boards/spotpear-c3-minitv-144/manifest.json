@@ -115,7 +115,8 @@
     "espnow",
     "ble",
     "bootloader-cmd",
-    "fat-vfs"
+    "fat-vfs",
+    "lvgl"
   ],
   "buses": {
     "i2c": [

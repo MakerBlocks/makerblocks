@@ -120,7 +120,14 @@ export interface CapabilityInput {
      * another could says so in a reason of kind `variant`: that is known from the version the person chose, with
      * no board connected.
      */
-    variant?: { name: string; fullApi: BoardApi | null }
+    variant?: {
+      name: string
+      fullApi: BoardApi | null
+      /** The versions are firmware types of one board (`variantKind`): the board gets another by an install. */
+      isFirmware?: boolean
+      /** The features any of the versions has on top of the board's. */
+      features?: string[]
+    }
   } | null
   packs: CapabilityPack[]
   live?: {
@@ -286,6 +293,21 @@ export function peripheralState(
   }
 }
 
+/** Python modules that only some firmware has, and the feature that says so. */
+const MODULE_FEATURES: Readonly<Record<string, string>> = Object.freeze({ lvgl: 'lvgl', lv_utils: 'lvgl' })
+
+/**
+ * The firmware features a driver needs for what it imports.
+ * @param driver - the driver's Python
+ * @returns the features, without duplicates
+ */
+export function featuresOfDriver(driver: string | null | undefined): string[] {
+  const imported = Array.from((driver ?? '').matchAll(/^[ \t]*(?:import|from)[ \t]+([A-Za-z_]\w*)/gm), (m) => m[1])
+  return [
+    ...new Set(imported.filter((name) => Object.hasOwn(MODULE_FEATURES, name)).map((name) => MODULE_FEATURES[name])),
+  ]
+}
+
 /**
  * Problems and call names per opcode of a catalogue against an API.
  * @param blocks - a resolved catalogue
@@ -407,6 +429,10 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
   for (const entry of input.packs) {
     const pack = entry.pack
     const requirements = (pack.requires?.features ?? []).slice()
+    // Only a board whose versions differ in it is asked: elsewhere the manifest may not say what the firmware has
+    for (const feature of featuresOfDriver(entry.driver)) {
+      if (board.variant?.features?.includes(feature) && !requirements.includes(feature)) requirements.push(feature)
+    }
     const origin: BlockOrigin = {
       kind: 'pack',
       id: entry.id,
@@ -441,7 +467,16 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
       }
       for (const feature of requirements) {
         if (features.includes(feature)) continue
-        if (hasFeatureList) {
+        if (board.variant?.features?.includes(feature)) {
+          packState = worstState(packState, 'missing')
+          packReasons.push({
+            kind: 'variant',
+            requirement: feature,
+            text: board.variant.isFirmware
+              ? `needs ${feature}, which the firmware type "${board.variant.name}" does not have`
+              : `${board.name} ${board.variant.name} does not have this`,
+          })
+        } else if (hasFeatureList) {
           packState = worstState(packState, 'missing')
           packReasons.push({
             kind: 'feature',

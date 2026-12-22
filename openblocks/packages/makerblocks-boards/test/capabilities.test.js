@@ -111,7 +111,7 @@ describe('checkCapabilities, static', () => {
       id: 'spotpear-c3-minitv-144',
       deviceId: 'makerblocks',
       name: 'SpotPear C3-1.44',
-      features: ['gpio', 'pwm', 'adc', 'i2c', 'spi', 'uart', 'onewire', 'wifi', 'ble'],
+      features: ['gpio', 'pwm', 'adc', 'i2c', 'spi', 'uart', 'onewire', 'wifi', 'ble', 'lvgl'],
     })
     expect(report.api).toMatchObject({
       state: 'no-board',
