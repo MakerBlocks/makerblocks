@@ -181,7 +181,7 @@ test.describe('Capability badges and the live probe', () => {
         await page.getByRole('button', {name: 'SpotPear C3-1.44', exact: true}).click();
         const boardCard = page.locator('button#makerblocks').first();
         await expect(boardCard.locator('[data-board-badge]')).toHaveText('✓');
-        await expect(boardCard.locator('[data-board-glyphs]')).toHaveAttribute('data-board-glyphs', 'gpio pwm adc i2c spi uart onewire wifi ble');
+        await expect(boardCard.locator('[data-board-glyphs]')).toHaveAttribute('data-board-glyphs', 'gpio pwm adc i2c spi uart onewire wifi ble lvgl');
         await page.keyboard.press('Escape');
 
         expect(pageErrors, 'uncaught exceptions').toEqual([]);
