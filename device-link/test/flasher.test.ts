@@ -3,6 +3,7 @@ import {
   BOOTLOADER_CMD_SEQUENCE,
   chipMatches,
   ChipMismatchError,
+  ChipRevisionError,
   flashBytesOfId,
   FlashSizeError,
   formatFlashBytes,
@@ -101,11 +102,15 @@ interface Call {
  * A recording stand-in for esptool-js.
  * @param failFirstConnect Make the first `main()` throw (manual recovery path).
  * @param flashId What `readFlashId()` answers (JEDEC: manufacturer, type, size ID); default a 16 MB chip.
+ * @param chip The chip `main()` reports.
+ * @param revision Its revision, major * 100 + minor.
  * @returns The module and its call log.
  */
 function fakeEsptool(
   failFirstConnect = false,
   flashId = 0x184020,
+  chip = 'ESP32-C3',
+  revision = 4,
 ): {
   esptool: EsptoolLike
   calls: Call[]
@@ -131,6 +136,7 @@ function fakeEsptool(
   }
   class ESPLoader {
     readonly options: { transport: Transport; baudrate: number }
+    readonly chip = { getChipRevision: () => Promise.resolve(revision) }
     constructor(options: { transport: Transport; baudrate: number }) {
       this.options = options
       calls.push({ name: 'ESPLoader', args: [options.baudrate] })
@@ -139,7 +145,7 @@ function fakeEsptool(
       portStateAtConnect.push(this.options.transport.port.state)
       calls.push({ name: 'main', args: [mode] })
       if (failFirstConnect && connects++ === 0) return Promise.reject(new Error('Failed to connect'))
-      return Promise.resolve('ESP32-C3')
+      return Promise.resolve(chip)
     }
     readFlashId(): Promise<number> {
       calls.push({ name: 'readFlashId', args: [] })
@@ -276,6 +282,52 @@ describe('chip guard', () => {
     const { esptool, calls } = fakeEsptool()
     await flash(port, { ...manifest, chip: 'esp32c3' }, { esptool, fetchImage, clock })
     expect(calls.map((c) => c.name)).toContain('writeFlash')
+  })
+})
+
+describe('chip revision guard', () => {
+  const p4 = { ...manifest, chip: 'esp32p4', minChipRevision: 300 }
+
+  test('an ESP32-P4 older than v3.0 is refused before any write, and the board is reset back', async () => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x184020, 'ESP32-P4', 103)
+    const log: string[] = []
+    const promise = flash(port, p4, { esptool, fetchImage, clock, onLog: (l) => log.push(l) })
+    await expect(promise).rejects.toThrow(
+      'This board has an ESP32-P4 revision v1.3; only revision v3.0 and newer is supported for now.',
+    )
+    await expect(promise).rejects.toBeInstanceOf(ChipRevisionError)
+    expect(calls.map((c) => c.name)).toEqual(['Transport', 'ESPLoader', 'main', 'setRTS', 'after', 'disconnect'])
+    expect(log).toContain('Refusing to flash: this chip is revision v1.3; the firmware needs v3.0 or newer.')
+  })
+
+  test("the board package's descriptor (one entry per image) carries the chip and its revision too", async () => {
+    const legacy = {
+      version: 'x',
+      chip: 'esp32p4',
+      minChipRevision: 300,
+      app: { addr: 0x10000, url: 'static/app.bin' },
+    }
+    const old = await createRig()
+    const v1 = fakeEsptool(false, 0x184020, 'ESP32-P4', 103)
+    const refused = flash(old.port, legacy, { esptool: v1.esptool, fetchImage, clock: old.clock })
+    await expect(refused).rejects.toBeInstanceOf(ChipRevisionError)
+    const other = await createRig()
+    const wrong = flash(other.port, legacy, { esptool: fakeEsptool().esptool, fetchImage, clock: other.clock })
+    await expect(wrong).rejects.toBeInstanceOf(ChipMismatchError)
+  })
+
+  test('v3.0 and newer pass, and a manifest without a revision asks for none', async () => {
+    for (const [revision, descriptor] of [
+      [300, p4],
+      [301, p4],
+      [103, { ...manifest, chip: 'esp32p4' }],
+    ] as const) {
+      const { port, clock } = await createRig()
+      const { esptool, calls } = fakeEsptool(false, 0x184020, 'ESP32-P4', revision)
+      await flash(port, descriptor, { esptool, fetchImage, clock })
+      expect(calls.map((c) => c.name)).toContain('writeFlash')
+    }
   })
 })
 

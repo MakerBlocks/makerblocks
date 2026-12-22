@@ -39,4 +39,12 @@ describe('FlashRefusedStep', () => {
         expect(screen.getByTestId('version-verdict').textContent).toMatch(
             /has an ESP32-C3 chip, but the firmware for SpotPear C3 MiniTV is built for an ESP32-S3\./);
     });
+
+    test('an older revision of the chip: only the supported one is named', () => {
+        refused({kind: 'chipRevision', board: 'ESP32-P4 v1.3', firmware: 'ESP32-P4 v3'});
+        expect(screen.getByTestId('connect-outcome').getAttribute('data-outcome')).toBe('flashOldChip');
+        expect(screen.getByTestId('version-verdict').textContent).toBe('The board on the cable has an ESP32-P4 v1.3 ' +
+            'chip. Only ESP32-P4 v3 is supported for now. Nothing was written, so the board still runs what it ran ' +
+            'before.');
+    });
 });

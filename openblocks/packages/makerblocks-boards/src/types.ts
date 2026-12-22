@@ -126,6 +126,11 @@ export interface BoardFirmware {
   built?: string
   apiVersion?: string
   chip?: string
+  /**
+   * The oldest revision of the chip the images run on, as major * 100 + minor (300 is v3.0): the flasher refuses an
+   * older one before it writes anything.
+   */
+  minChipRevision?: number
   flashSize?: string
   flashMode?: string
   flashFreq?: string

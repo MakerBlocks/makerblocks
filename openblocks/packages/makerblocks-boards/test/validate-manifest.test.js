@@ -99,6 +99,13 @@ const BAD_CASES = [
   ['unknown firmware key', 'firmware.md5', 'x', 'manifest.firmware.md5', 'unknown property'],
   ['missing firmware version', 'firmware.version', undefined, 'manifest.firmware.version', 'required'],
   ['flashSize not a string', 'firmware.flashSize', 16, 'manifest.firmware.flashSize', 'expected a string'],
+  [
+    'minChipRevision not a number',
+    'firmware.minChipRevision',
+    'v3.0',
+    'manifest.firmware.minChipRevision',
+    'expected a number',
+  ],
   ['images not an array', 'firmware.images', {}, 'manifest.firmware.images', 'expected an array'],
   [
     'image not an object',

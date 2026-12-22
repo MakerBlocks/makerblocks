@@ -68,6 +68,7 @@ const FIRMWARE_KEYS = [
   'built',
   'apiVersion',
   'chip',
+  'minChipRevision',
   'flashSize',
   'flashMode',
   'flashFreq',
@@ -234,6 +235,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq']) {
       c.string(`manifest.firmware.${key}`, firmware[key], false)
     }
+    c.number('manifest.firmware.minChipRevision', firmware.minChipRevision, false)
     c.oneOf('manifest.firmware.flasher', firmware.flasher, ['esptool', 'daplink'], false)
     // a .hex installed through the board's DAPLink interface: no flash offsets, one image per kind of board
     const daplink = firmware.flasher === 'daplink'

@@ -368,6 +368,8 @@ export interface FirmwareDescriptor {
   flashMode?: string
   flashFreq?: string
   chip?: string
+  /** The oldest chip revision the images run on, major * 100 + minor (`manifest.firmware.minChipRevision`). */
+  minChipRevision?: number
   /** `manifest.connection.recovery`: what the link may try when the board stops answering. */
   recovery?: string[]
   /** The GitHub release holding the images (`manifest.firmware.release`), for a manual download. */
@@ -385,6 +387,7 @@ export interface FirmwareDescriptor {
     | FirmwareAlternativeDescriptor[]
     | FirmwareFile
     | string
+    | number
     | string[]
     | undefined
 }
@@ -414,6 +417,7 @@ export function toFirmwareDescriptor(
   for (const key of ['chip', 'flashSize', 'flashMode', 'flashFreq'] as const) {
     if (firmware[key] !== undefined) descriptor[key] = firmware[key]
   }
+  if (firmware.minChipRevision !== undefined) descriptor.minChipRevision = firmware.minChipRevision
   const file = (entry: { url: string; size?: number; sha256?: string }): FirmwareFile => ({
     url: resolveUrl(entry.url, baseUrl),
     ...(entry.size !== undefined ? { size: entry.size } : {}),
