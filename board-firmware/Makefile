@@ -186,9 +186,11 @@ $(MPY_CROSS): pin
 	$(MAKE) -C $(MPDIR)/mpy-cross -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
 
 unix: $(UNIX_MPY)
-$(UNIX_MPY): pin-micropython
+# With our C modules that need no ESP-IDF (those with a micropython.mk), so that the tests run them.
+UNIX_MODULES := $(dir $(wildcard $(ROOT)/cmodules/*/micropython.mk))
+$(UNIX_MPY): $(wildcard $(addsuffix *,$(UNIX_MODULES))) | pin-micropython
 	$(MAKE) -C $(MPDIR)/ports/unix submodules
-	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)"
+	$(MAKE) -C $(MPDIR)/ports/unix -j$(JOBS) CFLAGS_EXTRA="$(HOST_CFLAGS_EXTRA)" USER_C_MODULES=$(ROOT)/cmodules
 
 # ---- boards ----------------------------------------------------------------------------------
 # Version header (untracked) consumed by mpconfigboard.h; only rewritten when it changes so ninja

@@ -1,0 +1,23 @@
+<image 8x6 colour> 8 6 True 96
+colours ['0xff0000', '0xff00', '0xff', '0x0'] outside 0 0
+<image 8x6 gray> [77, 149, 29] 48
+left-right 0xff0000 both 0xff0000 the first is as it was 0xff0000
+crop <image 2x2 colour> 0xff0000 0xff00 over the edge <image 2x2 colour> <image 2x2 colour>
+copy 0x848284 0xff0000
+shrink True grow True
+threshold [0, 255, 255, 255, 255, 255, 0, 0] average 100
+cells [[50, 200], [150, 0]] [[100]]
+red [[60, 110, 40, 20, 800], [205, 30, 10, 20, 200]]
+only big red [[60, 110, 40, 20, 800]]
+green [[115, 201, 30, 2, 60]] blue []
+gray is matched by brightness True []
+motion 0 100 25
+0 wide -> ValueError an image is 1 to 4096 pixels wide and high
+too wide -> ValueError an image is 1 to 4096 pixels wide and high
+format -> ValueError unknown image format
+pixels -> ValueError the pixels do not fill the image
+crop outside -> ValueError the area is outside the image
+cells -> ValueError more cells than the image has pixels
+motion sizes -> ValueError the two images have different sizes
+motion with text -> TypeError not an image
+300 pictures
