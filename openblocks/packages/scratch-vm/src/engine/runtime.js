@@ -453,6 +453,21 @@ class Runtime extends EventEmitter {
         this.capabilities = new CapabilityChecker(this);
 
         /**
+         * OpenBlock / MakerBlocks: the blocks greyed out in the editor (a setup block not in use, a block naming a
+         * part that nothing sets up; the GUI's lib/wiring/part-sync.js), by block id: what the block gives when it
+         * runs, false (a condition), 0 (another value) or null (a statement, which is skipped). `setGreyedBlocks`
+         * keeps it.
+         * @type {Map.<string, ?(boolean|number)>}
+         */
+        this.greyedBlocks = new Map();
+
+        /**
+         * OpenBlock / MakerBlocks: the greyed-out blocks as each target's editor said them (`setGreyedBlocks`).
+         * @type {Map.<string, object>}
+         */
+        this._greyedByTarget = new Map();
+
+        /**
          * Serial baudrate of the current device's realtime firmware.
          * @type {number}
          */
@@ -2106,6 +2121,29 @@ class Runtime extends EventEmitter {
      * @param {!string} opcode The opcode to look up.
      * @returns {Function} The function which implements the opcode.
      */
+    /**
+     * OpenBlock / MakerBlocks: says which blocks of a target are greyed out (`greyedBlocks`). Its blocks run again
+     * as they are now: a greyed statement is skipped and a greyed value is false or 0, as in the uploaded program.
+     * @param {string} targetId - the target the blocks are in
+     * @param {object} kinds - block id -> `statement`, `boolean` (a condition) or `value`
+     */
+    setGreyedBlocks (targetId, kinds) {
+        const entries = Object.entries(kinds || {}).sort(([a], [b]) => (a < b ? -1 : (a > b ? 1 : 0)));
+        const before = this._greyedByTarget.get(targetId) || [];
+        if (JSON.stringify(entries) === JSON.stringify(before)) return;
+        if (entries.length) this._greyedByTarget.set(targetId, entries);
+        else this._greyedByTarget.delete(targetId);
+        const greyed = new Map();
+        const valueOf = {boolean: false, value: 0, statement: null};
+        this._greyedByTarget.forEach(list => list.forEach(([id, kind]) => {
+            if (Object.hasOwn(valueOf, kind)) greyed.set(id, valueOf[kind]);
+        }));
+        this.greyedBlocks = greyed;
+        // The blocks' execution caches hold what each block runs.
+        this.targets.forEach(target => target.blocks.resetCache());
+        this.flyoutBlocks.resetCache();
+    }
+
     getOpcodeFunction (opcode) {
         return this._primitives[opcode];
     }

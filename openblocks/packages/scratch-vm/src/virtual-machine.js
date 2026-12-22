@@ -1116,6 +1116,17 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / MakerBlocks: says which blocks of a target are greyed out in the editor (the GUI's
+     * lib/wiring/part-sync.js). While the program runs in the editor a greyed statement is skipped and a greyed
+     * value is false (a condition) or 0, as in the uploaded program.
+     * @param {string} targetId - the target the blocks are in
+     * @param {object} kinds - block id -> `statement`, `boolean` or `value`
+     */
+    setGreyedBlocks (targetId, kinds) {
+        this.runtime.setGreyedBlocks(targetId, kinds);
+    }
+
+    /**
      * OpenBlock / MakerBlocks: how many blocks of the project name a placed part in a pin menu.
      * @param {string} instance - the part's id on the diagram
      * @returns {number} the number of blocks
