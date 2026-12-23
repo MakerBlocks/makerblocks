@@ -15,11 +15,13 @@ import Modal from '../../containers/modal.jsx';
 import {MenuItem} from '../menu/menu.jsx';
 import {keepComputerSettings, onOpenBoardSettings, openBoardSettings, useBoardSettings} from '../../lib/board-settings';
 import {followBoards} from '../../lib/wifi-boards';
+import {resumeProgram, scanNetworks} from '../../lib/wifi-networks';
 import {translateText} from '../../lib/makerblocks-l10n';
 
 import BoardLink from '../board-link/board-link.jsx';
 import {BluetoothTest, WifiTest} from '../connection-test/connection-test.jsx';
 import {ChangeFirmwareButtonBase} from '../change-firmware/change-firmware.jsx';
+import NetworkPicker from '../network-picker/network-picker.jsx';
 import styles from './board-settings.css';
 
 const messages = defineMessages({
@@ -142,26 +144,39 @@ Notice.propTypes = {
 /**
  * A text setting's field.
  * @param {object} props - `label` and `setting` (`value`, `secret`), `onBoard`: whether the connected board has a value
- * that this browser does not know, `onChange(event)`
+ * that this browser does not know, `onChange(event)`; `scan` and `onPick(value)` for a network the board can look for
  * @returns {React.ReactElement} the field
  */
-const TextField = ({label, onBoard, setting, onChange}) => {
+const TextField = ({label, onBoard, scan, setting, onChange, onPick}) => {
     const intl = useIntl();
     const [shown, setShown] = useState(false);
     const handleShow = useCallback(event => setShown(event.target.checked), []);
+    const input = (
+        <input
+            aria-label={label}
+            autoComplete="off"
+            className={styles.text}
+            data-testid={`board-setting-text-${setting.id}`}
+            disabled={setting.locked}
+            placeholder={onBoard && !setting.known ? intl.formatMessage(messages.onBoard) : null}
+            spellCheck="false"
+            type={setting.secret && !shown ? 'password' : 'text'}
+            value={setting.value}
+            onChange={onChange}
+        />
+    );
     return (
         <div className={styles.textRow}>
-            <input
-                aria-label={label}
-                autoComplete="off"
-                className={styles.text}
-                data-testid={`board-setting-text-${setting.id}`}
-                placeholder={onBoard && !setting.known ? intl.formatMessage(messages.onBoard) : null}
-                spellCheck="false"
-                type={setting.secret && !shown ? 'password' : 'text'}
-                value={setting.value}
-                onChange={onChange}
-            />
+            {scan && setting.scans ? (
+                <NetworkPicker
+                    label={label}
+                    scan={scan}
+                    value={setting.value}
+                    onChoose={onPick}
+                >
+                    {input}
+                </NetworkPicker>
+            ) : input}
             {setting.secret && (
                 <label className={styles.advanced}>
                     <input
@@ -183,9 +198,13 @@ TextField.propTypes = {
     label: PropTypes.string.isRequired,
     onBoard: PropTypes.bool,
     onChange: PropTypes.func.isRequired,
+    onPick: PropTypes.func.isRequired,
+    scan: PropTypes.func,
     setting: PropTypes.shape({
         id: PropTypes.string,
         known: PropTypes.bool,
+        locked: PropTypes.bool,
+        scans: PropTypes.bool,
         secret: PropTypes.bool,
         value: PropTypes.string
     }).isRequired
@@ -211,6 +230,16 @@ const Applied = ({boardName, connected, setting}) => {
                 defaultMessage="Connect the {board} to see and change this: the board keeps it itself."
                 description="Board settings: a setting of the board's own cannot be shown without the board"
                 id="gui.boardSettings.appliedUnknown"
+                values={values}
+            />
+        );
+    }
+    if (setting.locked) {
+        return (
+            <FormattedMessage
+                defaultMessage="You are connected over this network. Connect the {board} with the USB cable to change it." // eslint-disable-line @stylistic/max-len
+                description="Board settings: the Wi-Fi network and its password cannot be changed over Wi-Fi"
+                id="gui.boardSettings.appliedLocked"
                 values={values}
             />
         );
@@ -243,7 +272,7 @@ const Applied = ({boardName, connected, setting}) => {
 Applied.propTypes = {
     boardName: PropTypes.string.isRequired,
     connected: PropTypes.bool,
-    setting: PropTypes.shape({known: PropTypes.bool, scope: PropTypes.string}).isRequired
+    setting: PropTypes.shape({known: PropTypes.bool, locked: PropTypes.bool, scope: PropTypes.string}).isRequired
 };
 
 /**
@@ -278,7 +307,7 @@ SettingButton.propTypes = {
  * @param {object} props - see propTypes
  * @returns {React.ReactElement} the section
  */
-const SettingSection = ({advanced, boardName, connected, setting, onChoose, onReset}) => {
+const SettingSection = ({advanced, boardName, connected, scan, setting, onChoose, onReset}) => {
     const intl = useIntl();
     const say = useCallback(text => (text ? translateText(text, intl.locale) : text), [intl.locale]);
     const labelOf = useCallback(value => {
@@ -286,6 +315,7 @@ const SettingSection = ({advanced, boardName, connected, setting, onChoose, onRe
         return option ? say(option.label) : value;
     }, [setting.options, say]);
     const handleChange = useCallback(event => onChoose(setting.id, event.target.value), [onChoose, setting.id]);
+    const handlePick = useCallback(value => onChoose(setting.id, value), [onChoose, setting.id]);
     const handleReset = useCallback(() => onReset(setting.id), [onReset, setting.id]);
     const {button} = setting;
     // pressed again it is taken back
@@ -341,9 +371,11 @@ const SettingSection = ({advanced, boardName, connected, setting, onChoose, onRe
             {setting.type === 'text' ? (
                 <TextField
                     label={say(setting.label)}
+                    scan={scan}
                     setting={setting}
                     onBoard={connected}
                     onChange={handleChange}
+                    onPick={handlePick}
                 />
             ) : <div
                 className={styles.options}
@@ -479,6 +511,7 @@ SettingSection.propTypes = {
     connected: PropTypes.bool,
     onChoose: PropTypes.func.isRequired,
     onReset: PropTypes.func.isRequired,
+    scan: PropTypes.func,
     setting: PropTypes.shape({
         id: PropTypes.string,
         type: PropTypes.string,
@@ -713,7 +746,7 @@ SaveBar.propTypes = {
  * @param {object} props - see propTypes
  * @returns {React.ReactElement} the body
  */
-const BoardSettingsPanel = ({firmware, saving, tests, view, onChoose, onClose, onReset, onSave}) => {
+const BoardSettingsPanel = ({firmware, saving, scan, tests, view, onChoose, onClose, onReset, onSave}) => {
     const [advanced, setAdvanced] = useState(false);
     const handleAdvanced = useCallback(event => setAdvanced(event.target.checked), []);
     return (
@@ -736,6 +769,7 @@ const BoardSettingsPanel = ({firmware, saving, tests, view, onChoose, onClose, o
                         advanced={advanced}
                         boardName={view.boardName}
                         connected={view.connected}
+                        scan={scan}
                         setting={setting}
                         onChoose={onChoose}
                         onReset={onReset}
@@ -778,6 +812,8 @@ BoardSettingsPanel.propTypes = {
     onReset: PropTypes.func.isRequired,
     onSave: PropTypes.func.isRequired,
     saving: SAVING_SHAPE,
+    /** Lets the connected board look for Wi-Fi networks. */
+    scan: PropTypes.func,
     /** What stands under a setting, by its id: the tests of Wi-Fi and Bluetooth. */
     tests: PropTypes.objectOf(PropTypes.node),
     view: PropTypes.shape({
@@ -835,6 +871,9 @@ const BoardSettings = ({vm}) => {
         setDraft(NOTHING);
         setSaving(null);
     }, [open, deviceId]);
+    const scan = useCallback(() => scanNetworks(vm, deviceId), [vm, deviceId]);
+    // looking for networks and the tests stop the program
+    useEffect(() => (open && deviceId ? () => resumeProgram(vm, deviceId) : void 0), [open, vm, deviceId]);
     const handleClose = useCallback(() => setOpen(false), []);
     const running = Boolean(saving && saving.running);
     const choose = useCallback((id, value) => {
@@ -872,6 +911,7 @@ const BoardSettings = ({vm}) => {
                     />
                 )}
                 saving={saving}
+                scan={scan}
                 tests={testsFor(view, vm)}
                 view={view}
                 onChoose={choose}

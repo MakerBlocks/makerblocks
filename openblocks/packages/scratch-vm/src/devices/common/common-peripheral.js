@@ -102,6 +102,23 @@ class CommonPeripheral {
     }
 
     /**
+     * MakerBlocks: the Wi-Fi networks the board sees now; its program stops until `resumeProgram()`.
+     * @returns {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found` or `busy`.
+     */
+    scanWifi () {
+        return this._connectedSerialport().then(port => port.scanWifi());
+    }
+
+    /**
+     * MakerBlocks: start the program again after `scanWifi` or `testWifi` stopped it.
+     * @returns {Promise<void>} once the board restarts.
+     */
+    resumeProgram () {
+        return this._connectedSerialport().then(port => port.resumeProgram());
+    }
+
+    /**
      * MakerBlocks: write settings to the board, which then restarts with its program.
      * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
      * @returns {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.

@@ -18,9 +18,11 @@ program again afterwards. The editor says so before it installs.
 ## Over Wi-Fi
 
 1. Connect the board with the USB cable and open **Settings > Board settings**.
-2. Set **Programming over Wi-Fi** to **On** and fill in **Wi-Fi SSID** (your network's name) and **Wi-Fi Password**.
-   Only 2.4 GHz networks work. Under **Where to find this board** the dialog shows the address the board will have, such
-   as `makerblocks-1a2b.local`.
+2. Set **Programming over Wi-Fi** to **On**, choose your network under **Wi-Fi SSID** and fill in **Wi-Fi Password**. The
+   list shows the networks the board itself sees, so only those it can use (2.4 GHz). A padlock means that the network
+   needs a password; a crossed-out symbol means that the board does not find it. For a network that hides its name choose
+   **Type the name...**: capital and small letters matter. Under **Where to find this board** the dialog shows the
+   address the board will have, such as `makerblocks-1a2b.local`.
 3. Click **Test Wi-Fi** under the password. The board joins the network at once, and the editor then looks for it there.
    It tells you what is wrong: the password, a network the board does not find, or a computer that does not reach the
    board. When it works, the board keeps the network and joins it at every start. (You can also click **Save to board**
@@ -32,6 +34,9 @@ network, its Bluetooth name, its code) and has a **Test Wi-Fi** button, which as
 
 Good to know:
 
+- While the list of networks is open, the board looks again every 5 seconds. Its program stops for that and starts again
+  when you close the Board settings.
+- You can change the network only with the USB cable or over Bluetooth, not while you are connected over that network.
 - The network name and password stay in your browser, which fills them in for your next board, and in the file `wifi.ini`
   on the board. They are never saved in a project. Anyone who has the board can read them there.
 - Chrome may ask whether the page may reach devices on your local network. Allow it.

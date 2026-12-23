@@ -274,6 +274,45 @@ const WIFI_TEST = `def _wifi_test(ssid, password):
 `;
 
 /**
+ * The Wi-Fi networks the board sees, as JSON: `{result, networks: [[name in hex, signal in dBm, security]], detail}`.
+ */
+const WIFI_SCAN = `def _wifi_scan():
+    import time
+    import makerblocks_net as net
+    try:
+        sta = net.station(False)
+    except RuntimeError as e:
+        return {"result": "busy", "detail": str(e)}
+    if not sta.isconnected():
+        # while it tries to join a network the board refuses to look for others
+        try:
+            sta.disconnect()
+        except OSError:
+            pass
+        time.sleep_ms(100)
+    return {"result": "found", "networks": [[bytes(n[0]).hex(), n[3], n[4]] for n in sta.scan()]}
+`;
+const WIFI_SCAN_TIMEOUT_MS = 15000;
+
+/** The kinds of security (`wifi_auth_mode_t`) of a network that asks for no password: none, and Enhanced Open. */
+const NO_PASSWORD = [0, 9];
+
+/**
+ * Whether the chip has to restart, not only Python: on a board with memory for one radio, Wi-Fi keeps its memory
+ * through a soft reset, and a program that uses Bluetooth would stop the chip. With programming over Wi-Fi on, the
+ * firmware sees to that itself. Such a restart is not one of the quick ones that lead to update mode.
+ */
+const NEEDS_RESTART = `try:
+    import makerblocks_net as _n
+    _r = _n._one_radio and not _n.is_on("ota_wifi")
+    if _r:
+        import makerblocks_settings
+        makerblocks_settings.reset("quick-starts")
+except (ImportError, AttributeError):
+    _r = False
+print(bool(_r))`;
+
+/**
  * @returns {Error} what a cancelled scan ends with: an `AbortError`, as `AbortSignal.reason` would be.
  */
 const scanCancelled = () => (typeof DOMException === 'function' ?
@@ -346,6 +385,8 @@ class WebSerialLinkSocket {
             // Live peripheral probe (TODO 41)
             probe: this._probe,
             testWifi: this._testWifi,
+            scanWifi: this._scanWifi,
+            resumeProgram: this._resumeProgram,
             storeSettings: this._storeSettings
         };
     }
@@ -960,6 +1001,7 @@ class WebSerialLinkSocket {
         const {pyStr} = deviceLink();
         const call = `_wifi_test(${pyStr(ssid)}, ${password === null ? 'None' : pyStr(password)})`;
         return this._withFiles(async () => {
+            this._programPaused = this._byCable();
             const {stdout} = await this._repl.exec(
                 `${WIFI_TEST}\nimport json\nprint(json.dumps(${call}))\ndel _wifi_test`,
                 {timeoutMs: WIFI_TEST_TIMEOUT_MS});
@@ -968,6 +1010,60 @@ class WebSerialLinkSocket {
             if (answer.result === 'joined') await this._reportLink();
             return answer;
         });
+    }
+
+    _byCable () {
+        return !(this._connection && (this._connection.wifi || this._connection.bluetooth));
+    }
+
+    /**
+     * The Wi-Fi networks the board sees now, over the cable only. It stops the program: `_resumeProgram`.
+     * @returns {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found`, each network once with its strongest signal, or `busy` (the program uses the radio)
+     */
+    _scanWifi () {
+        if (!this._byCable()) return Promise.reject(new Error('The board is not connected with the USB cable'));
+        return this._withFiles(async () => {
+            this._programPaused = true;
+            const {stdout} = await this._repl.exec(
+                `${WIFI_SCAN}\nimport json\nprint(json.dumps(_wifi_scan()))\ndel _wifi_scan`,
+                {timeoutMs: WIFI_SCAN_TIMEOUT_MS});
+            const answer = JSON.parse(stdout.trim().split('\n')
+                .pop());
+            if (answer.result !== 'found') return answer;
+            const networks = new Map();
+            for (const [hex, rssi, security] of answer.networks) {
+                const bytes = Buffer.from(hex, 'hex');
+                const ssid = bytes.toString('utf8');
+                // a hidden network has no name; one that is no text cannot be asked for
+                if (!ssid.replace(/\0/g, '') || !Buffer.from(ssid, 'utf8').equals(bytes)) continue;
+                const known = networks.get(ssid);
+                if (!known || known.rssi < rssi) {
+                    networks.set(ssid, {ssid, rssi, secured: !NO_PASSWORD.includes(security)});
+                }
+            }
+            return {result: 'found', networks: [...networks.values()]};
+        });
+    }
+
+    /**
+     * Start the program again after `_scanWifi` or `_testWifi` stopped it; nothing when it runs.
+     * @returns {Promise<void>} once the board restarts
+     */
+    _resumeProgram () {
+        return this._enqueue(async () => {
+            if (!this._programPaused || !this._session || !this._session.isOpen) return;
+            await this._repl.enterRaw();
+            await this._restartBoard();
+        });
+    }
+
+    async _restartBoard () {
+        this._programPaused = false;
+        const {stdout} = await this._repl.exec(NEEDS_RESTART);
+        if (/True\s*$/.test(stdout)) return this._repl.restart(SETTINGS_RESTART_MS);
+        await this._repl.exitRaw();
+        return this._repl.softReset(SETTINGS_RESTART_MS);
     }
 
     /**
@@ -994,8 +1090,7 @@ class WebSerialLinkSocket {
             }
             // on its way to another network the board has no address yet
             await this._reportLink(settings.some(({id}) => id === 'ota-ssid') ? {address: ''} : {});
-            await this._repl.exitRaw();
-            await this._repl.softReset(SETTINGS_RESTART_MS);
+            await this._restartBoard();
             return answer;
         });
     }

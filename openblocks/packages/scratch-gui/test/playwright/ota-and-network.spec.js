@@ -211,6 +211,15 @@ const connectBoard = page => page.evaluate(() => {
             resolve({stored: true});
         };
     });
+    // what the board sees changes from look to look: window.__networks
+    window.__networks = [['Home Net', -48, true], ['DuckPond', -61, true], ['Cafe', -72, false], ['Far away', -86, true]];
+    window.__looks = 0;
+    box.scanWifi = () => new Promise(resolve => setTimeout(() => {
+        window.__looks++;
+        resolve({result: 'found', networks: window.__networks.map(([ssid, rssi, secured]) => ({ssid, rssi, secured}))});
+    }, window.__lookMs || 50));
+    window.__resumed = 0;
+    box.resumeProgram = () => Promise.resolve(window.__resumed++);
     box.testWifi = ({ssid, password}) => new Promise(resolve => {
         window.__answer = () => {
             if (password !== 'right') return resolve({result: 'password'});
@@ -257,7 +266,9 @@ test('the Board settings show what the board has and write a change to it at onc
         .check();
     await expect(page.getByTestId('board-settings-save')).toBeDisabled();
     await shot(page, '24-settings-no-network-name');
-    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
+    await page.getByTestId('network-picker').click();
+    await page.getByTestId('network').filter({hasText: 'Home Net'})
+        .click();
     await page.getByTestId('board-setting-text-ota-password').fill('my secret');
     await page.getByTestId('board-settings-save').click();
     await page.evaluate(() => window.__save());
@@ -280,6 +291,51 @@ test('the Board settings show what the board has and write a change to it at onc
         .check();
     await expect(page.getByTestId('board-settings-note')).toContainText('the connection ends');
     await shot(page, '25-settings-cuts-the-connection');
+    expect(pageErrors).toEqual([]);
+});
+
+test('the Wi-Fi network is chosen from those the board sees, kept up to date while the list is open', async ({page}) => {
+    test.setTimeout(60000);
+    const pageErrors = await openWith(page, BOX);
+    await setNetwork(page, 'duckpond', 'my secret');
+    await connectBoard(page);
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-settings-item').click();
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
+        .check();
+    const field = page.getByTestId('network-picker');
+    await expect(field).toHaveText('duckpond');
+    await field.scrollIntoViewIfNeeded();
+    await shot(page, '30-network-closed');
+    await page.evaluate(() => {
+        window.__lookMs = 1500;
+    });
+    await field.click();
+    await expect(page.getByTestId('network-status')).toHaveText('Looking for networks…');
+    await shot(page, '31-network-looking');
+    const rows = page.getByTestId('network');
+    await expect(rows).toHaveText(['duckpondNot found', 'Home Net', 'DuckPond', 'Cafe', 'Far away']);
+    await expect(rows.first().getByTestId('wifi-symbol')).toHaveAttribute('data-gone', 'true');
+    await expect(page.getByTestId('network-list')).toBeInViewport({ratio: 1});
+    await shot(page, '32-network-not-found');
+    await rows.nth(2).click();
+    await expect(field).toHaveText('DuckPond');
+    await field.click();
+    await expect(rows).toHaveText(['DuckPond', 'Home Net', 'Cafe', 'Far away']);
+    await shot(page, '33-network-list');
+    // a new network comes last, by itself
+    await page.evaluate(() => window.__networks.unshift(['New here', -40, true]));
+    await expect(rows).toHaveText(['DuckPond', 'Home Net', 'Cafe', 'Far away', 'New here'], {timeout: 9000});
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('network-list')).toHaveCount(0);
+    const looks = await page.evaluate(() => window.__looks);
+    await field.click();
+    await page.getByTestId('network-type').click();
+    await page.getByTestId('board-setting-text-ota-ssid').fill('Hidden one');
+    await shot(page, '34-network-typed');
+    await page.getByTestId('board-settings-cancel').click();
+    expect(await page.evaluate(() => window.__resumed)).toBe(1);
+    expect(looks).toBeLessThan(5);
     expect(pageErrors).toEqual([]);
 });
 

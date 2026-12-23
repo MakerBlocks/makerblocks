@@ -4,14 +4,16 @@
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {useBoardLink} from '../../lib/board-link';
 import {versionColumns} from '../../lib/connect-flow';
 import {connectedBy, hasWifi, networkInForce} from '../../lib/connection-test';
+import {resumeProgram, scanNetworks} from '../../lib/wifi-networks';
 import {Code, Hotspot, Row} from '../board-link/board-link.jsx';
 import linkStyles from '../board-link/board-link.css';
 import {ActionButton, BoardStep, Verdict} from '../connection-modal/board-steps.jsx';
+import NetworkPicker from '../network-picker/network-picker.jsx';
 import {TEST_WIFI, WifiTestResult, useWifiTest} from './connection-test.jsx';
 import styles from './connection-test.css';
 
@@ -118,9 +120,18 @@ const Details = ({board, boardName, link}) => (
 );
 Details.propTypes = {board: PropTypes.object.isRequired, boardName: PropTypes.node, link: PropTypes.object.isRequired};
 
+const SSID_LABEL = (
+    <FormattedMessage
+        defaultMessage="Wi-Fi SSID (your network's name)"
+        description="Field of the screen after a firmware install"
+        id="gui.connectionTest.installed.ssid"
+    />
+);
+
 const NETWORK_PROBLEMS = ['password', 'notFound', 'noAnswer'];
 
 const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
+    const intl = useIntl();
     const checker = vm.runtime.capabilities;
     const {board} = versionColumns(checker ? checker.compatibility : null, null, null);
     const link = useBoardLink(vm);
@@ -130,6 +141,8 @@ const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
     const [ssid, setSsid] = useState('');
     const [password, setPassword] = useState('');
     const field = useRef(null);
+    const scan = useCallback(() => scanNetworks(vm, deviceId), [vm, deviceId]);
+    useEffect(() => () => resumeProgram(vm, deviceId), [vm, deviceId]);
     useEffect(() => {
         if (asking && field.current && !field.current.value) field.current.focus();
     }, [asking]);
@@ -152,6 +165,19 @@ const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
     const outcome = state && state.outcome ? state.outcome.result : null;
     const works = outcome === 'works' || outcome === 'addressOnly';
     const canTest = Boolean(link) && hasWifi(vm) && connectedBy(vm) !== 'wifi' && !works;
+    const ssidField = (
+        <input
+            aria-label={intl.formatMessage(SSID_LABEL.props)}
+            autoComplete="off"
+            data-testid="installed-ssid"
+            disabled={running}
+            ref={field}
+            spellCheck="false"
+            value={ssid}
+            onChange={handleSsid}
+            onKeyDown={handleKey}
+        />
+    );
     return (
         <BoardStep
             footer={(
@@ -224,23 +250,25 @@ const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
             {asking && canTest ? (
                 <div className={styles.section}>
                     <div className={styles.fields}>
-                        <label>
-                            <FormattedMessage
-                                defaultMessage="Wi-Fi SSID (your network's name)"
-                                description="Field of the screen after a firmware install"
-                                id="gui.connectionTest.installed.ssid"
-                            />
-                            <input
-                                autoComplete="off"
-                                data-testid="installed-ssid"
-                                disabled={running}
-                                ref={field}
-                                spellCheck="false"
-                                value={ssid}
-                                onChange={handleSsid}
-                                onKeyDown={handleKey}
-                            />
-                        </label>
+                        {connectedBy(vm) === 'cable' ? (
+                            <div className={styles.field}>
+                                {SSID_LABEL}
+                                <NetworkPicker
+                                    disabled={running}
+                                    label={intl.formatMessage(SSID_LABEL.props)}
+                                    scan={scan}
+                                    value={ssid}
+                                    onChoose={setSsid}
+                                >
+                                    {ssidField}
+                                </NetworkPicker>
+                            </div>
+                        ) : (
+                            <label>
+                                {SSID_LABEL}
+                                {ssidField}
+                            </label>
+                        )}
                         <label>
                             <FormattedMessage
                                 defaultMessage="Wi-Fi password"

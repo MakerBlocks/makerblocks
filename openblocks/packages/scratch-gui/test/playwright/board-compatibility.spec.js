@@ -445,6 +445,10 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
 
         await page.evaluate(said => {
             const {vm} = window.__makerblocksTestHooks;
+            vm.runtime.peripheralExtensions.makerblocks.scanWifi = () => Promise.resolve({result: 'found',
+                networks: [
+                    {ssid: 'Home Net', rssi: -48, secured: true}, {ssid: 'Cafe', rssi: -72, secured: false}
+                ]});
             vm.runtime.peripheralExtensions.makerblocks.testWifi = ({ssid, password}) => {
                 if (password !== 'right') return Promise.resolve({result: 'password'});
                 vm.runtime.emit('BOARD_LINK', Object.assign({deviceId: 'makerblocks'}, said,
@@ -453,7 +457,11 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
             };
         }, link);
         await page.getByTestId('installed-test').click();
-        await page.getByTestId('installed-ssid').fill('Home Net');
+        await page.getByTestId('network-picker').click();
+        await expect(page.getByTestId('network')).toHaveText(['Home Net', 'Cafe']);
+        await shot('07-installed-networks');
+        await page.getByTestId('network').first()
+            .click();
         await page.getByTestId('installed-password').fill('wrong');
         await shot('07-installed-network');
         await page.getByTestId('installed-test').click();

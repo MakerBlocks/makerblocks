@@ -58,7 +58,8 @@
     gap: 0.5rem;
 }
 
-.fields label {
+.fields label,
+.field {
     display: flex;
     flex: 1;
     flex-direction: column;

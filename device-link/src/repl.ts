@@ -203,11 +203,22 @@ export class Repl {
       await this.exec(CLEAR_NAMES, { timeoutMs })
     } else {
       await this.enterRaw({ timeoutMs })
-      await this.exec(RESTART, { timeoutMs })
-      this.inRaw = false
-      this.promptSeen = false
-      this.session.mode = 'output'
+      return this.restart(timeoutMs)
     }
+    this.namespaceEpoch++
+  }
+
+  /**
+   * Restart the whole chip from raw mode, which also frees what a soft reset leaves (the memory of the radio). A USB
+   * port of the chip's own stays open, a wireless one connects again by itself, and `main.py` runs.
+   * @param timeoutMs Deadline for the command.
+   * @returns Once the board has the command.
+   */
+  async restart(timeoutMs = this.timeoutMs): Promise<void> {
+    await this.exec(RESTART, { timeoutMs })
+    this.inRaw = false
+    this.promptSeen = false
+    this.session.mode = 'output'
     this.namespaceEpoch++
   }
 

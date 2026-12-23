@@ -53,7 +53,8 @@ const SWITCH_OF = {wifi: 'ota-wifi', bluetooth: 'ota-bluetooth'};
  * the raw names and values of the option in force, module, firmwareMissing, notices}`; a notice is
  * `{kind, names, value, values}` with the extensions' names. For a setting the board keeps, `known`: whether the
  * connected one says what it has, and `button`: what can be done with it beside choosing, `{value, label, chosen}`, or
- * null. `reach`: where the board is found without its cable with these settings (lib/board-link.js), or null.
+ * null; `locked`: the network cannot be changed over itself; `scans`: the board can look for the networks to choose
+ * from. `reach`: where the board is found without its cable with these settings (lib/board-link.js), or null.
  * `changed`: the part of the draft that differs from what is in force; `onBoard`: whether saving it writes to the board
  * and restarts it; `cuts`: `wifi` or `bluetooth` when that ends the connection in use; `noNetwork`: Wi-Fi is switched
  * on without the name of a network
@@ -104,6 +105,8 @@ const boardSettingsView = (vm, draft = {}) => {
                 value: (option && option.buttonOf) || entry.value,
                 known: entry.known,
                 changed: entry.id in changed,
+                locked: by === 'wifi' && Boolean(link) && setting.scope === 'computer',
+                scans: by === 'cable' && Boolean(link) && setting.reads === 'ssid',
                 button: offered ? {
                     value: button.value,
                     label: button.label,

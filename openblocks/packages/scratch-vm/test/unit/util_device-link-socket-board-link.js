@@ -138,8 +138,10 @@ const storeSocket = (refuse = {}) => {
         rig.ran.push(code);
         return Promise.reject(Object.assign(new Error(refuse[wrong]), {name: 'ReplError'}));
     };
+    repl.enterRaw = () => Promise.resolve();
     repl.exitRaw = () => Promise.resolve(rig.ran.push('exit raw'));
     repl.softReset = () => Promise.resolve(rig.ran.push('restart'));
+    repl.restart = () => Promise.resolve(rig.ran.push('restart the chip'));
     const send = async settings => {
         rig.socket.sendMessage({jsonrpc: '2.0', id: 8, method: 'storeSettings', params: {settings}});
         for (let i = 0; i < 50 && !rig.said.some(({id}) => id === 8); i++) {
@@ -155,7 +157,7 @@ test('the Board settings are written at once: the board says how it is reached w
     const rig = storeSocket();
     const {result} = await rig.send([setting('ota-code', 'use_code(True)'), setting('ota-ssid', 'save(ssid="Home")')]);
     t.same(result, {stored: true});
-    t.same(rig.ran.map(code => (/info\(\)/.test(code) ? 'info' : code)),
+    t.same(rig.ran.map(code => (/info\(\)/.test(code) ? 'info' : code)).filter(code => !/_one_radio/.test(code)),
         ['use_code(True)', 'save(ssid="Home")', 'info', 'exit raw', 'restart']);
     t.equal(rig.said.find(({method}) => method === 'boardLink').params.address, '', 'the one of the last network');
 });
@@ -172,4 +174,64 @@ test('a setting the board refuses: which one and why, and the board still restar
     const fine = storeSocket();
     await fine.send([secret]);
     t.notMatch(JSON.stringify(fine.said), /secret/);
+});
+
+const call = async (rig, method) => {
+    const id = rig.said.length + 100;
+    rig.socket.sendMessage({jsonrpc: '2.0', id, method});
+    for (let i = 0; i < 50 && !rig.said.some(message => message.id === id); i++) {
+        await new Promise(resolve => setImmediate(resolve));
+    }
+    return rig.said.find(message => message.id === id);
+};
+const scanSocket = (answer, oneRadio = false) => {
+    const rig = storeSocket();
+    rig.socket._repl.exec = code => {
+        rig.ran.push(code);
+        if (/_one_radio/.test(code)) return Promise.resolve({stdout: oneRadio ? 'True\r\n' : 'False\r\n'});
+        return Promise.resolve({stdout: `printed by the program\r\n${JSON.stringify(answer)}\r\n`});
+    };
+    return rig;
+};
+const hex = text => Buffer.from(text).toString('hex');
+
+test('the networks the board sees: each once, by its strongest signal, without the hidden ones', async t => {
+    const rig = scanSocket({result: 'found',
+        networks: [
+            [hex('Home'), -70, 3], [hex('Home'), -50, 3], [hex('カフェ'), -60, 0], [hex('Open too'), -61, 9],
+            ['', -40, 3], ['0000', -40, 3], ['ff', -40, 3]
+        ]});
+    t.same((await call(rig, 'scanWifi')).result, {result: 'found',
+        networks: [
+            {ssid: 'Home', rssi: -50, secured: true},
+            {ssid: 'カフェ', rssi: -60, secured: false},
+            {ssid: 'Open too', rssi: -61, secured: false}
+        ]});
+    const busy = scanSocket({result: 'busy', detail: 'memory for one'});
+    t.same((await call(busy, 'scanWifi')).result, {result: 'busy', detail: 'memory for one'});
+});
+
+test('networks are looked for over the cable only', async t => {
+    for (const connection of [{wifi: {}}, {bluetooth: {}}]) {
+        const rig = scanSocket({});
+        rig.socket._connection = connection;
+        t.match((await call(rig, 'scanWifi')).error.message, /USB cable/);
+        t.same(rig.ran, []);
+    }
+});
+
+test('the program starts again once after looking; a board with one radio restarts as a whole', async t => {
+    const rig = scanSocket({result: 'found', networks: []});
+    await call(rig, 'resumeProgram');
+    t.same(rig.ran, [], 'nothing stopped it');
+    await call(rig, 'scanWifi');
+    await call(rig, 'resumeProgram');
+    t.equal(rig.ran.pop(), 'restart');
+    const {length} = rig.ran;
+    await call(rig, 'resumeProgram');
+    t.equal(rig.ran.length, length, 'it runs');
+    const small = scanSocket({result: 'found', networks: []}, true);
+    await call(small, 'scanWifi');
+    await call(small, 'resumeProgram');
+    t.equal(small.ran.pop(), 'restart the chip');
 });

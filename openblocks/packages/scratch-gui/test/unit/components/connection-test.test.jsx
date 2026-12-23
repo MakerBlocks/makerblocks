@@ -23,14 +23,18 @@ const fakeVm = ({answers = [], connection = null, link = LINK, values = {}} = {}
     const vm = new EventEmitter();
     const settings = Object.assign(
         {'ota-wifi': 'off', 'ota-ssid': link ? link.ssid : '', 'ota-password': null, 'ota-bluetooth': 'on'}, values);
-    const board = {testWifi: jest.fn(network => {
+    const board = {
+        resumeProgram: jest.fn(() => Promise.resolve()),
+        scanWifi: () => Promise.resolve({result: 'found', networks: [{ssid: 'Home', rssi: -50, secured: true}]})
+    };
+    board.testWifi = jest.fn(network => {
         const answer = answers.shift();
         if (answer instanceof Error) return Promise.reject(answer);
         if (answer.result === 'joined') {
             vm.runtime.boardLink = Object.assign({}, link, {wifi: true, ssid: network.ssid, address: answer.address});
         }
         return Promise.resolve(answer);
-    })};
+    });
     Object.assign(vm, {
         board,
         settings,
@@ -128,7 +132,11 @@ describe('the screen after a firmware install', () => {
         fireEvent.click(screen.getByTestId('installed-test'));
         expect(vm.board.testWifi).not.toHaveBeenCalled();
         expect(screen.getByTestId('installed-test').disabled).toBe(true);
-        fireEvent.change(screen.getByTestId('installed-ssid'), {target: {value: 'Home'}});
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('network-picker'));
+            await Promise.resolve();
+        });
+        fireEvent.click(screen.getByTestId('network'));
         const password = screen.getByTestId('installed-password');
         expect(password.type).toBe('password');
         fireEvent.change(password, {target: {value: 'wrong'}});

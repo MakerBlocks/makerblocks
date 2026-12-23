@@ -1,5 +1,5 @@
 import React from 'react';
-import {act, fireEvent, screen, within} from '@testing-library/react';
+import {act, cleanup, fireEvent, screen, within} from '@testing-library/react';
 import EventEmitter from 'events';
 import {getBundledBoard, resolveBoardSettings, storedValues} from '@makerblocks/boards';
 
@@ -37,7 +37,11 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
     const entries = {
         bbcmicrobit: {id: 'bbc-microbit', manifest: microbit.manifest},
         makerblocks: {id: 'spotpear-c3-minitv-144', manifest: getBundledBoard('spotpear-c3-minitv-144').manifest},
-        spotpears3box: {id: 'spotpear-s3-lcd-128-box', manifest: getBundledBoard('spotpear-s3-lcd-128-box').manifest},
+        spotpears3box: {
+            id: 'spotpear-s3-lcd-128-box',
+            deviceId: 'spotpears3box',
+            manifest: getBundledBoard('spotpear-s3-lcd-128-box').manifest
+        },
         exampleblink: {id: 'example-blink', manifest: getBundledBoard('example-blink').manifest}
     };
     vm.stored = stored;
@@ -294,6 +298,15 @@ describe('programming without the cable', () => {
         vm.device = 'spotpears3box';
         vm.computer = computer;
         vm.runtime.boardLink = boardLink;
+        vm.board = {
+            scanWifi: jest.fn(() => Promise.resolve({result: 'found',
+                networks: [
+                    {ssid: 'Home', rssi: -50, secured: true},
+                    {ssid: 'Cafe', rssi: -70, secured: false}
+                ]})),
+            resumeProgram: jest.fn(() => Promise.resolve())
+        };
+        vm.runtime.peripheralExtensions = {spotpears3box: vm.board};
         renderWithIntl(<BoardSettings vm={vm} />);
         act(() => openBoardSettings());
         return vm;
@@ -301,8 +314,13 @@ describe('programming without the cable', () => {
     const setting = id => screen.getByTestId(`board-setting-${id}`);
     const radio = (id, value) => setting(id).querySelector(`input[value="${value}"]`);
     const choose = (id, value) => fireEvent.click(radio(id, value));
-    const type = (id, value) =>
+    const type = (id, value) => {
+        if (!screen.queryByTestId(`board-setting-text-${id}`)) {
+            fireEvent.click(screen.getByTestId('network-picker'));
+            fireEvent.click(screen.getByTestId('network-type'));
+        }
         fireEvent.change(screen.getByTestId(`board-setting-text-${id}`), {target: {value}});
+    };
     const badge = id => within(setting(id)).getByTestId('board-setting-source').textContent;
     const said = id => screen.getByTestId(`board-link-${id}`).textContent;
     const note = () => screen.getByTestId('board-settings-note').textContent;
@@ -428,9 +446,39 @@ describe('programming without the cable', () => {
         expect(screen.getByTestId('board-settings-close')).toBeTruthy();
     });
 
+    test('on the cable the network is chosen from those the board sees; closing starts the program again', async () => {
+        const vm = open(LINK);
+        choose('ota-wifi', 'on');
+        expect(vm.board.scanWifi).not.toHaveBeenCalled();
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('network-picker'));
+            await Promise.resolve();
+        });
+        expect(screen.getAllByTestId('network').map(row => row.textContent)).toEqual(['Home', 'Cafe']);
+        fireEvent.click(screen.getAllByTestId('network')[0]);
+        expect(screen.getByTestId('network-picker').textContent).toBe('Home');
+        type('ota-password', 'secret');
+        expect(vm.board.resumeProgram).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('board-settings-cancel'));
+        expect(vm.board.resumeProgram).toHaveBeenCalledTimes(1);
+    });
+
+    test('connected over Wi-Fi the network cannot be changed; over Bluetooth its name is typed', () => {
+        open({...LINK, wifi: true, ssid: 'Home'}, {connection: {transport: 'wifi', wifi: {}}});
+        const field = id => screen.getByTestId(`board-setting-text-${id}`);
+        expect([field('ota-ssid').value, field('ota-ssid').disabled, field('ota-password').disabled])
+            .toEqual(['Home', true, true]);
+        expect(setting('ota-ssid').textContent).toContain('with the USB cable to change it');
+        expect(screen.queryByTestId('network-picker')).toBeNull();
+        cleanup();
+        open({...LINK, wifi: true, ssid: 'Home'}, {connection: {transport: 'ble', bluetooth: {}}});
+        expect(field('ota-ssid').disabled).toBe(false);
+        expect(screen.queryByTestId('network-picker')).toBeNull();
+    });
+
     test('a password only the board knows is said to be there', () => {
         open({...LINK, wifi: true, ssid: 'Office'}, {computer: {'ota-ssid': 'Home', 'ota-password': 'secret'}});
-        expect(screen.getByTestId('board-setting-text-ota-ssid').value).toBe('Office');
+        expect(screen.getByTestId('network-picker').textContent).toBe('Office');
         const password = screen.getByTestId('board-setting-text-ota-password');
         expect([password.value, password.placeholder]).toEqual(['', 'As it is on the board']);
         type('ota-ssid', 'Home');

@@ -226,6 +226,23 @@ class Serialport extends JSONRPC {
     }
 
     /**
+     * MakerBlocks: the Wi-Fi networks the board sees now; its program stops until `resumeProgram()`.
+     * @return {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found` or `busy`.
+     */
+    scanWifi () {
+        return this.sendRemoteRequest('scanWifi');
+    }
+
+    /**
+     * MakerBlocks: start the program again after `scanWifi` or `testWifi` stopped it.
+     * @return {Promise<void>} once the board restarts.
+     */
+    resumeProgram () {
+        return this.sendRemoteRequest('resumeProgram');
+    }
+
+    /**
      * MakerBlocks: write settings to the board, which then restarts with its program.
      * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
      * @return {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.
