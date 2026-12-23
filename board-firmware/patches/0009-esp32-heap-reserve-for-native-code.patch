@@ -1,0 +1,47 @@
+Native modules on a chip without PSRAM. Their code is allocated from the ESP-IDF heap (esp_native_code_commit()),
+and the MicroPython heap took the largest free block whole when it grew (MICROPY_GC_SPLIT_HEAP_AUTO): 49 KB on the C3
+MiniTV, which left 9 KB, so that importing a module with 10 KB of code raised MemoryError with 73 KB free in MicroPython
+(measured 2026-12-24). A board that defines MICROPY_GC_SPLIT_HEAP_RESERVE leaves that many bytes at first, and
+esp_native_code_commit() collects once and tries again before it gives up. A candidate for upstream.
+
+diff --git a/py/gc.c b/py/gc.c
+--- a/py/gc.c
++++ b/py/gc.c
+@@ -362,6 +362,16 @@
+         return false;
+     }
+ 
++    // MakerBlocks: native modules' code comes from the system heap (esp_native_code_commit()), and "add the largest
++    // new heap that will fit" below left nothing for it on a chip without PSRAM. Leave MICROPY_GC_SPLIT_HEAP_RESERVE
++    // bytes while there are more, unless this allocation needs them; the next growth takes what is left, so the
++    // MicroPython heap can still become as large as before.
++    #ifdef MICROPY_GC_SPLIT_HEAP_RESERVE
++    if (avail > MICROPY_GC_SPLIT_HEAP_RESERVE) {
++        avail = MAX(needed, avail - MICROPY_GC_SPLIT_HEAP_RESERVE);
++    }
++    #endif
++
+     // Deciding how much to grow the total heap by each time is tricky:
+     //
+     // - Grow by too small amounts, leads to heap fragmentation issues.
+diff --git a/ports/esp32/main.c b/ports/esp32/main.c
+--- a/ports/esp32/main.c
++++ b/ports/esp32/main.c
+@@ -376,6 +376,17 @@
+         node = NULL;
+     }
+     #endif // CONFIG_IDF_TARGET_ESP32S2
++    // MakerBlocks: a collection gives heap areas that are empty by now back to the system heap: try once more.
++    if (node == NULL && !gc_is_locked()) {
++        gc_collect();
++        node = heap_caps_malloc(len_node, MALLOC_CAP_EXEC);
++        #if CONFIG_IDF_TARGET_ESP32S2
++        if (node != NULL && !esp_ptr_executable(node)) {
++            free(node);
++            node = NULL;
++        }
++        #endif
++    }
+     if (node == NULL) {
+         m_malloc_fail(len_node);
+     }
