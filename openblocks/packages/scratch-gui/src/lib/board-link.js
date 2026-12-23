@@ -12,8 +12,6 @@ const NAME_PATTERN = 'makerblocks-xxxx';
 /** The address of a board in its own network, in update mode. */
 const HOTSPOT_ADDRESS = '192.168.4.1';
 
-const EARLIER_CODE = /^\d{8}$/;
-
 /**
  * How a connected board is reached now.
  * @param {?object} link - what the board said
@@ -31,35 +29,32 @@ const reachNow = link => {
 
 /**
  * How the board will be reached with the settings chosen in the dialog.
- * @param {Array.<{id: string, value: string}>} settings - the settings in force
+ * @param {Array.<{id: string, value: string, known: boolean}>} settings - the settings in force
  * @param {?object} link - what the connected board said, or null
  * @param {boolean} connected - whether a board is connected
  * @returns {?object} `reachNow`'s fields, `code` null when it is not known yet, and `hotspot` (the board's own
- * network: `{ssid, password}`), `known` (false: no board is connected) and `later` (something changes with
- * the next upload); null for a board, or a firmware, that is programmed by cable only
+ * network: `{ssid, password}`), `known` (false: no board is connected) and `later` (something changes once the settings
+ * are saved); null for a board, or a firmware, that is programmed by cable only
  */
 const reachWith = (settings, link, connected) => {
-    const valueOf = id => (settings.find(setting => setting.id === id) || {value: null}).value;
-    const wifiChoice = valueOf('ota-wifi');
-    if (wifiChoice === null || (connected && !link)) return null;
-    const bluetoothChoice = valueOf('ota-bluetooth');
-    const codeChoice = valueOf('ota-code');
+    const settingOf = id => settings.find(setting => setting.id === id) || {value: null, known: false};
+    const wifiSetting = settingOf('ota-wifi');
+    if (wifiSetting.value === null || (connected && !link)) return null;
     const now = reachNow(link);
-    const chosen = (choice, asItIs) => (choice === 'on' || (choice !== 'off' && asItIs));
-    const ssid = (wifiChoice === 'on' && valueOf('ota-ssid')) || (link && link.ssid) || '';
-    const wifi = chosen(wifiChoice, Boolean(now && now.wifi)) ? {
+    const ssid = settingOf('ota-ssid').value || '';
+    // without a board: this browser has a network for it, so it has Wi-Fi as well
+    const wifi = (wifiSetting.known ? wifiSetting.value === 'on' : Boolean(ssid)) ? {
         ssid,
         host: `${link ? link.name : NAME_PATTERN}.local`,
         address: now && now.wifi && now.wifi.ssid === ssid ? now.wifi.address : ''
     } : null;
-    // a board has Bluetooth on until somebody switches it off
-    const hasBluetooth = bluetoothChoice !== null && (!link || Boolean(link.bluetoothName));
-    const bluetooth = hasBluetooth && chosen(bluetoothChoice, now ? Boolean(now.bluetooth) : true) ?
+    const bluetooth = settingOf('ota-bluetooth').value === 'on' && (!link || link.bluetoothName) ?
         {name: link ? link.bluetoothName : null} : null;
     let code = link ? link.code || '' : null;
-    if (codeChoice === 'off') code = '';
-    // the board makes up a new one when it had none, and when it still has the eight digits of an earlier firmware
-    else if (codeChoice === 'on' && (!code || EARLIER_CODE.test(code))) code = null;
+    const asked = settingOf('ota-code');
+    if (asked.known && asked.value === 'off') code = '';
+    // the board makes up a new one, or has one from before
+    else if (asked.known && (asked.value === 'new' || !code)) code = null;
     const sameCode = Boolean(link) && code === (link.code || '');
     return {
         wifi,

@@ -12,6 +12,8 @@ import type { BoardManifest, BoardSetting, BoardSettingOption, BoardSettingRaw }
 const TEXT_VALUE = '${value}'
 /** The source of a value the person chose. */
 export const USER_SOURCE = 'user'
+/** The source of a value the connected board says it has. */
+export const BOARD_SOURCE = 'board'
 /** A value an extension asked for has the source `extension:<pack id>`. */
 export const EXTENSION_SOURCE_PREFIX = 'extension:'
 
@@ -33,9 +35,11 @@ export interface ResolvedSetting {
   id: string
   setting: BoardSetting
   value: string
-  /** `default`, `user` or `extension:<pack id>` */
+  /** `default`, `user`, `board` or `extension:<pack id>` */
   source: string
   isDefault: boolean
+  /** False for a setting the board or the browser keeps while neither says what it is: `value` is a guess then. */
+  known: boolean
   /** Whether it counts now (`setting.when`): the dialog shows it and an upload applies it only then. */
   active: boolean
   /** What the extensions ask for, valid options only. */
@@ -97,8 +101,8 @@ export function settingTexts(manifest: Pick<BoardManifest, 'settings'>): string[
 /**
  * The value in force for each of a board's settings.
  * @param settings - the board's settings (`manifest.settings`)
- * @param stored - what the project saved: setting id -> value and source; for a setting of the `computer` scope,
- *   what this browser keeps (`splitStored` puts them together)
+ * @param stored - what the project saved: setting id -> value and source; for the settings of another scope, what this
+ *   browser or the board keeps (`storedValues` puts them together)
  * @param requests - what the extensions loaded for the board ask for, one entry per extension (with `values` `{}`
  *   when it asks for nothing): a saved `extension:` value stands in for an extension that is not among them
  * @returns each setting with its value and source, and what the editor should say about them
@@ -110,13 +114,19 @@ export function resolveBoardSettings(
 ): { settings: ResolvedSetting[]; notices: SettingNotice[] } {
   const notices: SettingNotice[] = []
   const loaded = new Set(requests.map((request) => request.source))
-  const values = new Map<string, string>()
+  const before = new Map<string, ResolvedSetting>()
   const resolved = settings.map((setting): ResolvedSetting => {
     const entry = resolveOne(setting)
-    values.set(setting.id, entry.value)
+    before.set(setting.id, entry)
     return entry
   })
   return { settings: resolved, notices }
+
+  // a setting that hangs on one nobody knows the value of may count
+  function appliesWith({ setting, value }: NonNullable<BoardSetting['when']>): boolean {
+    const other = before.get(setting)
+    return other !== undefined && (!other.known || other.value === value)
+  }
 
   function resolveOne(setting: BoardSetting): ResolvedSetting {
     const id = setting.id
@@ -125,7 +135,8 @@ export function resolveBoardSettings(
       if (optionOf(setting, value)) asked.push({ source, value })
       else notices.push({ kind: 'unknown-value', setting: id, sources: [source], value })
     }
-    for (const request of requests) {
+    // what the person or the board keeps is not for an extension to ask
+    for (const request of setting.scope ? [] : requests) {
       if (Object.hasOwn(request.values, id)) ask(request.source, request.values[id])
     }
     const saved = Object.hasOwn(stored, id) ? stored[id] : undefined
@@ -138,12 +149,13 @@ export function resolveBoardSettings(
       value,
       source,
       isDefault: value === setting.default,
-      active: !setting.when || values.get(setting.when.setting) === setting.when.value,
+      known: !setting.scope || saved !== undefined,
+      active: !setting.when || appliesWith(setting.when),
       requests: asked,
     })
 
-    if (setting.type === 'text') return done(saved?.value ?? '', saved?.value ? USER_SOURCE : 'default')
-    if (saved?.source === USER_SOURCE) {
+    if (setting.type === 'text') return done(saved?.value ?? '', saved?.value ? saved.source : 'default')
+    if (saved && (saved.source === USER_SOURCE || saved.source === BOARD_SOURCE)) {
       if (optionOf(setting, saved.value)) {
         const others = asked.filter((request) => request.value !== saved.value)
         if (others.length) {
@@ -154,7 +166,7 @@ export function resolveBoardSettings(
             value: others[0].value,
           })
         }
-        return done(saved.value, USER_SOURCE)
+        return done(saved.value, saved.source)
       }
       notices.push({ kind: 'unknown-value', setting: id, sources: [USER_SOURCE], value: saved.value })
     }
@@ -175,27 +187,61 @@ export function resolveBoardSettings(
   }
 }
 
+/** Where `storedValues` finds the values of a board's settings. */
+export interface SettingSources {
+  /** What the project saved. */
+  project: Readonly<Record<string, StoredSetting>>
+  /** What this browser keeps: setting id -> value. */
+  computer: Readonly<Record<string, string>>
+  /** What the connected board says about itself (`runtime.boardLink` of the VM), or null. */
+  link?: Readonly<Record<string, unknown>> | null
+  /** What the person chose in the dialog and has not saved: setting id -> value, or null for back to the default. */
+  chosen?: Readonly<Record<string, string | null>>
+}
+
 /**
- * The saved values a board's settings are resolved with: the project's, and this browser's for the settings of the
- * `computer` scope. A project's word on those does not count: opening somebody's project must not send a board to
- * another network.
+ * The values a board's settings are resolved with: the project's, this browser's for the settings of the `computer`
+ * scope and the connected board's own for those of the `board` scope; over them, what the person is choosing. A
+ * project's word on the last two does not count: opening somebody's project must not send a board to another network.
  * @param settings - the board's settings
- * @param project - what the project saved
- * @param computer - what this browser keeps: setting id -> value
+ * @param sources - where the values are
+ * @param requests - what the extensions ask for: over them, a setting put back to its default is the person's choice
  * @returns setting id -> value and source
  */
-export function combineStored(
+export function storedValues(
   settings: readonly BoardSetting[],
-  project: Readonly<Record<string, StoredSetting>>,
-  computer: Readonly<Record<string, string>>,
+  sources: SettingSources,
+  requests: readonly SettingRequest[] = [],
 ): Record<string, StoredSetting> {
-  const out: Record<string, StoredSetting> = {}
-  for (const { id, scope } of settings) {
-    if (scope === 'computer') {
-      if (Object.hasOwn(computer, id)) out[id] = { value: computer[id], source: USER_SOURCE }
-    } else if (Object.hasOwn(project, id)) out[id] = project[id]
+  const { project, computer, link = null, chosen = {} } = sources
+  const out = new Map<string, StoredSetting>()
+  for (const setting of settings) {
+    const { id, scope, reads, of } = setting
+    const choice = Object.hasOwn(chosen, id) ? chosen[id] : undefined
+    const said = link && reads ? link[reads] : undefined
+    if (typeof choice === 'string') {
+      out.set(id, { value: choice, source: USER_SOURCE })
+    } else if (scope === 'board') {
+      // an earlier firmware does not say it, nor can it be changed there
+      if (said !== undefined) out.set(id, { value: said ? 'on' : 'off', source: BOARD_SOURCE })
+    } else if (scope === 'computer') {
+      const other = of ? out.get(of) : undefined
+      if (typeof said === 'string' && said) out.set(id, { value: said, source: BOARD_SOURCE })
+      else if (of && other?.value !== kept(of)) {
+        // Kept with another text. The person who types a new one sees an empty field, and that is what it says
+        if (other?.source === USER_SOURCE) out.set(id, { value: '', source: USER_SOURCE })
+      } else if (kept(id) !== undefined) out.set(id, { value: computer[id], source: USER_SOURCE })
+    } else if (choice === null) {
+      if (requests.some(({ values }) => Object.hasOwn(values, id))) {
+        out.set(id, { value: setting.default, source: USER_SOURCE })
+      }
+    } else if (Object.hasOwn(project, id)) out.set(id, project[id])
   }
-  return out
+  return Object.fromEntries(out)
+
+  function kept(id: string): string | undefined {
+    return Object.hasOwn(computer, id) ? computer[id] : undefined
+  }
 }
 
 /**
@@ -207,40 +253,60 @@ export function combineStored(
 export function settingsToStore(resolved: readonly ResolvedSetting[]): Record<string, StoredSetting> {
   const out: Record<string, StoredSetting> = {}
   for (const setting of resolved) {
-    if (setting.source === 'default' || setting.setting.scope === 'computer') continue
+    if (setting.source === 'default' || setting.setting.scope) continue
     if (setting.isDefault && !(setting.source === USER_SOURCE && setting.requests.length)) continue
     out[setting.id] = { value: setting.value, source: setting.source }
   }
   return out
 }
 
-/**
- * What an upload runs on the board: every setting, the default too, since the board keeps the last value stored.
- * @param resolved - the settings in force (`resolveBoardSettings`)
- * @returns one entry per setting
- */
-export function settingsToApply(resolved: readonly ResolvedSetting[]): SettingToApply[] {
-  return resolved.flatMap((entry) => {
-    const { setting, value } = entry
-    if (!entry.active) return []
+const statementsOf = (entries: readonly ResolvedSetting[]): SettingToApply[] =>
+  entries.flatMap(({ id, setting, value, isDefault }) => {
     // A JSON string is a Python string too: quotes, backslashes and line ends are escaped the same way
     const python =
       setting.type === 'text'
-        ? value && setting.python?.replace(TEXT_VALUE, () => JSON.stringify(value))
+        ? setting.python?.replace(TEXT_VALUE, () => JSON.stringify(value))
         : optionOf(setting, value)?.python
     if (!python) return []
     return [
       {
-        id: entry.id,
+        id,
         label: setting.label,
         value,
         shown: setting.secret ? '••••••' : value,
         python,
         module: setting.requires?.module ?? null,
-        isDefault: entry.isDefault,
+        isDefault,
       },
     ]
   })
+
+/**
+ * What an upload runs on the board: every setting of the project, the default too, since the board keeps the last value
+ * stored. What the board or this browser keeps is not the upload's business.
+ * @param resolved - the settings in force (`resolveBoardSettings`)
+ * @returns one entry per setting
+ */
+export function settingsToApply(resolved: readonly ResolvedSetting[]): SettingToApply[] {
+  return statementsOf(resolved.filter((entry) => entry.active && !entry.setting.scope))
+}
+
+/**
+ * What saving the dialog runs on the connected board: the settings the board keeps that the person changed, and the
+ * texts that go with a changed one (the network's name and password when Wi-Fi is switched on). A password nobody told
+ * this browser stays as it is on the board.
+ * @param resolved - the settings in force with the person's choices
+ * @param chosen - the ids of the settings the person changed
+ * @returns one entry per setting
+ */
+export function settingsToSave(resolved: readonly ResolvedSetting[], chosen: readonly string[]): SettingToApply[] {
+  const changed = new Set(chosen)
+  return statementsOf(
+    resolved.filter(({ active, id, known, setting }) => {
+      if (!setting.scope || !active || !known) return false
+      return [id, setting.when?.setting, setting.of].some((one) => one !== undefined && changed.has(one))
+    }),
+  )
 }
 
 const MAKECODE = 'MakeCode'

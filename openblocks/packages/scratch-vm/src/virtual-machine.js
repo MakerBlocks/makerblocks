@@ -1031,17 +1031,52 @@ class VirtualMachine extends EventEmitter {
 
     /**
      * OpenBlock / MakerBlocks: the settings of the loaded board (`manifest.settings`) with the value in force of each:
-     * the person's choice, else what the project's extensions ask for, else the default.
+     * the person's choice, else what the project's extensions ask for, else the default; for a setting the board keeps,
+     * what the connected board says (`known` false without one).
+     * @param {object} [chosen] - what the person is choosing and has not saved: setting id -> value, or null for back
+     * to the default
      * @returns {{board: ?object, settings: Array.<object>, notices: Array.<object>}} the board registry entry, its
      * settings (`resolveBoardSettings` of @makerblocks/boards: `id`, `setting`, `value`, `source`, `isDefault`,
      * `requests`) and what the editor should say about them (`conflict`, `overridden`, `unknown-value`)
      */
-    boardSettings () {
-        return require('./devices/board-settings').boardSettingsState(this.runtime);
+    boardSettings (chosen) {
+        return require('./devices/board-settings').boardSettingsState(this.runtime, chosen);
     }
 
     /**
-     * OpenBlock / MakerBlocks: the person chose a value for a setting of the board.
+     * OpenBlock / MakerBlocks: save what the person chose in the Board settings: on the connected board what the board
+     * keeps (it restarts with its program), in this browser its network, in the project the rest. Nothing is kept when
+     * the board does not take it.
+     * @param {object} chosen - setting id -> value, or null for back to the default
+     * @returns {Promise<{stored: boolean, onBoard: boolean, setting: ?string, kind: ?string, detail: ?string}>}
+     * `onBoard`: the board was written to; not `stored`: which setting it refused, and whether that is for its
+     * `firmware` or another `error`
+     */
+    async saveBoardSettings (chosen) {
+        const {settings} = this.boardSettings(chosen);
+        const forBoard = require('./devices/board-settings').settingsForBoard(this.runtime, chosen);
+        if (forBoard.length) {
+            const {deviceId} = this.runtime.boardLink;
+            const answer = await this.runtime.peripheralExtensions[this.runtime.analysisRealDeviceId(deviceId)]
+                .storeSettings(forBoard);
+            if (!answer.stored) return Object.assign({onBoard: true}, answer);
+        }
+        // the network with its password, or neither: a password only the board knows is no other network's
+        const kept = settings.filter(({active, setting}) => setting.scope === 'computer' && active);
+        if (kept.every(({known}) => known) &&
+            kept.some(({id, setting}) => id in chosen || (setting.when && setting.when.setting in chosen))) {
+            this._changeComputerSettings(Object.assign({}, this.runtime.computerSettings,
+                Object.fromEntries(kept.map(({id, value}) => [id, value]))));
+        }
+        settings.filter(({id, setting}) => !setting.scope && id in chosen).forEach(({id}) => {
+            if (chosen[id] === null) this.resetBoardSetting(id);
+            else this.setBoardSetting(id, chosen[id]);
+        });
+        return {stored: true, onBoard: forBoard.length > 0};
+    }
+
+    /**
+     * OpenBlock / MakerBlocks: the person chose a value for a setting that the project or this browser keeps.
      * @param {string} id - the setting id
      * @param {string} value - one of its options, or the text of a text setting
      */

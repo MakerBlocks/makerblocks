@@ -17,14 +17,14 @@ program again afterwards. The editor says so before it installs.
 
 ## Over Wi-Fi
 
-1. Select your board and open **Settings > Board settings**.
+1. Connect the board with the USB cable and open **Settings > Board settings**.
 2. Set **Programming over Wi-Fi** to **On** and fill in **Wi-Fi SSID** (your network's name) and **Wi-Fi Password**.
    Only 2.4 GHz networks work. Under **Where to find this board** the dialog shows the address the board will have, such
    as `makerblocks-1a2b.local`.
-3. Connect the board with the USB cable and click **Test Wi-Fi** under the password. The board joins the network at once,
-   without an upload, and the editor then looks for it there. It tells you what is wrong: the password, a network the
-   board does not find, or a computer that does not reach the board. When it works, the board keeps the network and joins
-   it at every start. (Without the test, the next upload stores the network.)
+3. Click **Test Wi-Fi** under the password. The board joins the network at once, and the editor then looks for it there.
+   It tells you what is wrong: the password, a network the board does not find, or a computer that does not reach the
+   board. When it works, the board keeps the network and joins it at every start. (You can also click **Save to board**
+   without a test.)
 4. From now on: **Connect > Wi-Fi**, choose the board in the list, and upload as usual.
 
 You can do the same right after installing the firmware: the last screen shows everything about the board (its name on the
@@ -32,8 +32,8 @@ network, its Bluetooth name, its code) and has a **Test Wi-Fi** button, which as
 
 Good to know:
 
-- The network name and password stay in your browser and in the file `wifi.ini` on the board. They are never saved in a
-  project. Anyone who has the board can read them there.
+- The network name and password stay in your browser, which fills them in for your next board, and in the file `wifi.ini`
+  on the board. They are never saved in a project. Anyone who has the board can read them there.
 - Chrome may ask whether the page may reach devices on your local network. Allow it.
 - A web page cannot search your network, so the editor lists only the boards this browser has met: it keeps the name of
   every board whose firmware it installed or that it connected by USB. *Wi-Fi off* beside a name means that programming
@@ -49,6 +49,15 @@ On the S3 boards this is on already: **Connect > Bluetooth**, then choose `Maker
 new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings, and try it there with
 **Test Bluetooth** while the cable stays connected. A computer the board has not met yet is asked for the board's code.
 
+## Settings the board keeps
+
+Programming over Wi-Fi, over Bluetooth and the code are settings of the board itself, not of your project. The Board
+settings show what the connected board has. After a change the button at the foot says **Save to board**: the board gets
+the change at once and restarts with its program. Your other boards stay as they are, and an upload does not change these
+settings. Without a connected board you can only fill in the network, for later.
+
+If you switch off what you are connected by, the connection ends once it is saved; the dialog says so before.
+
 ## Finding a board, and its code
 
 You do not need a screen on the board for this. While it is connected, by cable or without, the editor shows:
@@ -56,7 +65,7 @@ You do not need a screen on the board for this. While it is connected, by cable 
 - in the **board information** (the **i** button above the blocks), at the top: your Wi-Fi network with the board's name
   and IP address on it, its Bluetooth name, and its code;
 - in the **Board settings**, under **Where to find this board**: the same for the settings you are choosing, before you
-  upload them, and the Wi-Fi network the board makes itself in update mode, with its password.
+  save them, and the Wi-Fi network the board makes itself in update mode, with its password.
 
 The **code** is six letters and digits, such as `K7MR4X`. It keeps others from programming your board. Letters and digits
 that look alike (0 and O, 1 and I, 5 and S) are not used, and capitals do not matter when you type it. The browser learns
@@ -64,7 +73,9 @@ the code when the board is connected by USB, so you type it only on another comp
 
 With **Code for programming without the cable** in the Board settings you choose:
 
-- **Ask for a code:** the board makes up a code. A board that still has the 8 digits of an earlier firmware gets a short one.
+- **Ask for a code:** the board makes up a code. **Make a new code** below it replaces the code, for example the 8 digits
+  of an earlier firmware by a short one, or a code too many people know. This browser learns the new one; other computers
+  ask for it once.
 - **No code:** handy in a closed room, but anyone on the same network or near the board can then program it. In update
   mode its own Wi-Fi network has no password either.
 

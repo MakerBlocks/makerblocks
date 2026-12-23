@@ -212,6 +212,12 @@ has any. The micro:bit declares its Bluetooth security:
 ]
 ```
 
+A setting with a `scope` is not the project's. `"scope": "board"` (programming over Wi-Fi, the code) is kept by the board:
+the dialog shows what the connected board says (`reads`: a field of `makerblocks_net.info()`, or `codeAsked`, whose options `on` and
+`off` are the field being set or not) and writes a change to it at once; uploads leave it alone. An option with
+`buttonOf` is a button beside that option (make a new code). `"scope": "computer"` (the Wi-Fi network, texts only) is
+kept in the browser and goes to the board with the setting it hangs on (`when`); `of` ties a password to its network.
+
 The texts are English, translated by the editor's language packs like the board's description
 (`settingTexts(manifest)` lists them). Every upload runs the `python` of the option in force on the board, the
 default's too (the board keeps the last value stored), once the program is written and before the board restarts

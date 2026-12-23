@@ -26,8 +26,8 @@ const Code = ({code}) => {
     if (code === null) {
         return (
             <FormattedMessage
-                defaultMessage="The board makes it up at the next upload."
-                description="Where to find a board: its code does not exist yet"
+                defaultMessage="You see it here once it is saved."
+                description="Where to find a board: its code is not known before the chosen settings are saved"
                 id="gui.boardLink.codeLater"
             />
         );
@@ -167,7 +167,7 @@ const BoardLink = ({reach}) => {
                     data-testid="board-link-later"
                 >
                     <FormattedMessage
-                        defaultMessage="From the next upload on."
+                        defaultMessage="Once it is saved."
                         description="Where to find a board: the chosen settings are not on the board yet"
                         id="gui.boardLink.later"
                     />

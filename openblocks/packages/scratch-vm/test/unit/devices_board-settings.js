@@ -72,8 +72,8 @@ test('settings start at their defaults and a project saves none; the micro:bit h
     await vm.extensionManager.loadDeviceURL('makerblocks');
     t.same(vm.boardSettings().settings.map(setting => [setting.id, setting.value]),
         [['matrix-size', 'full'], ['matrix-color', 'red'], ['primary-display', 'board'],
-            ['ota-wifi', 'keep'], ['ota-ssid', ''], ['ota-password', ''],
-            ['ota-code', 'keep']],
+            ['ota-wifi', 'off'], ['ota-ssid', ''], ['ota-password', ''],
+            ['ota-code', 'on']],
         'the C3 has its LED matrix, primary display and Wi-Fi programming settings at the defaults');
     t.equal(JSON.parse(vm.toJSON()).makerblocks.settings, void 0, 'a project at the defaults saves no settings');
 
@@ -176,36 +176,79 @@ test('a saved extension value stands in for its pack until the pack is removed',
     t.end();
 });
 
-test('the network for programming a board is the person\'s: in no project, and no project changes it', async t => {
+const boxVm = async () => {
     const vm = new VirtualMachine();
     vm.attachStorage(makeTestStorage());
     await vm.loadProject(readFileToBuffer(defaultProject));
     await vm.extensionManager.loadDeviceURL('spotpears3box');
+    return vm;
+};
+const LINK = {
+    deviceId: 'spotpears3box',
+    name: 'makerblocks-1a2b',
+    wifi: false,
+    bluetooth: true,
+    code: '12345678',
+    codeAsked: true,
+    ssid: ''
+};
+const valueOf = (vm, id, chosen) => vm.boardSettings(chosen).settings.find(entry => entry.id === id).value;
+
+test('the network for programming a board is the person\'s: in no project, and no project changes it', async t => {
+    const vm = await boxVm();
     const told = [];
     let changed = 0;
     vm.runtime.on(Runtime.PROJECT_CHANGED, () => changed++);
-    vm.on('COMPUTER_SETTINGS_CHANGED', settings => told.push(Object.assign({}, settings)));
-    vm.setComputerSettings({'ota-ssid': 'Home'});
-    vm.setBoardSetting('ota-wifi', 'on');
-    vm.setBoardSetting('ota-password', 'secret');
-    vm.setBoardSetting('matrix-color', 'white');
-    t.same(told, [{'ota-ssid': 'Home', 'ota-wifi': 'on'},
-        {'ota-ssid': 'Home', 'ota-wifi': 'on', 'ota-password': 'secret'}]);
+    vm.on('COMPUTER_SETTINGS_CHANGED', settings => told.push(settings));
+    // no board is connected: the network waits in the browser, the project gets its own setting
+    t.same(await vm.saveBoardSettings({'ota-ssid': 'Home', 'ota-password': 'secret', 'matrix-color': 'white'}),
+        {stored: true, onBoard: false});
+    t.same(told, [{'ota-ssid': 'Home', 'ota-password': 'secret'}]);
     t.equal(changed, 1, 'only the project\'s own setting changes the project');
     const json = vm.toJSON();
     t.notMatch(json, /secret|Home|ota-/);
-
-    const upload = settingsForUpload(vm.runtime, 'spotpear-s3-lcd-128-box').filter(({id}) => id.startsWith('ota-'));
-    t.same(upload.map(({id, shown}) => [id, shown]),
-        [['ota-wifi', 'on'], ['ota-ssid', 'Home'], ['ota-password', '••••••']]);
-    t.match(upload[2].python, /password="secret"/);
+    t.notOk(settingsForUpload(vm.runtime, 'spotpear-s3-lcd-128-box').some(({id}) => id.startsWith('ota-')));
 
     const evil = JSON.parse(json);
     evil.makerblocks.settings['ota-ssid'] = {value: 'Evil', source: 'user'};
+    evil.makerblocks.settings['ota-code'] = {value: 'off', source: 'user'};
     await vm.loadProject(JSON.stringify(evil));
-    t.match(vm.boardSettings().settings.find(({id}) => id === 'ota-ssid'), {value: 'Home'});
-    vm.resetBoardSetting('ota-wifi');
-    t.equal(settingsForUpload(vm.runtime, 'spotpear-s3-lcd-128-box').some(({id}) => id.startsWith('ota-')), false);
+    t.equal(valueOf(vm, 'ota-ssid'), 'Home');
+    vm.runtime.emit('BOARD_LINK', LINK);
+    t.equal(valueOf(vm, 'ota-code'), 'on');
+    t.end();
+});
+
+test('what the board keeps is what the connected one says; a choice is only a choice until it is saved', async t => {
+    const vm = await boxVm();
+    const box = vm.runtime.peripheralExtensions.spotpears3box;
+    const sent = [];
+    let answer = {stored: true};
+    box.storeSettings = settings => {
+        sent.push(settings.map(({id, value}) => [id, value]));
+        return Promise.resolve(answer);
+    };
+    vm.setComputerSettings({'ota-ssid': 'Home', 'ota-password': 'secret'});
+    vm.runtime.emit('BOARD_LINK', LINK);
+    t.equal(valueOf(vm, 'ota-wifi'), 'off');
+    t.equal(valueOf(vm, 'ota-wifi', {'ota-wifi': 'on'}), 'on');
+    t.equal(valueOf(vm, 'ota-wifi'), 'off');
+
+    t.same(await vm.saveBoardSettings({'ota-wifi': 'on', 'ota-code': 'new'}), {stored: true, onBoard: true});
+    t.same(sent.pop(), [['ota-wifi', 'on'], ['ota-ssid', 'Home'], ['ota-password', 'secret'], ['ota-code', 'new']]);
+    await vm.saveBoardSettings({'matrix-color': 'white'});
+    t.same(sent, [], 'the project\'s setting waits for the upload');
+
+    // a password nobody told this browser is not taken for the one of another network
+    vm.runtime.emit('BOARD_LINK', Object.assign({}, LINK, {wifi: false, ssid: 'Office'}));
+    await vm.saveBoardSettings({'ota-wifi': 'on'});
+    t.same(sent.pop(), [['ota-wifi', 'on'], ['ota-ssid', 'Office']]);
+    t.same(vm.runtime.computerSettings, {'ota-ssid': 'Home', 'ota-password': 'secret'});
+
+    answer = {stored: false, setting: 'ota-code', kind: 'firmware'};
+    t.match(await vm.saveBoardSettings({'ota-code': 'off', 'matrix-color': null, 'ota-ssid': 'Cafe'}),
+        {stored: false, onBoard: true, setting: 'ota-code'});
+    t.equal(valueOf(vm, 'matrix-color'), 'white', 'nothing is kept when the board does not take it');
     t.end();
 });
 

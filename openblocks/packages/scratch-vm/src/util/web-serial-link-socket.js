@@ -192,9 +192,13 @@ let portRelease = Promise.resolve();
 const WIFI_JOIN_MS = 20000;
 const WIFI_TEST_TIMEOUT_MS = 35000;
 
+/** How long a board gets to say that it restarts with its new settings. */
+const SETTINGS_RESTART_MS = 5000;
+
 /**
  * How the board is reached without its cable. Firmware before API 1.11 does not say its Bluetooth name: the running
- * link does.
+ * link does. Whether the board asks for its code can be chosen from API 1.11 on (`codeAsked`); earlier firmware always
+ * asks over Wi-Fi, and says no code while that is off.
  */
 const BOARD_LINK_QUERY = `import json, sys, makerblocks_net
 _l = json.loads(makerblocks_net.info())
@@ -202,6 +206,8 @@ if "bluetoothName" not in _l:
     _b = sys.modules.get("ble_serial")
     _b = _b and _b.serial()
     _l["bluetoothName"] = _b.name if _b else ""
+if hasattr(makerblocks_net, "use_code"):
+    _l["codeAsked"] = bool(_l["code"])
 print(json.dumps(_l))`;
 
 /**
@@ -339,7 +345,8 @@ class WebSerialLinkSocket {
             readMainPy: this._readMainPy,
             // Live peripheral probe (TODO 41)
             probe: this._probe,
-            testWifi: this._testWifi
+            testWifi: this._testWifi,
+            storeSettings: this._storeSettings
         };
     }
 
@@ -963,6 +970,36 @@ class WebSerialLinkSocket {
         });
     }
 
+    /**
+     * Write settings the board keeps to it, now: each setting's statements in the raw REPL. The board says how it is
+     * reached with them before it restarts, so that a connection without the cable comes back with a new code; its
+     * program then runs again.
+     * @param {object} params - `{settings}`: `settingsToSave` of @makerblocks/boards
+     * @returns {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} not `stored`: the setting
+     * the board refused and those after it, as its firmware is too old (`firmware`) or for another reason (`error`)
+     */
+    _storeSettings ({settings}) {
+        return this._withFiles(async () => {
+            let answer = {stored: true};
+            for (const {id, label, module, python, shown} of settings) {
+                try {
+                    await this._repl.exec(python);
+                    this._uploadStdout(`${label}: ${shown}\n`);
+                } catch (e) {
+                    if (!(e && e.name === 'ReplError')) throw e;
+                    const kind = module && /ImportError/.test(e.message) ? 'firmware' : 'error';
+                    answer = {stored: false, setting: id, kind, detail: e.message};
+                    break;
+                }
+            }
+            // on its way to another network the board has no address yet
+            await this._reportLink(settings.some(({id}) => id === 'ota-ssid') ? {address: ''} : {});
+            await this._repl.exitRaw();
+            await this._repl.softReset(SETTINGS_RESTART_MS);
+            return answer;
+        });
+    }
+
     async _connect (params) {
         const config = params.peripheralConfig && params.peripheralConfig.config;
         if (config && config.baudRate && config.baudRate !== this._session.options.baudRate) {
@@ -1238,17 +1275,17 @@ class WebSerialLinkSocket {
                 this._notify('uploadWarning', {message, setting: setting.id, kind: missing ? 'firmware' : 'error'});
             }
         }
-        if (settings.some(({module}) => module === 'makerblocks_net')) await this._reportLink();
     }
 
     /**
      * Tell the editor how the board is reached without its cable, so it can show it and offer the board later: its
      * names on the network and over Bluetooth, its last address and its code.
+     * @param {object} [known] - what is known better than the board says it
      */
-    async _reportLink () {
+    async _reportLink (known = {}) {
         try {
             const {stdout} = await this._repl.exec(BOARD_LINK_QUERY);
-            const link = JSON.parse(stdout);
+            const link = Object.assign(JSON.parse(stdout), known);
             deviceLink().followCode(this._session.port, link);
             this._notify('boardLink', link);
         } catch (e) {

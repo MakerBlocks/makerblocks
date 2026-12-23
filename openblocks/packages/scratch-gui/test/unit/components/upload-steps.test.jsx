@@ -164,7 +164,7 @@ describe('upload step, firmware mode (an install from Board information, the ban
     test('a board that can be programmed without its cable ends on its details and the Wi-Fi test', () => {
         const link = {name: 'makerblocks-1a2b', code: 'K7MR4X', wifi: false, bluetoothName: ''};
         const vm = {
-            boardSettings: () => ({settings: [{id: 'ota-wifi', value: 'keep'}]}),
+            boardSettings: () => ({settings: ['ota-wifi', 'ota-ssid', 'ota-password'].map(id => ({id, value: ''}))}),
             on: () => {},
             removeListener: () => {},
             runtime: {boardLink: link, capabilities: {compatibility: {boardApi: '1.11.0'}}}

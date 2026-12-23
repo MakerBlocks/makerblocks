@@ -58,6 +58,12 @@ const openSettings = async page => {
     await expect(page.getByTestId('board-settings')).toBeVisible();
 };
 
+const saveSettings = async page => {
+    await page.getByTestId('board-settings-save').click();
+    await expect(page.getByTestId('board-setting-source')).toHaveText('Set by you');
+    await page.getByTestId('board-settings-close').click();
+};
+
 const loadProgram = page => page.evaluate(() => {
     const {ScratchBlocks} = window.__makerblocksTestHooks;
     const ws = ScratchBlocks.getMainWorkspace();
@@ -102,8 +108,8 @@ test.describe('Board settings', () => {
         await openSettings(page);
         await expect(page.getByTestId('board-setting-firmware')).toHaveCount(0);
         await page.getByLabel(/Passkey pairing/).check();
-        await expect(page.getByTestId('board-setting-source')).toHaveText('Set by you');
-        await page.getByRole('button', {name: 'Done'}).click();
+        await expect(page.getByTestId('board-setting-source')).toHaveText('Not saved yet');
+        await saveSettings(page);
 
         await upload(page);
         expect(await bleCalls(page)).toEqual([{module: 'makerblocks_ble', name: 'set_security', args: [3]}]);
@@ -139,6 +145,7 @@ test.describe('Board settings', () => {
         await expect(page.getByTestId('board-setting-raw')).toContainText('MICROBIT_BLE_OPEN');
         await expect(page.getByTestId('board-setting-raw')).toContainText('microbit-dal.bluetooth.open');
         await page.getByTestId('board-setting-reset').click();
+        await page.getByTestId('board-settings-save').click();
         await expect(page.getByTestId('board-setting-source')).toHaveText('Set by you');
         await expect(page.getByLabel(/Just Works pairing/)).toBeChecked();
     });
@@ -149,7 +156,7 @@ test.describe('Board settings', () => {
         await openSettings(page);
         await expect(page.getByTestId('board-setting-firmware')).toContainText('needs newer');
         await page.getByLabel(/Passkey pairing/).check();
-        await page.getByRole('button', {name: 'Done'}).click();
+        await saveSettings(page);
 
         await upload(page);
         await expect(page.getByTestId('upload-warnings'))

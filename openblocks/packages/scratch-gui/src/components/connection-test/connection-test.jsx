@@ -278,17 +278,17 @@ TestSection.propTypes = {
 
 /**
  * The Wi-Fi test of the Board settings, with the network in force there.
- * @param {object} props - `vm`, `deviceId`
+ * @param {object} props - `vm`, `deviceId`; `draft`: what the person chose there and has not saved
  * @returns {React.ReactElement} the button and the outcome
  */
-const WifiTest = ({deviceId, vm}) => {
+const WifiTest = ({deviceId, draft, vm}) => {
     const link = useBoardLink(vm);
     const {state, run} = useWifiTest(vm, deviceId);
-    const network = networkInForce(vm);
-    const handleClick = useCallback(() => run(networkInForce(vm)), [run, vm]);
+    const network = networkInForce(vm, draft);
+    const handleClick = useCallback(() => run(networkInForce(vm, draft)), [draft, run, vm]);
     let hint = (
         <FormattedMessage
-            defaultMessage="The board joins the network at once, without an upload. A running program stops."
+            defaultMessage="The board joins the network at once and keeps it when that works. A running program stops."
             description="Beside the button of the Wi-Fi test"
             id="gui.connectionTest.wifi.hint"
         />
@@ -328,7 +328,7 @@ const WifiTest = ({deviceId, vm}) => {
         </TestSection>
     );
 };
-WifiTest.propTypes = {deviceId: PropTypes.string, vm: VM_SHAPE.isRequired};
+WifiTest.propTypes = {deviceId: PropTypes.string, draft: PropTypes.objectOf(PropTypes.string), vm: VM_SHAPE.isRequired};
 
 /**
  * The Bluetooth test of the Board settings.
@@ -368,7 +368,7 @@ const BluetoothTest = ({attempt, vm}) => {
         ready = false;
         hint = (
             <FormattedMessage
-                defaultMessage="Bluetooth is off on the board. Upload a program with this setting on, then test."
+                defaultMessage="Bluetooth is off on the board. Save this setting first, then test."
                 description="Beside the disabled button of the Bluetooth test"
                 id="gui.connectionTest.bluetooth.later"
             />

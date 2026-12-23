@@ -102,6 +102,15 @@ class CommonPeripheral {
     }
 
     /**
+     * MakerBlocks: write settings to the board, which then restarts with its program.
+     * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
+     * @returns {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.
+     */
+    storeSettings (settings) {
+        return this._connectedSerialport().then(port => port.storeSettings(settings));
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @returns {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */

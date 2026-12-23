@@ -30,11 +30,7 @@ const connectedBy = vm => {
     return connection && connection.bluetooth ? 'bluetooth' : 'cable';
 };
 
-const settingOf = (vm, id) => {
-    const {settings} = vm.boardSettings();
-    const entry = settings.find(setting => setting.id === id);
-    return entry ? entry.value : null;
-};
+const settingOf = (vm, id, draft) => vm.boardSettings(draft).settings.find(setting => setting.id === id) || null;
 
 /**
  * @param {object} vm - the VM
@@ -43,33 +39,27 @@ const settingOf = (vm, id) => {
 const hasWifi = vm => Boolean(vm && vm.boardSettings) && settingOf(vm, 'ota-wifi') !== null;
 
 /**
- * The network a test uses: the one in the Board settings, else the one the board has.
+ * The network a test uses: the one in the Board settings, which is the board's or else the one this browser keeps.
  * @param {object} vm - the VM
+ * @param {object} [draft] - what the person chose in the Board settings and has not saved
  * @returns {?{ssid: string, password: ?string}} null when there is none; `password` null: only the board knows it
  */
-const networkInForce = vm => {
+const networkInForce = (vm, draft) => {
     if (!hasWifi(vm)) return null;
-    if (settingOf(vm, 'ota-wifi') === 'on') {
-        const ssid = settingOf(vm, 'ota-ssid');
-        return ssid ? {ssid, password: settingOf(vm, 'ota-password') || ''} : null;
-    }
-    const link = vm.runtime.boardLink;
-    return link && link.ssid ? {ssid: link.ssid, password: null} : null;
+    const ssid = settingOf(vm, 'ota-ssid', draft).value;
+    const {known, value} = settingOf(vm, 'ota-password', draft);
+    return ssid ? {ssid, password: known ? value : null} : null;
 };
 
 /**
- * Keep the network that worked in the Board settings, so that the next upload does not change it back.
+ * Keep the network that worked in this browser, for the next boards.
  * @param {object} vm - the VM
  * @param {{ssid: string, password: ?string}} network - the network
  */
 const keepNetwork = (vm, {ssid, password}) => {
-    if (password !== null) {
-        vm.setBoardSetting('ota-wifi', 'on');
-        vm.setBoardSetting('ota-ssid', ssid);
-        vm.setBoardSetting('ota-password', password);
-    } else if (settingOf(vm, 'ota-wifi') === 'off') {
-        vm.setBoardSetting('ota-wifi', 'keep');
-    }
+    if (password === null) return;
+    vm.setBoardSetting('ota-ssid', ssid);
+    vm.setBoardSetting('ota-password', password);
 };
 
 /**

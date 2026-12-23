@@ -22,7 +22,7 @@ const LINK = {
 const fakeVm = ({answers = [], connection = null, link = LINK, values = {}} = {}) => {
     const vm = new EventEmitter();
     const settings = Object.assign(
-        {'ota-wifi': 'keep', 'ota-ssid': '', 'ota-password': '', 'ota-bluetooth': 'keep'}, values);
+        {'ota-wifi': 'off', 'ota-ssid': link ? link.ssid : '', 'ota-password': null, 'ota-bluetooth': 'on'}, values);
     const board = {testWifi: jest.fn(network => {
         const answer = answers.shift();
         if (answer instanceof Error) return Promise.reject(answer);
@@ -34,7 +34,8 @@ const fakeVm = ({answers = [], connection = null, link = LINK, values = {}} = {}
     Object.assign(vm, {
         board,
         settings,
-        boardSettings: () => ({settings: Object.entries(settings).map(([id, value]) => ({id, value}))}),
+        boardSettings: draft => ({settings: Object.entries(Object.assign({}, settings, draft))
+            .map(([id, value]) => ({id, value: value || '', known: value !== null}))}),
         setBoardSetting: (id, value) => {
             settings[id] = value;
         },
@@ -61,13 +62,13 @@ describe('testWifi', () => {
     test('keeps the network only once the board is on it', async () => {
         const vm = fakeVm({answers: [{result: 'password'}, JOINED]});
         expect(await testWifi(vm, 'box', network, looks(true, true))).toEqual({result: 'password'});
-        expect(vm.settings['ota-wifi']).toBe('keep');
+        expect(vm.settings['ota-ssid']).toBe('');
         const stages = [];
         const options = Object.assign({onStage: stage => stages.push(stage)}, looks(true, true));
         expect(await testWifi(vm, 'box', network, options))
             .toEqual({result: 'works', address: '192.168.1.57', host: 'makerblocks-1a2b.local'});
         expect(stages).toEqual(['board', 'computer']);
-        expect(vm.settings).toMatchObject({'ota-wifi': 'on', 'ota-ssid': 'Home', 'ota-password': 'secret'});
+        expect(vm.settings).toMatchObject({'ota-ssid': 'Home', 'ota-password': 'secret'});
     });
 
     test('tells a board found by its address only from one this computer cannot reach', async () => {
@@ -82,18 +83,19 @@ describe('testWifi', () => {
             .toEqual({result: 'failed', detail: 'The board is not connected'});
     });
 
-    test('uses the network of the Board settings, else the one the board has', () => {
+    test('uses the network of the Board settings, also one that is only typed in', () => {
         expect(networkInForce(fakeVm())).toBeNull();
         expect(networkInForce(fakeVm({values: {'ota-wifi': 'on', 'ota-ssid': 'Home', 'ota-password': 'pw'}})))
             .toEqual({ssid: 'Home', password: 'pw'});
-        expect(networkInForce(fakeVm({link: Object.assign({}, LINK, {ssid: 'School', wifi: true})})))
-            .toEqual({ssid: 'School', password: null});
+        const school = fakeVm({link: Object.assign({}, LINK, {ssid: 'School', wifi: true})});
+        expect(networkInForce(school)).toEqual({ssid: 'School', password: null});
+        expect(networkInForce(school, {'ota-ssid': 'Cafe', 'ota-password': ''})).toEqual({ssid: 'Cafe', password: ''});
     });
 
     test('a password only the board knows is left alone, also in the settings', async () => {
-        const vm = fakeVm({answers: [JOINED], values: {'ota-wifi': 'off'}});
+        const vm = fakeVm({answers: [JOINED]});
         await testWifi(vm, 'box', {ssid: 'School', password: null}, looks(true, true));
-        expect(vm.settings).toMatchObject({'ota-wifi': 'keep', 'ota-ssid': '', 'ota-password': ''});
+        expect(vm.settings).toMatchObject({'ota-ssid': '', 'ota-password': null});
     });
 });
 
@@ -202,9 +204,9 @@ describe('the tests in the Board settings', () => {
         await waitFor(() => expect(outcomeOf('bluetooth-test-result')).toBe('works'));
     });
 
-    test('Bluetooth that is off on the board needs an upload first', () => {
+    test('Bluetooth that is off on the board is switched on first', () => {
         renderWithIntl(<BluetoothTest vm={fakeVm({link: Object.assign({}, LINK, {bluetooth: false})})} />);
         expect(screen.getByTestId('bluetooth-test').disabled).toBe(true);
-        expect(screen.getByTestId('bluetooth-test').parentElement.textContent).toMatch(/Upload a program/);
+        expect(screen.getByTestId('bluetooth-test').parentElement.textContent).toMatch(/Save this setting first/);
     });
 });

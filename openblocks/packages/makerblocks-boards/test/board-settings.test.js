@@ -5,20 +5,21 @@ import { describe, expect, test } from 'vitest'
 import {
   getBundledBoard,
   makeCodeSettingValues,
-  combineStored,
   resolveBoardSettings,
   settingModules,
   settingTexts,
   settingsToApply,
+  settingsToSave,
   settingsToStore,
+  storedValues,
   toLinkDescriptor,
   validateManifest,
   validatePack,
 } from '../src/index.ts'
 import { BOARDS_DIR, clone, readBoardFile } from './helpers.js'
 
-// The settings a project saves; those of the person's computer (over-the-air programming) have their own tests
-const projectSettings = (settings) => settings.filter((setting) => setting.scope !== 'computer')
+// The settings a project saves; those the board and the browser keep (over-the-air programming) have their own tests
+const projectSettings = (settings) => settings.filter((setting) => !setting.scope)
 const microbit = () => readBoardFile('bbc-microbit', 'manifest.json')
 const security = () => microbit().settings[0]
 const schema = new Ajv2020({ strict: false, allErrors: true }).compile(
@@ -407,54 +408,120 @@ describe('settingsToApply: what an upload runs on the board', () => {
   })
 })
 
-describe('settings kept on the computer: programming without the cable', () => {
+describe('settings the board keeps: programming without the cable', () => {
   const settings = readBoardFile('spotpear-s3-lcd-128-box', 'manifest.json').settings
-  const apply = (project, computer) =>
-    settingsToApply(resolveBoardSettings(settings, combineStored(settings, project, computer), []).settings).filter(
-      ({ id }) => id.startsWith('ota-'),
+  const LINK = { wifi: false, bluetooth: true, codeAsked: true, ssid: '' }
+  const resolve = ({ project = {}, computer = {}, link = LINK, chosen = {} } = {}, requests = []) =>
+    resolveBoardSettings(settings, storedValues(settings, { project, computer, link, chosen }, requests), requests)
+      .settings
+  const inForce = (sources) =>
+    Object.fromEntries(
+      resolve(sources)
+        .filter(({ id, active }) => id.startsWith('ota-') && active)
+        .map(({ id, known, value }) => [id, known ? value : null]),
     )
+  const saved = (sources) => settingsToSave(resolve(sources), Object.keys(sources.chosen))
+  const said = (list) => list.map(({ python }) => python.split('\n').slice(1).join('\n'))
 
-  test('nothing chosen: an upload leaves the board as it is', () => {
-    expect(apply({}, {})).toEqual([])
+  test('what the connected board has is in force, whatever a project says', () => {
+    expect(inForce()).toEqual({ 'ota-wifi': 'off', 'ota-bluetooth': 'on', 'ota-code': 'on' })
+    const project = { 'ota-wifi': { value: 'on', source: 'user' }, 'ota-ssid': { value: 'Evil', source: 'user' } }
+    expect(inForce({ project, link: { ...LINK, bluetooth: false, codeAsked: false } })).toEqual({
+      'ota-wifi': 'off',
+      'ota-bluetooth': 'off',
+      'ota-code': 'off',
+    })
+    const pack = { source: 'extension:nosy', values: { 'ota-wifi': 'on', 'ota-code': 'off' } }
+    expect(resolve({}, [pack]).find(({ id }) => id === 'ota-code')).toMatchObject({ value: 'on', requests: [] })
   })
 
-  test('the network goes to the board as Python strings, and the log does not show the password', () => {
-    const list = apply({}, { 'ota-wifi': 'on', 'ota-ssid': 'My "net"\\', 'ota-password': 'a\nb${value}$&' })
-    expect(list.map(({ python }) => python.split('\n').slice(1).join('\n'))).toEqual([
+  test('without a board its settings are unknown; the network this browser keeps is not', () => {
+    const computer = { 'ota-ssid': 'Home', 'ota-password': 'pw', 'ota-wifi': 'on', 'ota-code': 'off' }
+    expect(inForce({ computer, link: null })).toEqual({
+      'ota-wifi': null,
+      'ota-ssid': 'Home',
+      'ota-password': 'pw',
+      'ota-bluetooth': null,
+      'ota-code': null,
+    })
+  })
+
+  test('an earlier firmware does not say whether it asks for a code: that is unknown, not "no"', () => {
+    expect(inForce({ link: { wifi: true, bluetooth: false, ssid: 'Home' } })).toMatchObject({
+      'ota-wifi': 'on',
+      'ota-bluetooth': 'off',
+      'ota-code': null,
+    })
+  })
+
+  test('a password is known for the network it was kept with, not for another one', () => {
+    const computer = { 'ota-ssid': 'Home', 'ota-password': 'pw' }
+    const of = (sources) => inForce({ computer, ...sources })['ota-password']
+    expect(of({ link: { ...LINK, wifi: true, ssid: 'Home' } })).toBe('pw')
+    expect(of({ link: { ...LINK, wifi: true, ssid: 'Office' } })).toBeNull()
+    expect(of({ chosen: { 'ota-wifi': 'on' } })).toBe('pw')
+    expect(of({ chosen: { 'ota-wifi': 'on', 'ota-ssid': 'Cafe' } })).toBe('')
+  })
+
+  test('an upload sends none of them, and a project saves none', () => {
+    const sources = { computer: { 'ota-ssid': 'Home' }, chosen: { 'ota-wifi': 'on', 'ota-code': 'off' } }
+    expect(settingsToApply(resolve(sources)).filter(({ id }) => id.startsWith('ota-'))).toEqual([])
+    expect(settingsToStore(resolve(sources))).toEqual({})
+  })
+
+  test('saving writes what was changed, and the network with the switch', () => {
+    const computer = { 'ota-ssid': 'My "net"\\', 'ota-password': 'a\nb${value}$&' }
+    const list = saved({ computer, chosen: { 'ota-wifi': 'on' } })
+    expect(said(list)).toEqual([
       'makerblocks_net.save(ota_wifi="on")',
       'makerblocks_net.save(ssid="My \\"net\\"\\\\")',
       'makerblocks_net.save(password="a\\nb${value}$&")',
     ])
     expect(list.map(({ shown }) => shown)).toEqual(['on', 'My "net"\\', '••••••'])
+    expect(said(saved({ computer, chosen: { 'ota-bluetooth': 'off' } }))).toEqual([
+      'makerblocks_net.save(ota_bluetooth="off")',
+    ])
   })
 
-  test('a network that is typed in but switched off is not sent', () => {
-    expect(apply({}, { 'ota-wifi': 'off', 'ota-ssid': 'Home', 'ota-password': 'x' }).map(({ id }) => id)).toEqual([
+  test('another network takes its password along, none for an open one; an unknown password is left alone', () => {
+    const link = { ...LINK, wifi: true, ssid: 'Office' }
+    expect(said(saved({ link, chosen: { 'ota-ssid': 'Cafe' } }))).toEqual([
+      'makerblocks_net.save(ssid="Cafe")',
+      'makerblocks_net.save(password="")',
+    ])
+    expect(said(saved({ link, chosen: { 'ota-password': 'new' } }))).toEqual(['makerblocks_net.save(password="new")'])
+    expect(saved({ link: { ...link, wifi: false }, chosen: { 'ota-wifi': 'on' } }).map(({ id }) => id)).toEqual([
+      'ota-wifi',
+      'ota-ssid',
+    ])
+  })
+
+  test('the network is not sent with Wi-Fi switched off', () => {
+    const link = { ...LINK, wifi: true, ssid: 'Home' }
+    expect(saved({ link, chosen: { 'ota-ssid': 'Cafe', 'ota-wifi': 'off' } }).map(({ id }) => id)).toEqual([
       'ota-wifi',
     ])
   })
 
-  test('the code is asked for, or not, by a firmware that knows how; an earlier one is said to be too old', () => {
-    for (const [choice, call] of [
-      ['on', 'use_code(True)'],
-      ['off', 'use_code(False)'],
-    ]) {
-      const [setting] = apply({}, { 'ota-code': choice })
+  test('the code: asked for, not asked for, or a new one', () => {
+    for (const [choice, python] of [
       // an ImportError, unlike any other, says that the firmware has not got it
-      expect(setting.python).toBe(`from makerblocks_net import use_code\n${call}`)
-      expect(setting.module).toBe('makerblocks_net')
+      ['on', 'from makerblocks_net import use_code\nuse_code(True)'],
+      ['off', 'from makerblocks_net import use_code\nuse_code(False)'],
+      ['new', 'import makerblocks_net\nmakerblocks_net.save(ota_code="on", code=None)'],
+    ]) {
+      const [setting] = saved({ chosen: { 'ota-code': choice } })
+      expect(setting).toMatchObject({ python, module: 'makerblocks_net' })
     }
   })
 
-  test('a project neither saves them nor has a say in them', () => {
-    const evil = { 'ota-wifi': { value: 'on', source: 'user' }, 'ota-ssid': { value: 'Evil', source: 'user' } }
-    expect(apply(evil, {})).toEqual([])
-    const mine = resolveBoardSettings(
-      settings,
-      combineStored(settings, {}, { 'ota-wifi': 'on', 'ota-ssid': 'Home' }),
-      [],
-    )
-    expect(settingsToStore(mine.settings)).toEqual({})
+  test('a setting of the project put back to its default, also over an extension', () => {
+    const project = { 'matrix-color': { value: 'white', source: 'user' } }
+    const color = (requests) =>
+      resolve({ project, chosen: { 'matrix-color': null } }, requests).find(({ id }) => id === 'matrix-color')
+    expect(color([])).toMatchObject({ isDefault: true, source: 'default' })
+    const pack = { source: 'extension:lights', values: { 'matrix-color': 'white' } }
+    expect(color([pack])).toMatchObject({ isDefault: true, source: 'user' })
   })
 })
 

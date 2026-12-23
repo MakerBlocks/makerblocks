@@ -701,8 +701,17 @@
             "description": "choice: one of the options. text: what the person types (options is [], default \"\")."
           },
           "scope": {
-            "enum": ["computer"],
-            "description": "The browser keeps the value for every project and board; no project saves it. Required for a text."
+            "enum": ["computer", "board"],
+            "description": "computer: the browser keeps the value for every project and board; required for a text. board: the board keeps it, the editor shows what the connected board has and writes a change to it at once. No project saves either."
+          },
+          "reads": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The field of makerblocks_net.info() (or codeAsked, which the VM adds) with what the connected board has: its options on and off are the field being set or not; a text is the field while it has one. Required for the board scope."
+          },
+          "of": {
+            "type": "string",
+            "description": "A text that belongs to an earlier one, as a password to its network: it is known only for the text it was kept with."
           },
           "when": {
             "type": "object",
@@ -768,6 +777,10 @@
                 },
                 "description": {
                   "type": "string"
+                },
+                "buttonOf": {
+                  "type": "string",
+                  "description": "Not a choice of its own but something to do while this earlier option is in force: the editor shows a button."
                 },
                 "python": {
                   "type": "string",

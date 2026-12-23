@@ -2,8 +2,8 @@
 const {test, expect} = require('@playwright/test');
 
 /**
- * MakerBlocks: programming a board without its cable. The Board settings keep the network on this computer and send
- * it with an upload, never with the project; blocks that take the link away say so; the connection dialog asks for the
+ * MakerBlocks: programming a board without its cable. The Board settings keep the network on this computer, never in
+ * the project, and write what the board keeps to the connected board at once; blocks that take the link away say so; the connection dialog asks for the
  * board's address and code, and a board that refuses the code is told apart from no board at all. A Bluetooth board
  * that asks for its code gets it from the person; the Board settings say where the board is found.
  */
@@ -60,13 +60,13 @@ const openWith = async (page, deviceId) => {
 const setNetwork = async (page, name, password) => {
     await page.getByText('Settings', {exact: true}).click();
     await page.getByTestId('board-settings-item').click();
-    const wifi = page.getByTestId('board-setting-ota-wifi');
-    await expect(page.getByTestId('board-setting-text-ota-ssid')).toHaveCount(0);
-    await wifi.getByLabel(/^On/).check();
+    // no board is connected: only the network can be filled in
+    await expect(page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)).toBeDisabled();
     await page.getByTestId('board-setting-text-ota-ssid').fill(name);
     await page.getByTestId('board-setting-text-ota-password').fill(password);
     await expect(page.getByTestId('board-setting-text-ota-password')).toHaveAttribute('type', 'password');
-    await page.getByRole('button', {name: 'Done'}).click();
+    await page.getByTestId('board-settings-save').click();
+    await page.getByTestId('board-settings-close').click();
 };
 
 // block by block, as from the palette: a whole project that loads is not commented on with toasts
@@ -172,6 +172,117 @@ test('the boards on the network are a list; the recovery mode is folded away', a
     expect(pageErrors).toEqual([]);
 });
 
+/**
+ * A board that is connected, as the VM hears of it, with what `makerblocks_net.info()` says. Its settings are written
+ * by hand: `window.__save()` lets the board answer, `window.__stored` is what it got.
+ */
+const connectBoard = page => page.evaluate(() => {
+    const {vm} = window.__makerblocksTestHooks;
+    const box = vm.runtime.peripheralExtensions.spotpears3box;
+    let link = {
+        deviceId: 'spotpears3box',
+        name: 'makerblocks-1a2b',
+        ssid: '',
+        address: '',
+        wifi: false,
+        bluetooth: true,
+        code: '57646548',
+        codeAsked: true,
+        bluetoothName: 'MakerBlocks-BOX128-1A2B',
+        hotspot: ['MakerBlocks-1A2B', '57646548']
+    };
+    const say = change => {
+        link = Object.assign({}, link, change);
+        vm.runtime.emit('BOARD_LINK', link);
+    };
+    window.__stored = [];
+    box.storeSettings = settings => new Promise(resolve => {
+        window.__save = () => {
+            window.__stored.push(settings.map(({id, value}) => `${id}=${value}`).join(' '));
+            settings.forEach(({id, value}) => {
+                if (id === 'ota-wifi') say({wifi: value === 'on'});
+                if (id === 'ota-ssid') say({ssid: value});
+                if (id === 'ota-bluetooth') say({bluetooth: value === 'on'});
+                if (id === 'ota-code' && value === 'new') {
+                    say({code: 'K7MR4X', hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']});
+                }
+                if (id === 'ota-code' && value === 'off') say({code: '', codeAsked: false, hotspot: ['MakerBlocks-1A2B', '']});
+            });
+            resolve({stored: true});
+        };
+    });
+    box.testWifi = ({ssid, password}) => new Promise(resolve => {
+        window.__answer = () => {
+            if (password !== 'right') return resolve({result: 'password'});
+            say({ssid, address: '192.168.1.57', wifi: true});
+            resolve({result: 'joined', address: '192.168.1.57'});
+        };
+    });
+    vm.runtime.capabilities.compatibility = {boardId: 'spotpear-s3-lcd-128-box', modules: {makerblocks_net: true}};
+    say({});
+});
+
+test('the Board settings show what the board has and write a change to it at once', async ({page}) => {
+    const pageErrors = await openWith(page, BOX);
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-settings-item').click();
+    const code = page.getByTestId('board-setting-ota-code');
+    await expect(code.getByLabel(/^Ask for a code/)).not.toBeChecked();
+    await expect(code).toContainText('to see and change this');
+    await code.scrollIntoViewIfNeeded();
+    await shot(page, '20-settings-no-board');
+
+    await connectBoard(page);
+    await expect(code.getByRole('radio')).toHaveCount(2);
+    await expect(code.getByLabel(/^Ask for a code/)).toBeChecked();
+    await expect(page.getByTestId('board-settings-close')).toBeInViewport();
+    await shot(page, '21-settings-as-on-the-board');
+
+    // a new, short code for the eight digits of an earlier firmware
+    await code.getByTestId('board-setting-button').click();
+    await expect(page.getByTestId('board-settings-save')).toHaveText('Save to board');
+    await expect(page.getByTestId('board-settings-save')).toBeInViewport();
+    await shot(page, '22-settings-new-code');
+    await page.getByTestId('board-settings-save').click();
+    await expect(page.getByTestId('board-settings-note')).toContainText('Saving on the');
+    await page.evaluate(() => window.__save());
+    await expect(page.getByTestId('board-settings-note')).toContainText('Saved on the');
+    await expect(page.getByTestId('board-link-code')).toHaveText('K7MR4X');
+    await expect(page.getByTestId('board-settings-close')).toBeVisible();
+    await page.getByTestId('board-settings-reach').scrollIntoViewIfNeeded();
+    await shot(page, '23-settings-saved');
+
+    // Wi-Fi goes to the board with its network, and nothing else does
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
+        .check();
+    await expect(page.getByTestId('board-settings-save')).toBeDisabled();
+    await shot(page, '24-settings-no-network-name');
+    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
+    await page.getByTestId('board-setting-text-ota-password').fill('my secret');
+    await page.getByTestId('board-settings-save').click();
+    await page.evaluate(() => window.__save());
+    await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-1a2b.local');
+    expect(await page.evaluate(() => window.__stored))
+        .toEqual(['ota-code=new', 'ota-wifi=on ota-ssid=Home Net ota-password=my secret']);
+
+    // cancelled: the board keeps what it has
+    await code.getByLabel(/^No code/).check();
+    await page.getByTestId('board-settings-cancel').click();
+    await expect(page.getByTestId('board-settings')).toHaveCount(0);
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-settings-item').click();
+    await expect(code.getByLabel(/^Ask for a code/)).toBeChecked();
+    // connected over Wi-Fi, switching that off is warned about
+    await page.evaluate(() => {
+        window.__makerblocksTestHooks.vm.runtime.capabilities.compatibility.connection = {transport: 'wifi', wifi: {}};
+    });
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^Off/)
+        .check();
+    await expect(page.getByTestId('board-settings-note')).toContainText('the connection ends');
+    await shot(page, '25-settings-cuts-the-connection');
+    expect(pageErrors).toEqual([]);
+});
+
 test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', async ({page}) => {
     const pageErrors = await openWith(page, BOX);
     await page.route('**/info', route => route.fulfill({
@@ -179,33 +290,14 @@ test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', a
     }));
     await page.getByText('Settings', {exact: true}).click();
     await page.getByTestId('board-settings-item').click();
+    const wifi = page.getByTestId('wifi-test');
+    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
+    await expect(wifi).toBeDisabled(); // no board yet
+    await connectBoard(page);
     await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
         .check();
-    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
     await page.getByTestId('board-setting-text-ota-password').fill('wrong');
-    const wifi = page.getByTestId('wifi-test');
-    await expect(wifi).toBeDisabled(); // no board yet
     await page.evaluate(() => {
-        const {vm} = window.__makerblocksTestHooks;
-        const link = {
-            name: 'makerblocks-1a2b',
-            ssid: '',
-            address: '',
-            wifi: false,
-            bluetooth: true,
-            code: 'K7MR4X',
-            bluetoothName: 'MakerBlocks-BOX128-1A2B',
-            hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
-        };
-        vm.runtime.capabilities.compatibility = {boardId: 'spotpear-s3-lcd-128-box', modules: {makerblocks_net: true}};
-        vm.runtime.emit('BOARD_LINK', link);
-        vm.runtime.peripheralExtensions.spotpears3box.testWifi = ({ssid, password}) => new Promise(resolve => {
-            window.__answer = () => {
-                if (password !== 'right') return resolve({result: 'password'});
-                vm.runtime.emit('BOARD_LINK', Object.assign({}, link, {ssid, address: '192.168.1.57', wifi: true}));
-                resolve({result: 'joined', address: '192.168.1.57'});
-            };
-        });
         // the browser's list: closed without a choice
         const requestDevice = () => Promise.reject(new DOMException('User cancelled', 'NotFoundError'));
         Object.defineProperty(navigator, 'bluetooth', {configurable: true, value: {requestDevice}});
@@ -223,7 +315,8 @@ test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', a
     await page.evaluate(() => window.__answer());
     await expect(result).toHaveAttribute('data-outcome', 'works', {timeout: 15000});
     await shot(page, '12-settings-wifi-works');
-    // it is on the board: nothing waits for an upload
+    // it is on the board: nothing waits to be saved
+    await expect(page.getByTestId('board-settings-close')).toBeVisible();
     await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-1a2b.local192.168.1.57');
     await expect(page.getByTestId('board-link-later')).toHaveCount(0);
     await page.getByTestId('bluetooth-test').click();
@@ -237,32 +330,18 @@ test('the Board settings say where the board will be found: SSID, name, and no c
     await openWith(page, BOX);
     await page.getByText('Settings', {exact: true}).click();
     await page.getByTestId('board-settings-item').click();
-    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
-        .check();
     await expect(page.getByTestId('board-setting-ota-ssid')).toContainText('Wi-Fi SSID');
     await expect(page.getByTestId('board-setting-ota-password')).toContainText('Wi-Fi Password');
     await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
     await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-xxxx.local');
     // a board that is connected says its own names
-    await page.evaluate(() => {
-        const {vm} = window.__makerblocksTestHooks;
-        vm.runtime.capabilities.compatibility = {boardId: 'spotpear-s3-lcd-128-box', modules: {makerblocks_net: true}};
-        vm.runtime.emit('BOARD_LINK', {
-            name: 'makerblocks-1a2b',
-            ssid: '',
-            address: '',
-            wifi: false,
-            bluetooth: true,
-            code: 'K7MR4X',
-            bluetoothName: 'MakerBlocks-BOX128-1A2B',
-            hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
-        });
-    });
+    await connectBoard(page);
+    await expect(page.getByTestId('board-link-wifi')).toHaveCount(0);
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
+        .check();
     await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-1a2b.local');
     await expect(page.getByTestId('board-link-bluetooth')).toHaveText('MakerBlocks-BOX128-1A2B');
-    await expect(page.getByTestId('board-link-code')).toHaveText('K7MR4X');
-    await page.getByTestId('board-settings-reach').scrollIntoViewIfNeeded();
-    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/settings.png`});
+    await expect(page.getByTestId('board-link-code')).toHaveText('57646548');
     await page.getByTestId('board-setting-ota-code').getByLabel(/^No code/)
         .check();
     await expect(page.getByTestId('board-link-code')).toContainText('anyone');

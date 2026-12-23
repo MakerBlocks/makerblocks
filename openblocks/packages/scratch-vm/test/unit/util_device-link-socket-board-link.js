@@ -127,3 +127,49 @@ test('a Wi-Fi test that fails changes nothing, and is not run over Wi-Fi itself'
     t.same(wireless.ran, []);
     t.notMatch(JSON.stringify(refused), /secret/);
 });
+
+const storeSocket = (refuse = {}) => {
+    const rig = wifiTestSocket();
+    const {_repl: repl} = rig.socket;
+    const {exec} = repl;
+    repl.exec = code => {
+        const wrong = Object.keys(refuse).find(part => code.includes(part));
+        if (!wrong) return exec(code);
+        rig.ran.push(code);
+        return Promise.reject(Object.assign(new Error(refuse[wrong]), {name: 'ReplError'}));
+    };
+    repl.exitRaw = () => Promise.resolve(rig.ran.push('exit raw'));
+    repl.softReset = () => Promise.resolve(rig.ran.push('restart'));
+    const send = async settings => {
+        rig.socket.sendMessage({jsonrpc: '2.0', id: 8, method: 'storeSettings', params: {settings}});
+        for (let i = 0; i < 50 && !rig.said.some(({id}) => id === 8); i++) {
+            await new Promise(resolve => setImmediate(resolve));
+        }
+        return rig.said.find(({id}) => id === 8);
+    };
+    return Object.assign(rig, {send});
+};
+const setting = (id, python, shown = 'on') => ({id, label: id, module: 'makerblocks_net', python, shown});
+
+test('the Board settings are written at once: the board says how it is reached with them, then restarts', async t => {
+    const rig = storeSocket();
+    const {result} = await rig.send([setting('ota-code', 'use_code(True)'), setting('ota-ssid', 'save(ssid="Home")')]);
+    t.same(result, {stored: true});
+    t.same(rig.ran.map(code => (/info\(\)/.test(code) ? 'info' : code)),
+        ['use_code(True)', 'save(ssid="Home")', 'info', 'exit raw', 'restart']);
+    t.equal(rig.said.find(({method}) => method === 'boardLink').params.address, '', 'the one of the last network');
+});
+
+test('a setting the board refuses: which one and why, and the board still restarts', async t => {
+    const old = storeSocket({use_code: 'ImportError: no module named \'use_code\''});
+    const secret = setting('ota-password', 'save(password="secret")', '••••••');
+    t.match((await old.send([setting('ota-code', 'use_code(True)'), secret])).result,
+        {stored: false, setting: 'ota-code', kind: 'firmware'});
+    t.notOk(old.ran.includes(secret.python), 'nothing after it');
+    t.equal(old.ran.pop(), 'restart');
+    const full = storeSocket({save: 'OSError: 28'});
+    t.match((await full.send([secret])).result, {stored: false, setting: 'ota-password', kind: 'error'});
+    const fine = storeSocket();
+    await fine.send([secret]);
+    t.notMatch(JSON.stringify(fine.said), /secret/);
+});

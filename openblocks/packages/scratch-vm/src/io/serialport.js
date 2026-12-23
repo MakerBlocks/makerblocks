@@ -226,6 +226,15 @@ class Serialport extends JSONRPC {
     }
 
     /**
+     * MakerBlocks: write settings to the board, which then restarts with its program.
+     * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
+     * @return {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.
+     */
+    storeSettings (settings) {
+        return this.sendRemoteRequest('storeSettings', {settings});
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @return {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */
