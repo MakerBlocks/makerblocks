@@ -499,3 +499,15 @@ def test_clean_checks_the_board_first():
         session("box", dev).clean()
     assert dev.calls == ["wait_ready"]
     assert session("c3", FakeBoard()).clean() == 0
+
+
+def test_native_module_with_a_full_heap_only_without_psram():
+    assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == ["c3", "supermini"]
+
+
+@pytest.mark.parametrize("answer, failed", [("loaded", 0), ("MemoryError: memory allocation failed, allocating 10324 bytes", 1)])
+def test_natmod_full_checks(answer, failed):
+    report = hwtest.Report()
+    run = types.SimpleNamespace(report=report)
+    hwtest.Session.natmod_full_checks(run, {"sen55": answer, "kept_kb": 34}, "DONE")
+    assert report.counts["FAIL"] == failed

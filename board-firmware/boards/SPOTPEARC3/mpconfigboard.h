@@ -21,6 +21,9 @@
 #define MICROPY_PORT_NATIVE_RELOC makerblocks_native_reloc
 #define MICROPY_PORT_NATIVE_RELOC_FIRST_OP (125)
 #define MICROPY_PORT_SOFT_RESET_HOOK makerblocks_codal_soft_reset
+// No PSRAM: the MicroPython heap leaves this much of the system heap for native modules' code when it grows
+// (patches/0009-*). The largest module of the hardware tests, sen55, takes 10 KB in one piece.
+#define MICROPY_GC_SPLIT_HEAP_RESERVE       (16 * 1024)
 
 #define MICROPY_HW_ENABLE_SDCARD            (0)
 #define MICROPY_PY_MACHINE_I2S              (0)

@@ -59,6 +59,7 @@ BOARDS = {
         "pin": 1,  # header pin for the IR (P9) and ds18b20 (P1) probes: nothing may be connected
         "sen55_i2c": None,  # the C3 has a default I2C (IO6/IO7)
         "split": "c3_split.py",
+        "psram": False,
     },
     "box": {
         "name": "S3 LCD BOX",
@@ -93,6 +94,7 @@ BOARDS = {
         "pin": 1,  # header pin IO1 for the IR and ds18b20 probes: nothing may be connected
         "absent_pin": 11,  # the board has IO0 (P0 of an extension is IO0 here): P11 is the micro:bit pin it lacks
         "sen55_i2c": None,  # a default I2C (IO6/IO7), as on the C3 MiniTV
+        "psram": False,
         "split": None,
     },
     "p4": {
@@ -695,6 +697,19 @@ class Session:
         self.dev.wait_ready()
         rc, out = self.dev.run_script("natmod.py", args, timeout=90)
         self.natmod_checks(parse_results(out), out, "natmod_after_soft_reset")
+        if self.prof.get("psram", True):
+            return  # the MicroPython heap grows into PSRAM, where no native code goes
+        self.dev.mpremote(["soft-reset"], timeout=30)
+        self.dev.wait_ready()
+        rc, out = self.dev.run_script("natmod_full.py", {"dir": UPLOAD_DIR}, timeout=90)
+        self.natmod_full_checks(parse_results(out), out)
+
+    def natmod_full_checks(self, res, out):
+        r = self.report
+        r.check("natmod_full.sen55", res.get("sen55") == "loaded",
+                "%s with %s KB in use by the program; largest free piece of system memory %s, %s before"
+                % (res.get("sen55"), res.get("kept_kb"), res.get("system_after"), res.get("system_before")))
+        r.check("natmod_full.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_pixels(self):
         """The NeoPixel pack's driver on the board's free header pin: what a strip holds and, with a pulse counter
