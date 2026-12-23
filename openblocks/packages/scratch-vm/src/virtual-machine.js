@@ -182,6 +182,17 @@ class VirtualMachine extends EventEmitter {
             this._followConnectedVariant(info);
             this.emit(Runtime.BOARD_COMPATIBILITY, info);
         });
+        // How the connected board is reached without its cable (`makerblocks_net.info()`): the board information and
+        // the Board settings show it
+        this.runtime.boardLink = null;
+        const setBoardLink = link => {
+            if (!link && !this.runtime.boardLink) return;
+            this.runtime.boardLink = link;
+            this.emit('BOARD_LINK', link);
+        };
+        this.runtime.on('BOARD_LINK', setBoardLink);
+        this.runtime.on(Runtime.PERIPHERAL_DISCONNECTED, () => setBoardLink(null));
+        this.runtime.on(Runtime.DEVICE_EXTENSION_REMOVED, () => setBoardLink(null));
         this.runtime.on(Runtime.CAPABILITY_UPDATE, report => this.emit(Runtime.CAPABILITY_UPDATE, report));
         this.runtime.on(Runtime.CAPABILITY_CHECKING, info => this.emit(Runtime.CAPABILITY_CHECKING, info));
         this.runtime.on(Runtime.WIRING_LOADED, diagram => this.emit(Runtime.WIRING_LOADED, diagram));

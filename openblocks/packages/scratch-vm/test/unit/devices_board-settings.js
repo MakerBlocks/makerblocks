@@ -72,7 +72,8 @@ test('settings start at their defaults and a project saves none; the micro:bit h
     await vm.extensionManager.loadDeviceURL('makerblocks');
     t.same(vm.boardSettings().settings.map(setting => [setting.id, setting.value]),
         [['matrix-size', 'full'], ['matrix-color', 'red'], ['primary-display', 'board'],
-            ['ota-wifi', 'keep'], ['ota-ssid', ''], ['ota-password', '']],
+            ['ota-wifi', 'keep'], ['ota-ssid', ''], ['ota-password', ''],
+            ['ota-code', 'keep']],
         'the C3 has its LED matrix, primary display and Wi-Fi programming settings at the defaults');
     t.equal(JSON.parse(vm.toJSON()).makerblocks.settings, void 0, 'a project at the defaults saves no settings');
 

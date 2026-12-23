@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent} from '@testing-library/react';
+import {act, fireEvent} from '@testing-library/react';
 import EventEmitter from 'events';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
@@ -57,6 +57,45 @@ describe('the board information popover', () => {
         expect(getByTestId('board-info-popover').textContent).toContain('Your board is compatible.');
         fireEvent.click(getByTestId('board-info-button'));
         expect(queryByTestId('board-info-popover')).toBeNull();
+    });
+
+    test('where the board is found comes first: the network with its name on it, Bluetooth, and the code', () => {
+        const vm = fakeVm();
+        vm.runtime.boardLink = {
+            name: 'makerblocks-1a2b',
+            ssid: 'Home',
+            address: '192.168.1.57',
+            wifi: true,
+            bluetooth: true,
+            code: 'K7MR4X',
+            bluetoothName: 'MakerBlocks-BOX128-1A2B',
+            hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
+        };
+        const {getByTestId, queryByTestId} = renderWithIntl(<BoardInfoPopoverBase
+            deviceId="makerblocks"
+            intl={intl}
+            peripheralName="Spotpear C3-1.44 MiniTV"
+            vm={vm}
+        />);
+        fireEvent.click(getByTestId('board-info-button'));
+        expect(getByTestId('board-link-wifi').textContent).toBe('Homemakerblocks-1a2b.local192.168.1.57');
+        expect(getByTestId('board-link-bluetooth').textContent).toBe('MakerBlocks-BOX128-1A2B');
+        expect(getByTestId('board-link-code').textContent).toBe('K7MR4X');
+        const text = getByTestId('board-info-popover').textContent;
+        expect(text.indexOf('K7MR4X')).toBeLessThan(text.indexOf('abc123'));
+
+        const change = changes => act(() => {
+            vm.runtime.boardLink = changes && Object.assign({}, vm.runtime.boardLink, changes);
+            vm.emit('BOARD_LINK', vm.runtime.boardLink);
+        });
+        change({address: '', bluetooth: false, code: ''});
+        expect(getByTestId('board-link-no-address').textContent).toMatch(/SSID/);
+        expect(queryByTestId('board-link-bluetooth')).toBeNull();
+        expect(getByTestId('board-link-code').textContent).toMatch(/anyone/);
+        change({wifi: false});
+        expect(getByTestId('board-link').textContent).toMatch(/needs the USB cable/);
+        change(null);
+        expect(queryByTestId('board-link')).toBeNull();
     });
 
     test('a micro:bit V2 on the official firmware is offered the MakerBlocks micro:bit firmware', () => {

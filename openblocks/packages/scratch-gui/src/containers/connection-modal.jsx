@@ -22,7 +22,7 @@ import {
     CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
     transportFor, usesBluetoothBridge, waysToConnect
 } from '../lib/connect-transport';
-import {savedBoards} from '../lib/wifi-boards';
+import {savedBluetoothCodes, savedBoards} from '../lib/wifi-boards';
 import {layoutChanges} from '../lib/boards/firmware-install';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
@@ -50,6 +50,7 @@ class ConnectionModal extends React.Component {
             'handleBoardCompatibility',
             'handleChooseFirmwareFiles',
             'handleChooseTransport',
+            'handleBluetoothCode',
             'handleWifiFailed',
             'handleOtherWay',
             'handleFirmwareFilesBack',
@@ -119,6 +120,7 @@ class ConnectionModal extends React.Component {
             this.props.vm.on('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
             if (this.props.vm.runtime && this.props.vm.runtime.on) {
                 this.props.vm.runtime.on('WIFI_CONNECT_FAILED', this.handleWifiFailed);
+                this.props.vm.runtime.on('BLUETOOTH_CODE_NEEDED', this.handleBluetoothCode);
             }
             this.props.vm.on('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
             this.props.vm.on('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
@@ -173,6 +175,7 @@ class ConnectionModal extends React.Component {
             this.props.vm.removeListener('BOARD_COMPATIBILITY', this.handleBoardCompatibility);
             if (this.props.vm.runtime && this.props.vm.runtime.removeListener) {
                 this.props.vm.runtime.removeListener('WIFI_CONNECT_FAILED', this.handleWifiFailed);
+                this.props.vm.runtime.removeListener('BLUETOOTH_CODE_NEEDED', this.handleBluetoothCode);
             }
             this.props.vm.removeListener('PERIPHERAL_LIST_UPDATE', this.handlePeripheralListUpdate);
             this.props.vm.removeListener('PERIPHERAL_SCAN_TIMEOUT', this.handleScanTimeout);
@@ -229,19 +232,22 @@ class ConnectionModal extends React.Component {
      * @param {object} [options] - `{reusePort}`: the port the last session used, no chooser (decision 21)
      * @param {?string} [connectBy] - CONNECT_BY; the person's answer when not given
      * @param {?object} [wifi] - the board on the network: `{name, address, code}`
+     * @param {?string} [code] - the code typed for the Bluetooth board that asked for it
      */
-    startIdentify (options, connectBy = this.state.connectBy, wifi = null) {
-        this.wifiFailed = false;
+    startIdentify (options, connectBy = this.state.connectBy, wifi = null, code = null) {
+        this.askedAgain = false;
         this.setState({
             phase: PHASES.identifying,
             compatibility: null,
             errorMessage: null,
             connectBy,
             wifiLast: wifi,
-            wifiProblem: null
+            wifiProblem: null,
+            bluetoothProblem: null
         });
+        const bluetooth = {codes: savedBluetoothCodes(), code};
         this.props.vm.scanForPeripheral(this.state.peripheralExtensionId, this.props.isListAll,
-            Object.assign({}, options, {transport: transportFor(connectBy), wifi}));
+            Object.assign({}, options, {transport: transportFor(connectBy), wifi, bluetooth}));
     }
     /**
      * The transport step's answer: remember it for the board and look for the board that way. The click is the
@@ -249,14 +255,15 @@ class ConnectionModal extends React.Component {
      * @param {string} connectBy - CONNECT_BY
      * @param {boolean} remember - connect this way next time without asking
      * @param {?object} [wifi] - by Wi-Fi: the board on the network. Which one is asked each time
+     * @param {?string} [code] - by Bluetooth: the code of the board that asked for it
      */
-    handleChooseTransport (connectBy, remember, wifi = null) {
+    handleChooseTransport (connectBy, remember, wifi = null, code = null) {
         const board = this.selectedBoard();
         if (board) rememberChoice(board.manifest.id, connectBy, remember && !wifi);
         this.setState(state => ({
             transportChoice: Object.assign({}, state.transportChoice, {last: connectBy, remember})
         }));
-        this.startIdentify(null, connectBy, wifi);
+        this.startIdentify(null, connectBy, wifi, code);
     }
     /**
      * No board on the network answered, or it refused the code: ask again, saying which.
@@ -264,8 +271,17 @@ class ConnectionModal extends React.Component {
      */
     handleWifiFailed (problem) {
         if (this.state.phase !== PHASES.identifying || !this.state.transportChoice) return;
-        this.wifiFailed = true;
+        this.askedAgain = true;
         this.setState({phase: PHASES.transport, wifiProblem: problem.reason});
+    }
+    /**
+     * The Bluetooth board asks for its code, which this browser does not know, or refused it: ask the person.
+     * @param {{reason: string, name: ?string}} problem - `missing` or `wrong`, and the board's Bluetooth name
+     */
+    handleBluetoothCode (problem) {
+        if (this.state.phase !== PHASES.identifying || !this.state.transportChoice) return;
+        this.askedAgain = true;
+        this.setState({phase: PHASES.transport, bluetoothProblem: problem});
     }
     /** Another way to the board: the cable when that is the only other one, else ask again how it is connected. */
     handleOtherWay () {
@@ -506,7 +522,7 @@ class ConnectionModal extends React.Component {
         }
     }
     handleError (err) {
-        if (this.wifiFailed) return; // the transport step says why (handleWifiFailed came first)
+        if (this.askedAgain) return; // the transport step says why (handleWifiFailed, handleBluetoothCode)
         if (this.state.isDevice) {
             // Devices talk over Web Serial directly: errors are real errors, not "Scratch Link missing"
             this.setState({
@@ -640,6 +656,7 @@ class ConnectionModal extends React.Component {
                     transportChoice={this.state.transportChoice}
                     wifiLast={this.state.wifiLast}
                     wifiProblem={this.state.wifiProblem}
+                    bluetoothProblem={this.state.bluetoothProblem}
                     onChooseTransport={this.handleChooseTransport}
                     onOtherWay={this.state.transportChoice ? this.handleOtherWay : null}
                     stock={stock}

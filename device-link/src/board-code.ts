@@ -31,8 +31,6 @@ export interface BoardLink {
 let known = new Map<string, string>()
 let typed: string | null = null
 
-bleSerial.codeFor = (name) => typed ?? (name ? known.get(name) : undefined) ?? null
-
 /**
  * The codes to answer Bluetooth boards with from now on.
  * @param codes What the page knows: a board's Bluetooth name and its code.
@@ -41,6 +39,7 @@ bleSerial.codeFor = (name) => typed ?? (name ? known.get(name) : undefined) ?? n
 export function setBluetoothCodes(codes: Record<string, string>, code?: string | null): void {
   known = new Map(Object.entries(codes))
   typed = code ? tidyCode(code) : null
+  bleSerial.codeFor = (name) => typed ?? (name ? known.get(name) : undefined) ?? null
 }
 
 /**

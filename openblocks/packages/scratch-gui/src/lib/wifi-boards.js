@@ -50,6 +50,31 @@ const saveBoard = board => {
  */
 const forgetBoard = board => store(savedBoards().filter(entry => !same(entry, board)));
 
+const CODES_KEY = 'makerblocks.bluetoothCodes';
+
+/**
+ * @returns {object} the codes of the boards this browser met, by their Bluetooth names: in the browser's own list of
+ * Bluetooth devices the person picks the board, so the page only learns its name
+ */
+const savedBluetoothCodes = () => {
+    try {
+        const codes = JSON.parse(window.localStorage.getItem(CODES_KEY));
+        return codes && typeof codes === 'object' && !Array.isArray(codes) ? codes : {};
+    } catch (e) {
+        return {};
+    }
+};
+
+const saveBluetoothCode = (name, code) => {
+    const others = Object.entries(savedBluetoothCodes()).filter(([known]) => known !== name);
+    try {
+        window.localStorage.setItem(CODES_KEY,
+            JSON.stringify(Object.fromEntries([[name, code], ...others].slice(0, MOST))));
+    } catch (e) {
+        // not kept: the person types it in again
+    }
+};
+
 /**
  * Keep the list up to date with what connected boards say.
  * @param {object} vm - the VM
@@ -58,6 +83,7 @@ const forgetBoard = board => store(savedBoards().filter(entry => !same(entry, bo
 const followBoards = vm => {
     const update = link => {
         if (!link || !link.name) return;
+        if (link.bluetoothName && link.code) saveBluetoothCode(link.bluetoothName, link.code);
         const boards = vm.runtime.boards;
         const board = boards && boards.get && link.deviceId ?
             boards.get(vm.runtime.analysisRealDeviceId(link.deviceId)) : null;
@@ -100,4 +126,4 @@ const useWifiBoards = (boardId, look = lookForBoard) => {
     };
 };
 
-export {followBoards, forgetBoard, saveBoard, savedBoards, useWifiBoards};
+export {followBoards, forgetBoard, saveBoard, savedBluetoothCodes, savedBoards, useWifiBoards};

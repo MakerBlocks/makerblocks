@@ -18,7 +18,7 @@ const messages = defineMessages({
     },
     code: {
         id: 'gui.connection.wifi.code',
-        defaultMessage: 'Code (8 digits)',
+        defaultMessage: 'Code (if the board has one)',
         description: 'Field of the connection dialog for the code that lets the editor program a board over Wi-Fi'
     },
     forget: {
@@ -38,7 +38,7 @@ const PROBLEMS = {
     ),
     code: (
         <FormattedMessage
-            defaultMessage="The board refused the code. In update mode it shows the code on its screen; over USB the editor learns it by itself." // eslint-disable-line @stylistic/max-len
+            defaultMessage="The board asks for its code, or refused this one. Connect it once with the USB cable: the editor then learns the code, and the board information (i) shows it. In update mode it is also on the board's screen." // eslint-disable-line @stylistic/max-len
             description="Connection dialog: the board on the network did not accept the code"
             id="gui.connection.wifi.wrongCode"
         />
@@ -79,8 +79,8 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
     }, [boards, chosen, place]);
     useEffect(() => {
         if (current) {
-            onSelect({name: current.name || null, address: current.address || null, code: code || current.code});
-        } else if (place.trim() && code.trim()) {
+            onSelect({name: current.name || null, address: current.address || null, code: code || current.code || ''});
+        } else if (place.trim()) {
             onSelect(Object.assign(whereIs(place), {code: code.trim(), typed: true}));
         } else onSelect(null);
         // `current` is a new object whenever a board answers: what counts of it is named
@@ -165,8 +165,10 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
                     <span>{intl.formatMessage(messages.code)}</span>
                     <input
                         data-testid="wifi-code"
-                        inputMode="numeric"
-                        placeholder="12345678"
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        placeholder="K7MR4X"
+                        spellCheck="false"
                         value={code}
                         onChange={handleCode}
                     />
@@ -181,7 +183,7 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
             </div>
             <div className={styles.wifiHint}>
                 <FormattedMessage
-                    defaultMessage="No Wi-Fi set up on the board yet? Let it start, then hold BOOT for 3 seconds: its screen shows a Wi-Fi name and a code. Join that Wi-Fi with this computer (the code is the password), then type the address and the code from the screen." // eslint-disable-line @stylistic/max-len
+                    defaultMessage="No Wi-Fi set up on the board yet? Let it start, then hold BOOT for 3 seconds: it makes its own Wi-Fi, MakerBlocks-XXXX. Its password and the code are on the board's screen and, for a board without one, in the Board settings while it is connected by USB. Join that Wi-Fi with this computer, then type the address 192.168.4.1 and the code." // eslint-disable-line @stylistic/max-len
                     description="Connection dialog: reaching a board that knows no network, in its update mode"
                     id="gui.connection.wifi.hintOwnNetwork"
                 />

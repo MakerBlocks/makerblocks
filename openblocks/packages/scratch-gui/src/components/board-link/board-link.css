@@ -1,0 +1,35 @@
+/* OpenBlock / MakerBlocks: where a board is found without its cable (board information, Board settings) */
+.rows {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 0.75rem;
+    margin: 0.25rem 0 0;
+    user-select: text;
+}
+
+.rows dt {
+    font-weight: 600;
+}
+
+.rows dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.part + .part::before {
+    content: "·";
+    margin: 0 0.4em;
+    font-weight: 400;
+}
+
+.code {
+    font-family: monospace;
+    font-size: 1.15em;
+    letter-spacing: 0.08em;
+}
+
+.hint {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    opacity: 0.8;
+}

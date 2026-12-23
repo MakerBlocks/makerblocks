@@ -94,6 +94,7 @@ const ConnectionModalComponent = props => {
                     ways={props.transportChoice.ways}
                     wifiLast={props.wifiLast}
                     wifiProblem={props.wifiProblem}
+                    bluetoothProblem={props.bluetoothProblem}
                     onCancel={props.onCancel}
                     onChoose={props.onChooseTransport}
                 />
@@ -255,6 +256,7 @@ ConnectionModalComponent.propTypes = {
     }),
     wifiLast: PropTypes.object,
     wifiProblem: PropTypes.string,
+    bluetoothProblem: PropTypes.object,
     stock: PropTypes.bool,
     columns: PropTypes.object,
     compatibility: PropTypes.object,

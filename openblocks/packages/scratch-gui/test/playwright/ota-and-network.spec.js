@@ -4,7 +4,8 @@ const {test, expect} = require('@playwright/test');
 /**
  * MakerBlocks: programming a board without its cable. The Board settings keep the network on this computer and send
  * it with an upload, never with the project; blocks that take the link away say so; the connection dialog asks for the
- * board's address and code, and a board that refuses the code is told apart from no board at all.
+ * board's address and code, and a board that refuses the code is told apart from no board at all. A Bluetooth board
+ * that asks for its code gets it from the person; the Board settings say where the board is found.
  */
 
 const BOX = 'spotpears3box';
@@ -132,6 +133,71 @@ test('connecting by Wi-Fi: a refused code and no board at all are told apart', a
     expect(refused).toMatch(/code/i);
     expect(nobody).not.toBe(refused);
     expect(pageErrors).toEqual([]);
+});
+
+test('the Board settings say where the board will be found: SSID, name, and no code when that is chosen', async ({page}) => {
+    await openWith(page, BOX);
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-settings-item').click();
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
+        .check();
+    await expect(page.getByTestId('board-setting-ota-ssid')).toContainText('Wi-Fi SSID');
+    await expect(page.getByTestId('board-setting-ota-password')).toContainText('Wi-Fi Password');
+    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
+    await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-xxxx.local');
+    // a board that is connected says its own names
+    await page.evaluate(() => {
+        const {vm} = window.__makerblocksTestHooks;
+        vm.runtime.capabilities.compatibility = {boardId: 'spotpear-s3-lcd-128-box', modules: {makerblocks_net: true}};
+        vm.runtime.emit('BOARD_LINK', {
+            name: 'makerblocks-1a2b',
+            ssid: '',
+            address: '',
+            wifi: false,
+            bluetooth: true,
+            code: 'K7MR4X',
+            bluetoothName: 'MakerBlocks-BOX128-1A2B',
+            hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
+        });
+    });
+    await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-1a2b.local');
+    await expect(page.getByTestId('board-link-bluetooth')).toHaveText('MakerBlocks-BOX128-1A2B');
+    await expect(page.getByTestId('board-link-code')).toHaveText('K7MR4X');
+    await page.getByTestId('board-settings-reach').scrollIntoViewIfNeeded();
+    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/settings.png`});
+    await page.getByTestId('board-setting-ota-code').getByLabel(/^No code/)
+        .check();
+    await expect(page.getByTestId('board-link-code')).toContainText('anyone');
+});
+
+test('a Bluetooth board that asks for its code gets the one typed in', async ({page}) => {
+    await openWith(page, BOX);
+    // the browser's list and the radio are not under test: the VM hears what the board answered
+    await page.evaluate(() => {
+        const {vm} = window.__makerblocksTestHooks;
+        window.__scans = [];
+        vm.scanForPeripheral = (extensionId, listAll, options) => {
+            window.__scans.push(options);
+            const {code} = options.bluetooth;
+            if (code === 'K7MR4X') return;
+            setTimeout(() => vm.runtime.emit('BLUETOOTH_CODE_NEEDED',
+                {reason: code ? 'wrong' : 'missing', name: 'MakerBlocks-BOX128-1A2B'}), 20);
+        };
+    });
+    await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-bluetooth').click();
+    await expect(page.getByTestId('bluetooth-code')).toHaveCount(0);
+    await page.getByTestId('connect-transport-go').click();
+    await expect(page.getByTestId('bluetooth-code-problem')).toHaveText('MakerBlocks-BOX128-1A2B asks for its code.');
+    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/bluetooth-code.png`});
+    await page.getByTestId('bluetooth-code').fill('AAAAAA');
+    await page.getByTestId('connect-transport-go').click();
+    await expect(page.getByTestId('bluetooth-code-problem')).toContainText('refused');
+    await page.getByTestId('bluetooth-code').fill('K7MR4X');
+    await page.getByTestId('connect-transport-go').click();
+    await expect(page.getByTestId('bluetooth-code-problem')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__scans.map(({transport, bluetooth}) => [transport, bluetooth.code])))
+        .toEqual([['ble', null], ['ble', 'AAAAAA'], ['ble', 'K7MR4X']]);
 });
 
 test('a board without Bluetooth programming goes straight to the cable until it was seen on Wi-Fi', async ({page}) => {

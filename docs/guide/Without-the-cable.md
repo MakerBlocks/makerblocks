@@ -18,7 +18,9 @@ program again afterwards. The editor says so before it installs.
 ## Over Wi-Fi
 
 1. Select your board and open **Settings > Board settings**.
-2. Set **Programming over Wi-Fi** to **On** and type your network's name and password. Only 2.4 GHz networks work.
+2. Set **Programming over Wi-Fi** to **On** and fill in **Wi-Fi SSID** (your network's name) and **Wi-Fi Password**.
+   Only 2.4 GHz networks work. Under **Where to find this board** the dialog shows the address the board will have, such
+   as `makerblocks-1a2b.local`.
 3. Connect the USB cable and upload a program. The board stores the network and joins it from then on.
 4. Connect the board once more over USB, so the editor learns its name and code.
 5. From now on: **Connect > Wi-Fi**, choose the board, and upload as usual.
@@ -28,15 +30,38 @@ Good to know:
 - The network name and password stay in your browser and in the file `wifi.ini` on the board. They are never saved in a
   project. Anyone who has the board can read them there.
 - Chrome may ask whether the page may reach devices on your local network. Allow it.
-- A web page cannot search your network, so the editor lists only boards it has met. For another board, type its
-  address and the 8-digit code its screen shows in update mode.
+- A web page cannot search your network, so the editor lists only boards it has met. On another computer, type the
+  board's address and its code (see *Finding a board, and its code*).
 - The computer and the board must be on the same network. Many guest and school networks keep devices apart; use the
   board's own hotspot there (see update mode).
 
 ## Over Bluetooth
 
 On the S3 boards this is on already: **Connect > Bluetooth**, then choose `MakerBlocks-...`. Programs take a few seconds,
-new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings.
+new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings. A computer the board has
+not met yet is asked for the board's code.
+
+## Finding a board, and its code
+
+You do not need a screen on the board for this. While it is connected, by cable or without, the editor shows:
+
+- in the **board information** (the **i** button above the blocks), at the top: your Wi-Fi network with the board's name
+  and IP address on it, its Bluetooth name, and its code;
+- in the **Board settings**, under **Where to find this board**: the same for the settings you are choosing, before you
+  upload them, and the Wi-Fi network the board makes itself in update mode, with its password.
+
+The **code** is six letters and digits, such as `K7MR4X`. It keeps others from programming your board. Letters and digits
+that look alike (0 and O, 1 and I, 5 and S) are not used, and capitals do not matter when you type it. The browser learns
+the code when the board is connected by USB, so you type it only on another computer.
+
+With **Code for programming without the cable** in the Board settings you choose:
+
+- **Ask for a code:** the board makes up a code. A board that still has the 8 digits of an earlier firmware gets a short one.
+- **No code:** handy in a closed room, but anyone on the same network or near the board can then program it. In update
+  mode its own Wi-Fi network has no password either.
+
+The short code, the code over Bluetooth and the choice need firmware with API 1.11 or newer. With earlier firmware the
+code is 8 digits, for Wi-Fi only.
 
 ## Update mode
 
@@ -47,9 +72,10 @@ the editor over Wi-Fi and, on the S3 boards, Bluetooth.
   starts is something else: the chip's own USB recovery.)
 - Or switch the board off and on three times quickly. A program that keeps crashing gets there by itself.
 
-If the board finds no known network, it opens its own: `MakerBlocks-XXXX`, with the board's code as the password. Join it
-with your computer and connect to the address `192.168.4.1`. On boards with a screen, the screen shows the name, the
-address and the code.
+If the board finds no known network, it opens its own: `MakerBlocks-XXXX`. The password is `MAKE` followed by the board's
+code, for example `MAKEK7MR4X` (with earlier firmware, the 8 digits alone). Join it with your computer and connect to the
+address `192.168.4.1`. On boards with a screen, the screen shows the name, the password, the address and the code; for the
+others, note them down from the Board settings beforehand.
 
 Update mode ends when the board restarts, or after 5 minutes without an editor. In update mode, holding BOOT for
 10 seconds deletes the program from the board.

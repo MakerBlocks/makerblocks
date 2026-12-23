@@ -1,6 +1,6 @@
 import EventEmitter from 'events';
 
-import {followBoards, forgetBoard, saveBoard, savedBoards} from '../../../src/lib/wifi-boards';
+import {followBoards, forgetBoard, saveBoard, savedBluetoothCodes, savedBoards} from '../../../src/lib/wifi-boards';
 import {whereIs} from '../../../src/components/connection-modal/wifi-boards.jsx';
 
 beforeEach(() => window.localStorage.clear());
@@ -39,6 +39,22 @@ describe('the boards this browser can reach over Wi-Fi', () => {
         expect(savedBoards()).toEqual([]);
         stop();
         expect(runtime.listenerCount('BOARD_LINK')).toBe(0);
+    });
+
+    test('the code of a board is kept by its Bluetooth name, for the connection over Bluetooth', () => {
+        const runtime = new EventEmitter();
+        const stop = followBoards({runtime});
+        const say = (bluetoothName, code) =>
+            runtime.emit('BOARD_LINK', {name: 'makerblocks-1a2b', wifi: false, bluetoothName, code});
+        say('MakerBlocks-BOX128-1A2B', 'K7MR4X');
+        say('', 'AAAAAA'); // a board that is not programmed over Bluetooth
+        say('MakerBlocks-AIDOG-14CA', '');
+        expect(savedBluetoothCodes()).toEqual({'MakerBlocks-BOX128-1A2B': 'K7MR4X'});
+        say('MakerBlocks-BOX128-1A2B', 'CCCCCC');
+        expect(savedBluetoothCodes()).toEqual({'MakerBlocks-BOX128-1A2B': 'CCCCCC'});
+        stop();
+        window.localStorage.setItem('makerblocks.bluetoothCodes', '[1');
+        expect(savedBluetoothCodes()).toEqual({});
     });
 
     test('what a person types: a name, with or without .local, an address, or the whole link', () => {

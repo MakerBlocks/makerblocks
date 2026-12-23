@@ -434,6 +434,18 @@ describe('settings kept on the computer: programming without the cable', () => {
     ])
   })
 
+  test('the code is asked for, or not, by a firmware that knows how; an earlier one is said to be too old', () => {
+    for (const [choice, call] of [
+      ['on', 'use_code(True)'],
+      ['off', 'use_code(False)'],
+    ]) {
+      const [setting] = apply({}, { 'ota-code': choice })
+      // an ImportError, unlike any other, says that the firmware has not got it
+      expect(setting.python).toBe(`from makerblocks_net import use_code\n${call}`)
+      expect(setting.module).toBe('makerblocks_net')
+    }
+  })
+
   test('a project neither saves them nor has a say in them', () => {
     const evil = { 'ota-wifi': { value: 'on', source: 'user' }, 'ota-ssid': { value: 'Evil', source: 'user' } }
     expect(apply(evil, {})).toEqual([])

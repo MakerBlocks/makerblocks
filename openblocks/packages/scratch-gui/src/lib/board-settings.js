@@ -6,10 +6,12 @@
  */
 import {useEffect, useState} from 'react';
 
+import {reachWith} from './board-link';
+
 const OPEN_EVENT = 'makerblocks-open-board-settings';
 
 // What changes the board, the settings in force or what the connected board can apply.
-const EVENTS = ['BOARD_SETTINGS_CHANGED', 'PACK_ADDED', 'PACK_REMOVED', 'BOARD_COMPATIBILITY',
+const EVENTS = ['BOARD_SETTINGS_CHANGED', 'PACK_ADDED', 'PACK_REMOVED', 'BOARD_COMPATIBILITY', 'BOARD_LINK',
     'PERIPHERAL_CONNECTED', 'PERIPHERAL_DISCONNECTED', 'DEVICE_EXTENSION_ADDED', 'DEVICE_EXTENSION_REMOVED'];
 
 /**
@@ -43,7 +45,8 @@ const sourceOf = (source, vm) => {
  * @returns {?object} `{boardName, connected, settings}`, or null when the board has no settings. Each setting:
  * `{id, label, description, value, isDefault, source: {kind, name}, options: [{value, label, description}], raw:
  * the raw names and values of the option in force, module, firmwareMissing, notices}`; a notice is
- * `{kind, names, value, values}` with the extensions' names
+ * `{kind, names, value, values}` with the extensions' names. `reach`: where the board is found without its cable with
+ * these settings (lib/board-link.js), or null
  */
 const boardSettingsView = vm => {
     if (!vm || typeof vm.boardSettings !== 'function') return null;
@@ -57,6 +60,7 @@ const boardSettingsView = vm => {
         boardName: board.manifest.name,
         deviceId: board.deviceId,
         connected: Boolean(connected),
+        reach: reachWith(settings, connected ? vm.runtime.boardLink || null : null, Boolean(connected)),
         settings: settings.filter(entry => entry.active !== false).map(entry => {
             const {setting} = entry;
             const module = setting.requires ? setting.requires.module : null;

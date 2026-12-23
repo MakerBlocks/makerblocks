@@ -263,6 +263,95 @@ describe('programming without the cable', () => {
         expect(screen.getByTestId('board-setting-matrix-size').textContent).toMatch(/Saved with the project/);
     });
 
+    describe('where to find the board', () => {
+        const link = {
+            name: 'makerblocks-1a2b',
+            ssid: '',
+            address: '',
+            wifi: false,
+            bluetooth: true,
+            code: '57646548',
+            bluetoothName: 'MakerBlocks-BOX128-1A2B',
+            hotspot: ['MakerBlocks-1A2B', '57646548']
+        };
+        const open = (device, boardLink) => {
+            const vm = fakeVm({compatibility: boardLink && {boardId: 'spotpear-s3-lcd-128-box'}});
+            vm.device = device;
+            vm.runtime.boardLink = boardLink;
+            renderWithIntl(<BoardSettings vm={vm} />);
+            act(() => openBoardSettings());
+            return vm;
+        };
+        const choose = (id, value) => fireEvent.click(
+            screen.getByTestId(`board-setting-${id}`).querySelector(`input[value="${value}"]`));
+        const said = id => screen.getByTestId(`board-link-${id}`).textContent;
+
+        test('its future address and Bluetooth name are shown before the upload, as they change with the choices', () => {
+            open('spotpears3box', link);
+            expect(screen.queryByTestId('board-link-wifi')).toBeNull();
+            expect(said('bluetooth')).toBe('MakerBlocks-BOX128-1A2B');
+            expect(said('code')).toBe('57646548');
+            expect(said('hotspot')).toContain('MakerBlocks-1A2B, password 57646548, and has the address 192.168.4.1');
+            expect(screen.queryByTestId('board-link-later')).toBeNull();
+
+            choose('ota-wifi', 'on');
+            expect(screen.getByTestId('board-setting-ota-ssid').textContent).toContain('Wi-Fi SSID');
+            expect(screen.getByTestId('board-setting-ota-password').textContent).toContain('Wi-Fi Password');
+            fireEvent.change(screen.getByTestId('board-setting-text-ota-ssid'), {target: {value: 'Home'}});
+            expect(said('wifi')).toBe('Homemakerblocks-1a2b.local');
+            expect(said('later')).toMatch(/next upload/);
+
+            choose('ota-code', 'on'); // the eight digits of an earlier firmware give way to a short code
+            expect(said('code')).toMatch(/makes it up/);
+            expect(screen.queryByTestId('board-link-hotspot')).toBeNull();
+            choose('ota-code', 'off');
+            expect(said('code')).toMatch(/anyone/);
+
+            choose('ota-bluetooth', 'off');
+            expect(screen.queryByTestId('board-link-bluetooth')).toBeNull();
+            choose('ota-wifi', 'off');
+            expect(screen.getByTestId('board-link-off')).toBeTruthy();
+        });
+
+        test('after the upload the board says its own code and address', () => {
+            const vm = open('spotpears3box', link);
+            choose('ota-code', 'on');
+            vm.runtime.boardLink = Object.assign({}, link, {
+                wifi: true,
+                ssid: 'Home',
+                address: '192.168.1.57',
+                code: 'K7MR4X',
+                hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
+            });
+            act(() => {
+                vm.emit('BOARD_LINK', vm.runtime.boardLink);
+            });
+            expect(said('wifi')).toBe('Homemakerblocks-1a2b.local192.168.1.57');
+            expect(said('code')).toBe('K7MR4X');
+            expect(said('hotspot')).toContain('MAKEK7MR4X');
+            expect(screen.queryByTestId('board-link-later')).toBeNull();
+        });
+
+        test('without a board the pattern of the name; nothing for a board or a firmware with the cable only', () => {
+            const vm = open('spotpears3box', null);
+            choose('ota-wifi', 'on');
+            expect(said('wifi')).toBe('makerblocks-xxxx.local');
+            expect(screen.queryByTestId('board-link-code')).toBeNull();
+            expect(screen.getByTestId('board-link-unknown')).toBeTruthy();
+            vm.device = 'bbcmicrobit';
+            act(() => {
+                vm.emit('DEVICE_EXTENSION_ADDED');
+            });
+            expect(screen.queryByTestId('board-settings-reach')).toBeNull();
+        });
+
+        test('a firmware that does not say how it is reached is not guessed at', () => {
+            const vm = fakeVm({compatibility: {boardId: 'spotpear-s3-lcd-128-box'}});
+            vm.device = 'spotpears3box';
+            expect(boardSettingsView(vm).reach).toBeNull();
+        });
+    });
+
     test('this browser keeps them for the next time', () => {
         const vm = Object.assign(new EventEmitter(), {setComputerSettings: jest.fn()});
         window.localStorage.setItem('makerblocks.computerSettings', '{"ota-ssid": "Home", "junk": 3}');

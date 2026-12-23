@@ -16,6 +16,7 @@ import {keepComputerSettings, onOpenBoardSettings, openBoardSettings, useBoardSe
 import {followBoards} from '../../lib/wifi-boards';
 import {translateText} from '../../lib/makerblocks-l10n';
 
+import BoardLink from '../board-link/board-link.jsx';
 import {ChangeFirmwareButtonBase} from '../change-firmware/change-firmware.jsx';
 import styles from './board-settings.css';
 
@@ -398,6 +399,21 @@ const BoardSettingsPanel = ({firmware, view, onChoose, onClose, onReset}) => {
                     onReset={onReset}
                 />
             ))}
+            {view.reach && (
+                <section
+                    className={styles.setting}
+                    data-testid="board-settings-reach"
+                >
+                    <div className={styles.settingLabel}>
+                        <FormattedMessage
+                            defaultMessage="Where to find this board"
+                            description="Board settings: heading over the board's Wi-Fi and Bluetooth names and code"
+                            id="gui.boardSettings.reach"
+                        />
+                    </div>
+                    <BoardLink reach={view.reach} />
+                </section>
+            )}
             <div className={styles.buttons}>
                 <label className={styles.advanced}>
                     <input
@@ -436,6 +452,7 @@ BoardSettingsPanel.propTypes = {
     view: PropTypes.shape({
         boardName: PropTypes.string,
         connected: PropTypes.bool,
+        reach: PropTypes.object,
         settings: PropTypes.arrayOf(PropTypes.object)
     }).isRequired
 };

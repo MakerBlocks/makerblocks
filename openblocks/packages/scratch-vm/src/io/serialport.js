@@ -37,7 +37,8 @@ class Serialport extends JSONRPC {
         this._socket.open({
             reusePort: !!(peripheralOptions && peripheralOptions.reusePort),
             transport: (peripheralOptions && peripheralOptions.transport) || null,
-            wifi: (peripheralOptions && peripheralOptions.wifi) || null
+            wifi: (peripheralOptions && peripheralOptions.wifi) || null,
+            bluetooth: (peripheralOptions && peripheralOptions.bluetooth) || null
         });
     }
 
@@ -376,6 +377,9 @@ class Serialport extends JSONRPC {
             break;
         case 'wifiFailed': // OpenBlock / MakerBlocks: no board on the network, or it refused the code
             this._runtime.emit('WIFI_CONNECT_FAILED', params);
+            break;
+        case 'bluetoothCode': // OpenBlock / MakerBlocks: the board asks for its code, or refused the one it got
+            this._runtime.emit('BLUETOOTH_CODE_NEEDED', params);
             break;
         case 'boardLink': // OpenBlock / MakerBlocks: how the board is reached without its cable (makerblocks_net)
             this._runtime.emit('BOARD_LINK', Object.assign({deviceId: this._deviceId}, params));

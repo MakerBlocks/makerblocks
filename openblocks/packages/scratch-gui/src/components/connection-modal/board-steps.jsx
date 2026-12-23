@@ -539,19 +539,84 @@ const BLUETOOTH_REACH = {
 };
 
 /**
+ * The code of a Bluetooth board that asks for it: which board, whether it refused one, and the field.
+ * @param {object} props - `problem` (`{reason, name}`), `value`, `onChange(event)`
+ * @returns {React.ReactElement} the question
+ */
+const BluetoothCode = ({problem, value, onChange}) => (
+    <div className={styles.wifiBoards}>
+        <div
+            className={styles.wifiProblem}
+            data-testid="bluetooth-code-problem"
+            role="alert"
+        >
+            {problem.reason === 'wrong' ? (
+                <FormattedMessage
+                    defaultMessage="{board} refused the code."
+                    description="Connection dialog: the code for the Bluetooth board was not the right one"
+                    id="gui.connection.bluetoothCode.wrong"
+                    values={{board: <b>{problem.name}</b>}}
+                />
+            ) : (
+                <FormattedMessage
+                    defaultMessage="{board} asks for its code."
+                    description="Connection dialog: the Bluetooth board wants a code this browser does not know"
+                    id="gui.connection.bluetoothCode.missing"
+                    values={{board: <b>{problem.name}</b>}}
+                />
+            )}
+        </div>
+        <div className={styles.wifiTyped}>
+            <label>
+                <FormattedMessage
+                    defaultMessage="Code"
+                    description="Field of the connection dialog for the code of a Bluetooth board"
+                    id="gui.connection.bluetoothCode.code"
+                />
+                <input
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    data-testid="bluetooth-code"
+                    placeholder="K7MR4X"
+                    spellCheck="false"
+                    value={value}
+                    onChange={onChange}
+                />
+            </label>
+        </div>
+        <div className={styles.wifiHint}>
+            <FormattedMessage
+                defaultMessage="Connect the board once with the USB cable and this browser learns the code by itself. The code is also in the board information (i) and the Board settings of an editor that knows the board, and on the board's screen in update mode." // eslint-disable-line @stylistic/max-len
+                description="Connection dialog: where the code of a Bluetooth board is found"
+                id="gui.connection.bluetoothCode.hint"
+            />
+        </div>
+    </div>
+);
+BluetoothCode.propTypes = {
+    onChange: PropTypes.func.isRequired,
+    problem: PropTypes.shape({name: PropTypes.string, reason: PropTypes.string}).isRequired,
+    value: PropTypes.string.isRequired
+};
+
+/**
  * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for each way (USB cable, Bluetooth,
  * Wi-Fi), the last answer marked, and "Remember this" to skip the question next time.
  * @param {object} props - `boardName`, `last` and `remember` (lib/connect-transport.js `rememberedChoice`),
  * `ways` (CONNECT_BY values), `bluetoothReach` (direct | bridge | both), `boardId`, `wifiProblem` (why the last try by
- * Wi-Fi failed), `onChoose(connectBy, remember, wifi)` with the board on the network, `onCancel`
+ * Wi-Fi failed), `bluetoothProblem` (the Bluetooth board asks for its code: `{reason, name}`),
+ * `onChoose(connectBy, remember, wifi, code)` with the board on the network or the Bluetooth board's code, `onCancel`
  * @returns {React.ReactElement} the step
  */
 const TransportStep = props => {
     const [selected, setSelected] = useState(props.ways.includes(props.last) ? props.last : props.ways[0]);
     const [wifi, setWifi] = useState(null);
     const [remember, setRemember] = useState(props.remember);
-    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null),
-        [props.onChoose, selected, remember, wifi]);
+    const [code, setCode] = useState('');
+    const bluetoothCode = selected === 'bluetooth' ? code.trim() : '';
+    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null,
+        bluetoothCode || null), [props.onChoose, selected, remember, wifi, bluetoothCode]);
+    const handleCode = useCallback(event => setCode(event.target.value), []);
     const handleRemember = useCallback(event => setRemember(event.target.checked), []);
     return (
         <BoardStep
@@ -572,7 +637,7 @@ const TransportStep = props => {
             <Verdict
                 glyph="info"
                 outcome="transport"
-                text={selected === 'wifi' ? null : (
+                text={selected === 'wifi' || bluetoothCode ? null : (
                     <FormattedMessage
                         defaultMessage="The browser will then show a list to pick the board from."
                         description="Sentence under the heading of the connection dialog's transport step"
@@ -623,6 +688,13 @@ const TransportStep = props => {
                     </button>
                 ))}
             </div>
+            {selected === 'bluetooth' && props.bluetoothProblem ? (
+                <BluetoothCode
+                    problem={props.bluetoothProblem}
+                    value={code}
+                    onChange={handleCode}
+                />
+            ) : null}
             {selected === 'wifi' ? (
                 <WifiBoards
                     boardId={props.boardId}
@@ -648,6 +720,7 @@ const TransportStep = props => {
     );
 };
 TransportStep.propTypes = {
+    bluetoothProblem: PropTypes.shape({name: PropTypes.string, reason: PropTypes.string}),
     bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']).isRequired,
     boardId: PropTypes.string,
     boardName: PropTypes.node,

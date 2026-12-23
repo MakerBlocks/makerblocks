@@ -189,6 +189,18 @@ let recoveryOptions = {};
 let portRelease = Promise.resolve();
 
 /**
+ * How the board is reached without its cable. Firmware before API 1.11 does not say its Bluetooth name: the running
+ * link does.
+ */
+const BOARD_LINK_QUERY = `import json, sys, makerblocks_net
+_l = json.loads(makerblocks_net.info())
+if "bluetoothName" not in _l:
+    _b = sys.modules.get("ble_serial")
+    _b = _b and _b.serial()
+    _l["bluetoothName"] = _b.name if _b else ""
+print(json.dumps(_l))`;
+
+/**
  * @returns {Error} what a cancelled scan ends with: an `AbortError`, as `AbortSignal.reason` would be.
  */
 const scanCancelled = () => (typeof DOMException === 'function' ?
@@ -317,7 +329,9 @@ class WebSerialLinkSocket {
      * Open the socket: ask for a port and open a session on it.
      * @param {object} [options] - `reusePort`: take the port the last session used when it is still granted and
      * present, matched by its USB ids after a reset, and ask Chrome only when it is gone (decision 21);
-     * `transport`: `serial`, `usb` or `ble`, the way the person chose to connect (null: the browser decides).
+     * `transport`: `serial`, `usb`, `ble` or `wifi`, the way the person chose to connect (null: the browser decides);
+     * `wifi`: the board on the network; `bluetooth`: `{codes, code}`, the codes of the boards the editor knows by
+     * their Bluetooth names, and one typed for the board that asked for it last.
      */
     open (options = {}) {
         if (!(this._onOpen && this._onClose && this._onError && this._handleMessage)) {
@@ -334,6 +348,9 @@ class WebSerialLinkSocket {
             })
             .catch(error => {
                 if (error && error.name === 'WifiConnectError') this._notify('wifiFailed', {reason: error.reason});
+                if (error && error.name === 'BluetoothCodeError') {
+                    this._notify('bluetoothCode', {reason: error.reason, name: error.deviceName || null});
+                }
                 this._onError(error);
                 throw error;
             });
@@ -409,17 +426,25 @@ class WebSerialLinkSocket {
      * Ask the user for a port (or take the injected one), open a session on it and report `open`.
      */
     async _openSession (options = {}) {
-        const {describeConnection, isWireless, requestPort, reacquirePort} = deviceLink();
+        const {
+            describeConnection, isWireless, requestPort, reacquirePort, setBluetoothCodes, tidyCode
+        } = deviceLink();
         // One scan at a time on the port: wait for the previous socket to release it (decision 16).
         await portRelease;
         const transport = options.transport || null;
+        const bluetooth = options.bluetooth || {};
+        setBluetoothCodes(bluetooth.codes || {}, bluetooth.code);
         let port = null;
         if (portProvider) {
             port = await portProvider({transport});
         } else {
             if (options.reusePort && lastPort) port = await reacquirePort(lastPort).catch(() => null);
             // a page cannot look for boards on the network: the dialog says which one
-            if (options.wifi) deviceLink().setWifiTarget(options.wifi);
+            if (options.wifi) {
+                deviceLink().setWifiTarget(Object.assign({}, options.wifi, {code: tidyCode(options.wifi.code || '')}));
+            }
+            // the code is for the board that asked for it: no need to pick it from the browser's list again
+            if (bluetooth.code && lastPort && lastPort.getBridgeInfo) port = lastPort;
             if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
@@ -1125,13 +1150,15 @@ class WebSerialLinkSocket {
     }
 
     /**
-     * Tell the editor how the board is reached without its cable, so it can offer the board later: its name on the
-     * network, its last address and its code.
+     * Tell the editor how the board is reached without its cable, so it can show it and offer the board later: its
+     * names on the network and over Bluetooth, its last address and its code.
      */
     async _reportLink () {
         try {
-            const {stdout} = await this._repl.exec('import makerblocks_net\nprint(makerblocks_net.info())');
-            this._notify('boardLink', JSON.parse(stdout));
+            const {stdout} = await this._repl.exec(BOARD_LINK_QUERY);
+            const link = JSON.parse(stdout);
+            deviceLink().followCode(this._session.port, link);
+            this._notify('boardLink', link);
         } catch (e) {
             log.warn(`WebSerialLinkSocket: the board did not say how to reach it: ${e.message}`);
         }
