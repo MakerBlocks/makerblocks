@@ -93,6 +93,15 @@ class CommonPeripheral {
     }
 
     /**
+     * MakerBlocks: let the board join a Wi-Fi network now; it keeps the network when that works.
+     * @param {{ssid: string, password: ?string}} network - `password` null: the one the board has for it.
+     * @returns {Promise<{result: string, address: ?string, detail: ?string}>} how it went.
+     */
+    testWifi (network) {
+        return this._connectedSerialport().then(port => port.testWifi(network));
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @returns {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */

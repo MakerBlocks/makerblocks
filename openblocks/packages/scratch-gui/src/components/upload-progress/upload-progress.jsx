@@ -36,6 +36,9 @@ const UploadProgressComponent = props => (
         >
             <UploadStep
                 abortEnabled={props.abortEnabled}
+                boardName={props.name}
+                deviceId={props.deviceId}
+                vm={props.vm}
                 autoCloseCount={props.autoCloseCount}
                 cause={props.cause}
                 causeValues={props.causeValues}
@@ -59,6 +62,8 @@ const UploadProgressComponent = props => (
 UploadProgressComponent.propTypes = {
     connectionSmallIconURL: PropTypes.string,
     name: PropTypes.node,
+    deviceId: PropTypes.string, // OpenBlock / MakerBlocks: the Wi-Fi test after a firmware install
+    vm: PropTypes.object,
     abortEnabled: PropTypes.bool.isRequired,
     autoCloseCount: PropTypes.number.isRequired,
     onAbort: PropTypes.func.isRequired,

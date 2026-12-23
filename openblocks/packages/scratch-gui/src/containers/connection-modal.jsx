@@ -112,6 +112,8 @@ class ConnectionModal extends React.Component {
         this.pendingCompatibility = null;
         // the board's verdict arrived during this flash (the link sends it with, or before, the success)
         this.verdictSeen = false;
+        // a firmware was installed in this dialog: once connected it shows how the board is found (InstalledStep)
+        this.justFlashed = false;
     }
     componentDidMount () {
         this.props.vm.on('PERIPHERAL_CONNECTED', this.handleConnected);
@@ -236,6 +238,7 @@ class ConnectionModal extends React.Component {
      */
     startIdentify (options, connectBy = this.state.connectBy, wifi = null, code = null) {
         this.askedAgain = false;
+        if (!(options && options.reusePort)) this.justFlashed = false;
         this.setState({
             phase: PHASES.identifying,
             compatibility: null,
@@ -371,6 +374,7 @@ class ConnectionModal extends React.Component {
     /** Update board / Install / Reflash: the selected profile's image, progress in the dialog. */
     handleFlash () {
         this.verdictSeen = false;
+        this.justFlashed = true;
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId);
     }
@@ -380,6 +384,7 @@ class ConnectionModal extends React.Component {
         const alternative = makerblocksFirmwareOf(board);
         if (!alternative) return;
         this.verdictSeen = false;
+        this.justFlashed = true;
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, null,
             alternativeDescriptor(board, alternative));
@@ -407,6 +412,7 @@ class ConnectionModal extends React.Component {
         const {fileCheck} = this.state;
         if (!fileCheck || !fileCheck.ready) return;
         this.verdictSeen = false;
+        this.justFlashed = true;
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, fileCheck.files);
     }
@@ -554,8 +560,10 @@ class ConnectionModal extends React.Component {
         }
     }
     handleConnected () {
+        if (this.state.phase === PHASES.installed) return; // the same connection, said again
         if (this.state.boardFlow && this.toastPending) {
-            // A connect the dialog made: close and let the toast say it (decisions 14, 20).
+            // A connect the dialog made: close and let the toast say it (decisions 14, 20). After an install the
+            // dialog says itself how the board is found from now on.
             this.toastPending = false;
             this.clearReidentifyTimer();
             const compatibility = (this.connecting && this.connecting.compatibility) || this.state.compatibility;
@@ -564,6 +572,10 @@ class ConnectionModal extends React.Component {
             // still be the one from before an install (its update comes in the same tick as the verdict).
             this.props.onConnected((compatibility && compatibility.name) || this.state.peripheralName ||
                 (this.state.extension && this.state.extension.name));
+            if (this.justFlashed && compatibility && compatibility.modules && compatibility.modules.makerblocks_net) {
+                this.setState({phase: PHASES.installed});
+                return;
+            }
             announceConnected(connectedToastDetail({
                 boardName: this.state.extension && this.state.extension.name,
                 compatibility,

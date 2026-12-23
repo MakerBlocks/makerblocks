@@ -188,6 +188,10 @@ let recoveryOptions = {};
 // decision 16).
 let portRelease = Promise.resolve();
 
+/** How long a board gets to join a network in a test of it, and the whole test. */
+const WIFI_JOIN_MS = 20000;
+const WIFI_TEST_TIMEOUT_MS = 35000;
+
 /**
  * How the board is reached without its cable. Firmware before API 1.11 does not say its Bluetooth name: the running
  * link does.
@@ -199,6 +203,69 @@ if "bluetoothName" not in _l:
     _b = _b and _b.serial()
     _l["bluetoothName"] = _b.name if _b else ""
 print(json.dumps(_l))`;
+
+/**
+ * Join a network and say how it went, as JSON: `{result, address, detail}`. It is kept in wifi.ini, for programming
+ * over Wi-Fi, only when the board got on it; otherwise the board goes back to the network it had. `password` None: the
+ * one in wifi.ini. The number of tries is limited meanwhile, as `status()` says why the board was refused only after
+ * the last one; it cannot be changed while the board is trying.
+ */
+const WIFI_TEST = `def _wifi_test(ssid, password):
+    import time
+    import makerblocks_net as net
+    known = net.config()
+    if password is None:
+        password = known.get("password", "") if known.get("ssid") == ssid else ""
+    try:
+        sta = net.station(False)
+    except RuntimeError as e:
+        return {"result": "busy", "detail": str(e)}
+    def wait(ms, done):
+        end = time.ticks_add(time.ticks_ms(), ms)
+        while not done() and time.ticks_diff(end, time.ticks_ms()) > 0:
+            time.sleep_ms(100)
+        return done()
+    def stop():
+        try:
+            sta.disconnect()
+        except OSError:
+            pass
+        time.sleep_ms(300)
+        wait(3000, lambda: not sta.isconnected())
+    stop()
+    before = sta.config("reconnects")
+    sta.config(reconnects=2)
+    refused = [0, 0]
+    def settled():
+        s = sta.status()
+        if sta.isconnected():
+            return True
+        if not 0 < s < 256:
+            refused[0] = 0
+        elif s != refused[0]:
+            refused[:] = s, time.ticks_ms()
+        # these are said after each try, the others only after the last one
+        again = s in (201, 202, 210, 211, 212)
+        return refused[0] and (not again or time.ticks_diff(time.ticks_ms(), refused[1]) > 5000)
+    net.begin(ssid, password, False)
+    wait(${WIFI_JOIN_MS}, settled)
+    joined = sta.isconnected()
+    status = sta.status()
+    if not joined:
+        stop()
+    sta.config(reconnects=before)
+    if joined:
+        net.save(ssid=ssid, password=password, ota_wifi="on")
+        import makerblocks_ws
+        makerblocks_ws.start()
+        return {"result": "joined", "address": net.address()}
+    net.leave()
+    if status in (201, 212):
+        return {"result": "notFound"}
+    if status in (2, 15, 202, 204, 210, 211):
+        return {"result": "password"}
+    return {"result": "noAnswer", "detail": str(status)}
+`;
 
 /**
  * @returns {Error} what a cancelled scan ends with: an `AbortError`, as `AbortSignal.reason` would be.
@@ -271,7 +338,8 @@ class WebSerialLinkSocket {
             factoryReset: this._factoryReset,
             readMainPy: this._readMainPy,
             // Live peripheral probe (TODO 41)
-            probe: this._probe
+            probe: this._probe,
+            testWifi: this._testWifi
         };
     }
 
@@ -868,6 +936,30 @@ class WebSerialLinkSocket {
         return this._withFiles(() => {
             const {probePeripherals} = deviceLink();
             return probePeripherals(this._repl, params.request || {}, {timeoutMs: PROBE_TIMEOUT_MS});
+        });
+    }
+
+    /**
+     * Let the board join a Wi-Fi network now, and keep it for programming over Wi-Fi when that works.
+     * @param {object} params - `{ssid, password}`; `password` null: the one the board has for this network
+     * @returns {Promise<{result: string, address: ?string, detail: ?string}>} `joined`, `notFound`, `password`,
+     * `noAnswer` (the network did not let it in for another reason) or `busy` (the program uses the radio)
+     */
+    _testWifi ({ssid, password = null}) {
+        // It would cut the connection the answer comes back on
+        if (this._connection && this._connection.wifi) {
+            return Promise.reject(new Error('The board is connected over Wi-Fi'));
+        }
+        const {pyStr} = deviceLink();
+        const call = `_wifi_test(${pyStr(ssid)}, ${password === null ? 'None' : pyStr(password)})`;
+        return this._withFiles(async () => {
+            const {stdout} = await this._repl.exec(
+                `${WIFI_TEST}\nimport json\nprint(json.dumps(${call}))\ndel _wifi_test`,
+                {timeoutMs: WIFI_TEST_TIMEOUT_MS});
+            const answer = JSON.parse(stdout.trim().split('\n')
+                .pop());
+            if (answer.result === 'joined') await this._reportLink();
+            return answer;
         });
     }
 

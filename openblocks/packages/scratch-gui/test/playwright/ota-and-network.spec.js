@@ -116,22 +116,120 @@ test('a board with memory for one radio warns that Bluetooth messages end progra
     expect(pageErrors).toEqual([]);
 });
 
-test('connecting by Wi-Fi: a refused code and no board at all are told apart', async ({page}) => {
+const shot = async (page, name) => {
+    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/${name}.png`});
+};
+
+test('connecting by Wi-Fi: the code is asked for afterwards; a wrong one and no board at all are told apart', async ({page}) => {
     const pageErrors = await openWith(page, BOX);
     await page.getByTestId('connection-status').click();
-    const attempt = async address => {
-        await page.getByTestId('connect-transport-wifi').click();
-        await page.getByTestId('wifi-address').fill(address);
-        await page.getByTestId('wifi-code').fill('12345678');
-        await page.getByTestId('connect-transport-go').click();
-        await expect(page.getByTestId('wifi-problem')).toBeVisible({timeout: 20000});
-        return page.getByTestId('wifi-problem').textContent();
-    };
     await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'transport');
-    const refused = await attempt('192.168.1.57');
-    const nobody = await attempt('192.168.1.99');
-    expect(refused).toMatch(/code/i);
-    expect(nobody).not.toBe(refused);
+    await page.getByTestId('connect-transport-wifi').click();
+    // nothing is known yet: the list has its last entry only
+    await expect(page.getByTestId('wifi-board')).toHaveText('Provide my own name…');
+    await expect(page.getByTestId('wifi-code')).toHaveCount(0);
+    await page.getByTestId('wifi-address').fill('192.168.1.57');
+    await page.getByTestId('connect-transport-go').click();
+    const problem = page.getByTestId('wifi-code-problem');
+    await expect(problem).toContainText('192.168.1.57 needs its access code', {timeout: 20000});
+    await expect(page.getByTestId('connect-transport-go')).toBeDisabled();
+    await shot(page, '03-code-needed');
+    await page.getByTestId('wifi-code').fill('AAAAAA');
+    await page.getByTestId('wifi-code').press('Enter');
+    await expect(problem).toContainText('Wrong code', {timeout: 20000});
+    await expect(page.getByTestId('wifi-code')).toHaveValue('');
+    await shot(page, '04-code-wrong');
+    await page.getByTestId('wifi-address').fill('192.168.1.99');
+    await expect(page.getByTestId('wifi-code')).toHaveCount(0);
+    await page.getByTestId('connect-transport-go').click();
+    await expect(page.getByTestId('wifi-problem')).toContainText('did not answer', {timeout: 20000});
+    expect(pageErrors).toEqual([]);
+});
+
+test('the boards on the network are a list; the recovery mode is folded away', async ({page}) => {
+    const pageErrors = await openWith(page, BOX);
+    await page.evaluate(() => localStorage.setItem('makerblocks.wifiBoards', JSON.stringify([
+        {name: 'makerblocks-3f07', code: 'CCCCCC', wifi: false}, {name: 'makerblocks-1a2b', code: 'K7MR4X', wifi: true}
+    ])));
+    await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-wifi').click();
+    const list = page.getByTestId('wifi-board');
+    await expect(list).toHaveValue('makerblocks-1a2b');
+    await expect(list.locator('option')).toHaveCount(3);
+    await expect(list.locator('option').last()).toHaveText('Provide my own name…');
+    await expect(page.getByTestId('wifi-address')).toHaveCount(0);
+    await shot(page, '01-board-list');
+    await list.selectOption('');
+    await page.getByTestId('wifi-address').fill('makerblocks-9f9f');
+    await expect(page.getByTestId('connect-transport-go')).toBeEnabled();
+    await shot(page, '02-own-name');
+    await list.selectOption('makerblocks-1a2b');
+    await expect(page.getByTestId('recovery-mode-text')).toHaveCount(0);
+    await page.getByTestId('recovery-mode').click();
+    await expect(page.getByTestId('recovery-mode-text')).toContainText('192.168.4.1');
+    await page.getByTestId('recovery-mode-text').scrollIntoViewIfNeeded();
+    await shot(page, '05-recovery-mode');
+    expect(pageErrors).toEqual([]);
+});
+
+test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', async ({page}) => {
+    const pageErrors = await openWith(page, BOX);
+    await page.route('**/info', route => route.fulfill({
+        headers: {'access-control-allow-origin': '*'}, json: {makerblocks: 1, name: 'makerblocks-1a2b', board: 'box'}
+    }));
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-settings-item').click();
+    await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
+        .check();
+    await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
+    await page.getByTestId('board-setting-text-ota-password').fill('wrong');
+    const wifi = page.getByTestId('wifi-test');
+    await expect(wifi).toBeDisabled(); // no board yet
+    await page.evaluate(() => {
+        const {vm} = window.__makerblocksTestHooks;
+        const link = {
+            name: 'makerblocks-1a2b',
+            ssid: '',
+            address: '',
+            wifi: false,
+            bluetooth: true,
+            code: 'K7MR4X',
+            bluetoothName: 'MakerBlocks-BOX128-1A2B',
+            hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
+        };
+        vm.runtime.capabilities.compatibility = {boardId: 'spotpear-s3-lcd-128-box', modules: {makerblocks_net: true}};
+        vm.runtime.emit('BOARD_LINK', link);
+        vm.runtime.peripheralExtensions.spotpears3box.testWifi = ({ssid, password}) => new Promise(resolve => {
+            window.__answer = () => {
+                if (password !== 'right') return resolve({result: 'password'});
+                vm.runtime.emit('BOARD_LINK', Object.assign({}, link, {ssid, address: '192.168.1.57', wifi: true}));
+                resolve({result: 'joined', address: '192.168.1.57'});
+            };
+        });
+        // the browser's list: closed without a choice
+        const requestDevice = () => Promise.reject(new DOMException('User cancelled', 'NotFoundError'));
+        Object.defineProperty(navigator, 'bluetooth', {configurable: true, value: {requestDevice}});
+    });
+    const result = page.getByTestId('wifi-test-result');
+    await wifi.click();
+    await expect(result).toContainText('The board joins Home Net');
+    await wifi.scrollIntoViewIfNeeded();
+    await shot(page, '10-settings-wifi-testing');
+    await page.evaluate(() => window.__answer());
+    await expect(result).toHaveAttribute('data-outcome', 'password');
+    await shot(page, '11-settings-wifi-wrong-password');
+    await page.getByTestId('board-setting-text-ota-password').fill('right');
+    await wifi.click();
+    await page.evaluate(() => window.__answer());
+    await expect(result).toHaveAttribute('data-outcome', 'works', {timeout: 15000});
+    await shot(page, '12-settings-wifi-works');
+    // it is on the board: nothing waits for an upload
+    await expect(page.getByTestId('board-link-wifi')).toHaveText('Home Netmakerblocks-1a2b.local192.168.1.57');
+    await expect(page.getByTestId('board-link-later')).toHaveCount(0);
+    await page.getByTestId('bluetooth-test').click();
+    await expect(page.getByTestId('bluetooth-test-result')).toHaveAttribute('data-outcome', 'cancelled');
+    await page.getByTestId('bluetooth-test-result').scrollIntoViewIfNeeded();
+    await shot(page, '13-settings-bluetooth');
     expect(pageErrors).toEqual([]);
 });
 
@@ -188,11 +286,11 @@ test('a Bluetooth board that asks for its code gets the one typed in', async ({p
     await page.getByTestId('connect-transport-bluetooth').click();
     await expect(page.getByTestId('bluetooth-code')).toHaveCount(0);
     await page.getByTestId('connect-transport-go').click();
-    await expect(page.getByTestId('bluetooth-code-problem')).toHaveText('MakerBlocks-BOX128-1A2B asks for its code.');
+    await expect(page.getByTestId('bluetooth-code-problem')).toContainText('MakerBlocks-BOX128-1A2B needs its access code.');
     if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/bluetooth-code.png`});
     await page.getByTestId('bluetooth-code').fill('AAAAAA');
     await page.getByTestId('connect-transport-go').click();
-    await expect(page.getByTestId('bluetooth-code-problem')).toContainText('refused');
+    await expect(page.getByTestId('bluetooth-code-problem')).toContainText('Wrong code');
     await page.getByTestId('bluetooth-code').fill('K7MR4X');
     await page.getByTestId('connect-transport-go').click();
     await expect(page.getByTestId('bluetooth-code-problem')).toHaveCount(0);
@@ -220,7 +318,7 @@ test('a board without Bluetooth programming goes straight to the cable until it 
     await page.getByTestId('connection-status').click();
     await page.getByTestId('connect-other-way').click({timeout: 20000});
     await page.getByTestId('connect-transport-wifi').click();
-    await page.getByTestId('wifi-board-makerblocks-1a2b').check();
+    await expect(page.getByTestId('wifi-board')).toHaveValue('makerblocks-1a2b');
     await expect(page.getByTestId('wifi-off')).toContainText('makerblocks-1a2b');
     await page.locator('.ReactModal__Content').getByRole('button', {name: 'Close'})
         .click();

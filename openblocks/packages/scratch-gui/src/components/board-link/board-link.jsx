@@ -44,6 +44,41 @@ Code.propTypes = {
     code: PropTypes.string
 };
 
+/** The row of the network the board makes itself. */
+const Hotspot = ({password, ssid}) => (
+    <Row
+        id="hotspot"
+        label={(
+            <FormattedMessage
+                defaultMessage="Update mode"
+                description="Where to find a board: row with the network it makes itself in update mode"
+                id="gui.boardLink.updateMode"
+            />
+        )}
+    >
+        {password ? (
+            <FormattedMessage
+                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, password {password}, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
+                description="Where to find a board: its own network in update mode"
+                id="gui.boardLink.hotspot"
+                values={{
+                    address: HOTSPOT_ADDRESS,
+                    password: <strong className={styles.code}>{password}</strong>,
+                    ssid: <strong>{ssid}</strong>
+                }}
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, without a password, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
+                description="Where to find a board: its own network in update mode, for a board without a code" // eslint-disable-line @stylistic/max-len
+                id="gui.boardLink.hotspotOpen"
+                values={{address: HOTSPOT_ADDRESS, ssid: <strong>{ssid}</strong>}}
+            />
+        )}
+    </Row>
+);
+Hotspot.propTypes = {password: PropTypes.string, ssid: PropTypes.string.isRequired};
+
 /**
  * @param {object} props - `reach`: `reachNow` or `reachWith` of lib/board-link.js
  * @returns {React.ReactElement} the rows
@@ -108,36 +143,10 @@ const BoardLink = ({reach}) => {
                     </Row>
                 ) : null}
                 {hotspot ? (
-                    <Row
-                        id="hotspot"
-                        label={(
-                            <FormattedMessage
-                                defaultMessage="Update mode"
-                                description="Where to find a board: row with the network it makes itself in update mode"
-                                id="gui.boardLink.updateMode"
-                            />
-                        )}
-                    >
-                        {hotspot.password ? (
-                            <FormattedMessage
-                                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, password {password}, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
-                                description="Where to find a board: its own network in update mode"
-                                id="gui.boardLink.hotspot"
-                                values={{
-                                    address: HOTSPOT_ADDRESS,
-                                    password: <strong className={styles.code}>{hotspot.password}</strong>,
-                                    ssid: <strong>{hotspot.ssid}</strong>
-                                }}
-                            />
-                        ) : (
-                            <FormattedMessage
-                                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, without a password, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
-                                description="Where to find a board: its own network in update mode, for a board without a code" // eslint-disable-line @stylistic/max-len
-                                id="gui.boardLink.hotspotOpen"
-                                values={{address: HOTSPOT_ADDRESS, ssid: <strong>{hotspot.ssid}</strong>}}
-                            />
-                        )}
-                    </Row>
+                    <Hotspot
+                        password={hotspot.password}
+                        ssid={hotspot.ssid}
+                    />
                 ) : null}
             </dl>
             {known ? null : (
@@ -190,4 +199,4 @@ BoardLink.propTypes = {
     }).isRequired
 };
 
-export default BoardLink;
+export {BoardLink as default, Code, Hotspot, Row};

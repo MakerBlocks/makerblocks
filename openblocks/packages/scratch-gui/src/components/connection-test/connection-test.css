@@ -1,0 +1,86 @@
+@import "../../css/colors.css";
+
+/* OpenBlock / MakerBlocks: the Wi-Fi and Bluetooth tests (Board settings, the screen after a firmware install) */
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.button {
+    flex-shrink: 0;
+    padding: 0.5rem 1rem;
+    border: 2px solid $looks-secondary;
+    border-radius: 0.5rem;
+    background: $ui-white;
+    color: $looks-secondary;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.button:disabled {
+    border-color: $ui-black-transparent;
+    color: $text-primary-transparent;
+    cursor: default;
+}
+
+.hint {
+    font-size: 0.75rem;
+    color: $text-primary-transparent;
+}
+
+.result {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: hsla(38, 90%, 92%, 1);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.result-ok {
+    background: hsla(157, 47%, 93%, 1);
+}
+
+.result-running {
+    background: $ui-secondary;
+}
+
+.fields {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.fields label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+}
+
+.fields input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid hsla(0, 0%, 0%, 0.25);
+    border-radius: 0.25rem;
+    font: inherit;
+    font-size: 0.875rem;
+}
+
+.details {
+    padding: 0.75rem 1rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+}

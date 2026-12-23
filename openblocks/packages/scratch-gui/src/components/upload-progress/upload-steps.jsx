@@ -18,6 +18,8 @@ import {
     FoldOut,
     Verdict
 } from '../connection-modal/board-steps.jsx';
+import InstalledStep from '../connection-test/installed-step.jsx';
+import {useBoardLink} from '../../lib/board-link';
 import styles from '../connection-modal/connection-modal.css';
 
 /** The stages in order (decision 28); the link socket's `uploadStage` names them. */
@@ -435,6 +437,7 @@ const VERDICTS = {
  * @returns {React.ReactElement} the step
  */
 const FirmwareStep = props => {
+    const link = useBoardLink(props.vm);
     const failed = props.phase === 'error' || props.phase === 'timeout';
     const installed = props.phase === 'success';
     let cause = null;
@@ -480,6 +483,17 @@ const FirmwareStep = props => {
             >
                 {closeLabel(false)}
             </ActionButton>
+        );
+    }
+    // a board that can be programmed without its cable: how it is found, and a test of its Wi-Fi
+    if (installed && link) {
+        return (
+            <InstalledStep
+                boardName={props.boardName}
+                deviceId={props.deviceId}
+                vm={props.vm}
+                onFinish={props.onCancel}
+            />
         );
     }
     let outcome = 'installing';
@@ -530,8 +544,10 @@ const FirmwareStep = props => {
     );
 };
 FirmwareStep.propTypes = {
+    boardName: PropTypes.node,
     cause: PropTypes.string,
     causeValues: PropTypes.shape({board: PropTypes.string, firmware: PropTypes.string}),
+    deviceId: PropTypes.string,
     firmware: PropTypes.shape({erases: PropTypes.bool, kind: PropTypes.string, version: PropTypes.string})
         .isRequired,
     flashPercent: PropTypes.number,
@@ -539,7 +555,8 @@ FirmwareStep.propTypes = {
     log: PropTypes.string.isRequired,
     phase: PropTypes.oneOf(['uploading', 'success', 'error', 'timeout', 'aborted']).isRequired,
     onCancel: PropTypes.func.isRequired,
-    onRetry: PropTypes.func.isRequired
+    onRetry: PropTypes.func.isRequired,
+    vm: PropTypes.object
 };
 
 /**

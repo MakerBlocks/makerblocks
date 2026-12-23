@@ -21,9 +21,14 @@ program again afterwards. The editor says so before it installs.
 2. Set **Programming over Wi-Fi** to **On** and fill in **Wi-Fi SSID** (your network's name) and **Wi-Fi Password**.
    Only 2.4 GHz networks work. Under **Where to find this board** the dialog shows the address the board will have, such
    as `makerblocks-1a2b.local`.
-3. Connect the USB cable and upload a program. The board stores the network and joins it from then on.
-4. Connect the board once more over USB, so the editor learns its name and code.
-5. From now on: **Connect > Wi-Fi**, choose the board, and upload as usual.
+3. Connect the board with the USB cable and click **Test Wi-Fi** under the password. The board joins the network at once,
+   without an upload, and the editor then looks for it there. It tells you what is wrong: the password, a network the
+   board does not find, or a computer that does not reach the board. When it works, the board keeps the network and joins
+   it at every start. (Without the test, the next upload stores the network.)
+4. From now on: **Connect > Wi-Fi**, choose the board in the list, and upload as usual.
+
+You can do the same right after installing the firmware: the last screen shows everything about the board (its name on the
+network, its Bluetooth name, its code) and has a **Test Wi-Fi** button, which asks for your network if it knows none.
 
 Good to know:
 
@@ -32,16 +37,17 @@ Good to know:
 - Chrome may ask whether the page may reach devices on your local network. Allow it.
 - A web page cannot search your network, so the editor lists only the boards this browser has met: it keeps the name of
   every board whose firmware it installed or that it connected by USB. *Wi-Fi off* beside a name means that programming
-  over Wi-Fi was off when the board was last connected. On another computer, type the
-  board's address and its code (see *Finding a board, and its code*).
+  over Wi-Fi was off when the board was last connected. On another computer, choose **Provide my own name...** at the end
+  of the list and type the board's name or address. If the board needs its access code, the editor asks for it then and
+  remembers it (see *Finding a board, and its code*).
 - The computer and the board must be on the same network. Many guest and school networks keep devices apart; use the
   board's own hotspot there (see update mode).
 
 ## Over Bluetooth
 
 On the S3 boards this is on already: **Connect > Bluetooth**, then choose `MakerBlocks-...`. Programs take a few seconds,
-new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings. A computer the board has
-not met yet is asked for the board's code.
+new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings, and try it there with
+**Test Bluetooth** while the cable stays connected. A computer the board has not met yet is asked for the board's code.
 
 ## Finding a board, and its code
 
@@ -65,7 +71,7 @@ With **Code for programming without the cable** in the Board settings you choose
 The short code, the code over Bluetooth and the choice need firmware with API 1.11 or newer. With earlier firmware the
 code is 8 digits, for Wi-Fi only.
 
-## Update mode
+## Update mode (emergency recovery mode)
 
 When a program keeps the board from answering, start it in update mode. The program does not run, and the board waits for
 the editor over Wi-Fi and, on the S3 boards, Bluetooth.

@@ -17,6 +17,7 @@ import {followBoards} from '../../lib/wifi-boards';
 import {translateText} from '../../lib/makerblocks-l10n';
 
 import BoardLink from '../board-link/board-link.jsx';
+import {BluetoothTest, WifiTest} from '../connection-test/connection-test.jsx';
 import {ChangeFirmwareButtonBase} from '../change-firmware/change-firmware.jsx';
 import styles from './board-settings.css';
 
@@ -371,7 +372,7 @@ SettingSection.propTypes = {
  * @param {object} props - see propTypes
  * @returns {React.ReactElement} the body
  */
-const BoardSettingsPanel = ({firmware, view, onChoose, onClose, onReset}) => {
+const BoardSettingsPanel = ({firmware, tests, view, onChoose, onClose, onReset}) => {
     const [advanced, setAdvanced] = useState(false);
     const handleAdvanced = useCallback(event => setAdvanced(event.target.checked), []);
     return (
@@ -389,15 +390,17 @@ const BoardSettingsPanel = ({firmware, view, onChoose, onClose, onReset}) => {
             </div>
             {firmware}
             {view.settings.map(setting => (
-                <SettingSection
-                    advanced={advanced}
-                    boardName={view.boardName}
-                    connected={view.connected}
-                    key={setting.id}
-                    setting={setting}
-                    onChoose={onChoose}
-                    onReset={onReset}
-                />
+                <React.Fragment key={setting.id}>
+                    <SettingSection
+                        advanced={advanced}
+                        boardName={view.boardName}
+                        connected={view.connected}
+                        setting={setting}
+                        onChoose={onChoose}
+                        onReset={onReset}
+                    />
+                    {tests ? tests[setting.id] : null}
+                </React.Fragment>
             ))}
             {view.reach && (
                 <section
@@ -449,12 +452,35 @@ BoardSettingsPanel.propTypes = {
     onChoose: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
     onReset: PropTypes.func.isRequired,
+    /** What stands under a setting, by its id: the tests of Wi-Fi and Bluetooth. */
+    tests: PropTypes.objectOf(PropTypes.node),
     view: PropTypes.shape({
         boardName: PropTypes.string,
         connected: PropTypes.bool,
         reach: PropTypes.object,
         settings: PropTypes.arrayOf(PropTypes.object)
     }).isRequired
+};
+
+/**
+ * The tests of programming without the cable: under the Wi-Fi network, and under the Bluetooth setting, while they are
+ * on.
+ * @param {object} view - `boardSettingsView`
+ * @param {object} vm - the VM
+ * @returns {object} setting id -> the test
+ */
+const testsFor = ({deviceId, reach, settings}, vm) => {
+    if (!reach) return {};
+    const wifi = settings.some(({id}) => id === 'ota-password') ? 'ota-password' : 'ota-wifi';
+    return {
+        [wifi]: reach.wifi ? (
+            <WifiTest
+                deviceId={deviceId}
+                vm={vm}
+            />
+        ) : null,
+        'ota-bluetooth': reach.bluetooth ? <BluetoothTest vm={vm} /> : null
+    };
 };
 
 /**
@@ -489,6 +515,7 @@ const BoardSettings = ({vm}) => {
                         onOpen={handleClose}
                     />
                 )}
+                tests={testsFor(view, vm)}
                 view={view}
                 onChoose={handleChoose}
                 onClose={handleClose}

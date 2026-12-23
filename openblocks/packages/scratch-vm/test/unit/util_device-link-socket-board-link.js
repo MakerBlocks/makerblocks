@@ -81,3 +81,49 @@ test('right after a firmware install the board is asked for its name, also when 
     t.same(said.filter(({method}) => method === 'boardLink').map(({params}) => params), [link]);
     t.equal(socket._compatibility.modules.makerblocks_net, true);
 });
+
+const wifiTestSocket = answer => {
+    const socket = new WebSerialLinkSocket('WSERIALPORT');
+    const ran = [];
+    const said = [];
+    socket.setHandleMessage(message => said.push(message));
+    socket._ensureSession = () => Promise.resolve();
+    socket._session = {port: {}, isOpen: true};
+    socket._repl = {
+        exec: code => {
+            ran.push(code);
+            return Promise.resolve({stdout: /_wifi_test/.test(code) ?
+                `something the program printed\r\n${JSON.stringify(answer)}\r\n` :
+                JSON.stringify({name: 'makerblocks-1a2b', wifi: true, address: '192.168.1.57'})});
+        },
+        exitRaw: () => Promise.resolve()
+    };
+    return {socket, ran, said};
+};
+const ask = async ({socket, said}, network) => {
+    socket.sendMessage({jsonrpc: '2.0', id: 7, method: 'testWifi', params: network});
+    for (let i = 0; i < 50 && !said.some(({id}) => id === 7); i++) await new Promise(resolve => setImmediate(resolve));
+    return said.find(({id}) => id === 7);
+};
+
+test('a Wi-Fi test: the board joins the network, and then says where it is', async t => {
+    const rig = wifiTestSocket({result: 'joined', address: '192.168.1.57'});
+    const {result} = await ask(rig, {ssid: 'It\'s home', password: 'p\\w'});
+    t.same(result, {result: 'joined', address: '192.168.1.57'});
+    t.ok(rig.ran[0].includes("_wifi_test('It\\'s home', 'p\\\\w')"), 'quoted for Python');
+    t.same(rig.said.find(({method}) => method === 'boardLink').params.address, '192.168.1.57');
+    await rig.socket._testWifi({ssid: 'Home', password: null});
+    t.ok(rig.ran.some(code => code.includes("_wifi_test('Home', None)")), 'the password the board has');
+});
+
+test('a Wi-Fi test that fails changes nothing, and is not run over Wi-Fi itself', async t => {
+    const rig = wifiTestSocket({result: 'password'});
+    t.same((await ask(rig, {ssid: 'Home', password: 'secret'})).result, {result: 'password'});
+    t.notOk(rig.said.some(({method}) => method === 'boardLink'));
+    const wireless = wifiTestSocket({result: 'joined'});
+    wireless.socket._connection = {transport: 'wifi', wifi: {name: 'makerblocks-1a2b'}};
+    const refused = await ask(wireless, {ssid: 'Home', password: 'secret'});
+    t.match(refused.error.message, /over Wi-Fi/);
+    t.same(wireless.ran, []);
+    t.notMatch(JSON.stringify(refused), /secret/);
+});

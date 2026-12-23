@@ -217,6 +217,15 @@ class Serialport extends JSONRPC {
     }
 
     /**
+     * MakerBlocks: let the board join a Wi-Fi network now.
+     * @param {{ssid: string, password: ?string}} network - the network.
+     * @return {Promise<{result: string, address: ?string, detail: ?string}>} how it went.
+     */
+    testWifi (network) {
+        return this.sendRemoteRequest('testWifi', network);
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @return {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */
