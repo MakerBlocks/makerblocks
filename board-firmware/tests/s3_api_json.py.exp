@@ -1,7 +1,7 @@
 one line True starts {
 pieces True every piece under 128 True joined is api() True frozen as strings True
 round trip True version constant True True
-keys ['apiVersion', 'board', 'modules'] apiVersion 1.10.0 board spotpear-s3-amoled-143
+keys ['apiVersion', 'board', 'modules'] apiVersion 1.11.0 board spotpear-s3-amoled-143
 version match True
 modules ['makerblocks_msg', 'makerblocks_json', 'es8311', 'ble_serial', 'cst820', 'ota', 'es7210', 'amoled', 'makerblocks', 'makerblocks_board', 'battery', 'makerblocks_net', 'makerblocks_web', 'power', 'makerblocks_qr', 'led', 'button']
 makerblocks functions 142 listed 142 missing [] extra []

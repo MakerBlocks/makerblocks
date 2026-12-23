@@ -38,7 +38,7 @@ import makerblocks_sound
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.10.0"
+API_VERSION = "1.11.0"
 
 I2C_ID = 0  # the hardware controller of I2C #1, the board's own bus
 

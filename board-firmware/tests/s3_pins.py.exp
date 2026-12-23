@@ -1,4 +1,4 @@
-API_VERSION 1.10.0 PIN_MAP {} adc () touch gpios 1 .. 14
+API_VERSION 1.11.0 PIN_MAP {} adc () touch gpios 1 .. 14
 require_api('1.0') True
 set_pin RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
 set_pwm RuntimeError: pin 1: the S3 AMOLED board has no user pins (only I2C, UART and USB pa
