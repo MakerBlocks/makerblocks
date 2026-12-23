@@ -22,7 +22,7 @@
     "recovery": ["reset-pulse", "reacquire"]
   },
   "firmware": {
-    "version": "e69a4c8ad4",
+    "version": "7a587710f9",
     "chip": "esp32c3",
     "flashSize": "16MB",
     "flashFreq": "80m",
@@ -30,36 +30,36 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/e69a4c8ad4/bootloader.bin",
+        "url": "firmware/7a587710f9/bootloader.bin",
         "size": 17648,
         "sha256": "e0ba744f228702cdb2f4410e0ad1c49d4513789491223787aaa23927804d423a"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/e69a4c8ad4/partition-table.bin",
+        "url": "firmware/7a587710f9/partition-table.bin",
         "size": 3072,
         "sha256": "3bb88e6d4a47e43923d12d87dfbf93fbfa1e9f44c4ffb5c641f55388bd76e1ef"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/e69a4c8ad4/ota_data_initial.bin",
+        "url": "firmware/7a587710f9/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/e69a4c8ad4/micropython.bin",
-        "size": 2924384,
-        "sha256": "1c2b3317172d57b1de586510935fe20c0e3a10e6d4227eeceb3bcb790a2e3852"
+        "url": "firmware/7a587710f9/micropython.bin",
+        "size": 2924432,
+        "sha256": "07cd74d587d71232aa6379a6ca980c7c5971e28038d2e078b038dce48f04ee0c"
       }
     ],
     "apiVersion": "1.11.0",
     "flashMode": "dio",
     "built": "2026-12-24",
-    "release": "fw-spotpear-c3-minitv-144-1.11.0-e69a4c8ad4"
+    "release": "fw-spotpear-c3-minitv-144-1.11.0-7a587710f9"
   },
   "blocks": "blocks.json",
   "blocksVersion": 3,

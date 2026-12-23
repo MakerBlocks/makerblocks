@@ -22,7 +22,7 @@
     "recovery": ["reset-pulse", "reacquire"]
   },
   "firmware": {
-    "version": "e69a4c8ad4",
+    "version": "7a587710f9",
     "chip": "esp32s3",
     "flashSize": "8MB",
     "flashMode": "dio",
@@ -31,35 +31,35 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/e69a4c8ad4/bootloader.bin",
+        "url": "firmware/7a587710f9/bootloader.bin",
         "size": 19296,
         "sha256": "2c774a0dbc6529bdace57bee121b116d31d9646c2adfeb547fe084fb22770885"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/e69a4c8ad4/partition-table.bin",
+        "url": "firmware/7a587710f9/partition-table.bin",
         "size": 3072,
         "sha256": "79e6427517eaf31c33c6ca0a482d7ed0959c535d42aab138e96b3df340577231"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/e69a4c8ad4/ota_data_initial.bin",
+        "url": "firmware/7a587710f9/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/e69a4c8ad4/micropython.bin",
-        "size": 2799600,
-        "sha256": "214afaed4c03897ca9e38e6d4ace5e85a782b086367841230121ef10f28da9c6"
+        "url": "firmware/7a587710f9/micropython.bin",
+        "size": 2799616,
+        "sha256": "786bdb3a278e805cad9e38102fa6f8bd58350aa1e3f7a6f521964005dbfad782"
       }
     ],
     "apiVersion": "1.11.0",
     "built": "2026-12-24",
-    "release": "fw-spotpear-s3-amoled-143-1.11.0-e69a4c8ad4"
+    "release": "fw-spotpear-s3-amoled-143-1.11.0-7a587710f9"
   },
   "blocks": "blocks.json",
   "python": {
