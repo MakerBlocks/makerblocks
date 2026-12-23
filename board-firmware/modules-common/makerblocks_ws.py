@@ -3,9 +3,10 @@
 #
 #   GET /            a page that says which board this is
 #   GET /info        {"name": ..., "board": ...}, for the editor to see that the board is on
-#   WebSocket /      the board sends {"nonce": hex, ...}; the editor answers with the hex HMAC-SHA256 of the nonce, its
-#                    key the board's code (makerblocks_net.code()); "ok", then the REPL's bytes in binary messages,
-#                    and a text message "." every 3 s: a board that was reset says no goodbye, so silence means it
+#   WebSocket /      the board sends {"nonce": hex, "code": whether it asks for one, ...}; the editor answers with the
+#                    hex HMAC-SHA256 of the nonce, its key the board's code (makerblocks_net.code()); "ok", then the
+#                    REPL's bytes in binary messages, and a text message "." every 3 s: a board that was reset says no
+#                    goodbye, so silence means it
 # The code itself never crosses the network. After five wrong answers the board refuses everyone for a minute.
 import binascii
 import hashlib
@@ -20,21 +21,11 @@ import makerblocks_net
 PORT = 8266
 _SO_CALLBACK = 20  # MicroPython: setsockopt(SOL_SOCKET, 20, function) calls it when the socket has something
 _MP_STREAM_POLL = 3
-_MAX_WRONG = 5
-_LOCK_MS = 60000
 _BEAT_MS = 3000
 
 _server = None
 _link = None  # the editor's connection
-_wrong = 0
-_locked_at = 0
 _beat = None
-
-
-def hmac(key, message):
-    key = key + bytes(64 - len(key))
-    inner = hashlib.sha256(bytes(b ^ 0x36 for b in key) + message).digest()
-    return hashlib.sha256(bytes(b ^ 0x5C for b in key) + inner).digest()
 
 
 def _accept_key(key):
@@ -91,7 +82,8 @@ class Link(io.IOBase):
         self._rx = b""
         self._before = None  # the stream the REPL used until now (Bluetooth)
         self._send(1, json.dumps({"makerblocks": 1, "name": makerblocks_net.name(), "board": board(),
-                                  "nonce": binascii.hexlify(self.nonce).decode()}))
+                                  "nonce": binascii.hexlify(self.nonce).decode(),
+                                  "code": bool(makerblocks_net.code())}))
         sock.settimeout(0)
         sock.setsockopt(socket.SOL_SOCKET, _SO_CALLBACK, self._ready)
 
@@ -144,16 +136,15 @@ class Link(io.IOBase):
             self.sock.setsockopt(socket.SOL_SOCKET, _SO_CALLBACK, os.dupterm_notify if on else None)
 
     def _check(self, answer):
-        global _link, _wrong, _locked_at
-        want = binascii.hexlify(hmac(makerblocks_net.code().encode(), self.nonce))
-        if answer.strip() != want:
-            _wrong += 1
-            if _wrong >= _MAX_WRONG:
-                _locked_at = time.ticks_ms()
+        global _link
+        try:
+            answer = binascii.unhexlify(answer.strip())
+        except ValueError:
+            answer = b""
+        if not makerblocks_net._proves(self.nonce, answer):
             self._send(1, "wrong code")
             self.close()
             return
-        _wrong = 0
         if _link is not None and _link is not self:
             _link.close()  # the editor's page was reloaded: the newer connection is the one that counts
         _link = self
@@ -243,7 +234,7 @@ def _serve(sock):
             break
         if h.lower().startswith(b"sec-websocket-key:"):
             key = h.split(b":", 1)[1].strip()
-    if key and not (_wrong >= _MAX_WRONG and time.ticks_diff(time.ticks_ms(), _locked_at) < _LOCK_MS):
+    if key and not makerblocks_net._refuses():
         sock.write(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                    b"Sec-WebSocket-Accept: " + _accept_key(key) + b"\r\n\r\n")
         Link(sock)

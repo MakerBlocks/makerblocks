@@ -78,7 +78,7 @@ reopening the port; the polyfill turns that into a LINE_CODING write on the same
 | 0 | protocol_version u8 | 1 |
 | 1 | mode u8 | 0 bridge, 1 direct |
 | 2 | max_payload u16 | largest TXD write / RXD notification = min(ATT_MTU − 3, 512); 20 until the MTU exchange has happened |
-| 4 | features u16 | bit0 HAS_EN, bit1 HAS_BOOT, bit2 HAS_POWER, bit3 HAS_BREAK, bit4 CREDITS, bit5 LINE_CODING, bit6 HW_FLOW, bit7 NUS_COMPAT, bit8 BOOTLOADER_CMD, bit9 USB_CDC |
+| 4 | features u16 | bit0 HAS_EN, bit1 HAS_BOOT, bit2 HAS_POWER, bit3 HAS_BREAK, bit4 CREDITS, bit5 LINE_CODING, bit6 HW_FLOW, bit7 NUS_COMPAT, bit8 BOOTLOADER_CMD, bit9 USB_CDC, bit10 CODE_REQUIRED (section 9) |
 | 6 | rx_buffer u16 | target → host ring, bytes |
 | 8 | tx_buffer u16 | host → target ring, bytes |
 | 10 | fw_major, fw_minor, fw_patch u8 | firmware version |
@@ -152,6 +152,14 @@ only. The bridge never touches EN or BOOT on its own.
 RTS rising edge `machine.reset()`, BREAK is ignored; features = CREDITS | LINE_CODING |
 BOOTLOADER_CMD. Firmware updates in direct mode use the MicroPython OTA API, never the ROM (the
 radio dies on reset).
+
+A board may ask for a code (six characters, shown by the editor and in the board's update mode).
+INFO then has CODE_REQUIRED and is 32 bytes long: a nonce of 16 bytes follows the record. The host's
+first write to TXD is the answer, the first 16 bytes of HMAC-SHA256 with the code as the key and the
+nonce as the message; it takes no credits. The host then reads INFO again. CODE_REQUIRED is gone:
+the answer was right, and the host goes on with LINE_CODING, CTRL_LINES and CREDITS. It is still
+there, with another nonce: the answer was wrong. Until the right answer the board ignores every
+other write and sends nothing. After five wrong answers it refuses all of them for a minute.
 
 ## 10. Conformance checks
 

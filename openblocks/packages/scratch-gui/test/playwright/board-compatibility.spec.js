@@ -129,8 +129,9 @@ const expectConnected = async (page, toastText) => {
  * @param root0.successAfterMs
  * @param root0.verdict
  * @param root0.lines
+ * @param root0.link - what the board says about how it is found without its cable (firmware with makerblocks_net)
  */
-const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true} = {}) =>
+const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true, link = null} = {}) =>
     page.evaluate(options => {
         const {vm} = window.__makerblocksTestHooks;
         vm.uploadFirmwareToPeripheral = () => {
@@ -145,6 +146,7 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
             }
             const report = () => {
                 if (!options.verdict) return;
+                if (options.link) vm.runtime.emit('BOARD_LINK', Object.assign({deviceId: 'makerblocks'}, options.link));
                 vm.runtime.reportBoardCompatibility({
                     deviceId: 'makerblocks',
                     peripheralId: 1,
@@ -157,6 +159,7 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
                     firmwareVersion: manifest.firmware.version,
                     expectedVersion: manifest.firmware.version,
                     features: [],
+                    modules: {makerblocks_net: Boolean(options.link)},
                     api: null,
                     updateAvailable: false,
                     boardNewer: false,
@@ -174,7 +177,7 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
             setTimeout(report, options.verdictAfterMs);
             setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false}), options.successAfterMs);
         };
-    }, {verdictAfterMs, successAfterMs, verdict, lines});
+    }, {verdictAfterMs, successAfterMs, verdict, lines, link});
 
 test.describe('Offline mode', () => {
     test('picking a board lands in the editor with nothing verified and no connection', async ({page}) => {
@@ -405,6 +408,76 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await page.getByTestId('flash-log-toggle').click();
         await expect(page.getByTestId('flash-log')).toContainText('Writing app: 40%');
         await expectConnected(page, 'up to date');
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('after an install the dialog says how the board is found, and tests its Wi-Fi', async ({page}) => {
+        const shot = async name => {
+            if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/${name}.png`});
+        };
+        const pageErrors = await openWithFakeBoard(page, {});
+        // the board answers on the network, for a page that asks for it
+        await page.route('**/info', route => route.fulfill({
+            headers: {'access-control-allow-origin': '*'}, json: {makerblocks: 1, name: 'makerblocks-3f07', board: 'c3'}
+        }));
+        await connectAndExpect(page, 'unknownSoftware');
+        const link = {
+            name: 'makerblocks-3f07',
+            ssid: '',
+            address: '',
+            wifi: false,
+            bluetooth: false,
+            code: 'K7MR4X',
+            bluetoothName: '',
+            hotspot: ['MakerBlocks-3F07', 'MAKEK7MR4X']
+        };
+        await stubFlash(page, {verdictAfterMs: 500, successAfterMs: 500, lines: false, link});
+        await page.getByTestId('connect-flash').click();
+        const step = page.getByTestId('connect-outcome');
+        await expect(step).toHaveAttribute('data-outcome', 'installed', {timeout: 20000});
+        await expect(step).toHaveText(`Firmware ${await editorApi(page)} installed`);
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
+        const details = page.getByTestId('installed-details');
+        await expect(details).toContainText('makerblocks-3f07.local');
+        await expect(details).toContainText('MAKEK7MR4X');
+        await expect(page.getByTestId('installed-finish')).toHaveText('Finish, no test');
+        await shot('06-installed');
+
+        await page.evaluate(said => {
+            const {vm} = window.__makerblocksTestHooks;
+            vm.runtime.peripheralExtensions.makerblocks.scanWifi = () => Promise.resolve({result: 'found',
+                networks: [
+                    {ssid: 'Home Net', rssi: -48, secured: true}, {ssid: 'Cafe', rssi: -72, secured: false}
+                ]});
+            vm.runtime.peripheralExtensions.makerblocks.testWifi = ({ssid, password}) => {
+                if (password !== 'right') return Promise.resolve({result: 'password'});
+                vm.runtime.emit('BOARD_LINK', Object.assign({deviceId: 'makerblocks'}, said,
+                    {ssid, address: '192.168.1.57', wifi: true}));
+                return Promise.resolve({result: 'joined', address: '192.168.1.57'});
+            };
+        }, link);
+        await page.getByTestId('installed-test').click();
+        await page.getByTestId('network-picker').click();
+        await expect(page.getByTestId('network')).toHaveText(['Home Net', 'Cafe']);
+        await shot('07-installed-networks');
+        await page.getByTestId('network').first()
+            .click();
+        await page.getByTestId('installed-password').fill('wrong');
+        await shot('07-installed-network');
+        await page.getByTestId('installed-test').click();
+        const result = page.getByTestId('wifi-test-result');
+        await expect(result).toHaveAttribute('data-outcome', 'password');
+        await result.scrollIntoViewIfNeeded();
+        await shot('08-installed-wrong-password');
+        await page.getByTestId('installed-password').fill('right');
+        await page.getByTestId('installed-test').click();
+        await expect(result).toHaveAttribute('data-outcome', 'works', {timeout: 15000});
+        await expect(details).toContainText('Home Net');
+        await result.scrollIntoViewIfNeeded();
+        await shot('09-installed-works');
+        await page.getByTestId('installed-finish').click();
+        await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
         expect(pageErrors).toEqual([]);
     });
 

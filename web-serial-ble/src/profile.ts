@@ -57,6 +57,7 @@ export const FEATURE = {
   NUS_COMPAT: 1 << 7,
   BOOTLOADER_CMD: 1 << 8,
   USB_CDC: 1 << 9,
+  CODE_REQUIRED: 1 << 10,
 } as const
 
 export const INFO_LENGTH = 16 as const

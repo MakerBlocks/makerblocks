@@ -1,0 +1,184 @@
+@import "../../css/colors.css";
+
+/* The list is dark, so that the Wi-Fi symbols are white and grey as people know them. */
+$list: hsla(225, 20%, 22%, 1);
+$list-on: hsla(225, 18%, 34%, 1);
+$unlit: hsla(0, 100%, 100%, 0.32);
+
+.picker {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 0.4rem;
+}
+
+.field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid hsla(0, 0%, 0%, 0.25);
+    border-radius: 0.25rem;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.field:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.back {
+    flex: 0 0 auto;
+}
+
+.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.empty {
+    color: $text-primary-transparent;
+}
+
+.arrow {
+    flex-shrink: 0;
+    width: 0;
+    height: 0;
+    border: 0.3rem solid transparent;
+    border-top-color: currentColor;
+    transform: translateY(0.15rem);
+}
+
+.list {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    right: 0;
+    max-height: 17rem;
+    overflow-y: auto;
+    padding: 0.35rem;
+    /* above the dialog's foot */
+    scroll-margin-bottom: 7.5rem;
+    border-radius: 0.5rem;
+    background: $list;
+    box-shadow: 0 0.35rem 1rem hsla(0, 0%, 0%, 0.35);
+    color: $ui-white;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.35rem;
+}
+
+.option {
+    cursor: pointer;
+}
+
+.active {
+    background: $list-on;
+}
+
+.selected {
+    font-weight: bold;
+}
+
+.gone {
+    color: $ui-white-dim;
+}
+
+.last {
+    margin-top: 0.35rem;
+    border-top: 1px solid $ui-white-transparent;
+    border-radius: 0 0 0.35rem 0.35rem;
+}
+
+.status {
+    font-size: 0.8rem;
+    color: $ui-white-dim;
+}
+
+.note {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: normal;
+}
+
+.symbol,
+.place {
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.6rem;
+}
+
+.place {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.arc {
+    fill: none;
+    stroke: $unlit;
+    stroke-width: 2.6;
+}
+
+.arc.lit {
+    stroke: $ui-white;
+}
+
+.dot {
+    fill: $unlit;
+}
+
+.dot.lit {
+    fill: $ui-white;
+}
+
+.cross,
+.cross-edge {
+    stroke: $ui-white;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.cross-edge {
+    stroke: $list;
+    stroke-width: 4.5;
+}
+
+.lock {
+    fill: $ui-white;
+}
+
+.lock-edge {
+    fill: $list;
+}
+
+.active .lock-edge {
+    fill: $list-on;
+}
+
+.active .cross-edge {
+    stroke: $list-on;
+}
+
+.shackle {
+    fill: none;
+    stroke: $ui-white;
+    stroke-width: 1.5;
+}

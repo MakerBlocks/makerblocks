@@ -34,7 +34,7 @@ import makerblocks_sound
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.10.0"
+API_VERSION = "1.11.0"
 
 
 def _version_parts(text, what):

@@ -1,30 +1,51 @@
 /**
- * OpenBlock / MakerBlocks: which board on the network, in the connect dialog's transport step: the boards this browser
- * knows (lib/wifi-boards.js) with whether they answer now, or one typed in. A page cannot look for boards itself.
+ * OpenBlock / MakerBlocks: which board on the network, in the connect dialog's transport step: a list of the boards
+ * this browser knows (lib/wifi-boards.js) with whether they answer now, and as its last entry one whose name the person
+ * gives. A page cannot look for boards itself. The access code is asked for once the board wanted it.
  */
-import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import {useWifiBoards} from '../../lib/wifi-boards';
+import BoardCode from './board-code.jsx';
 import styles from './connection-modal.css';
 
 const messages = defineMessages({
+    board: {
+        id: 'gui.connection.wifi.board',
+        defaultMessage: 'Board',
+        description: 'Label of the list of boards on the network in the connection dialog'
+    },
+    own: {
+        id: 'gui.connection.wifi.ownName',
+        defaultMessage: 'Provide my own name…',
+        description: 'Last entry of the list of boards on the network: the person types the name of the board'
+    },
     address: {
         id: 'gui.connection.wifi.address',
         defaultMessage: 'Name or address',
         description: 'Field of the connection dialog for a board on the network that is not in the list'
     },
-    code: {
-        id: 'gui.connection.wifi.code',
-        defaultMessage: 'Code (8 digits)',
-        description: 'Field of the connection dialog for the code that lets the editor program a board over Wi-Fi'
-    },
     forget: {
         id: 'gui.connection.wifi.forget',
         defaultMessage: 'Forget {board}',
         description: 'Button that removes a board from the list of boards on the network'
+    },
+    online: {
+        id: 'gui.connection.wifi.online',
+        defaultMessage: 'Online',
+        description: 'Behind the name of a board on the network that answers now'
+    },
+    off: {
+        id: 'gui.connection.wifi.off',
+        defaultMessage: 'Wi-Fi off',
+        description: 'Behind the name of a board that did not take programs over Wi-Fi when last connected'
+    },
+    offline: {
+        id: 'gui.connection.wifi.offline',
+        defaultMessage: 'No answer',
+        description: 'Behind the name of a board on the network that does not answer now'
     }
 });
 
@@ -34,13 +55,6 @@ const PROBLEMS = {
             defaultMessage="The board did not answer. Is it on, and is this computer on the same Wi-Fi network? The browser may also ask for permission to reach devices on your network: allow it." // eslint-disable-line @stylistic/max-len
             description="Connection dialog: no board answered at the address on the network"
             id="gui.connection.wifi.unreachable"
-        />
-    ),
-    code: (
-        <FormattedMessage
-            defaultMessage="The board refused the code. In update mode it shows the code on its screen; over USB the editor learns it by itself." // eslint-disable-line @stylistic/max-len
-            description="Connection dialog: the board on the network did not accept the code"
-            id="gui.connection.wifi.wrongCode"
         />
     ),
     insecure: (
@@ -54,6 +68,9 @@ const PROBLEMS = {
 
 const IP_ADDRESS = /^[\d.]+$|:/;
 
+/** The list's entry for a board whose name is typed in; no board has this name. */
+const OWN = '';
+
 /**
  * @param {string} text - a name, `name.local` or an address
  * @returns {{name: ?string, address: ?string}} where the board is
@@ -65,37 +82,71 @@ const whereIs = text => {
         {name: place.replace(/\.local$/i, '') || null, address: null};
 };
 
-const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
+const keyOf = entry => entry.name || entry.address;
+
+/**
+ * @param {object} entry - a known board
+ * @returns {?string} which of the messages says how it is; null while it is asked
+ */
+const stateOf = entry => {
+    if (entry.online) return 'online';
+    if (entry.wifi === false) return 'off';
+    return entry.online === null ? null : 'offline';
+};
+
+const WifiBoards = ({boardId, last, look, problem, onSelect, onSubmit}) => {
     const intl = useIntl();
     const {boards, forget} = useWifiBoards(boardId, look);
-    // An entry's name or address; null: the typed one. After a failure the dialog comes back with what was tried
-    const [chosen, setChosen] = useState(last && !last.typed ? last.name || last.address : null);
-    const [place, setPlace] = useState(last && last.typed ? last.name || last.address : '');
+    // An entry's key, OWN, or null while the person chose none. After a failure the dialog comes back with what was
+    // tried
+    const [picked, setPicked] = useState(last ? (last.typed ? OWN : keyOf(last)) : null);
+    const [place, setPlace] = useState(last && last.typed ? keyOf(last) : '');
     const [code, setCode] = useState('');
-    const keyOf = entry => entry.name || entry.address;
-    const current = boards.find(entry => keyOf(entry) === chosen);
+    const likely = boards.find(entry => entry.online) || boards.find(entry => entry.wifi !== false) || boards[0];
+    const current = picked === OWN ? null : (boards.find(entry => keyOf(entry) === picked) || likely || null);
+    const chosen = current ? keyOf(current) : OWN;
+    const typed = whereIs(place);
+    // the board that asked for its code is still the one chosen
+    const asked = problem === 'code' && last && (current ? !last.typed && chosen === keyOf(last) :
+        Boolean(last.typed) && keyOf(typed) === keyOf(last));
+    const typedCode = asked ? code.trim() : '';
     useEffect(() => {
-        if (!chosen && !place && boards.length) setChosen(keyOf(boards.find(entry => entry.online) || boards[0]));
-    }, [boards, chosen, place]);
-    useEffect(() => {
-        if (current) {
-            onSelect({name: current.name || null, address: current.address || null, code: code || current.code});
-        } else if (place.trim() && code.trim()) {
-            onSelect(Object.assign(whereIs(place), {code: code.trim(), typed: true}));
+        if (asked && !typedCode) {
+            onSelect(null);
+        } else if (current) {
+            onSelect({
+                name: current.name || null,
+                address: current.address || null,
+                code: typedCode || current.code || ''
+            });
+        } else if (keyOf(typed)) {
+            onSelect(Object.assign(typed, {code: typedCode, typed: true}));
         } else onSelect(null);
         // `current` is a new object whenever a board answers: what counts of it is named
-    }, [current && keyOf(current), current && current.address, place, code, onSelect]);
-    const handlePlace = useCallback(event => {
-        setChosen(null);
-        setPlace(event.target.value);
+    }, [chosen, current && current.address, current && current.code, place, asked, typedCode, onSelect]);
+    const handlePick = useCallback(event => {
+        setPicked(event.target.value);
+        setCode('');
     }, []);
-    const handleCode = useCallback(event => setCode(event.target.value.replace(/\s/g, '')), []);
+    const handlePlace = useCallback(event => {
+        setPicked(OWN);
+        setPlace(event.target.value);
+        setCode('');
+    }, []);
+    const handlePlaceKey = useCallback(event => {
+        if (event.key === 'Enter' && keyOf(typed) && !asked) onSubmit();
+    }, [place, asked, onSubmit]);
+    const handleCode = useCallback(event => setCode(event.target.value), []);
+    const handleForget = useCallback(() => {
+        setPicked(null);
+        forget(current);
+    }, [current]);
     return (
         <div
             className={styles.wifiBoards}
             data-testid="wifi-boards"
         >
-            {problem && PROBLEMS[problem] ? (
+            {PROBLEMS[problem] ? (
                 <div
                     className={styles.wifiProblem}
                     data-testid="wifi-problem"
@@ -104,97 +155,102 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
                     {PROBLEMS[problem]}
                 </div>
             ) : null}
-            {boards.map(entry => (
-                <div
-                    className={styles.wifiBoard}
-                    key={keyOf(entry)}
-                >
-                    <label className={styles.wifiBoardName}>
-                        <input
-                            checked={chosen === keyOf(entry)}
-                            data-testid={`wifi-board-${keyOf(entry)}`}
-                            name="wifi-board"
-                            type="radio"
-                            // eslint-disable-next-line react/jsx-no-bind
-                            onChange={() => {
-                                setChosen(keyOf(entry));
-                                setPlace('');
-                                setCode('');
-                            }}
-                        />
-                        {keyOf(entry)}
-                    </label>
-                    <span className={classNames(styles.transportChip, {[styles.wifiOnline]: entry.online})}>
-                        {entry.online === null ? '…' : entry.online ? (
-                            <FormattedMessage
-                                defaultMessage="Online"
-                                description="Chip of a board on the network that answers now"
-                                id="gui.connection.wifi.online"
-                            />
-                        ) : (
-                            <FormattedMessage
-                                defaultMessage="No answer"
-                                description="Chip of a board on the network that does not answer now"
-                                id="gui.connection.wifi.offline"
-                            />
-                        )}
-                    </span>
+            <div className={styles.wifiTyped}>
+                <label>
+                    <span>{intl.formatMessage(messages.board)}</span>
+                    <select
+                        data-testid="wifi-board"
+                        value={chosen}
+                        onChange={handlePick}
+                    >
+                        {boards.map(entry => (
+                            <option
+                                key={keyOf(entry)}
+                                value={keyOf(entry)}
+                            >
+                                {[keyOf(entry), stateOf(entry) && intl.formatMessage(messages[stateOf(entry)])]
+                                    .filter(Boolean).join(' · ')}
+                            </option>
+                        ))}
+                        <option value={OWN}>{intl.formatMessage(messages.own)}</option>
+                    </select>
+                </label>
+                {current ? (
                     <button
-                        aria-label={intl.formatMessage(messages.forget, {board: keyOf(entry)})}
+                        aria-label={intl.formatMessage(messages.forget, {board: chosen})}
                         className={styles.wifiForget}
-                        title={intl.formatMessage(messages.forget, {board: keyOf(entry)})}
-                        // eslint-disable-next-line react/jsx-no-bind
-                        onClick={() => forget(entry)}
+                        data-testid="wifi-forget"
+                        title={intl.formatMessage(messages.forget, {board: chosen})}
+                        onClick={handleForget}
                     >
                         {'×'}
                     </button>
+                ) : null}
+            </div>
+            {current && stateOf(current) === 'off' ? (
+                <div
+                    className={styles.wifiProblem}
+                    data-testid="wifi-off"
+                >
+                    <FormattedMessage
+                        defaultMessage="Programming over Wi-Fi was off when {board} was last connected. Connect it by USB, turn that on in the Board settings and test it there." // eslint-disable-line @stylistic/max-len
+                        description="Connection dialog: the chosen board does not take programs over Wi-Fi yet"
+                        id="gui.connection.wifi.offHint"
+                        values={{board: chosen}}
+                    />
                 </div>
-            ))}
-            <div className={styles.wifiTyped}>
-                <label>
-                    <span>{intl.formatMessage(messages.address)}</span>
-                    <input
-                        data-testid="wifi-address"
-                        placeholder="makerblocks-1a2b"
-                        spellCheck="false"
-                        value={place}
-                        onChange={handlePlace}
-                    />
-                </label>
-                <label>
-                    <span>{intl.formatMessage(messages.code)}</span>
-                    <input
-                        data-testid="wifi-code"
-                        inputMode="numeric"
-                        placeholder="12345678"
-                        value={code}
-                        onChange={handleCode}
-                    />
-                </label>
-            </div>
-            <div className={styles.wifiHint}>
-                <FormattedMessage
-                    defaultMessage="A browser cannot search the network. Boards appear here once you connected them by USB with “Programming over Wi-Fi” on in the Board settings." // eslint-disable-line @stylistic/max-len
-                    description="Connection dialog: where the list of boards on the network comes from"
-                    id="gui.connection.wifi.hint"
+            ) : null}
+            {current ? null : (
+                <React.Fragment>
+                    <div className={styles.wifiTyped}>
+                        <label>
+                            <span>{intl.formatMessage(messages.address)}</span>
+                            <input
+                                data-testid="wifi-address"
+                                placeholder="makerblocks-1a2b"
+                                spellCheck="false"
+                                value={place}
+                                onChange={handlePlace}
+                                onKeyDown={handlePlaceKey}
+                            />
+                        </label>
+                    </div>
+                    <div className={styles.wifiHint}>
+                        <FormattedMessage
+                            defaultMessage="A browser cannot search the network. Boards appear here once this browser installed their firmware or connected them by USB." // eslint-disable-line @stylistic/max-len
+                            description="Connection dialog: where the list of boards on the network comes from"
+                            id="gui.connection.wifi.hint"
+                        />
+                    </div>
+                </React.Fragment>
+            )}
+            {asked ? (
+                <BoardCode
+                    kind="wifi"
+                    problem={{name: keyOf(last), reason: last.code ? 'wrong' : 'missing'}}
+                    value={code}
+                    onChange={handleCode}
+                    onSubmit={onSubmit}
                 />
-            </div>
-            <div className={styles.wifiHint}>
-                <FormattedMessage
-                    defaultMessage="No Wi-Fi set up on the board yet? Let it start, then hold BOOT for 3 seconds: its screen shows a Wi-Fi name and a code. Join that Wi-Fi with this computer (the code is the password), then type the address and the code from the screen." // eslint-disable-line @stylistic/max-len
-                    description="Connection dialog: reaching a board that knows no network, in its update mode"
-                    id="gui.connection.wifi.hintOwnNetwork"
-                />
-            </div>
+            ) : null}
         </div>
     );
 };
 
 WifiBoards.propTypes = {
     boardId: PropTypes.string,
-    last: PropTypes.shape({address: PropTypes.string, name: PropTypes.string, typed: PropTypes.bool}),
+    /** What was tried last. */
+    last: PropTypes.shape({
+        address: PropTypes.string,
+        code: PropTypes.string,
+        name: PropTypes.string,
+        typed: PropTypes.bool
+    }),
     look: PropTypes.func,
+    /** The board to connect, or null while there is none. */
     onSelect: PropTypes.func.isRequired,
+    /** Enter in a field. */
+    onSubmit: PropTypes.func.isRequired,
     problem: PropTypes.string
 };
 

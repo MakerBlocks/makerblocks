@@ -149,6 +149,7 @@ export function decodeFeatures(features: number): FeatureFlags {
     nusCompat: (features & FEATURE.NUS_COMPAT) !== 0,
     bootloaderCmd: (features & FEATURE.BOOTLOADER_CMD) !== 0,
     usbCdc: (features & FEATURE.USB_CDC) !== 0,
+    codeRequired: (features & FEATURE.CODE_REQUIRED) !== 0,
   }
 }
 

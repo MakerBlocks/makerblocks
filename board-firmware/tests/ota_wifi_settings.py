@@ -14,8 +14,30 @@ print(open("wifi.ini").read())
 net._config = None
 print("read back", net.config())
 c = net.code()
-print("code", len(c), c.isdigit(), net.code() == c)
+print("code", len(c), all(ch in "34679ACDEFHJKMNPRTWXY" for ch in c), net.code() == c)
 print("name", net.name(), "info", sorted(json.loads(net.info())))
+print("Bluetooth name of a board without", repr(net.bluetooth_name()))
+net._bluetooth = "BOX128"
+said = json.loads(net.info())
+print("the future names", said["wifi"], said["name"], said["bluetooth"], said["bluetoothName"], said["code"] == c)
+print("hotspot's password", said["hotspot"][1] == "MAKE" + c)
+nonce = b"n" * 16
+answer = net._hmac(c.encode(), nonce)
+print("proves", net._proves(nonce, answer), net._proves(nonce, answer[:16]), net._proves(nonce, answer[:4]), net._proves(nonce, b""),
+      net._proves(nonce, bytes(16)))
+net._proves(nonce, bytes(16)), net._proves(nonce, bytes(16))
+print("five wrong ones", net._refuses(), net._proves(nonce, answer))
+net._locked_at -= 61000
+print("a minute later", net._refuses(), net._proves(nonce, answer))
+net.use_code(False)
+print("without a code", repr(net.code()), repr(json.loads(net.info())["code"]), net._proves(nonce, b""), net.hotspot(),
+      network.WLAN(1).security)
+net.use_code()
+print("with one again", net.code() == c)
+net.save(code="57646548")
+print("8 digits of an earlier firmware", net.code(), net.hotspot()[1])
+net.use_code()
+print("give way to", len(net.code()))
 with open("wifi.ini", "w") as f:
     f.write("[wifi]\n; by hand\nSSID = Home Net\r\npassword=a=b\nota_wifi = Yes\nnonsense\nname=robot\n")
 net._config = None
@@ -26,9 +48,9 @@ net.leave()
 print("left", network.WLAN(0).log[-1])
 network.WLAN(0).refuse = True
 print("refused", net.join("Third", "pw", 0.1), repr(net.address()))
-print("hotspot", net.hotspot()[0], network.WLAN(1).ssid, len(network.WLAN(1).password))
+print("hotspot", net.hotspot()[0], network.WLAN(1).ssid, len(network.WLAN(1).password), network.WLAN(1).security)
 net.save(password=None)
 print("password" in open("wifi.ini").read())
 
-print("hmac", binascii.hexlify(ws.hmac(b"Jefe", b"what do ya want for nothing?")).decode())
+print("hmac", binascii.hexlify(net._hmac(b"Jefe", b"what do ya want for nothing?")).decode())
 print("accept", ws._accept_key(b"dGhlIHNhbXBsZSBub25jZQ=="))

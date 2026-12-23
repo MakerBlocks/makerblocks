@@ -30,6 +30,7 @@ for b in p["characteristics"]["STATUS"]["sticky_bits"]:
     sticky |= 1 << p["characteristics"]["STATUS"]["bits"][b]
 check("status sticky mask", bs.ST_STICKY, sticky)
 check("info length", bs.INFO_LENGTH, p["characteristics"]["INFO"]["length"])
+check("nonce length", bs.NONCE_LENGTH, p["direct_mode"]["code"]["nonce_length"])
 check("line coding length", bs.LINE_CODING_LENGTH, p["characteristics"]["LINE_CODING"]["length"])
 check("line coding max", bs.LINE_CODING_MAX_LENGTH, p["characteristics"]["LINE_CODING"]["max_length"])
 check("baud range", (bs.BAUD_MIN, bs.BAUD_MAX), tuple(p["characteristics"]["LINE_CODING"]["baud_range"]))

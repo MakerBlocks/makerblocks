@@ -2,6 +2,7 @@
 // descriptions (see scripts/build-demos.mjs for how they become .sb3 files): the AMOLED demos on the 240x240
 // panel. What each demo shows on the board is described in boards/spotpear-s3-lcd-128-box/demos/README.md.
 import { SKY } from './backdrops.mjs'
+import { HELLO, MEOW } from './sounds.mjs'
 
 export const DEVICE = 'spotpears3box'
 
@@ -401,6 +402,7 @@ export const demos = {
     ],
   },
   sound: {
+    sounds: [MEOW],
     stacks: [
       stack(
         40,
@@ -439,19 +441,20 @@ export const demos = {
     ],
   },
   audio: {
+    sounds: [HELLO],
     stacks: [
       stack(
         40,
         40,
         block(hat('begin')),
         show('press the button', 40, 112, '#ffffff', '16'),
-        block(op('audio', 'playWav'), { PATH: '/assets/hello.wav' }),
+        block(op('sound', 'playSoundUntilDone'), { NAME: sound('hello') }),
       ),
       stack(
         40,
         400,
         block(hat('buttonpressed'), {}, { KEY_OPTION: '1' }),
-        block(op('audio', 'playWav'), { PATH: '/assets/hello.wav' }),
+        block(op('audio', 'playWav'), { PATH: '/assets/sounds/hello.wav' }),
       ),
       stack(40, 600, block(hat('buttonpressed'), {}, { KEY_OPTION: '2' }), block(op('audio', 'audioOff'))),
     ],

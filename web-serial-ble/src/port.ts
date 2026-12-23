@@ -16,7 +16,7 @@ import {
   toBytes,
 } from './codec'
 import { SerialEventTarget } from './events'
-import { BUFFERS, CHAR_UUID, LINK, NUS, SERVICE_UUID } from './profile'
+import { BUFFERS, CHAR_UUID, INFO_LENGTH, LINK, NUS, SERVICE_UUID } from './profile'
 import type {
   BridgeInfo,
   BridgeMode,
@@ -59,6 +59,38 @@ export function resolveOptions(options: SerialBleOptions = {}): ResolvedSerialBl
   resolved.receiveWindow = Math.min(0xffff, Math.max(LINK.minPayload, Math.floor(resolved.receiveWindow)))
   resolved.nusMaxPayload = Math.min(LINK.maxPayload, Math.max(1, Math.floor(resolved.nusMaxPayload)))
   return resolved
+}
+
+/** Finds the code of a board by its Bluetooth name; null when it is not known. */
+export type CodeLookup = (deviceName: string | undefined) => string | null
+
+/** A board asks for its code, and the page has none for it or a wrong one. */
+export class BluetoothCodeError extends Error {
+  readonly deviceName: string | undefined
+  readonly reason: 'missing' | 'wrong'
+  constructor(deviceName: string | undefined, reason: BluetoothCodeError['reason']) {
+    super(reason === 'missing' ? 'The board asks for its code' : 'The board refused the code')
+    this.name = 'BluetoothCodeError'
+    this.deviceName = deviceName
+    this.reason = reason
+  }
+}
+
+/** How long a board's nonce and the answer to it are (profile §9). */
+const NONCE_LENGTH = 16
+/** How often INFO is read for the board's verdict on an answer, and the pause between. */
+const VERDICT_READS = 10
+const VERDICT_PAUSE_MS = 50
+
+async function answerNonce(code: string, nonce: Uint8Array): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(code),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, asBufferSource(nonce))).subarray(0, NONCE_LENGTH)
 }
 
 type PortState = 'closed' | 'opening' | 'open' | 'closing'
@@ -161,6 +193,7 @@ const isLinkLoss = (error: unknown): boolean => error instanceof DOMException &&
 export class SerialPort extends SerialEventTarget implements WebSerialPort {
   readonly #device: BluetoothDevice
   readonly #options: ResolvedSerialBleOptions
+  readonly #codeFor: CodeLookup
 
   #state: PortState = 'closed'
   #server: BluetoothRemoteGATTServer | null = null
@@ -202,9 +235,14 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
   }
   readonly #onGattDisconnected = () => this.#handleGattDisconnected()
 
-  constructor(device: BluetoothDevice, options: SerialBleOptions | ResolvedSerialBleOptions = {}) {
+  constructor(
+    device: BluetoothDevice,
+    options: SerialBleOptions | ResolvedSerialBleOptions = {},
+    codeFor: CodeLookup = () => null,
+  ) {
     super()
     this.#device = device
+    this.#codeFor = codeFor
     this.#options = resolveOptions(options)
     device.addEventListener('gattserverdisconnected', this.#onGattDisconnected)
   }
@@ -475,7 +513,7 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
     this.#txCredits = 0
     await this.#subscribe()
     if (this.#v1) {
-      await this.#refreshInfo(true)
+      await this.#unlock(await this.#refreshInfo(true))
       await this.#writeWithResponse(this.#v1.lineCoding, encodeLineCoding(coding))
       if (freshLink) {
         this.#ctrlBits = 0
@@ -532,13 +570,34 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
   /**
    * Re-read INFO. `reset` takes the bridge's max_payload as is; otherwise it can only lower the current one.
    * @param reset Take the bridge's max_payload as is instead of only lowering the current one.
+   * @returns The nonce of a board that asks for its code, else null.
    */
-  async #refreshInfo(reset: boolean): Promise<void> {
-    if (!this.#v1) return
-    const info = decodeInfo(await this.#v1.info.readValue())
+  async #refreshInfo(reset: boolean): Promise<Uint8Array | null> {
+    if (!this.#v1) return null
+    const bytes = toBytes(await this.#v1.info.readValue()).slice()
+    const info = decodeInfo(bytes)
     this.#info = info
     const reported = clampPayload(info.maxPayload)
     this.#maxPayload = reset ? reported : Math.min(this.#maxPayload, reported)
+    return info.featureFlags.codeRequired ? bytes.subarray(INFO_LENGTH, INFO_LENGTH + NONCE_LENGTH) : null
+  }
+
+  /**
+   * Show a board that asks for its code that the page knows it (profile §9). The code itself is not sent.
+   * @param nonce What the board gave to answer; null when it asks for nothing.
+   */
+  async #unlock(nonce: Uint8Array | null): Promise<void> {
+    if (!nonce || !this.#v1) return
+    const code = this.#codeFor(this.#device.name)
+    if (!code) throw new BluetoothCodeError(this.#device.name, 'missing')
+    await this.#writeMaybeWithoutResponse(this.#v1.txd, await answerNonce(code, nonce))
+    for (let read = 1; read <= VERDICT_READS; read++) {
+      const next = await this.#refreshInfo(true)
+      if (!next) return
+      if (next.some((byte, i) => byte !== nonce[i])) break
+      await sleep(VERDICT_PAUSE_MS)
+    }
+    throw new BluetoothCodeError(this.#device.name, 'wrong')
   }
 
   #writeCredits(grant: number): Promise<void> {
@@ -631,7 +690,7 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
         this.#txCredits = 0
         await this.#subscribe()
         if (this.#v1) {
-          await this.#refreshInfo(true)
+          await this.#unlock(await this.#refreshInfo(true))
           if (this.#lineCoding) {
             await this.#writeWithResponse(this.#v1.lineCoding, encodeLineCoding(this.#lineCoding))
           }
@@ -645,7 +704,8 @@ export class SerialPort extends SerialEventTarget implements WebSerialPort {
         gate.resolve()
         this.#wakeCreditWaiters()
         return
-      } catch {
+      } catch (error) {
+        if (error instanceof BluetoothCodeError) break // the code was changed meanwhile: trying again cannot help
         delay = Math.min(delay * 2, this.#options.reconnectBackoffMaxMs)
       }
     }

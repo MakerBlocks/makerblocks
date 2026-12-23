@@ -161,6 +161,23 @@ describe('upload step, firmware mode (an install from Board information, the ban
         log: 'Downloading firmware image v2...\n'
     }, props));
 
+    test('a board that can be programmed without its cable ends on its details and the Wi-Fi test', () => {
+        const link = {name: 'makerblocks-1a2b', code: 'K7MR4X', wifi: false, bluetoothName: ''};
+        const vm = {
+            boardSettings: () => ({settings: ['ota-wifi', 'ota-ssid', 'ota-password'].map(id => ({id, value: ''}))}),
+            on: () => {},
+            removeListener: () => {},
+            runtime: {boardLink: link, capabilities: {compatibility: {boardApi: '1.11.0'}}}
+        };
+        const onCancel = jest.fn();
+        const firmware = {kind: 'makerblocks', version: 'cf62284688'};
+        step({boardName: 'SpotPear C3', firmware, onCancel, phase: 'success', vm});
+        expect(screen.getByTestId('installed-details').textContent).toContain('makerblocks-1a2b.local');
+        expect(screen.getByTestId('installed-test')).toBeTruthy();
+        fireEvent.click(screen.getByTestId('installed-finish'));
+        expect(onCancel).toHaveBeenCalled();
+    });
+
     test('installing: what is installed, that the files go, the install\'s stages, no program words', () => {
         install({flashStage: 2, flashPercent: 40});
         const verdict = screen.getByTestId('connect-outcome');

@@ -1,7 +1,8 @@
 /**
- * OpenBlock / MakerBlocks: the boards this browser can reach over Wi-Fi. A page cannot look for them, so each is
- * remembered when the editor meets it another way (over USB or Bluetooth, the board says its name, address and code:
- * the VM's `BOARD_LINK`) or when the person types it in.
+ * OpenBlock / MakerBlocks: the boards this browser has met, for the Wi-Fi step of the connect dialog. A page cannot
+ * look for them, so each is remembered when it says its name, address and code: after a firmware install and whenever
+ * it is connected (the VM's `BOARD_LINK`). Kept in local storage and not in a cookie: a cookie would send the names and
+ * codes to the web server.
  */
 import {useEffect, useState} from 'react';
 
@@ -12,7 +13,8 @@ const KEY = 'makerblocks.wifiBoards';
 const MOST = 20;
 
 /**
- * @returns {Array.<{name: ?string, address: ?string, code: string, boardId: ?string}>} the boards, the last used first
+ * @returns {Array.<{name: ?string, address: ?string, code: string, boardId: ?string, wifi: ?boolean}>} the boards, the
+ * last used first; `wifi` false: programming over Wi-Fi was off when the board was last met
  */
 const savedBoards = () => {
     try {
@@ -35,12 +37,12 @@ const same = (a, b) => (a.name && b.name ? a.name === b.name : Boolean(a.address
 
 /**
  * Remember a board, or what changed about it; it becomes the first.
- * @param {object} board - `{name, address, code, boardId}`
+ * @param {object} board - `{name, address, code, boardId, wifi}`
  */
 const saveBoard = board => {
     const list = savedBoards();
     const known = list.find(entry => same(entry, board)) || {};
-    const given = Object.fromEntries(Object.entries(board).filter(([, value]) => value));
+    const given = Object.fromEntries(Object.entries(board).filter(([, value]) => value || value === false));
     store([Object.assign({}, known, given), ...list.filter(entry => entry !== known)]);
 };
 
@@ -51,6 +53,38 @@ const saveBoard = board => {
 const forgetBoard = board => store(savedBoards().filter(entry => !same(entry, board)));
 
 /**
+ * @param {string} boardId - a board's manifest id
+ * @returns {boolean} whether the editor knows a board of this kind that takes programs over Wi-Fi
+ */
+const knownOnWifi = boardId => savedBoards()
+    .some(entry => entry.wifi !== false && (!entry.boardId || entry.boardId === boardId));
+
+const CODES_KEY = 'makerblocks.bluetoothCodes';
+
+/**
+ * @returns {object} the codes of the boards this browser met, by their Bluetooth names: in the browser's own list of
+ * Bluetooth devices the person picks the board, so the page only learns its name
+ */
+const savedBluetoothCodes = () => {
+    try {
+        const codes = JSON.parse(window.localStorage.getItem(CODES_KEY));
+        return codes && typeof codes === 'object' && !Array.isArray(codes) ? codes : {};
+    } catch (e) {
+        return {};
+    }
+};
+
+const saveBluetoothCode = (name, code) => {
+    const others = Object.entries(savedBluetoothCodes()).filter(([known]) => known !== name);
+    try {
+        window.localStorage.setItem(CODES_KEY,
+            JSON.stringify(Object.fromEntries([[name, code], ...others].slice(0, MOST))));
+    } catch (e) {
+        // not kept: the person types it in again
+    }
+};
+
+/**
  * Keep the list up to date with what connected boards say.
  * @param {object} vm - the VM
  * @returns {function} stop
@@ -58,11 +92,17 @@ const forgetBoard = board => store(savedBoards().filter(entry => !same(entry, bo
 const followBoards = vm => {
     const update = link => {
         if (!link || !link.name) return;
+        if (link.bluetoothName && link.code) saveBluetoothCode(link.bluetoothName, link.code);
         const boards = vm.runtime.boards;
         const board = boards && boards.get && link.deviceId ?
             boards.get(vm.runtime.analysisRealDeviceId(link.deviceId)) : null;
-        if (link.wifi) saveBoard({name: link.name, address: link.address, code: link.code, boardId: board && board.id});
-        else forgetBoard({name: link.name});
+        saveBoard({
+            name: link.name,
+            address: link.address,
+            code: link.code,
+            boardId: board && board.id,
+            wifi: Boolean(link.wifi)
+        });
     };
     vm.runtime.on('BOARD_LINK', update);
     return () => vm.runtime.removeListener('BOARD_LINK', update);
@@ -100,4 +140,4 @@ const useWifiBoards = (boardId, look = lookForBoard) => {
     };
 };
 
-export {followBoards, forgetBoard, saveBoard, savedBoards, useWifiBoards};
+export {followBoards, forgetBoard, knownOnWifi, saveBoard, savedBluetoothCodes, savedBoards, useWifiBoards};

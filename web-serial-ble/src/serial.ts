@@ -2,7 +2,7 @@
  * `Serial` (the `navigator.serial` counterpart) over Web Bluetooth.
  */
 import { SerialEventTarget, SerialPortEvent } from './events'
-import { SerialPort, resolveOptions, type ResolvedSerialBleOptions } from './port'
+import { SerialPort, resolveOptions, type CodeLookup, type ResolvedSerialBleOptions } from './port'
 import { NAME_PREFIX, NUS, SERVICE_UUID } from './profile'
 import type { SerialBleOptions, SerialBleRequestOptions, WebSerial } from './types'
 
@@ -29,6 +29,9 @@ export class Serial extends SerialEventTarget implements WebSerial {
   readonly #bluetooth: BluetoothLike | undefined
   readonly #options: ResolvedSerialBleOptions
   readonly #ports = new Map<string, SerialPort>()
+
+  /** The code of a board that asks for one, by its Bluetooth name; asked at every connection. */
+  codeFor: CodeLookup | null = null
 
   /**
    * @param bluetooth The Web Bluetooth entry point; defaults to `navigator.bluetooth`, looked up on every call
@@ -88,7 +91,7 @@ export class Serial extends SerialEventTarget implements WebSerial {
     const key = device.id || `${device.name ?? ''}#${this.#ports.size}`
     const existing = this.#ports.get(key)
     if (existing?.device === device) return existing
-    const port = new SerialPort(device, this.#options)
+    const port = new SerialPort(device, this.#options, (name) => this.codeFor?.(name) ?? null)
     port.bubbleTo((event) => this.emit(new SerialPortEvent(event.type, port)))
     this.#ports.set(key, port)
     return port

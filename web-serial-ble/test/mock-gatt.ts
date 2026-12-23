@@ -6,6 +6,7 @@
  * microtask turn instead of the 5 ms of the real firmware. No timers are used, so the tests can run under
  * fake timers and only need to drain microtasks (`settle()` in helpers.ts).
  */
+import { createHmac, randomBytes } from 'node:crypto'
 import { decodeLineCoding, encodeInfo, encodeLineCoding } from '../src/codec'
 import { BAUD_RANGE, BUFFERS, CHAR_UUID, CTRL_LINES, FEATURE, LINK, NUS, SERVICE_UUID, STATUS } from '../src/profile'
 import type { LineCoding } from '../src/types'
@@ -134,12 +135,17 @@ export interface MockBridgeOptions {
   exposeV1?: boolean
   exposeNus?: boolean
   target?: MockTarget
+  /** The code the board asks for (profile §9). */
+  code?: string
   name?: string
   id?: string
 }
 
 export class MockBridge {
-  readonly options: Required<Omit<MockBridgeOptions, 'initialTxGrant'>> & { initialTxGrant?: number }
+  readonly options: Required<Omit<MockBridgeOptions, 'initialTxGrant' | 'code'>> & {
+    initialTxGrant?: number
+    code?: string
+  }
   readonly device: MockDevice
   target: MockTarget
   maxPayload: number
@@ -157,6 +163,8 @@ export class MockBridge {
 
   connected = false
   connectCount = 0
+  /** What the host has to answer before anything else; null once it did. */
+  nonce: Uint8Array | null = null
   /** Number of upcoming `gatt.connect()` calls to refuse (`Infinity` for all). */
   connectFailures = 0
 
@@ -199,6 +207,7 @@ export class MockBridge {
       exposeV1: options.exposeV1 ?? true,
       exposeNus: options.exposeNus ?? true,
       target: options.target ?? new LoopbackTarget(),
+      code: options.code,
       name: options.name ?? 'MakerBlocks-Bridge-1A2B',
       id: options.id ?? 'mock-device-1',
     }
@@ -335,16 +344,18 @@ export class MockBridge {
         CHAR_UUID.INFO,
         { read: true },
         {
-          read: () =>
-            encodeInfo({
+          read: () => {
+            const info = encodeInfo({
               mode: this.options.mode,
               maxPayload: this.maxPayload,
-              features: this.options.features,
+              features: this.options.features | (this.nonce ? FEATURE.CODE_REQUIRED : 0),
               rxBuffer: this.options.rxRing,
               txBuffer: this.options.txRing,
               firmware: this.options.firmware,
               boardId: this.options.boardId,
-            }),
+            })
+            return Uint8Array.from([...info, ...(this.nonce ?? [])])
+          },
         },
       )
       add(
@@ -380,6 +391,7 @@ export class MockBridge {
   onConnect(): void {
     this.connected = true
     this.connectCount++
+    this.nonce = this.options.code ? new Uint8Array(randomBytes(16)) : null
     this.creditsSubscribed = false
     this.hostWriteAllowance = 0
     this.hostRxdAllowance = 0
@@ -406,6 +418,7 @@ export class MockBridge {
 
   #writeCtrlLines(bytes: Uint8Array): void {
     if (bytes.length !== 1) throw attError('invalid attribute value length')
+    if (this.nonce) return
     this.ctrlLinesWrites.push(bytes[0])
     this.#applyCtrlLines(bytes[0], true)
   }
@@ -446,6 +459,11 @@ export class MockBridge {
 
   #writeTxd(bytes: Uint8Array): void {
     if (bytes.length === 0) return
+    if (this.nonce && this.options.code) {
+      const mac = createHmac('sha256', this.options.code).update(this.nonce).digest().subarray(0, 16)
+      this.nonce = mac.equals(bytes) ? null : new Uint8Array(randomBytes(16))
+      return
+    }
     if (this.options.rejectOverlongWrites && bytes.length > this.maxPayload) {
       throw attError('invalid attribute value length')
     }

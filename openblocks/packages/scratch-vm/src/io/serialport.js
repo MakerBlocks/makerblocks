@@ -37,7 +37,8 @@ class Serialport extends JSONRPC {
         this._socket.open({
             reusePort: !!(peripheralOptions && peripheralOptions.reusePort),
             transport: (peripheralOptions && peripheralOptions.transport) || null,
-            wifi: (peripheralOptions && peripheralOptions.wifi) || null
+            wifi: (peripheralOptions && peripheralOptions.wifi) || null,
+            bluetooth: (peripheralOptions && peripheralOptions.bluetooth) || null
         });
     }
 
@@ -216,6 +217,41 @@ class Serialport extends JSONRPC {
     }
 
     /**
+     * MakerBlocks: let the board join a Wi-Fi network now.
+     * @param {{ssid: string, password: ?string}} network - the network.
+     * @return {Promise<{result: string, address: ?string, detail: ?string}>} how it went.
+     */
+    testWifi (network) {
+        return this.sendRemoteRequest('testWifi', network);
+    }
+
+    /**
+     * MakerBlocks: the Wi-Fi networks the board sees now; its program stops until `resumeProgram()`.
+     * @return {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found` or `busy`.
+     */
+    scanWifi () {
+        return this.sendRemoteRequest('scanWifi');
+    }
+
+    /**
+     * MakerBlocks: start the program again after `scanWifi` or `testWifi` stopped it.
+     * @return {Promise<void>} once the board restarts.
+     */
+    resumeProgram () {
+        return this.sendRemoteRequest('resumeProgram');
+    }
+
+    /**
+     * MakerBlocks: write settings to the board, which then restarts with its program.
+     * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
+     * @return {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.
+     */
+    storeSettings (settings) {
+        return this.sendRemoteRequest('storeSettings', {settings});
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @return {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */
@@ -376,6 +412,9 @@ class Serialport extends JSONRPC {
             break;
         case 'wifiFailed': // OpenBlock / MakerBlocks: no board on the network, or it refused the code
             this._runtime.emit('WIFI_CONNECT_FAILED', params);
+            break;
+        case 'bluetoothCode': // OpenBlock / MakerBlocks: the board asks for its code, or refused the one it got
+            this._runtime.emit('BLUETOOTH_CODE_NEEDED', params);
             break;
         case 'boardLink': // OpenBlock / MakerBlocks: how the board is reached without its cable (makerblocks_net)
             this._runtime.emit('BOARD_LINK', Object.assign({deviceId: this._deviceId}, params));

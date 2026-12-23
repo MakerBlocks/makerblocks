@@ -8,6 +8,9 @@
 //                                              dst must hold samples_per_block(len(src)) * 2 bytes
 //   samples_per_block(block_align) -> int      (block_align - 4) * 2 + 1
 //   scale(buf, gain) -> buf                    in-place linear gain 0..100 of 16-bit PCM
+//   normalize(buf, peak, limit) -> int         raises 16-bit PCM in place until its loudest sample is at peak, by at
+//                                              most limit percent (800 = 8 times); returns the gain used, in percent.
+//                                              Sound that is loud enough already is left alone (100)
 #include "py/runtime.h"
 
 static const int8_t INDEX_TABLE[16] = { -1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8 };
@@ -95,9 +98,36 @@ static mp_obj_t makerblocks_adpcm_scale(mp_obj_t buf_in, mp_obj_t gain_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(makerblocks_adpcm_scale_obj, makerblocks_adpcm_scale);
 
+static mp_obj_t makerblocks_adpcm_normalize(mp_obj_t buf_in, mp_obj_t peak_in, mp_obj_t limit_in) {
+    mp_buffer_info_t buf;
+    mp_get_buffer_raise(buf_in, &buf, MP_BUFFER_RW);
+    int target = mp_obj_get_int(peak_in);
+    target = target < 0 ? 0 : (target > 32767 ? 32767 : target);
+    int limit = mp_obj_get_int(limit_in);
+    limit = limit < 100 ? 100 : (limit > 6400 ? 6400 : limit);
+    uint8_t *p = (uint8_t *)buf.buf;
+    int32_t loudest = 0;
+    for (size_t i = 0; i + 1 < buf.len; i += 2) {
+        int32_t v = (int16_t)(p[i] | (p[i + 1] << 8));
+        v = v < 0 ? -v : v;
+        loudest = v > loudest ? v : loudest;
+    }
+    int gain = loudest ? target * 100 / loudest : 100;
+    gain = gain < 100 ? 100 : (gain > limit ? limit : gain);
+    if (gain > 100) {
+        for (size_t i = 0; i + 1 < buf.len; i += 2) {
+            int16_t v = (int16_t)(p[i] | (p[i + 1] << 8));
+            put16(p + i, clamp16((int32_t)v * gain / 100));
+        }
+    }
+    return MP_OBJ_NEW_SMALL_INT(gain);
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(makerblocks_adpcm_normalize_obj, makerblocks_adpcm_normalize);
+
 static const mp_rom_map_elem_t makerblocks_adpcm_module_globals_table[] = {
     { MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_makerblocks_adpcm) },
     { MP_ROM_QSTR(MP_QSTR_decode_block), MP_ROM_PTR(&makerblocks_adpcm_decode_block_obj) },
+    { MP_ROM_QSTR(MP_QSTR_normalize), MP_ROM_PTR(&makerblocks_adpcm_normalize_obj) },
     { MP_ROM_QSTR(MP_QSTR_samples_per_block), MP_ROM_PTR(&makerblocks_adpcm_samples_per_block_obj) },
     { MP_ROM_QSTR(MP_QSTR_scale), MP_ROM_PTR(&makerblocks_adpcm_scale_obj) },
 };

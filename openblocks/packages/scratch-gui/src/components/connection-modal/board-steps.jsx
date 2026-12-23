@@ -13,11 +13,13 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
+import {HOTSPOT_ADDRESS} from '../../lib/board-link';
 import {copyEditorAddress, needsSecurePage} from '../../lib/makerblocks-browser';
 import {translateText} from '../../lib/makerblocks-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
 import refreshIcon from './icons/refresh.svg';
+import BoardCode from './board-code.jsx';
 import WifiBoards from './wifi-boards.jsx';
 import styles from './connection-modal.css';
 
@@ -538,20 +540,88 @@ const BLUETOOTH_REACH = {
     )
 };
 
+/** What to do when a board is reached in no other way: it makes its own Wi-Fi network (its update mode). */
+const RecoveryMode = () => (
+    <FoldOut
+        label={(
+            <FormattedMessage
+                defaultMessage="Emergency recovery mode"
+                description="Fold-out of the connection dialog: reaching a board through its own Wi-Fi network"
+                id="gui.connection.recovery.title"
+            />
+        )}
+        testId="recovery-mode"
+    >
+        <div
+            className={styles.boardStepDetail}
+            data-testid="recovery-mode-text"
+        >
+            <FormattedMessage
+                defaultMessage="If all else fails, the board can make its own Wi-Fi network (its update mode), and you connect straight to it. Your program does not run meanwhile." // eslint-disable-line @stylistic/max-len
+                description="Emergency recovery mode: what it is"
+                id="gui.connection.recovery.intro"
+            />
+            <ol className={styles.transportTips}>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Let the board start, then hold {button} for 3 seconds, within the first 6 seconds. Or switch the board off and on three times quickly." // eslint-disable-line @stylistic/max-len
+                        description="Emergency recovery mode, step 1"
+                        id="gui.connection.recovery.start"
+                        values={{button: <strong>{'BOOT'}</strong>}}
+                    />
+                </li>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Wait about 20 seconds: the board first looks for the Wi-Fi network it knows. If it finds none, it makes its own, {network}." // eslint-disable-line @stylistic/max-len
+                        description="Emergency recovery mode, step 2"
+                        id="gui.connection.recovery.wait"
+                        values={{network: <strong>{'MakerBlocks-XXXX'}</strong>}}
+                    />
+                </li>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Join that network with this computer. Its password is {word} followed by the board's access code. The board's screen shows it and, while the board is connected by USB, the Board settings do too." // eslint-disable-line @stylistic/max-len
+                        description="Emergency recovery mode, step 3; {word} is MAKE"
+                        id="gui.connection.recovery.join"
+                        values={{word: <strong>{'MAKE'}</strong>}}
+                    />
+                </li>
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Choose “Provide my own name…” in the list above, type {address} and connect."
+                        description="Emergency recovery mode, step 4: the last entry of the list of boards, gui.connection.wifi.ownName" // eslint-disable-line @stylistic/max-len
+                        id="gui.connection.recovery.connect"
+                        values={{address: <strong>{HOTSPOT_ADDRESS}</strong>}}
+                    />
+                </li>
+            </ol>
+            <FormattedMessage
+                defaultMessage="The mode ends when the board restarts, or after 5 minutes without an editor."
+                description="Emergency recovery mode: how it ends"
+                id="gui.connection.recovery.end"
+            />
+        </div>
+    </FoldOut>
+);
+
 /**
  * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for each way (USB cable, Bluetooth,
  * Wi-Fi), the last answer marked, and "Remember this" to skip the question next time.
  * @param {object} props - `boardName`, `last` and `remember` (lib/connect-transport.js `rememberedChoice`),
  * `ways` (CONNECT_BY values), `bluetoothReach` (direct | bridge | both), `boardId`, `wifiProblem` (why the last try by
- * Wi-Fi failed), `onChoose(connectBy, remember, wifi)` with the board on the network, `onCancel`
+ * Wi-Fi failed), `bluetoothProblem` (the Bluetooth board asks for its code: `{reason, name}`),
+ * `onChoose(connectBy, remember, wifi, code)` with the board on the network or the Bluetooth board's code, `onCancel`
  * @returns {React.ReactElement} the step
  */
 const TransportStep = props => {
     const [selected, setSelected] = useState(props.ways.includes(props.last) ? props.last : props.ways[0]);
     const [wifi, setWifi] = useState(null);
     const [remember, setRemember] = useState(props.remember);
-    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null),
-        [props.onChoose, selected, remember, wifi]);
+    const [code, setCode] = useState('');
+    const bluetoothCode = selected === 'bluetooth' ? code.trim() : '';
+    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null,
+        bluetoothCode || null), [props.onChoose, selected, remember, wifi, bluetoothCode]);
+    const handleCode = useCallback(event => setCode(event.target.value), []);
     const handleRemember = useCallback(event => setRemember(event.target.checked), []);
     return (
         <BoardStep
@@ -572,7 +642,7 @@ const TransportStep = props => {
             <Verdict
                 glyph="info"
                 outcome="transport"
-                text={selected === 'wifi' ? null : (
+                text={selected === 'wifi' || bluetoothCode ? null : (
                     <FormattedMessage
                         defaultMessage="The browser will then show a list to pick the board from."
                         description="Sentence under the heading of the connection dialog's transport step"
@@ -623,13 +693,26 @@ const TransportStep = props => {
                     </button>
                 ))}
             </div>
-            {selected === 'wifi' ? (
-                <WifiBoards
-                    boardId={props.boardId}
-                    last={props.wifiLast}
-                    problem={props.wifiProblem}
-                    onSelect={setWifi}
+            {selected === 'bluetooth' && props.bluetoothProblem ? (
+                <BoardCode
+                    kind="bluetooth"
+                    problem={props.bluetoothProblem}
+                    value={code}
+                    onChange={handleCode}
+                    onSubmit={handleConnect}
                 />
+            ) : null}
+            {selected === 'wifi' ? (
+                <React.Fragment>
+                    <WifiBoards
+                        boardId={props.boardId}
+                        last={props.wifiLast}
+                        problem={props.wifiProblem}
+                        onSelect={setWifi}
+                        onSubmit={handleConnect}
+                    />
+                    <RecoveryMode />
+                </React.Fragment>
             ) : <label className={styles.transportRemember}>
                 <input
                     checked={remember}
@@ -648,6 +731,7 @@ const TransportStep = props => {
     );
 };
 TransportStep.propTypes = {
+    bluetoothProblem: PropTypes.shape({name: PropTypes.string, reason: PropTypes.string}),
     bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']).isRequired,
     boardId: PropTypes.string,
     boardName: PropTypes.node,

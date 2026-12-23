@@ -1,4 +1,4 @@
-spotpear-s3-ai-dog 1.10.0 128 64 require 1.10 True
+spotpear-s3-ai-dog 1.11.0 128 64 require 1.10 True
 display 128 64 i2c(1) is the OLED's bus True
 canvas 128 64 16384
 grid area (32, 0, 64) (4, 4) (0, 0, 32)

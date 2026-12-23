@@ -298,3 +298,5 @@ export type {
   RecoveryOptions,
   StrategyId,
 } from './recovery'
+export { testBluetooth, type BluetoothTestResult } from './bluetooth-test'
+export { CODE_CHARS, CODE_LENGTH, followCode, setBluetoothCodes, tidyCode, type BoardLink } from './board-code'

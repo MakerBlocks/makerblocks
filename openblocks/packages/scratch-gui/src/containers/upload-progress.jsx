@@ -318,6 +318,8 @@ class UploadProgress extends React.Component {
             <UploadProgressComponent
                 connectionSmallIconURL={device && device.connectionSmallIconURL}
                 name={device && device.name}
+                deviceId={this.props.deviceId}
+                vm={this.props.vm}
                 abortEnabled={this.state.abortEnabled}
                 autoCloseCount={this.state.autoCloseCount}
                 onAbort={this.handleAbort}

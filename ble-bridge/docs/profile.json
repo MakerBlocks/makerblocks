@@ -115,7 +115,8 @@
         "HW_FLOW": 6,
         "NUS_COMPAT": 7,
         "BOOTLOADER_CMD": 8,
-        "USB_CDC": 9
+        "USB_CDC": 9,
+        "CODE_REQUIRED": 10
       },
       "board_ids": {
         "0": "unknown",
@@ -125,7 +126,7 @@
         "17": "spotpear-s3-box-128 (direct)",
         "18": "spotpear-s3-amoled-143 (direct)"
       },
-      "notes": "Read after subscribing to notifications so max_payload reflects the negotiated MTU."
+      "notes": "Read after subscribing to notifications so max_payload reflects the negotiated MTU. With CODE_REQUIRED a nonce of 16 bytes follows the record (direct mode, section 9)."
     },
     "CREDITS": {
       "slot": "FFFB",
@@ -199,6 +200,7 @@
     "mode": 1,
     "features": ["CREDITS", "LINE_CODING", "BOOTLOADER_CMD"],
     "ctrl_lines": "DTR rising edge -> machine.soft_reset(); RTS rising edge -> machine.reset(); BREAK ignored",
+    "code": {"nonce_length": 16, "answer_length": 16, "answer": "the first 16 bytes of HMAC-SHA256(key: the board's code in ASCII, message: the nonce), as the first write to TXD"},
     "notes": "Implemented by the frozen ble_serial.py in WS7. Firmware updates in direct mode go through the MicroPython OTA API, not the ROM."
   }
 }

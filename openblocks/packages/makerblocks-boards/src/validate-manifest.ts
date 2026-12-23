@@ -49,6 +49,8 @@ const SETTING_KEYS = [
   'options',
   'requires',
   'scope',
+  'reads',
+  'of',
   'when',
   'secret',
   'python',
@@ -56,7 +58,7 @@ const SETTING_KEYS = [
 /** Where a text setting's statements take the text. */
 // eslint-disable-next-line no-template-curly-in-string -- the manifests' placeholder, not a template
 const TEXT_VALUE = '${value}'
-const SETTING_OPTION_KEYS = ['value', 'label', 'description', 'python', 'raw']
+const SETTING_OPTION_KEYS = ['value', 'label', 'description', 'python', 'raw', 'buttonOf']
 const SETTING_RAW_KEYS = ['system', 'name', 'value']
 const SETTING_TYPES = ['choice', 'text'] as const
 const PYTHON_MODULE = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -570,7 +572,11 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     c.oneOf(`${path}.type`, s.type, SETTING_TYPES)
     c.string(`${path}.label`, s.label)
     c.string(`${path}.description`, s.description, false)
-    if (s.scope !== undefined) c.oneOf(`${path}.scope`, s.scope, ['computer'])
+    if (s.scope !== undefined) c.oneOf(`${path}.scope`, s.scope, ['computer', 'board'])
+    c.string(`${path}.reads`, s.reads, s.scope === 'board')
+    if (s.reads !== undefined && s.scope === undefined) c.fail(`${path}.reads`, 'only a setting with a scope has it')
+    const of = c.string(`${path}.of`, s.of, false)
+    if (of && (of === id || !settingIds.has(of))) c.fail(`${path}.of`, `"${of}" is not a setting before this one`)
     const when = c.object(`${path}.when`, s.when, false)
     if (when) {
       c.onlyKeys(`${path}.when`, when, ['setting', 'value'])
@@ -608,6 +614,10 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
       c.string(`${at}.label`, o.label)
       c.string(`${at}.description`, o.description, false)
       if (o.python !== '') c.string(`${at}.python`, o.python)
+      const buttonOf = c.string(`${at}.buttonOf`, o.buttonOf, false)
+      if (buttonOf && (buttonOf === value || !values.has(buttonOf))) {
+        c.fail(`${at}.buttonOf`, `"${buttonOf}" is not an option before this one`)
+      }
       c.array(`${at}.raw`, o.raw, false)?.forEach((raw, k) => {
         const r = c.object(`${at}.raw[${k}]`, raw)
         if (!r) return
@@ -620,6 +630,9 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         }
       })
     })
+    if (s.scope === 'board' && options && !(values.has('on') && values.has('off'))) {
+      c.fail(`${path}.options`, 'what the board keeps is "on" or "off"')
+    }
     const fallback = s.type === 'text' ? null : c.string(`${path}.default`, s.default)
     if (fallback !== null && options && !values.has(fallback)) {
       c.fail(`${path}.default`, `"${fallback}" is not one of the options`)

@@ -397,6 +397,8 @@ export interface BoardSettingOption {
    */
   python: string
   raw?: BoardSettingRaw[]
+  /** Not a choice of its own but something to do while this option is in force: a button (make a new code). */
+  buttonOf?: string
 }
 
 /**
@@ -412,9 +414,19 @@ export interface BoardSetting {
   description?: string
   /**
    * `computer`: a value of the person's own, not of the project (a Wi-Fi password): the browser keeps it for every
-   * project and board, no project saves it, and what a project says about it is ignored.
+   * project and board, no project saves it, and what a project says about it is ignored. `board`: the board itself
+   * keeps the value; the editor shows what the connected board has and writes a change to it at once, so neither a
+   * project nor an upload changes it.
    */
-  scope?: 'computer'
+  scope?: 'computer' | 'board'
+  /**
+   * What the connected board says about the setting: a field of `makerblocks_net.info()`,
+   * or `codeAsked`, which the VM adds. For the `board` scope, whose
+   * options `on` and `off` are the field being set or not; a text of the `computer` scope is the field while it has one.
+   */
+  reads?: string
+  /** A text that belongs to another one, as a password to its network: it is known only for the text it was kept with. */
+  of?: string
   /** Shown and applied only while another setting of the board has this value. */
   when?: { setting: string; value: string }
   /** A `text` that is not shown as it is typed, nor in the upload's log. */

@@ -93,6 +93,41 @@ class CommonPeripheral {
     }
 
     /**
+     * MakerBlocks: let the board join a Wi-Fi network now; it keeps the network when that works.
+     * @param {{ssid: string, password: ?string}} network - `password` null: the one the board has for it.
+     * @returns {Promise<{result: string, address: ?string, detail: ?string}>} how it went.
+     */
+    testWifi (network) {
+        return this._connectedSerialport().then(port => port.testWifi(network));
+    }
+
+    /**
+     * MakerBlocks: the Wi-Fi networks the board sees now; its program stops until `resumeProgram()`.
+     * @returns {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found` or `busy`.
+     */
+    scanWifi () {
+        return this._connectedSerialport().then(port => port.scanWifi());
+    }
+
+    /**
+     * MakerBlocks: start the program again after `scanWifi` or `testWifi` stopped it.
+     * @returns {Promise<void>} once the board restarts.
+     */
+    resumeProgram () {
+        return this._connectedSerialport().then(port => port.resumeProgram());
+    }
+
+    /**
+     * MakerBlocks: write settings to the board, which then restarts with its program.
+     * @param {Array.<object>} settings - `settingsToSave` of @makerblocks/boards.
+     * @returns {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} how it went.
+     */
+    storeSettings (settings) {
+        return this._connectedSerialport().then(port => port.storeSettings(settings));
+    }
+
+    /**
      * @param {string} path - a file or directory.
      * @returns {Promise<{size: number, isDir: boolean, mtime: number}>} its stat.
      */

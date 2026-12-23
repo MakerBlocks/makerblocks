@@ -4,10 +4,12 @@
  * `{value, source}`, `makerblocks.settings` in project.json); the value in force also depends on what the extensions
  * loaded for the board ask for (`targets[board].settings` of their pack.json), so it is worked out when asked for.
  * Settings of the `computer` scope (the Wi-Fi network for programming a board) are the person's, not the project's:
- * the editor gives them (`runtime.computerSettings`: setting id -> value) and keeps them in the browser.
+ * the editor gives them (`runtime.computerSettings`: setting id -> value) and keeps them in the browser. Those of the
+ * `board` scope (whether it is programmed without its cable, its code) are the connected board's own: it says what it
+ * has (`runtime.boardLink`), and the Board settings write a change to it.
  */
 const {
-    EXTENSION_SOURCE_PREFIX, combineStored, resolveBoardSettings, settingsToApply, settingsToStore
+    EXTENSION_SOURCE_PREFIX, resolveBoardSettings, settingsToApply, settingsToSave, settingsToStore, storedValues
 } = require('@makerblocks/boards');
 const log = require('../util/log');
 
@@ -70,23 +72,40 @@ const extensionRequests = function (runtime, boardId) {
  * The settings of a board with the value in force of each.
  * @param {Runtime} runtime - the runtime
  * @param {?object} board - a board registry entry
+ * @param {object} [chosen] - what the person is choosing: setting id -> value, or null for back to the default
  * @returns {{board: ?object, settings: Array.<object>, notices: Array.<object>}} the board, its settings
  * (`resolveBoardSettings` of @makerblocks/boards) and what the editor should say about them
  */
-const resolvedSettings = function (runtime, board) {
+const resolvedSettings = function (runtime, board, chosen = {}) {
     if (!board) return {board: null, settings: [], notices: []};
     const declared = board.manifest.settings || [];
-    const stored = combineStored(declared, runtime.boardSettings || {}, runtime.computerSettings || {});
-    const {settings, notices} = resolveBoardSettings(declared, stored, extensionRequests(runtime, board.id));
+    const requests = extensionRequests(runtime, board.id);
+    const stored = storedValues(declared, {
+        project: runtime.boardSettings || {},
+        computer: runtime.computerSettings || {},
+        link: runtime.boardLink,
+        chosen
+    }, requests);
+    const {settings, notices} = resolveBoardSettings(declared, stored, requests);
     return {board, settings, notices};
 };
 
 /**
  * The settings of the loaded board.
  * @param {Runtime} runtime - the runtime
+ * @param {object} [chosen] - see `resolvedSettings`
  * @returns {{board: ?object, settings: Array.<object>, notices: Array.<object>}} see `resolvedSettings`
  */
-const boardSettingsState = runtime => resolvedSettings(runtime, currentBoard(runtime));
+const boardSettingsState = (runtime, chosen) => resolvedSettings(runtime, currentBoard(runtime), chosen);
+
+/**
+ * What saving the person's choices runs on the connected board.
+ * @param {Runtime} runtime - the runtime
+ * @param {object} chosen - setting id -> value, or null for back to the default
+ * @returns {Array.<object>} `settingsToSave` of @makerblocks/boards; empty when the project or this browser keeps them
+ */
+const settingsForBoard = (runtime, chosen) => (runtime.boardLink ?
+    settingsToSave(boardSettingsState(runtime, chosen).settings, Object.keys(chosen)) : []);
 
 /**
  * What a project saves of its board's settings.
@@ -113,5 +132,6 @@ module.exports = {
     boardSettingsState,
     recordedBoardSettings,
     serializeBoardSettings,
+    settingsForBoard,
     settingsForUpload
 };

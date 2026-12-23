@@ -24,20 +24,22 @@ const ONE_RADIO_EXTENSION = 'This board has memory for Wi-Fi or for Bluetooth, n
 /**
  * What the board settings say about programming without the cable.
  * @param {object} vm - the VM
- * @returns {{wifi: boolean, ssid: string, bluetooth: boolean, oneRadio: boolean, boardId: ?string}} the settings in
- * force; `oneRadio` for a board that is programmed over Wi-Fi only, since it has no memory for Bluetooth beside it
+ * @returns {{wifi: boolean, ssid: string, bluetooth: boolean, oneRadio: boolean, boardId: ?string}} the connected
+ * board's settings, or what this browser knows of boards: one that has a network for them programs them over Wi-Fi;
+ * `oneRadio` for a board that is programmed over Wi-Fi only, since it has no memory for Bluetooth beside it
  */
 const otaSettings = vm => {
     const {board, settings} = typeof vm.boardSettings === 'function' ? vm.boardSettings() : {board: null, settings: []};
-    const value = id => (settings.find(entry => entry.id === id) || {}).value;
+    const settingOf = id => settings.find(entry => entry.id === id) || {value: null, known: false};
+    const wifi = settingOf('ota-wifi');
+    const ssid = settingOf('ota-ssid').value || '';
     const has = feature => Boolean(board && (board.manifest.features || []).includes(feature));
     const direct = has('ble-direct');
     return {
         boardId: board ? board.id : null,
-        wifi: value('ota-wifi') === 'on',
-        ssid: value('ota-ssid') || '',
-        // as it is on the board: on, unless somebody switched it off there
-        bluetooth: direct && value('ota-bluetooth') !== 'off',
+        wifi: wifi.known ? wifi.value === 'on' : Boolean(ssid),
+        ssid,
+        bluetooth: direct && settingOf('ota-bluetooth').value !== 'off',
         oneRadio: has('wifi-direct') && !direct
     };
 };
@@ -124,7 +126,7 @@ const installOtaAdvice = (ScratchBlocks, workspace, vm, announce = announcePinAd
         if (event.type !== UI && !(workspace.isDragging && workspace.isDragging())) schedule();
     };
     workspace.addChangeListener(listener);
-    const events = ['BOARD_SETTINGS_CHANGED', 'PACK_ADDED', 'PACK_REMOVED'];
+    const events = ['BOARD_SETTINGS_CHANGED', 'BOARD_LINK', 'PACK_ADDED', 'PACK_REMOVED'];
     events.forEach(name => vm.on(name, schedule));
     schedule();
     return () => {

@@ -18,6 +18,7 @@ import {
     InBootloaderStep, NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, TransportStep, UnknownBoardStep,
     UnknownSoftwareStep, VersionStep
 } from './board-steps.jsx';
+import InstalledStep from '../connection-test/installed-step.jsx';
 
 import styles from './connection-modal.css';
 
@@ -38,6 +39,7 @@ const PHASES = keyMirror({
     version: null,
     flashing: null,
     reconnecting: null, // installed; the board restarts and the editor reconnects (decision 20)
+    installed: null, //  ... it is back and connected: how it is found without the cable, and the Wi-Fi test
     notBack: null, //  ... it did not come back in time (decision 21)
     flashFailed: null, // the flash fallback: an image could not be downloaded or did not match
     flashRefused: null, // the flasher refused the board: another chip, or too little flash memory
@@ -94,6 +96,7 @@ const ConnectionModalComponent = props => {
                     ways={props.transportChoice.ways}
                     wifiLast={props.wifiLast}
                     wifiProblem={props.wifiProblem}
+                    bluetoothProblem={props.bluetoothProblem}
                     onCancel={props.onCancel}
                     onChoose={props.onChooseTransport}
                 />
@@ -182,6 +185,14 @@ const ConnectionModalComponent = props => {
                     onCancel={props.onCancel}
                 />
             )}
+            {props.phase === PHASES.installed && (
+                <InstalledStep
+                    boardName={props.name}
+                    deviceId={props.extensionId}
+                    vm={props.vm}
+                    onFinish={props.onCancel}
+                />
+            )}
             {props.phase === PHASES.notBack && (
                 <NotBackStep
                     seconds={props.notBackSeconds}
@@ -255,6 +266,7 @@ ConnectionModalComponent.propTypes = {
     }),
     wifiLast: PropTypes.object,
     wifiProblem: PropTypes.string,
+    bluetoothProblem: PropTypes.object,
     stock: PropTypes.bool,
     columns: PropTypes.object,
     compatibility: PropTypes.object,
@@ -286,6 +298,7 @@ ConnectionModalComponent.propTypes = {
     connectionSmallIconURL: PropTypes.string,
     connectionTipIconURL: PropTypes.string,
     errorMessage: PropTypes.string,
+    extensionId: PropTypes.string,
     isListAll: PropTypes.bool,
     isSerialport: PropTypes.bool,
     name: PropTypes.node,
@@ -297,7 +310,8 @@ ConnectionModalComponent.propTypes = {
     scanBeginMessage: PropTypes.node,
     title: PropTypes.string.isRequired,
     useAutoScan: PropTypes.bool.isRequired,
-    useExternalPeripheralList: PropTypes.bool
+    useExternalPeripheralList: PropTypes.bool,
+    vm: PropTypes.object
 };
 
 ConnectionModalComponent.defaultProps = {

@@ -66,6 +66,7 @@
 #define BLE_SERIAL_FEATURE_NUS_COMPAT (1u << 7)
 #define BLE_SERIAL_FEATURE_BOOTLOADER_CMD (1u << 8)
 #define BLE_SERIAL_FEATURE_USB_CDC (1u << 9)
+#define BLE_SERIAL_FEATURE_CODE_REQUIRED (1u << 10)
 
 /* INFO layout (little-endian) */
 #define BLE_SERIAL_INFO_LEN 16

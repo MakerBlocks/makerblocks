@@ -70,7 +70,7 @@ _i2s_tx_channels = 0
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.10.0"
+API_VERSION = "1.11.0"
 
 
 def _version_parts(text, what):
@@ -705,11 +705,16 @@ def wav_info(f):
 
 
 def play_wav(path):
-    """Play a 16-bit PCM WAV (mono or stereo; blocking) at the sound output's volume."""
+    """Play a WAV file until it ends, at the sound output's volume: 16-bit PCM (mono or stereo), or the mono IMA ADPCM
+    the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124)."""
     import makerblocks_adpcm
 
     with open(path, "rb") as f:
         channels, rate, bits, offset, size = wav_info(f)
+        if bits == 4:
+            import makerblocks_sound
+
+            return makerblocks_sound.play_adpcm(path, _i2s_out, makerblocks_engines.volume())
         if bits != 16 or channels not in (1, 2):
             raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
         i2s = _i2s_out(rate, channels)

@@ -1,7 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: a button in the hardware header that shows what the connected board said
- * (docs/design-connect-flow.md decision 6): the board / editor version table of the connect dialog and the
- * board's features. Only rendered while a board is connected.
+ * (docs/design-connect-flow.md decision 6): where it is found without its cable, the board / editor version table
+ * of the connect dialog and the board's features. Only rendered while a board is connected.
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
@@ -10,12 +10,14 @@ import {connect} from 'react-redux';
 import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 
 import intlShape from '../../lib/intlShape.js';
+import {reachNow, useBoardLink} from '../../lib/board-link';
 import {useCapabilities} from '../../lib/makerblocks-capabilities';
 import {versionColumns} from '../../lib/connect-flow';
 import {makerblocksFirmwareOf, makerblocksFirmwareState} from '../../lib/boards/alternative-firmware';
 import {firmwareInstallOf, startFirmwareInstall} from '../../lib/boards/firmware-install';
 import {openUploadProgress} from '../../reducers/modals';
 import {setRealtimeConnection} from '../../reducers/connection-modal';
+import BoardLink from '../board-link/board-link.jsx';
 import {ChangeFirmwareButton} from '../change-firmware/change-firmware.jsx';
 import {VersionTable} from '../connection-modal/board-steps.jsx';
 import styles from './hardware-header.css';
@@ -103,6 +105,7 @@ MakerBlocksFirmware.propTypes = {
 
 const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm, onOpenUploadProgress, onSetRealtimeConnection}) => {
     const {compatibility} = useCapabilities(vm);
+    const reach = reachNow(useBoardLink(vm));
     const [open, setOpen] = useState(false);
     const handleToggle = useCallback(() => setOpen(wasOpen => !wasOpen), []);
     const board = boardOf(vm, deviceId);
@@ -137,6 +140,7 @@ const BoardInfoPopoverBase = ({intl, deviceId, peripheralName, vm, onOpenUploadP
                     data-testid="board-info-popover"
                 >
                     <div className={styles.boardInfoTitle}>{compatibility.boardName || compatibility.machine}</div>
+                    {reach ? <BoardLink reach={reach} /> : null}
                     <VersionTable columns={columns} />
                     <div className={styles.boardInfoLine}>{compatibility.reason}</div>
                     {features.length ? (

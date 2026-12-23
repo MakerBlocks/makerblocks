@@ -99,6 +99,26 @@ def wav_open(path):
         raise
 
 
+def play_adpcm(path, open_output, gain=100):
+    """Play a mono IMA ADPCM file (what the editor stores a project's sounds as) until it ends, for the boards'
+    play_wav: open_output(rate, channels) gives the I2S output to write to. Returns the bytes of sound."""
+    f, fmt_tag, rate, block_align, end = wav_open(path)
+    try:
+        if fmt_tag != WAVE_IMA_ADPCM:
+            raise ValueError("%s is not IMA ADPCM" % path)
+        out = open_output(rate, 1)
+        pcm = memoryview(bytearray(makerblocks_adpcm.samples_per_block(block_align) * 2))
+        start = f.tell()
+        while f.tell() < end:
+            raw = f.read(min(block_align, end - f.tell()))
+            if len(raw) < 4:
+                break
+            out.write(pcm[: makerblocks_adpcm.decode_block(raw, pcm, gain) * 2])
+        return f.tell() - start
+    finally:
+        f.close()
+
+
 def sound_play(name, wait=False):
     """Play /assets/sounds/<name>.wav on the sound output; wait=True blocks until it has drained."""
     global _cur, _pcm

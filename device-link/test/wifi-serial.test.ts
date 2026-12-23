@@ -62,14 +62,19 @@ class FakeSocket implements WebSocketLike {
   closed = false
   /** What the board sends in the same moment as its "ok". */
   static kept: string | null = null
+  /** Whether the board asks for a code; an earlier firmware does not say. */
+  static asks: boolean | undefined = undefined
 
   constructor(answers: boolean) {
-    if (answers) queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ makerblocks: 1, nonce: NONCE }) }))
+    if (answers)
+      queueMicrotask(() =>
+        this.onmessage?.({ data: JSON.stringify({ makerblocks: 1, nonce: NONCE, code: FakeSocket.asks }) }),
+      )
   }
 
   send(data: unknown): void {
     if (typeof data === 'string') {
-      this.onmessage?.({ data: data === right ? 'ok' : 'wrong code' })
+      this.onmessage?.({ data: data === right || FakeSocket.asks === false ? 'ok' : 'wrong code' })
       if (FakeSocket.kept) this.onmessage?.({ data: bytes(FakeSocket.kept) })
     } else this.sent.push(Buffer.from(data as ArrayBuffer).toString())
   }
@@ -120,6 +125,22 @@ describe('a board on Wi-Fi as a serial port', () => {
     socket.says(bytes('>>> '))
     const { value } = await reader(port).read()
     expect(new TextDecoder().decode(value)).toBe('>>> ')
+  })
+
+  test('a board that asks for no code is connected without one, any other is not', async () => {
+    const lan = new Lan()
+    lan.up.add('makerblocks-1a2b.local')
+    const refused = new WifiSerialPort({ ...board, code: '' }, lan.env).open()
+    await expect(refused).rejects.toMatchObject({ name: 'WifiConnectError', reason: 'code' })
+    FakeSocket.asks = false
+    try {
+      const port = new WifiSerialPort({ ...board, code: '' }, lan.env)
+      await port.open()
+      expect(port.connected).toBe(true)
+      await port.close()
+    } finally {
+      FakeSocket.asks = undefined
+    }
   })
 
   test('what the board kept of its console, sent right behind its "ok", is not lost', async () => {

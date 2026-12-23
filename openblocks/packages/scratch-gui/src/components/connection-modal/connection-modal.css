@@ -897,26 +897,9 @@
     margin-top: 0.75rem;
     font-size: 0.875rem;
 }
-.wifi-board {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid hsla(0, 0%, 0%, 0.15);
-    border-radius: 0.5rem;
-}
-.wifi-board-name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: bold;
-}
-.wifi-online {
-    background: hsla(157, 47%, 93%, 1);
-    color: #0B7A57;
-}
 .wifi-forget {
+    align-self: flex-end;
+    padding: 0.4rem 0.5rem;
     border: 0;
     background: none;
     font-size: 1.125rem;
@@ -934,7 +917,8 @@
     min-width: 0;
     font-size: 0.8125rem;
 }
-.wifi-typed input {
+.wifi-typed input,
+.wifi-typed select {
     width: 100%;
     min-width: 0;
     padding: 0.5rem 0.75rem;
@@ -942,6 +926,9 @@
     border-radius: 0.25rem;
     font: inherit;
     font-size: 0.875rem;
+}
+.wifi-typed select {
+    background: $ui-white;
 }
 .wifi-hint {
     font-size: 0.75rem;

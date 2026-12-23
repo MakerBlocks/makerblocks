@@ -187,20 +187,15 @@
     {
       "id": "ota-wifi",
       "type": "choice",
-      "scope": "computer",
+      "scope": "board",
+      "reads": "wifi",
       "label": "Programming over Wi-Fi",
-      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs and firmware without the cable. Upload once over USB with this on.",
-      "default": "keep",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs and firmware without the cable.",
+      "default": "off",
       "requires": {
         "module": "makerblocks_net"
       },
       "options": [
-        {
-          "value": "keep",
-          "label": "As it is on the board",
-          "description": "An upload changes nothing here.",
-          "python": ""
-        },
         {
           "value": "on",
           "label": "On",
@@ -219,8 +214,9 @@
       "id": "ota-ssid",
       "type": "text",
       "scope": "computer",
-      "label": "Wi-Fi name",
-      "description": "Only 2.4 GHz networks work.",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
       "when": {
         "setting": "ota-wifi",
         "value": "on"
@@ -236,8 +232,9 @@
       "id": "ota-password",
       "type": "text",
       "scope": "computer",
+      "of": "ota-ssid",
       "secret": true,
-      "label": "Wi-Fi password",
+      "label": "Wi-Fi Password",
       "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
       "when": {
         "setting": "ota-wifi",
@@ -253,20 +250,15 @@
     {
       "id": "ota-bluetooth",
       "type": "choice",
-      "scope": "computer",
+      "scope": "board",
+      "reads": "bluetooth",
       "label": "Programming over Bluetooth",
       "description": "The board can be found over Bluetooth, and the editor can upload programs and firmware without the cable.",
-      "default": "keep",
+      "default": "on",
       "requires": {
         "module": "makerblocks_net"
       },
       "options": [
-        {
-          "value": "keep",
-          "label": "As it is on the board",
-          "description": "An upload changes nothing here.",
-          "python": ""
-        },
         {
           "value": "on",
           "label": "On",
@@ -278,6 +270,39 @@
           "label": "Off",
           "description": "Bluetooth stays free for the program. In update mode the board can still be found.",
           "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"off\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
         }
       ]
     }

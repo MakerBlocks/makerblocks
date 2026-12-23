@@ -103,6 +103,7 @@ def boot(name, button=0, ble=True, board_id=None):
     import makerblocks_net
 
     makerblocks_net._one_radio = not ble
+    makerblocks_net._bluetooth = name if ble else ""
     _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP)
     _started = _last_seen = time.ticks_ms()
     noted = store.get(_NOTE) is not None
@@ -210,7 +211,7 @@ def link():
         return ws.link()
     ble = sys.modules.get("ble_serial")
     s = ble and ble.serial()
-    return s if s and s.conn is not None else None
+    return s if s and s.open else None
 
 
 def _wait(t):
@@ -254,17 +255,20 @@ def lines(few=False):
     import makerblocks_net
 
     out = ["Editor connected" if link() else "Update mode"]
+    code = makerblocks_net.code()
+    say = "Code " + code if code else "No code"
     if makerblocks_net.connected():
-        out += [makerblocks_net.name(), makerblocks_net.address(), "Code " + makerblocks_net.code()]
-    elif _hotspot and _hotspot[0]:
-        # The computer has to join the board's own network first; its password is the code
-        if few:
-            out += [_hotspot[0], "Code " + makerblocks_net.code(), "192.168.4.1"]
-        else:
-            out += ["Join this Wi-Fi:", _hotspot[0], "Password and code:", makerblocks_net.code(), "192.168.4.1"]
-    else:
-        out.append("Code " + makerblocks_net.code())
-    return out
+        return out + [makerblocks_net.name(), makerblocks_net.address(), say]
+    if not (_hotspot and _hotspot[0]):
+        return out + [say]
+    # The computer has to join the board's own network first
+    ssid, password = _hotspot
+    both = password == code  # 8 digits from an earlier firmware; or neither
+    if few:
+        return (out if both else []) + [ssid] + ([] if both else ["Key " + password]) + [say, "192.168.4.1"]
+    if both:
+        return out + ["Join this Wi-Fi:", ssid] + (["Password and code:", code] if code else [say]) + ["192.168.4.1"]
+    return out + ["Join this Wi-Fi:", ssid, "Password:", password, "192.168.4.1", say]
 
 
 def place(text, width, height, is_round, measure, sizes=(24, 16, 14, 12)):

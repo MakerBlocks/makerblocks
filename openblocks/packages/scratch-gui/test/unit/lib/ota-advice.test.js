@@ -9,7 +9,7 @@ const C3 = {id: 'spotpear-c3-minitv-144', manifest: {features: ['wifi', 'ble', '
 const fakeVm = (values, board = BOX) => Object.assign(new EventEmitter(), {
     boardSettings: () => ({
         board,
-        settings: Object.entries(values).map(([id, value]) => ({id, value}))
+        settings: Object.entries(values).map(([id, value]) => ({id, value, known: value !== null}))
     }),
     runtime: {
         packs: {
@@ -32,7 +32,7 @@ const block = (type, ssid, id = type) => ({
         {isShadow: () => true, getFieldValue: () => ssid})
 });
 
-const HOME = {'ota-wifi': 'on', 'ota-ssid': 'Home', 'ota-bluetooth': 'keep'};
+const HOME = {'ota-wifi': 'on', 'ota-ssid': 'Home', 'ota-bluetooth': 'on'};
 const advise = (values, one, board) => {
     const vm = fakeVm(values, board);
     const ota = otaSettings(vm);
@@ -45,8 +45,12 @@ describe('blocks in the way of programming without the cable', () => {
         expect(advise(HOME, block('spotpears3box_network_join', 'Home'))).toBeNull();
         // worked out while the program runs
         expect(advise(HOME, block('spotpears3box_network_join', null))).toBeNull();
-        expect(advise(Object.assign({}, HOME, {'ota-wifi': 'keep'}), block('spotpears3box_network_join', 'School')))
+        expect(advise(Object.assign({}, HOME, {'ota-wifi': 'off'}), block('spotpears3box_network_join', 'School')))
             .toBeNull();
+        // no board is connected, but this browser has a network for its boards
+        expect(advise(Object.assign({}, HOME, {'ota-wifi': null}), block('spotpears3box_network_join', 'School')))
+            .toMatch(/another Wi-Fi network/);
+        expect(advise({'ota-wifi': null}, block('spotpears3box_network_join', 'School'))).toBeNull();
     });
 
     test('messages between boards that need a channel of their own', () => {

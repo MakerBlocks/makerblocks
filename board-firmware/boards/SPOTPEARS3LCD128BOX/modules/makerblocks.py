@@ -92,7 +92,7 @@ MIC_GAIN_DB = 30  # ES8311 analog microphone gain (0..42 dB in 6 dB steps)
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.10.0"
+API_VERSION = "1.11.0"
 
 
 def _version_parts(text, what):
@@ -667,6 +667,11 @@ def _i2s_out(rate=16000, channels=2):
     return _i2s_tx
 
 
+# After the microphone is switched on its level swings: up to 12000 of 32767 in the first 40 ms, a quiet room's 200 to 300
+# after 200 ms (measured on the BOX, 2026-12-23). A recording that starts with that can't be made louder.
+_MIC_SETTLE_MS = 200
+
+
 def _i2s_in(rate=16000):
     global _i2s_rx, _i2s_rx_rate
     if _i2s_tx is not None or (_i2s_rx is not None and rate != _i2s_rx_rate):
@@ -676,6 +681,16 @@ def _i2s_in(rate=16000):
         _i2s_rx = I2S(I2S_ID, sck=machine.Pin(I2S_SCK), ws=machine.Pin(I2S_WS), sd=machine.Pin(I2S_SDIN),
                       mck=machine.Pin(I2S_MCK), mode=I2S.RX, bits=16, format=I2S.STEREO, rate=rate, ibuf=16384)
         _i2s_rx_rate = rate
+        _mic_get(rate)
+        # the first samples are not sound yet
+        settle = bytearray(2048)
+        left = rate * 4 * _MIC_SETTLE_MS // 1000
+        while left > 0:
+            n = _i2s_rx.readinto(settle)
+            if not n:
+                break
+            left -= n
+        return _i2s_rx
     _mic_get(rate)
     return _i2s_rx
 
@@ -755,9 +770,14 @@ def wav_info(f):
 
 
 def play_wav(path):
-    """Play a 16-bit PCM WAV (mono or stereo, any rate the codec table supports; blocking)."""
+    """Play a WAV file until it ends: 16-bit PCM (mono or stereo, any rate the codec table supports), or the mono
+    IMA ADPCM the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124)."""
     with open(path, "rb") as f:
         channels, rate, bits, offset, size = wav_info(f)
+        if bits == 4:
+            import makerblocks_sound
+
+            return makerblocks_sound.play_adpcm(path, _i2s_out)
         if bits != 16 or channels not in (1, 2):
             raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
         i2s = _i2s_out(rate, channels)
@@ -826,10 +846,15 @@ def wav_header(data_size, channels=2, rate=16000, bits=16):
                        channels, rate, rate * block, block, bits, b"data", data_size)
 
 
+_REC_PEAK = 29000  # what record_wav raises a recording's loudest sample to (of 32767)
+_REC_MAX_GAIN = 1600  # percent: a quiet room's noise stays quiet
+
+
 def record_wav(path, ms=2000, rate=16000):
     """Record the microphones (stereo, 16-bit) for ms milliseconds into a WAV file. The sound goes into memory first
     and the file is written at the end: a flash write of a 4 KB chunk (64 ms of sound) took 92 ms on the BOX, so
-    writing as it came let the input overflow and the recording had gaps (TODO 117, bench 2026-12-13)."""
+    writing as it came let the input overflow and the recording had gaps (TODO 117, bench 2026-12-13). In between, a quiet
+    recording is made louder: its loudest sample goes up to _REC_PEAK, by at most _REC_MAX_GAIN (TODO 118)."""
     i2s = _i2s_in(rate)
     total = rate * 4 * ms // 1000
     data = bytearray(total)
@@ -840,6 +865,9 @@ def record_wav(path, ms=2000, rate=16000):
         if not n:
             break
         got += n
+    import makerblocks_adpcm
+
+    makerblocks_adpcm.normalize(mv[:got], _REC_PEAK, _REC_MAX_GAIN)
     with open(path, "wb") as f:
         f.write(wav_header(got, 2, rate, 16))
         f.write(mv[:got])

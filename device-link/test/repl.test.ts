@@ -102,6 +102,19 @@ describe('Repl', () => {
     expect(seen.join('')).toContain('hello from main')
   })
 
+  test('restart restarts the chip from raw mode', async () => {
+    const { repl } = await createRig()
+    const ran: string[] = []
+    await repl.enterRaw()
+    repl.exec = (code) => {
+      ran.push(code)
+      return Promise.resolve({ stdout: '', stderr: '' })
+    }
+    await repl.restart()
+    expect(ran.join()).toContain('machine.reset()')
+    expect([repl.inRaw, repl.session.mode, repl.namespaceEpoch]).toEqual([false, 'output', 1])
+  })
+
   test('softReset in raw mode wipes the namespace and stays raw', async () => {
     const { repl, port } = await createRig({ files: { '/main.py': "print('hello from main')\n" } })
     await repl.enterRaw({ softReset: true })

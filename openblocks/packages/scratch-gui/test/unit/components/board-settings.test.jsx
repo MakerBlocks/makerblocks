@@ -1,7 +1,7 @@
 import React from 'react';
-import {act, fireEvent, screen} from '@testing-library/react';
+import {act, cleanup, fireEvent, screen, within} from '@testing-library/react';
 import EventEmitter from 'events';
-import {getBundledBoard, resolveBoardSettings} from '@makerblocks/boards';
+import {getBundledBoard, resolveBoardSettings, storedValues} from '@makerblocks/boards';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BoardSettings, {BoardSettingsMenuItem} from '../../../src/components/board-settings/board-settings.jsx';
@@ -37,7 +37,11 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
     const entries = {
         bbcmicrobit: {id: 'bbc-microbit', manifest: microbit.manifest},
         makerblocks: {id: 'spotpear-c3-minitv-144', manifest: getBundledBoard('spotpear-c3-minitv-144').manifest},
-        spotpears3box: {id: 'spotpear-s3-lcd-128-box', manifest: getBundledBoard('spotpear-s3-lcd-128-box').manifest},
+        spotpears3box: {
+            id: 'spotpear-s3-lcd-128-box',
+            deviceId: 'spotpears3box',
+            manifest: getBundledBoard('spotpear-s3-lcd-128-box').manifest
+        },
         exampleblink: {id: 'example-blink', manifest: getBundledBoard('example-blink').manifest}
     };
     vm.stored = stored;
@@ -48,24 +52,28 @@ const fakeVm = ({packs = [], compatibility = null, stored = {}} = {}) => {
         capabilities: {compatibility}
     };
     vm.device = 'bbcmicrobit';
-    vm.boardSettings = () => {
+    vm.computer = {};
+    vm.boardSettings = chosen => {
         const board = entries[vm.device];
         if (!board) return {board: null, settings: [], notices: []};
         const requests = packs.map(entry => ({
             source: `extension:${entry.id}`,
             values: entry.pack.targets['bbc-microbit'].settings
         }));
-        return {board, ...resolveBoardSettings(board.manifest.settings || [], vm.stored, requests)};
+        const declared = board.manifest.settings || [];
+        const values = storedValues(declared,
+            {project: vm.stored, computer: vm.computer, link: vm.runtime.boardLink, chosen}, requests);
+        return {board, ...resolveBoardSettings(declared, values, requests)};
     };
-    vm.setBoardSetting = jest.fn((id, value) => {
-        vm.stored = {...vm.stored, [id]: {value, source: 'user'}};
+    // what the board and the browser keep has tests of its own in the VM
+    vm.saveBoardSettings = jest.fn(chosen => {
+        vm.stored = {...vm.stored};
+        Object.entries(chosen).forEach(([id, value]) => {
+            if (value === null) delete vm.stored[id];
+            else vm.stored[id] = {value, source: 'user'};
+        });
         vm.emit('BOARD_SETTINGS_CHANGED');
-    });
-    vm.resetBoardSetting = jest.fn(id => {
-        const next = {...vm.stored};
-        delete next[id];
-        vm.stored = next;
-        vm.emit('BOARD_SETTINGS_CHANGED');
+        return Promise.resolve({stored: true, onBoard: false});
     });
     return vm;
 };
@@ -191,19 +199,47 @@ describe('the Board settings dialog', () => {
         expect(screen.getByTestId('board-settings')).toBeTruthy();
     });
 
-    test('choosing an option is the person\'s choice; reset puts the default back', () => {
+    const save = async () => {
+        await act(() => {
+            fireEvent.click(screen.getByTestId('board-settings-save'));
+            return Promise.resolve();
+        });
+    };
+
+    test('a choice waits for Save: until then the button at the foot closes, and Cancel forgets it', () => {
         const vm = fakeVm();
         openDialog(vm);
-        act(() => {
-            fireEvent.click(screen.getByLabelText(/Passkey pairing/));
-        });
-        expect(vm.setBoardSetting).toHaveBeenCalledWith('ble-security', 'passkey');
-        expect(screen.getByTestId('board-setting-source').textContent).toBe('Set by you');
+        expect(screen.getByTestId('board-settings-close').textContent).toBe('Close');
+        expect(screen.queryByTestId('board-settings-save')).toBeNull();
+        fireEvent.click(screen.getByLabelText(/Passkey pairing/));
+        expect(screen.getByTestId('board-setting-source').textContent).toBe('Not saved yet');
         expect(screen.getByLabelText(/Passkey pairing/).checked).toBe(true);
-        act(() => {
-            fireEvent.click(screen.getByTestId('board-setting-reset'));
-        });
-        expect(vm.resetBoardSetting).toHaveBeenCalledWith('ble-security');
+        expect(screen.queryByTestId('board-settings-close')).toBeNull();
+        // back to what it was: nothing to save
+        fireEvent.click(screen.getByLabelText(/Just Works pairing/));
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+        fireEvent.click(screen.getByLabelText(/Passkey pairing/));
+        fireEvent.click(screen.getByTestId('board-settings-cancel'));
+        expect(screen.queryByTestId('board-settings')).toBeNull();
+        expect(vm.saveBoardSettings).not.toHaveBeenCalled();
+        act(() => openBoardSettings());
+        expect(screen.getByLabelText(/Just Works pairing/).checked).toBe(true);
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+    });
+
+    test('saved it is the person\'s choice; reset puts the default back', async () => {
+        const vm = fakeVm();
+        openDialog(vm);
+        fireEvent.click(screen.getByLabelText(/Passkey pairing/));
+        expect(screen.getByTestId('board-settings-save').textContent).toBe('Save');
+        await save();
+        expect(vm.saveBoardSettings).toHaveBeenLastCalledWith({'ble-security': 'passkey'});
+        expect(screen.getByTestId('board-setting-source').textContent).toBe('Set by you');
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+        fireEvent.click(screen.getByTestId('board-setting-reset'));
+        expect(screen.getByLabelText(/Just Works pairing/).checked).toBe(true);
+        await save();
+        expect(vm.saveBoardSettings).toHaveBeenLastCalledWith({'ble-security': null});
         expect(screen.getByTestId('board-setting-source').textContent).toBe('Default');
     });
 
@@ -245,22 +281,287 @@ describe('the upload\'s warning about a setting', () => {
 });
 
 describe('programming without the cable', () => {
-    beforeEach(() => window.localStorage.clear());
-
-    test('the network\'s fields come with the switch; the password is not readable, and nothing goes to the project', () => {
-        const vm = fakeVm();
+    const LINK = {
+        name: 'makerblocks-1a2b',
+        ssid: '',
+        address: '',
+        wifi: false,
+        bluetooth: true,
+        code: '57646548',
+        codeAsked: true,
+        bluetoothName: 'MakerBlocks-BOX128-1A2B',
+        hotspot: ['MakerBlocks-1A2B', '57646548']
+    };
+    const connectionTo = connection => ({boardId: 'spotpear-s3-lcd-128-box', connection});
+    const open = (boardLink, {computer = {}, connection = {transport: 'serial'}, modules} = {}) => {
+        const vm = fakeVm({compatibility: boardLink && {...connectionTo(connection), modules}});
         vm.device = 'spotpears3box';
+        vm.computer = computer;
+        vm.runtime.boardLink = boardLink;
+        vm.board = {
+            scanWifi: jest.fn(() => Promise.resolve({result: 'found',
+                networks: [
+                    {ssid: 'Home', rssi: -50, secured: true},
+                    {ssid: 'Cafe', rssi: -70, secured: false}
+                ]})),
+            resumeProgram: jest.fn(() => Promise.resolve())
+        };
+        vm.runtime.peripheralExtensions = {spotpears3box: vm.board};
         renderWithIntl(<BoardSettings vm={vm} />);
         act(() => openBoardSettings());
+        return vm;
+    };
+    const setting = id => screen.getByTestId(`board-setting-${id}`);
+    const radio = (id, value) => setting(id).querySelector(`input[value="${value}"]`);
+    const choose = (id, value) => fireEvent.click(radio(id, value));
+    const type = (id, value) => {
+        if (!screen.queryByTestId(`board-setting-text-${id}`)) {
+            fireEvent.click(screen.getByTestId('network-picker'));
+            fireEvent.click(screen.getByTestId('network-type'));
+        }
+        fireEvent.change(screen.getByTestId(`board-setting-text-${id}`), {target: {value}});
+    };
+    const badge = id => within(setting(id)).getByTestId('board-setting-source').textContent;
+    const said = id => screen.getByTestId(`board-link-${id}`).textContent;
+    const note = () => screen.getByTestId('board-settings-note').textContent;
+    const saveButton = () => screen.getByTestId('board-settings-save');
+    const save = () => act(() => {
+        fireEvent.click(saveButton());
+        return Promise.resolve();
+    });
+
+    beforeEach(() => window.localStorage.clear());
+
+    test('two options each, and the one the connected board has is chosen', () => {
+        open(LINK);
+        ['ota-wifi', 'ota-bluetooth', 'ota-code'].forEach(id => {
+            expect(Array.from(setting(id).querySelectorAll('input[type="radio"]'), input => input.value))
+                .toEqual(['on', 'off']);
+            expect(badge(id)).toBe('On the board now');
+            expect(within(setting(id)).queryByTestId('board-setting-reset')).toBeNull();
+        });
+        expect([radio('ota-wifi', 'off').checked, radio('ota-bluetooth', 'on').checked, radio('ota-code', 'on').checked])
+            .toEqual([true, true, true]);
+        expect(setting('ota-code').textContent).toMatch(/Kept on the .* itself/);
+        expect(setting('matrix-size').textContent).toMatch(/at the next upload/);
+    });
+
+    test('without a board nothing is chosen and nothing can be; the network can be filled in', async () => {
+        const vm = open(null);
+        ['ota-wifi', 'ota-bluetooth', 'ota-code'].forEach(id => {
+            expect([radio(id, 'on'), radio(id, 'off')].some(input => input.checked || !input.disabled)).toBe(false);
+            expect(setting(id).textContent).toMatch(/Connect the .* to see and change this/);
+        });
+        expect(screen.queryByTestId('board-setting-button')).toBeNull();
+        type('ota-ssid', 'Home');
+        type('ota-password', 'secret');
+        expect(screen.getByTestId('board-setting-text-ota-password').type).toBe('password');
+        expect(setting('ota-ssid').textContent).toMatch(/never in a project/);
+        expect(saveButton().textContent).toBe('Save');
+        expect(note()).toBe('');
+        await save();
+        expect(vm.saveBoardSettings).toHaveBeenCalledWith({'ota-ssid': 'Home', 'ota-password': 'secret'});
+    });
+
+    test('a change is written to the board: what that does, how it went, and what the board has then', async () => {
+        const vm = open(LINK);
+        choose('ota-code', 'off');
+        expect(badge('ota-code')).toBe('Not saved yet');
+        expect(saveButton().textContent).toBe('Save to board');
+        expect(note()).toMatch(/^Saving restarts/);
+        let answer;
+        vm.saveBoardSettings.mockImplementation(() => new Promise(resolve => {
+            answer = resolve;
+        }));
+        await save();
+        expect(note()).toMatch(/^Saving on the/);
+        expect(saveButton().disabled).toBe(true);
+        choose('ota-bluetooth', 'off'); // not now
+        expect(radio('ota-bluetooth', 'on').checked).toBe(true);
+        await act(() => {
+            vm.runtime.boardLink = {...LINK, code: '', codeAsked: false};
+            vm.emit('BOARD_LINK', vm.runtime.boardLink);
+            answer({stored: true, onBoard: true});
+            return Promise.resolve();
+        });
+        expect(note()).toMatch(/^Saved on the/);
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+        expect(radio('ota-code', 'off').checked).toBe(true);
+        expect(badge('ota-code')).toBe('On the board now');
+    });
+
+    test('a board that refuses keeps the choice in the dialog and says why', async () => {
+        const vm = open(LINK);
+        choose('ota-code', 'off');
+        vm.saveBoardSettings.mockResolvedValueOnce(
+            {stored: false, onBoard: true, setting: 'ota-code', kind: 'firmware'});
+        await save();
+        expect(note()).toMatch(/Code for programming without the cable.*needs newer firmware/);
+        expect(radio('ota-code', 'off').checked).toBe(true);
+        vm.saveBoardSettings.mockRejectedValueOnce(new Error('The board is not connected'));
+        await save();
+        expect(note()).toBe('Not saved: The board is not connected');
+        expect(saveButton().disabled).toBe(false);
+    });
+
+    test('a new code is made with a button, which is there while the board asks for one', () => {
+        const vm = open(LINK);
+        const button = () => screen.queryByTestId('board-setting-button');
+        expect(button().textContent).toBe('Make a new code');
+        fireEvent.click(button());
+        expect(setting('ota-code').textContent).toMatch(/Other computers must then type it in once/);
+        expect(radio('ota-code', 'on').checked).toBe(true);
+        expect(said('code')).toMatch(/once it is saved/);
+        expect(screen.queryByTestId('board-link-hotspot')).toBeNull();
+        fireEvent.click(saveButton());
+        expect(vm.saveBoardSettings).toHaveBeenCalledWith({'ota-code': 'new'});
+    });
+
+    test('the new code can be taken back; without a code there is none to make', () => {
+        open(LINK);
+        fireEvent.click(screen.getByTestId('board-setting-button'));
+        fireEvent.click(screen.getByTestId('board-setting-button'));
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+        choose('ota-code', 'off');
+        expect(screen.queryByTestId('board-setting-button')).toBeNull();
+    });
+
+    test('switching off what the board is connected by is warned about', () => {
+        open({...LINK, wifi: true, ssid: 'Home'}, {connection: {transport: 'wifi', wifi: {}}});
+        choose('ota-bluetooth', 'off');
+        expect(note()).toMatch(/^Saving restarts/);
+        choose('ota-wifi', 'off');
+        expect(note()).toMatch(/connected over Wi-Fi: once this is saved the connection ends/);
+    });
+
+    test('Wi-Fi needs the name of a network; the one this browser keeps is filled in', () => {
+        open(LINK);
         expect(screen.queryByTestId('board-setting-ota-ssid')).toBeNull();
-        fireEvent.click(screen.getByTestId('board-setting-ota-wifi').querySelector('input[value="on"]'));
-        fireEvent.change(screen.getByTestId('board-setting-text-ota-ssid'), {target: {value: 'Home'}});
+        choose('ota-wifi', 'on');
+        expect(note()).toBe('Fill in the name of your Wi-Fi network first.');
+        expect(saveButton().disabled).toBe(true);
+        type('ota-ssid', 'Home');
+        expect(saveButton().disabled).toBe(false);
+        choose('ota-wifi', 'off'); // what was typed goes with the switch
+        expect(screen.getByTestId('board-settings-close')).toBeTruthy();
+    });
+
+    test('on the cable the network is chosen from those the board sees; closing starts the program again', async () => {
+        const vm = open(LINK);
+        choose('ota-wifi', 'on');
+        expect(vm.board.scanWifi).not.toHaveBeenCalled();
+        await act(async () => {
+            fireEvent.click(screen.getByTestId('network-picker'));
+            await Promise.resolve();
+        });
+        expect(screen.getAllByTestId('network').map(row => row.textContent)).toEqual(['Home', 'Cafe']);
+        fireEvent.click(screen.getAllByTestId('network')[0]);
+        expect(screen.getByTestId('network-picker').textContent).toBe('Home');
+        type('ota-password', 'secret');
+        expect(vm.board.resumeProgram).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('board-settings-cancel'));
+        expect(vm.board.resumeProgram).toHaveBeenCalledTimes(1);
+    });
+
+    test('connected over Wi-Fi the network cannot be changed; over Bluetooth its name is typed', () => {
+        open({...LINK, wifi: true, ssid: 'Home'}, {connection: {transport: 'wifi', wifi: {}}});
+        const field = id => screen.getByTestId(`board-setting-text-${id}`);
+        expect([field('ota-ssid').value, field('ota-ssid').disabled, field('ota-password').disabled])
+            .toEqual(['Home', true, true]);
+        expect(setting('ota-ssid').textContent).toContain('with the USB cable to change it');
+        expect(screen.queryByTestId('network-picker')).toBeNull();
+        cleanup();
+        open({...LINK, wifi: true, ssid: 'Home'}, {connection: {transport: 'ble', bluetooth: {}}});
+        expect(field('ota-ssid').disabled).toBe(false);
+        expect(screen.queryByTestId('network-picker')).toBeNull();
+    });
+
+    test('a password only the board knows is said to be there', () => {
+        open({...LINK, wifi: true, ssid: 'Office'}, {computer: {'ota-ssid': 'Home', 'ota-password': 'secret'}});
+        expect(screen.getByTestId('network-picker').textContent).toBe('Office');
         const password = screen.getByTestId('board-setting-text-ota-password');
-        expect(password.type).toBe('password');
-        fireEvent.change(password, {target: {value: 'secret'}});
-        expect(vm.setBoardSetting).toHaveBeenLastCalledWith('ota-password', 'secret');
-        expect(screen.getByTestId('board-setting-ota-wifi').textContent).toMatch(/never in a project/);
-        expect(screen.getByTestId('board-setting-matrix-size').textContent).toMatch(/Saved with the project/);
+        expect([password.value, password.placeholder]).toEqual(['', 'As it is on the board']);
+        type('ota-ssid', 'Home');
+        expect(password.value).toBe('secret');
+        type('ota-ssid', 'Cafe');
+        expect([password.value, password.placeholder]).toEqual(['', '']);
+    });
+
+    test('a firmware without programming over the air has to be replaced first', () => {
+        open({...LINK}, {modules: {makerblocks_net: false}});
+        const missing = id => within(setting(id)).queryByTestId('board-setting-firmware');
+        expect(missing('ota-code').textContent).toMatch(/install newer .* firmware first/);
+    });
+
+    test('an earlier firmware that cannot choose about its code is not said to have none', () => {
+        const {codeAsked, ...earlier} = LINK;
+        expect(codeAsked).toBe(true);
+        open({...earlier, code: ''});
+        expect([radio('ota-code', 'on'), radio('ota-code', 'off')].some(input => input.checked || !input.disabled))
+            .toBe(false);
+        expect(within(setting('ota-code')).getByTestId('board-setting-firmware')).toBeTruthy();
+        expect(within(setting('ota-wifi')).queryByTestId('board-setting-firmware')).toBeNull();
+        expect(radio('ota-wifi', 'off').checked).toBe(true);
+    });
+
+    describe('where to find the board', () => {
+        test('its future address and Bluetooth name change with the choices', () => {
+            open(LINK);
+            expect(screen.queryByTestId('board-link-wifi')).toBeNull();
+            expect(said('bluetooth')).toBe('MakerBlocks-BOX128-1A2B');
+            expect(said('code')).toBe('57646548');
+            expect(said('hotspot')).toContain('MakerBlocks-1A2B, password 57646548, and has the address 192.168.4.1');
+            expect(screen.queryByTestId('board-link-later')).toBeNull();
+
+            choose('ota-wifi', 'on');
+            expect(setting('ota-ssid').textContent).toContain('Wi-Fi SSID');
+            expect(setting('ota-password').textContent).toContain('Wi-Fi Password');
+            type('ota-ssid', 'Home');
+            expect(said('wifi')).toBe('Homemakerblocks-1a2b.local');
+            expect(said('later')).toMatch(/Once it is saved/);
+            choose('ota-code', 'off');
+            expect(said('code')).toMatch(/anyone/);
+            choose('ota-bluetooth', 'off');
+            expect(screen.queryByTestId('board-link-bluetooth')).toBeNull();
+            choose('ota-wifi', 'off');
+            expect(screen.getByTestId('board-link-off')).toBeTruthy();
+        });
+
+        test('the board says its new code and address itself', () => {
+            const vm = open(LINK);
+            vm.runtime.boardLink = Object.assign({}, LINK, {
+                wifi: true,
+                ssid: 'Home',
+                address: '192.168.1.57',
+                code: 'K7MR4X',
+                hotspot: ['MakerBlocks-1A2B', 'MAKEK7MR4X']
+            });
+            act(() => {
+                vm.emit('BOARD_LINK', vm.runtime.boardLink);
+            });
+            expect(said('wifi')).toBe('Homemakerblocks-1a2b.local192.168.1.57');
+            expect(said('code')).toBe('K7MR4X');
+            expect(said('hotspot')).toContain('MAKEK7MR4X');
+            expect(screen.queryByTestId('board-link-later')).toBeNull();
+        });
+
+        test('without a board the pattern of the name; nothing for a board or a firmware with the cable only', () => {
+            const vm = open(null, {computer: {'ota-ssid': 'Home'}});
+            expect(said('wifi')).toBe('Homemakerblocks-xxxx.local');
+            expect(screen.queryByTestId('board-link-code')).toBeNull();
+            expect(screen.getByTestId('board-link-unknown')).toBeTruthy();
+            vm.device = 'bbcmicrobit';
+            act(() => {
+                vm.emit('DEVICE_EXTENSION_ADDED');
+            });
+            expect(screen.queryByTestId('board-settings-reach')).toBeNull();
+        });
+
+        test('a firmware that does not say how it is reached is not guessed at', () => {
+            const vm = fakeVm({compatibility: connectionTo(null)});
+            vm.device = 'spotpears3box';
+            expect(boardSettingsView(vm).reach).toBeNull();
+        });
     });
 
     test('this browser keeps them for the next time', () => {

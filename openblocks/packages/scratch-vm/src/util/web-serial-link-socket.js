@@ -188,6 +188,130 @@ let recoveryOptions = {};
 // decision 16).
 let portRelease = Promise.resolve();
 
+/** How long a board gets to join a network in a test of it, and the whole test. */
+const WIFI_JOIN_MS = 20000;
+const WIFI_TEST_TIMEOUT_MS = 35000;
+
+/** How long a board gets to say that it restarts with its new settings. */
+const SETTINGS_RESTART_MS = 5000;
+
+/**
+ * How the board is reached without its cable. Firmware before API 1.11 does not say its Bluetooth name: the running
+ * link does. Whether the board asks for its code can be chosen from API 1.11 on (`codeAsked`); earlier firmware always
+ * asks over Wi-Fi, and says no code while that is off.
+ */
+const BOARD_LINK_QUERY = `import json, sys, makerblocks_net
+_l = json.loads(makerblocks_net.info())
+if "bluetoothName" not in _l:
+    _b = sys.modules.get("ble_serial")
+    _b = _b and _b.serial()
+    _l["bluetoothName"] = _b.name if _b else ""
+if hasattr(makerblocks_net, "use_code"):
+    _l["codeAsked"] = bool(_l["code"])
+print(json.dumps(_l))`;
+
+/**
+ * Join a network and say how it went, as JSON: `{result, address, detail}`. It is kept in wifi.ini, for programming
+ * over Wi-Fi, only when the board got on it; otherwise the board goes back to the network it had. `password` None: the
+ * one in wifi.ini. The number of tries is limited meanwhile, as `status()` says why the board was refused only after
+ * the last one; it cannot be changed while the board is trying.
+ */
+const WIFI_TEST = `def _wifi_test(ssid, password):
+    import time
+    import makerblocks_net as net
+    known = net.config()
+    if password is None:
+        password = known.get("password", "") if known.get("ssid") == ssid else ""
+    try:
+        sta = net.station(False)
+    except RuntimeError as e:
+        return {"result": "busy", "detail": str(e)}
+    def wait(ms, done):
+        end = time.ticks_add(time.ticks_ms(), ms)
+        while not done() and time.ticks_diff(end, time.ticks_ms()) > 0:
+            time.sleep_ms(100)
+        return done()
+    def stop():
+        try:
+            sta.disconnect()
+        except OSError:
+            pass
+        time.sleep_ms(300)
+        wait(3000, lambda: not sta.isconnected())
+    stop()
+    before = sta.config("reconnects")
+    sta.config(reconnects=2)
+    refused = [0, 0]
+    def settled():
+        s = sta.status()
+        if sta.isconnected():
+            return True
+        if not 0 < s < 256:
+            refused[0] = 0
+        elif s != refused[0]:
+            refused[:] = s, time.ticks_ms()
+        # these are said after each try, the others only after the last one
+        again = s in (201, 202, 210, 211, 212)
+        return refused[0] and (not again or time.ticks_diff(time.ticks_ms(), refused[1]) > 5000)
+    net.begin(ssid, password, False)
+    wait(${WIFI_JOIN_MS}, settled)
+    joined = sta.isconnected()
+    status = sta.status()
+    if not joined:
+        stop()
+    sta.config(reconnects=before)
+    if joined:
+        net.save(ssid=ssid, password=password, ota_wifi="on")
+        import makerblocks_ws
+        makerblocks_ws.start()
+        return {"result": "joined", "address": net.address()}
+    net.leave()
+    if status in (201, 212):
+        return {"result": "notFound"}
+    if status in (2, 15, 202, 204, 210, 211):
+        return {"result": "password"}
+    return {"result": "noAnswer", "detail": str(status)}
+`;
+
+/**
+ * The Wi-Fi networks the board sees, as JSON: `{result, networks: [[name in hex, signal in dBm, security]], detail}`.
+ */
+const WIFI_SCAN = `def _wifi_scan():
+    import time
+    import makerblocks_net as net
+    try:
+        sta = net.station(False)
+    except RuntimeError as e:
+        return {"result": "busy", "detail": str(e)}
+    if not sta.isconnected():
+        # while it tries to join a network the board refuses to look for others
+        try:
+            sta.disconnect()
+        except OSError:
+            pass
+        time.sleep_ms(100)
+    return {"result": "found", "networks": [[bytes(n[0]).hex(), n[3], n[4]] for n in sta.scan()]}
+`;
+const WIFI_SCAN_TIMEOUT_MS = 15000;
+
+/** The kinds of security (`wifi_auth_mode_t`) of a network that asks for no password: none, and Enhanced Open. */
+const NO_PASSWORD = [0, 9];
+
+/**
+ * Whether the chip has to restart, not only Python: on a board with memory for one radio, Wi-Fi keeps its memory
+ * through a soft reset, and a program that uses Bluetooth would stop the chip. With programming over Wi-Fi on, the
+ * firmware sees to that itself. Such a restart is not one of the quick ones that lead to update mode.
+ */
+const NEEDS_RESTART = `try:
+    import makerblocks_net as _n
+    _r = _n._one_radio and not _n.is_on("ota_wifi")
+    if _r:
+        import makerblocks_settings
+        makerblocks_settings.reset("quick-starts")
+except (ImportError, AttributeError):
+    _r = False
+print(bool(_r))`;
+
 /**
  * @returns {Error} what a cancelled scan ends with: an `AbortError`, as `AbortSignal.reason` would be.
  */
@@ -259,7 +383,11 @@ class WebSerialLinkSocket {
             factoryReset: this._factoryReset,
             readMainPy: this._readMainPy,
             // Live peripheral probe (TODO 41)
-            probe: this._probe
+            probe: this._probe,
+            testWifi: this._testWifi,
+            scanWifi: this._scanWifi,
+            resumeProgram: this._resumeProgram,
+            storeSettings: this._storeSettings
         };
     }
 
@@ -317,7 +445,9 @@ class WebSerialLinkSocket {
      * Open the socket: ask for a port and open a session on it.
      * @param {object} [options] - `reusePort`: take the port the last session used when it is still granted and
      * present, matched by its USB ids after a reset, and ask Chrome only when it is gone (decision 21);
-     * `transport`: `serial`, `usb` or `ble`, the way the person chose to connect (null: the browser decides).
+     * `transport`: `serial`, `usb`, `ble` or `wifi`, the way the person chose to connect (null: the browser decides);
+     * `wifi`: the board on the network; `bluetooth`: `{codes, code}`, the codes of the boards the editor knows by
+     * their Bluetooth names, and one typed for the board that asked for it last.
      */
     open (options = {}) {
         if (!(this._onOpen && this._onClose && this._onError && this._handleMessage)) {
@@ -334,6 +464,9 @@ class WebSerialLinkSocket {
             })
             .catch(error => {
                 if (error && error.name === 'WifiConnectError') this._notify('wifiFailed', {reason: error.reason});
+                if (error && error.name === 'BluetoothCodeError') {
+                    this._notify('bluetoothCode', {reason: error.reason, name: error.deviceName || null});
+                }
                 this._onError(error);
                 throw error;
             });
@@ -409,17 +542,25 @@ class WebSerialLinkSocket {
      * Ask the user for a port (or take the injected one), open a session on it and report `open`.
      */
     async _openSession (options = {}) {
-        const {describeConnection, isWireless, requestPort, reacquirePort} = deviceLink();
+        const {
+            describeConnection, isWireless, requestPort, reacquirePort, setBluetoothCodes, tidyCode
+        } = deviceLink();
         // One scan at a time on the port: wait for the previous socket to release it (decision 16).
         await portRelease;
         const transport = options.transport || null;
+        const bluetooth = options.bluetooth || {};
+        setBluetoothCodes(bluetooth.codes || {}, bluetooth.code);
         let port = null;
         if (portProvider) {
             port = await portProvider({transport});
         } else {
             if (options.reusePort && lastPort) port = await reacquirePort(lastPort).catch(() => null);
             // a page cannot look for boards on the network: the dialog says which one
-            if (options.wifi) deviceLink().setWifiTarget(options.wifi);
+            if (options.wifi) {
+                deviceLink().setWifiTarget(Object.assign({}, options.wifi, {code: tidyCode(options.wifi.code || '')}));
+            }
+            // the code is for the board that asked for it: no need to pick it from the browser's list again
+            if (bluetooth.code && lastPort && lastPort.getBridgeInfo) port = lastPort;
             if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
@@ -846,6 +987,114 @@ class WebSerialLinkSocket {
         });
     }
 
+    /**
+     * Let the board join a Wi-Fi network now, and keep it for programming over Wi-Fi when that works.
+     * @param {object} params - `{ssid, password}`; `password` null: the one the board has for this network
+     * @returns {Promise<{result: string, address: ?string, detail: ?string}>} `joined`, `notFound`, `password`,
+     * `noAnswer` (the network did not let it in for another reason) or `busy` (the program uses the radio)
+     */
+    _testWifi ({ssid, password = null}) {
+        // It would cut the connection the answer comes back on
+        if (this._connection && this._connection.wifi) {
+            return Promise.reject(new Error('The board is connected over Wi-Fi'));
+        }
+        const {pyStr} = deviceLink();
+        const call = `_wifi_test(${pyStr(ssid)}, ${password === null ? 'None' : pyStr(password)})`;
+        return this._withFiles(async () => {
+            this._programPaused = this._byCable();
+            const {stdout} = await this._repl.exec(
+                `${WIFI_TEST}\nimport json\nprint(json.dumps(${call}))\ndel _wifi_test`,
+                {timeoutMs: WIFI_TEST_TIMEOUT_MS});
+            const answer = JSON.parse(stdout.trim().split('\n')
+                .pop());
+            if (answer.result === 'joined') await this._reportLink();
+            return answer;
+        });
+    }
+
+    _byCable () {
+        return !(this._connection && (this._connection.wifi || this._connection.bluetooth));
+    }
+
+    /**
+     * The Wi-Fi networks the board sees now, over the cable only. It stops the program: `_resumeProgram`.
+     * @returns {Promise<{result: string, networks: ?Array.<{ssid: string, rssi: number, secured: boolean}>,
+     * detail: ?string}>} `found`, each network once with its strongest signal, or `busy` (the program uses the radio)
+     */
+    _scanWifi () {
+        if (!this._byCable()) return Promise.reject(new Error('The board is not connected with the USB cable'));
+        return this._withFiles(async () => {
+            this._programPaused = true;
+            const {stdout} = await this._repl.exec(
+                `${WIFI_SCAN}\nimport json\nprint(json.dumps(_wifi_scan()))\ndel _wifi_scan`,
+                {timeoutMs: WIFI_SCAN_TIMEOUT_MS});
+            const answer = JSON.parse(stdout.trim().split('\n')
+                .pop());
+            if (answer.result !== 'found') return answer;
+            const networks = new Map();
+            for (const [hex, rssi, security] of answer.networks) {
+                const bytes = Buffer.from(hex, 'hex');
+                const ssid = bytes.toString('utf8');
+                // a hidden network has no name; one that is no text cannot be asked for
+                if (!ssid.replace(/\0/g, '') || !Buffer.from(ssid, 'utf8').equals(bytes)) continue;
+                const known = networks.get(ssid);
+                if (!known || known.rssi < rssi) {
+                    networks.set(ssid, {ssid, rssi, secured: !NO_PASSWORD.includes(security)});
+                }
+            }
+            return {result: 'found', networks: [...networks.values()]};
+        });
+    }
+
+    /**
+     * Start the program again after `_scanWifi` or `_testWifi` stopped it; nothing when it runs.
+     * @returns {Promise<void>} once the board restarts
+     */
+    _resumeProgram () {
+        return this._enqueue(async () => {
+            if (!this._programPaused || !this._session || !this._session.isOpen) return;
+            await this._repl.enterRaw();
+            await this._restartBoard();
+        });
+    }
+
+    async _restartBoard () {
+        this._programPaused = false;
+        const {stdout} = await this._repl.exec(NEEDS_RESTART);
+        if (/True\s*$/.test(stdout)) return this._repl.restart(SETTINGS_RESTART_MS);
+        await this._repl.exitRaw();
+        return this._repl.softReset(SETTINGS_RESTART_MS);
+    }
+
+    /**
+     * Write settings the board keeps to it, now: each setting's statements in the raw REPL. The board says how it is
+     * reached with them before it restarts, so that a connection without the cable comes back with a new code; its
+     * program then runs again.
+     * @param {object} params - `{settings}`: `settingsToSave` of @makerblocks/boards
+     * @returns {Promise<{stored: boolean, setting: ?string, kind: ?string, detail: ?string}>} not `stored`: the setting
+     * the board refused and those after it, as its firmware is too old (`firmware`) or for another reason (`error`)
+     */
+    _storeSettings ({settings}) {
+        return this._withFiles(async () => {
+            let answer = {stored: true};
+            for (const {id, label, module, python, shown} of settings) {
+                try {
+                    await this._repl.exec(python);
+                    this._uploadStdout(`${label}: ${shown}\n`);
+                } catch (e) {
+                    if (!(e && e.name === 'ReplError')) throw e;
+                    const kind = module && /ImportError/.test(e.message) ? 'firmware' : 'error';
+                    answer = {stored: false, setting: id, kind, detail: e.message};
+                    break;
+                }
+            }
+            // on its way to another network the board has no address yet
+            await this._reportLink(settings.some(({id}) => id === 'ota-ssid') ? {address: ''} : {});
+            await this._restartBoard();
+            return answer;
+        });
+    }
+
     async _connect (params) {
         const config = params.peripheralConfig && params.peripheralConfig.config;
         if (config && config.baudRate && config.baudRate !== this._session.options.baudRate) {
@@ -1121,17 +1370,19 @@ class WebSerialLinkSocket {
                 this._notify('uploadWarning', {message, setting: setting.id, kind: missing ? 'firmware' : 'error'});
             }
         }
-        if (settings.some(({module}) => module === 'makerblocks_net')) await this._reportLink();
     }
 
     /**
-     * Tell the editor how the board is reached without its cable, so it can offer the board later: its name on the
-     * network, its last address and its code.
+     * Tell the editor how the board is reached without its cable, so it can show it and offer the board later: its
+     * names on the network and over Bluetooth, its last address and its code.
+     * @param {object} [known] - what is known better than the board says it
      */
-    async _reportLink () {
+    async _reportLink (known = {}) {
         try {
-            const {stdout} = await this._repl.exec('import makerblocks_net\nprint(makerblocks_net.info())');
-            this._notify('boardLink', JSON.parse(stdout));
+            const {stdout} = await this._repl.exec(BOARD_LINK_QUERY);
+            const link = Object.assign(JSON.parse(stdout), known);
+            deviceLink().followCode(this._session.port, link);
+            this._notify('boardLink', link);
         } catch (e) {
             log.warn(`WebSerialLinkSocket: the board did not say how to reach it: ${e.message}`);
         }
