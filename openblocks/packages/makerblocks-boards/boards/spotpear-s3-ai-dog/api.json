@@ -1,5 +1,5 @@
 {
-  "apiVersion": "1.10.0",
+  "apiVersion": "1.11.0",
   "board": "spotpear-s3-ai-dog",
   "modules": {
     "makerblocks": {
@@ -2912,6 +2912,16 @@
               "varargs": false,
               "kwargs": false
             },
+            "open": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
             "info_bytes": {
               "params": [
                 {
@@ -3018,6 +3028,7 @@
         "FEATURE_NUS_COMPAT",
         "FEATURE_BOOTLOADER_CMD",
         "FEATURE_USB_CDC",
+        "FEATURE_CODE_REQUIRED",
         "DIRECT_FEATURES",
         "FEATURE_BITS",
         "LS_RI",
@@ -3041,6 +3052,7 @@
         "ST_STICKY",
         "STATUS_BITS",
         "INFO_LENGTH",
+        "NONCE_LENGTH",
         "LINE_CODING_LENGTH",
         "LINE_CODING_MAX_LENGTH",
         "BAUD_MIN",
@@ -3269,8 +3281,30 @@
           "varargs": false,
           "kwargs": false
         },
-        "code": {
+        "bluetooth_name": {
           "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "code": {
+          "params": [
+            {
+              "name": "make",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "use_code": {
+          "params": [
+            {
+              "name": "on",
+              "default": "True"
+            }
+          ],
           "required": 0,
           "varargs": false,
           "kwargs": false
@@ -3347,6 +3381,12 @@
           "kwargs": false
         },
         "hotspot": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot_login": {
           "params": [],
           "required": 0,
           "varargs": false,
