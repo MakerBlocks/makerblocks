@@ -176,9 +176,9 @@
     }
   },
   "firmware": {
-    "version": "23daa92cf5",
-    "built": "2026-12-23",
-    "apiVersion": "1.10.0",
+    "version": "e69a4c8ad4",
+    "built": "2026-12-24",
+    "apiVersion": "1.11.0",
     "chip": "esp32c3",
     "flashSize": "4MB",
     "flashMode": "dio",
@@ -187,26 +187,26 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/23daa92cf5/bootloader.bin",
+        "url": "firmware/e69a4c8ad4/bootloader.bin",
         "size": 17648,
         "sha256": "6e783e31df5ab399f41e2ac7d69d5c3971be6e7df8b7eeccaa80f50c312b116c"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/23daa92cf5/partition-table.bin",
+        "url": "firmware/e69a4c8ad4/partition-table.bin",
         "size": 3072,
         "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/23daa92cf5/micropython.bin",
-        "size": 2884256,
-        "sha256": "92314c0ddbc5a6edb21c5256c39ee804a9e0e803a7d36d306f412d3a9da74fa3"
+        "url": "firmware/e69a4c8ad4/micropython.bin",
+        "size": 2886128,
+        "sha256": "ac45fbfa6779b1ceb9dc14c7480a9b4273a81f29ab214ded8420440923a21a4f"
       }
     ],
-    "release": "fw-makergo-esp32c3-supermini-1.10.0-23daa92cf5"
+    "release": "fw-makergo-esp32c3-supermini-1.11.0-e69a4c8ad4"
   },
   "settings": [
     {
