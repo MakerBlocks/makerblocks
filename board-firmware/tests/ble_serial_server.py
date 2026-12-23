@@ -3,6 +3,9 @@
 import bluetooth
 import machine
 import ble_serial as bs
+import makerblocks_net as net
+
+net._config = {}  # no wifi.ini, no code
 
 def run_scheduled():
     for _ in range(5):
@@ -92,6 +95,32 @@ print("tx overflow", [d.hex() for d in ble.notified(s.h_status)], "kept", s.any(
 ble.disconnect()
 print("disconnected", s.conn, s.ctrl, "adverts", len(ble.adverts))
 print("write while disconnected", s.write(b"q"), len(s._tx))
+
+# a board with a code: nothing works before the right answer to the nonce
+net._config = {"code": "K7MR4X"}
+s._tx = bytearray(b"kept")
+s.read()
+ble.notifies.clear()
+del resets[:]
+ble.connect(9)
+info = ble.values[s.h_info]
+print("locked", len(info), bs.decode_info(info[:16])["features"] & bs.FEATURE_CODE_REQUIRED != 0, "open", s.open)
+ble.write(s.h_ctrl, bytes([bs.CTRL_DTR]))
+ble.write(s.h_credits, bs.encode_credits(1000))
+ble.write(s.h_txd, b"import machine\r\n")
+print("ignored", s.any(), resets, "sent", ble.notifies, "a new nonce", ble.values[s.h_info][16:] != info[16:])
+ble.write(s.h_txd, net._hmac(b"K7MR4X", ble.values[s.h_info][16:])[:16])
+print("answered", len(ble.values[s.h_info]), "open", s.open, "granted", len(ble.notified(s.h_credits)))
+ble.write(s.h_credits, bs.encode_credits(0))
+ble.write(s.h_credits, bs.encode_credits(1000))
+print("then the console comes", ble.notified(s.h_rxd), "granted", len(ble.notified(s.h_credits)))
+ble.write(s.h_txd, b"1+1\r\n")
+print("and the REPL reads", s.read())
+ble.disconnect()
+net._config = {"code": "K7MR4X", "ota_code": "off"}
+ble.connect(9)
+print("switched off", len(ble.values[s.h_info]), s.open)
+ble.disconnect()
 s.stop()
 print("stopped", ble.active(), s.started)
 

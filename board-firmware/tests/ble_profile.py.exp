@@ -16,6 +16,7 @@ ctrl lines bits              ok
 status bits                  ok
 status sticky mask           ok
 info length                  ok
+nonce length                 ok
 line coding length           ok
 line coding max              ok
 baud range                   ok

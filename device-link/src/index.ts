@@ -298,3 +298,4 @@ export type {
   RecoveryOptions,
   StrategyId,
 } from './recovery'
+export { CODE_CHARS, CODE_LENGTH, followCode, setBluetoothCodes, tidyCode, type BoardLink } from './board-code'

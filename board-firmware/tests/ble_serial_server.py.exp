@@ -25,6 +25,12 @@ short line coding 80250000000207
 tx overflow ['20', '20'] kept 256
 disconnected None 0 adverts 2
 write while disconnected 1 1
+locked 32 True open False
+ignored 0 [] sent [] a new nonce True
+answered 16 open True granted 0
+then the console comes [b'kept'] granted 1
+and the REPL reads b'1+1\r\n'
+switched off 16 True
 stopped False False
 module start MakerBlocks-AMOLED143-1A2B True True
 module stop None False

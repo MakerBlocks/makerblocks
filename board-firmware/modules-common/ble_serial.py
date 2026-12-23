@@ -5,6 +5,9 @@
 #   INFO.mode = 1 (direct), features = CREDITS | LINE_CODING | BOOTLOADER_CMD
 #   CTRL_LINES: DTR rising edge -> machine.soft_reset(), RTS rising edge -> machine.reset(),
 #               BREAK ignored, POWER accepted and ignored.
+#   CODE_REQUIRED in INFO.features: the board has a code (makerblocks_net.code()) and 16 more bytes follow INFO, a
+#   nonce. The first write to TXD then is the answer, the first 16 bytes of the nonce's HMAC-SHA256 with the code as
+#   the key; the bit is gone once it was right, a wrong one gets a new nonce. Until then nothing else is looked at.
 #   LINE_CODING is accepted and stored (there is no UART to apply it to).
 #   Firmware updates in direct mode go through ota.py, never the ROM loader.
 #
@@ -14,6 +17,7 @@
 # The UUIDs and bit positions are copied from ble-bridge/docs/profile.json; tests/ble_profile.py
 # compares them with the JSON so they cannot drift.
 import io
+import os
 import struct
 import machine
 import micropython
@@ -25,6 +29,7 @@ except ImportError:  # host tests inject a fake through start(ble=...)
     bluetooth = None
 # The board's one GATT server, shared with MakeCode extensions' Bluetooth UART service.
 import makerblocks_gatt
+import makerblocks_net
 
 # ---- profile constants -----------------------------------------------------------------------
 PROTOCOL_VERSION = const(1)
@@ -65,11 +70,13 @@ FEATURE_HW_FLOW = const(1 << 6)
 FEATURE_NUS_COMPAT = const(1 << 7)
 FEATURE_BOOTLOADER_CMD = const(1 << 8)
 FEATURE_USB_CDC = const(1 << 9)
+FEATURE_CODE_REQUIRED = const(1 << 10)
 DIRECT_FEATURES = const(FEATURE_CREDITS | FEATURE_LINE_CODING | FEATURE_BOOTLOADER_CMD)
 
 FEATURE_BITS = {
     "HAS_EN": 0, "HAS_BOOT": 1, "HAS_POWER": 2, "HAS_BREAK": 3, "CREDITS": 4, "LINE_CODING": 5,
     "HW_FLOW": 6, "NUS_COMPAT": 7, "BOOTLOADER_CMD": 8, "USB_CDC": 9,
+    "CODE_REQUIRED": 10,
 }
 
 # LINE_STATUS bits
@@ -99,6 +106,7 @@ ST_STICKY = const(ST_ERROR | ST_RX_OVERFLOW | ST_TX_OVERFLOW | ST_UART_ERROR)
 STATUS_BITS = {"ERROR": 0, "DATA_READY": 1, "TX_DONE": 2, "RX_OVERFLOW": 4, "TX_OVERFLOW": 5, "UART_ERROR": 6}
 
 INFO_LENGTH = const(16)
+NONCE_LENGTH = const(16)
 LINE_CODING_LENGTH = const(7)
 LINE_CODING_MAX_LENGTH = const(8)
 BAUD_MIN = const(300)
@@ -244,6 +252,7 @@ class BLESerial(io.IOBase):
         self._rx = bytearray()  # host -> target (REPL input)
         self._tx = bytearray()  # target -> host (REPL output)
         self.conn = None
+        self._nonce = b""  # what the central has to answer before anything else
         self.max_payload = MIN_PAYLOAD
         self.ctrl = 0
         self.status = 0
@@ -328,16 +337,12 @@ class BLESerial(io.IOBase):
 
     def attach(self):
         """Route the REPL through this stream (os.dupterm)."""
-        import os
-
         if hasattr(os, "dupterm"):
             os.dupterm(self)
             self.dupterm_active = True
         return self.dupterm_active
 
     def detach(self):
-        import os
-
         if self.dupterm_active and hasattr(os, "dupterm"):
             os.dupterm(None)
         self.dupterm_active = False
@@ -346,13 +351,19 @@ class BLESerial(io.IOBase):
     def name(self):
         return self._name
 
+    @property
+    def open(self):
+        """Whether an editor is connected that may use the board."""
+        return self.conn is not None and not self._nonce
+
     def _advertise(self):
         adv, resp = adv_payloads(self._name)
         makerblocks_gatt.advertise(adv, resp)
 
     def info_bytes(self):
-        return encode_info(MODE_DIRECT, self.max_payload, DIRECT_FEATURES, self.rx_ring, self.tx_ring,
-                           self.fw, self.board_id)
+        features = DIRECT_FEATURES | (FEATURE_CODE_REQUIRED if self._nonce else 0)
+        return encode_info(MODE_DIRECT, self.max_payload, features, self.rx_ring, self.tx_ring,
+                           self.fw, self.board_id) + self._nonce
 
     def _update_info(self):
         self._ble.gatts_write(self.h_info, self.info_bytes())
@@ -361,6 +372,8 @@ class BLESerial(io.IOBase):
     def _irq(self, event, data):
         if event == _IRQ_CENTRAL_CONNECT:
             self.conn = data[0]
+            # A code nobody was told yet is not asked for: the editor learns it with makerblocks_net.info()
+            self._nonce = os.urandom(NONCE_LENGTH) if makerblocks_net.code(False) else b""
             self.max_payload = MIN_PAYLOAD
             self.ctrl = 0
             self._host_credits = 0
@@ -371,9 +384,11 @@ class BLESerial(io.IOBase):
                 self._tx = bytearray()
             self._update_info()
             self._ble.gatts_write(self.h_ctrl, bytes([0]))
-            self._grant_initial()
+            if not self._nonce:
+                self._grant_initial()
         elif event == _IRQ_CENTRAL_DISCONNECT:
             self.conn = None
+            self._nonce = b""
             self.ctrl = 0
             self._ble.gatts_write(self.h_ctrl, bytes([0]))
             # makerblocks_gatt advertises again once no central is connected
@@ -385,7 +400,10 @@ class BLESerial(io.IOBase):
             if handle not in (self.h_txd, self.h_ctrl, self.h_line_coding, self.h_credits):
                 return  # another service's (makerblocks_gatt shares the table): reading would take its data
             value = self._ble.gatts_read(handle)
-            if handle == self.h_txd:
+            if self._nonce:
+                if handle == self.h_txd:
+                    self._on_answer(value)
+            elif handle == self.h_txd:
                 self._on_txd(value)
             elif handle == self.h_ctrl:
                 if len(value):
@@ -395,6 +413,11 @@ class BLESerial(io.IOBase):
             elif handle == self.h_credits:
                 if len(value) == 2:
                     self._on_credits(decode_credits(value))
+
+    def _on_answer(self, value):
+        right = len(value) == NONCE_LENGTH and makerblocks_net._proves(self._nonce, value)
+        self._nonce = b"" if right else os.urandom(NONCE_LENGTH)
+        self._update_info()  # what the editor may write it is granted with its own first grant (_on_credits)
 
     def _on_txd(self, value):
         n = len(value)
@@ -496,7 +519,7 @@ class BLESerial(io.IOBase):
     # ---- target -> host --------------------------------------------------------------------------
     def _pump(self, _=None):
         self._pump_armed = False
-        if self.conn is None:
+        if not self.open:
             return
         while self._tx:
             n = min(len(self._tx), self.max_payload)
@@ -530,7 +553,7 @@ class BLESerial(io.IOBase):
 
     def write(self, buf):
         n = len(buf)
-        if self.conn is None:  # nobody reads: the last lines are kept for whoever connects
+        if not self.open:  # nobody reads: the last lines are kept for whoever connects
             self._tx += buf
             if len(self._tx) > 2 * _KEPT:
                 self._tx = self._tx[-_KEPT:]
@@ -545,15 +568,13 @@ class BLESerial(io.IOBase):
 
     def _take(self):
         """The console's last lines, for the editor that connects over Wi-Fi instead (makerblocks_ws.py)."""
-        if self.conn is not None:
+        if self.open:
             return b""
         text, self._tx = bytes(self._tx[-_KEPT:]), bytearray()
         return text
 
     # ---- host -> target (stream side) -------------------------------------------------------------
     def _notify_repl(self):
-        import os
-
         if self.dupterm_active and self.repl and hasattr(os, "dupterm_notify"):
             # The C function itself: a Ctrl-C it finds would be raised in a Python function around it, and lost
             micropython.schedule(os.dupterm_notify, None)

@@ -9,7 +9,14 @@
  *   await port.open({ baudRate: 115200 })
  */
 export { Serial, createSerial, isSupported, serial } from './serial'
-export { SerialPort, DEFAULT_OPTIONS, resolveOptions, type ResolvedSerialBleOptions } from './port'
+export {
+  BluetoothCodeError,
+  SerialPort,
+  DEFAULT_OPTIONS,
+  resolveOptions,
+  type CodeLookup,
+  type ResolvedSerialBleOptions,
+} from './port'
 export { SerialEventTarget, SerialPortEvent } from './events'
 export {
   decodeCredits,

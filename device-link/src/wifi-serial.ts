@@ -16,6 +16,7 @@ export interface WifiTarget {
   name?: string | null
   /** An IP address or host name, tried when the name is not found. */
   address?: string | null
+  /** Empty for a board that asks for none. */
   code: string
 }
 
@@ -134,14 +135,20 @@ async function connectOnce(host: string, code: string, env: WifiEnv, timeoutMs: 
     socket.onmessage = ({ data }) => {
       if (typeof data !== 'string') return
       if (!greeted) {
-        let nonce: unknown
+        let hello: { nonce?: unknown; code?: unknown }
         try {
-          nonce = (JSON.parse(data) as { nonce?: unknown }).nonce
+          hello = JSON.parse(data) as typeof hello
         } catch {
-          nonce = null
+          hello = {}
         }
+        const { nonce } = hello
         if (typeof nonce !== 'string') return unreachable()
         greeted = true
+        if (hello.code === false) {
+          socket.send('-') // the board asks for no code and takes any answer
+          return
+        }
+        if (!code) return fail(new WifiConnectError('code', 'The board asks for its code'))
         answerNonce(subtle, code, nonce).then((answer) => {
           if (!done) socket.send(answer)
         }, unreachable)

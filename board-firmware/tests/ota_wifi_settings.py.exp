@@ -5,14 +5,24 @@ password="# no comment "
 ssid=" My \"net\" = 1 "
 
 read back {'ssid': ' My "net" = 1 ', 'ota_wifi': 'on', 'password': '# no comment '}
-code 8 True True
-name makerblocks-0508 info ['address', 'bluetooth', 'code', 'name', 'ssid', 'wifi']
+code 6 True True
+name makerblocks-0508 info ['address', 'bluetooth', 'bluetoothName', 'code', 'hotspot', 'name', 'ssid', 'wifi']
+Bluetooth name of a board without ''
+the future names True makerblocks-0508 True MakerBlocks-BOX128-0508 True
+hotspot's password True
+proves True True False False False
+five wrong ones True False
+a minute later False True
+without a code '' '' True ('MakerBlocks-0508', '') 0
+with one again True
+8 digits of an earlier firmware 57646548 57646548
+give way to 6
 by hand {'ssid': 'Home Net', 'ota_wifi': 'Yes', 'password': 'a=b', 'name': 'robot'} True robot
 at the start True ('connect', 'Home Net', 'a=b') robot
 a program's network True 192.168.1.57
 left ('connect', 'Home Net', 'a=b')
 refused False ''
-hotspot MakerBlocks-0508 MakerBlocks-0508 8
+hotspot MakerBlocks-0508 MakerBlocks-0508 10 3
 False
 hmac 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843
 accept b's3pPLMBiTxaQ9kYGzzhZRbK+xOo='

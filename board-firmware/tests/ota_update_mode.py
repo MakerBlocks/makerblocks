@@ -191,9 +191,21 @@ def inside(placed, width, height, is_round):
 
 
 measure = lambda line, size: len(line) * size * 58 // 100  # a little more than Montserrat needs for these lines
-wifi = ["Editor connected", "makerblocks-14ca", "192.168.100.157", "Code 57646548"]
-own = ["Update mode", "Join this Wi-Fi:", "MakerBlocks-14CA", "Password and code:", "57646548", "192.168.4.1"]
-few = ["Update mode", "MakerBlocks-14CA", "Code 57646548", "192.168.4.1"]
+u._hotspot = ("MakerBlocks-14CA", "MAKEK7MR4X")
+net.connected = lambda: False
+net.save(code="K7MR4X")
+own, few = u.lines(), u.lines(True)
+print(own, few)
+net.connected, net.address, net.name = lambda: True, lambda: "192.168.100.157", lambda: "makerblocks-14ca"
+wifi = u.lines()
+print(wifi)
+net.connected = lambda: False
+net.use_code(False)
+u._hotspot = ("MakerBlocks-14CA", "")
+print("without a code", u.lines(), u.lines(True))
+net.save(code="57646548", ota_code="on")
+u._hotspot = ("MakerBlocks-14CA", "57646548")
+print("an earlier firmware's code", u.lines(), u.lines(True))
 for board, w, h, is_round in (("BOX", 240, 240, True), ("AMOLED", 466, 466, True), ("C3", 128, 128, False),
                               ("dog", 128, 64, False)):
     for text in (wifi, few if h <= 64 else own):

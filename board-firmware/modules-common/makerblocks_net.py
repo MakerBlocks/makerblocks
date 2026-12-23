@@ -5,9 +5,11 @@
 #   password="secret"      readable by anyone who has the board in hand
 #   ota_wifi=on            join it at every start and wait for the editor (makerblocks_ws.py)
 #   ota_bluetooth=on       Bluetooth programming (ble_serial.py); off keeps the radio free for the program
-#   code=12345678          what the editor must know to program the board without a cable
+#   code=K7MR4X            what the editor must know to program the board without a cable, over Wi-Fi or Bluetooth
+#   ota_code=off           no code: everyone on the network, or near the board, can program it
 #   name=makerblocks-1a2b  the board's name on the network: makerblocks-1a2b.local
 # A value in quotes is a JSON string (spaces at its ends, quotes and other characters survive).
+import hashlib
 import json
 import network
 import os
@@ -21,6 +23,14 @@ _joined = None  # the network a program joined last with join()
 _one_radio = False
 _radio = None  # there: "wifi" or "bluetooth", whichever was started since the last reset
 _program = False  # whether the program started Wi-Fi, not only programming without the cable
+_bluetooth = ""  # the board's part of its Bluetooth name, "" on a board that is not programmed over Bluetooth
+# The code's characters: none that is easily taken for another (0 O Q, 1 I L, 2 Z, 5 S, 6 G, 8 B, U V)
+_CODE_CHARS = "34679ACDEFHJKMNPRTWXY"
+_CODE_LENGTH = 6
+_MAX_WRONG = 5
+_LOCK_MS = 60000
+_wrong = 0
+_locked_at = 0
 
 
 def _take_wifi(program=True):
@@ -115,13 +125,57 @@ def name():
     return config().get("name") or "makerblocks-%02x%02x" % _id()
 
 
-def code():
-    """The 8 digits the editor proves it knows; made up once and kept in wifi.ini."""
-    c = config().get("code")
-    if not c:
-        c = "%08d" % (int.from_bytes(os.urandom(4), "big") % 100000000)
+def bluetooth_name():
+    """The name the board has over Bluetooth, also while that is off; "" when it cannot be programmed that way."""
+    return "MakerBlocks-%s-%02X%02X" % ((_bluetooth,) + _id()) if _bluetooth else ""
+
+
+def code(make=True):
+    """The code the editor proves it knows, "" on a board that asks for none. Made up once (unless make is False) and
+    kept in wifi.ini; a board that had 8 digits from an earlier firmware keeps them until use_code()."""
+    if not is_on("ota_code", True):
+        return ""
+    c = config().get("code") or ""
+    if not c and make:
+        c = "".join([_CODE_CHARS[b % len(_CODE_CHARS)] for b in os.urandom(_CODE_LENGTH)])
         save(code=c)
     return c
+
+
+def use_code(on=True):
+    """The Board settings' choice: ask for a code or not. 8 digits from an earlier firmware give way to a short one."""
+    c = config().get("code") or ""
+    if on and len(c) == 8 and c.isdigit():
+        save(ota_code="on", code=None)
+    else:
+        save(ota_code="on" if on else "off")
+
+
+def _hmac(key, message):
+    key = key + bytes(64 - len(key))
+    inner = hashlib.sha256(bytes(b ^ 0x36 for b in key) + message).digest()
+    return hashlib.sha256(bytes(b ^ 0x5C for b in key) + inner).digest()
+
+
+def _refuses():
+    """Whether too many wrong answers came: for a minute after the last one, none is looked at."""
+    return _wrong >= _MAX_WRONG and time.ticks_diff(time.ticks_ms(), _locked_at) < _LOCK_MS
+
+
+def _proves(nonce, answer):
+    """Whether an editor's answer to the nonce shows that it knows the code: the HMAC-SHA256 of the nonce with the
+    code as the key, or its first 16 bytes. Right as well when the board asks for no code."""
+    global _wrong, _locked_at
+    c = code()
+    if c:
+        if _refuses():
+            return False
+        if len(answer) < 16 or _hmac(c.encode(), nonce)[:len(answer)] != answer:
+            _wrong += 1
+            _locked_at = time.ticks_ms()
+            return False
+    _wrong = 0
+    return True
 
 
 def station(program=True):
@@ -206,13 +260,23 @@ def start_ota_network():
 
 
 def hotspot():
-    """The board's own network, for a place without Wi-Fi: its name and password (the code)."""
+    """Start the board's own network, for a place without Wi-Fi: its name and password (hotspot_login())."""
     _take_wifi(False)
     ap = network.WLAN(network.AP_IF)
-    ssid = "MakerBlocks-%02X%02X" % _id()
+    ssid, password = hotspot_login()
     ap.active(True)
-    ap.config(ssid=ssid, password=code(), security=3)  # WPA2
-    return ssid, code()
+    if password:
+        ap.config(ssid=ssid, password=password, security=3)  # WPA2
+    else:
+        ap.config(ssid=ssid, security=0)
+    return ssid, password
+
+
+def hotspot_login():
+    """The name and password of the board's own network. A password has at least 8 characters, so a short code gets
+    "MAKE" in front; a board without a code has an open network."""
+    c = code()
+    return "MakerBlocks-%02X%02X" % _id(), c if not c or len(c) >= 8 else "MAKE" + c
 
 
 def hotspot_off():
@@ -220,8 +284,8 @@ def hotspot_off():
 
 
 def info():
-    """What the editor remembers to find the board again, as a JSON text; the code only while Wi-Fi programming is on."""
-    c = config()
-    wifi = is_on("ota_wifi")
-    return json.dumps({"name": name(), "code": code() if wifi else "", "address": address(), "wifi": wifi,
-                       "bluetooth": is_on("ota_bluetooth", not _one_radio), "ssid": c.get("ssid", "")})
+    """What the editor shows and remembers to find the board again, as a JSON text: also the names it will have once
+    Wi-Fi or Bluetooth programming is switched on, since a board may have no screen that tells them."""
+    return json.dumps({"name": name(), "code": code(), "address": address(), "wifi": is_on("ota_wifi"),
+                       "bluetooth": is_on("ota_bluetooth", not _one_radio), "bluetoothName": bluetooth_name(),
+                       "ssid": config().get("ssid", ""), "hotspot": hotspot_login()})

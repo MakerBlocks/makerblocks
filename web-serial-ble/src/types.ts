@@ -68,6 +68,8 @@ export interface FeatureFlags {
   nusCompat: boolean
   bootloaderCmd: boolean
   usbCdc: boolean
+  /** The board asks for its code before anything else (profile §9). */
+  codeRequired: boolean
 }
 
 /** What `SerialPort.getBridgeInfo()` returns once the port has been opened. */
