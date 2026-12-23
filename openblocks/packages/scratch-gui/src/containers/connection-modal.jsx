@@ -22,7 +22,7 @@ import {
     CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
     transportFor, usesBluetoothBridge, waysToConnect
 } from '../lib/connect-transport';
-import {savedBluetoothCodes, savedBoards} from '../lib/wifi-boards';
+import {knownOnWifi, savedBluetoothCodes} from '../lib/wifi-boards';
 import {layoutChanges} from '../lib/boards/firmware-install';
 import {selectDevice} from '../lib/boards/select-device';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
@@ -78,8 +78,8 @@ class ConnectionModal extends React.Component {
         const noBrowser = boardFlow && !connected && !canReachBoards();
         // by USB cable or Bluetooth: asked when both routes exist, unless the answer is remembered (decisions 36-37)
         const transportChoice = boardFlow ? this.transportChoiceFor(peripheralExtensionId) : null;
-        const askTransport = asksFirst(transportChoice, Boolean(transportChoice && savedBoards()
-            .some(board => !board.boardId || board.boardId === transportChoice.boardId)));
+        const askTransport = asksFirst(transportChoice,
+            Boolean(transportChoice && knownOnWifi(transportChoice.boardId)));
         let phase = boardFlow ? PHASES.identifying : PHASES.scanning;
         if (askTransport) phase = PHASES.transport;
         if (noBrowser) phase = PHASES.noBrowser;

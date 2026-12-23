@@ -63,3 +63,21 @@ test('the VM keeps what the connected board says about itself until it is gone',
     t.same(heard, ['makerblocks-1a2b', null]);
     t.end();
 });
+
+test('right after a firmware install the board is asked for its name, also when Wi-Fi is off on it', async t => {
+    const socket = new WebSerialLinkSocket('WSERIALPORT');
+    const said = [];
+    const link = {name: 'makerblocks-1a2b', code: 'K7MR4X', wifi: false, bluetoothName: ''};
+    socket.setHandleMessage(message => said.push(message));
+    socket._link = {modules: ['makerblocks_net']};
+    socket._session = {port: {}};
+    socket._repl = {
+        exec: code => Promise.resolve({stdout: /makerblocks_net.info/.test(code) ? JSON.stringify(link) : ''}),
+        exitRaw: () => Promise.resolve()
+    };
+    // the check that follows a flash, once the board is back
+    socket._probeBoard = () => Promise.resolve({machine: 'a board', source: 'micropython'});
+    await socket._classifyBoard();
+    t.same(said.filter(({method}) => method === 'boardLink').map(({params}) => params), [link]);
+    t.equal(socket._compatibility.modules.makerblocks_net, true);
+});

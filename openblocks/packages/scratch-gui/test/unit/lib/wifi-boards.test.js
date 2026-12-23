@@ -1,6 +1,6 @@
 import EventEmitter from 'events';
 
-import {followBoards, forgetBoard, saveBoard, savedBluetoothCodes, savedBoards} from '../../../src/lib/wifi-boards';
+import {followBoards, forgetBoard, knownOnWifi, saveBoard, savedBluetoothCodes, savedBoards} from '../../../src/lib/wifi-boards';
 import {whereIs} from '../../../src/components/connection-modal/wifi-boards.jsx';
 
 beforeEach(() => window.localStorage.clear());
@@ -25,7 +25,7 @@ describe('the boards this browser can reach over Wi-Fi', () => {
         expect(savedBoards()).toEqual([{address: '1.2.3.4'}]);
     });
 
-    test('a connected board says how to reach it, or that it no longer can be', () => {
+    test('a connected board says how to reach it, or that its Wi-Fi is off: its name is kept either way', () => {
         const runtime = new EventEmitter();
         runtime.boards = {get: id => ({id: `board of ${id}`})};
         runtime.analysisRealDeviceId = id => id;
@@ -33,10 +33,15 @@ describe('the boards this browser can reach over Wi-Fi', () => {
         const link = {deviceId: 'spotpears3box', name: 'makerblocks-1a2b', address: '', code: '12345678', wifi: true};
         runtime.emit('BOARD_LINK', link);
         expect(savedBoards()).toEqual([
-            {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box'}
+            {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box', wifi: true}
         ]);
+        expect(knownOnWifi('board of spotpears3box')).toBe(true);
+        expect(knownOnWifi('another board')).toBe(false);
         runtime.emit('BOARD_LINK', Object.assign({}, link, {wifi: false, code: ''}));
-        expect(savedBoards()).toEqual([]);
+        expect(savedBoards()).toEqual([
+            {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box', wifi: false}
+        ]);
+        expect(knownOnWifi('board of spotpears3box')).toBe(false);
         stop();
         expect(runtime.listenerCount('BOARD_LINK')).toBe(0);
     });

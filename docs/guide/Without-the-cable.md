@@ -30,7 +30,9 @@ Good to know:
 - The network name and password stay in your browser and in the file `wifi.ini` on the board. They are never saved in a
   project. Anyone who has the board can read them there.
 - Chrome may ask whether the page may reach devices on your local network. Allow it.
-- A web page cannot search your network, so the editor lists only boards it has met. On another computer, type the
+- A web page cannot search your network, so the editor lists only the boards this browser has met: it keeps the name of
+  every board whose firmware it installed or that it connected by USB. *Wi-Fi off* beside a name means that programming
+  over Wi-Fi was off when the board was last connected. On another computer, type the
   board's address and its code (see *Finding a board, and its code*).
 - The computer and the board must be on the same network. Many guest and school networks keep devices apart; use the
   board's own hotspot there (see update mode).

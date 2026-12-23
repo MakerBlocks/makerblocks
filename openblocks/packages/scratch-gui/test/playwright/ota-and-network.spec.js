@@ -211,8 +211,21 @@ test('a board without Bluetooth programming goes straight to the cable until it 
     await page.locator('.ReactModal__Content').getByRole('button', {name: 'Close'})
         .click();
 
-    await page.evaluate(() => localStorage.setItem('makerblocks.wifiBoards', JSON.stringify([
-        {name: 'makerblocks-1a2b', address: '192.168.1.57', code: '12345678', boardId: 'spotpear-c3-minitv-144'}])));
+    // after a firmware install the board says its name; Wi-Fi is still off on it
+    const sayName = wifi => page.evaluate(
+        ([deviceId, on]) => window.__makerblocksTestHooks.vm.runtime.emit('BOARD_LINK', {
+            deviceId, name: 'makerblocks-1a2b', address: '', code: 'K7MR4X', wifi: on
+        }), [C3, wifi]);
+    await sayName(false);
+    await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-other-way').click({timeout: 20000});
+    await page.getByTestId('connect-transport-wifi').click();
+    await page.getByTestId('wifi-board-makerblocks-1a2b').check();
+    await expect(page.getByTestId('wifi-off')).toContainText('makerblocks-1a2b');
+    await page.locator('.ReactModal__Content').getByRole('button', {name: 'Close'})
+        .click();
+
+    await sayName(true);
     await page.getByTestId('connection-status').click();
     await expect(outcome).toHaveAttribute('data-outcome', 'transport');
 });

@@ -75,7 +75,9 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
     const keyOf = entry => entry.name || entry.address;
     const current = boards.find(entry => keyOf(entry) === chosen);
     useEffect(() => {
-        if (!chosen && !place && boards.length) setChosen(keyOf(boards.find(entry => entry.online) || boards[0]));
+        if (chosen || place) return;
+        const likely = boards.find(entry => entry.online) || boards.find(entry => entry.wifi !== false);
+        if (likely) setChosen(keyOf(likely));
     }, [boards, chosen, place]);
     useEffect(() => {
         if (current) {
@@ -131,6 +133,12 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
                                 description="Chip of a board on the network that answers now"
                                 id="gui.connection.wifi.online"
                             />
+                        ) : entry.wifi === false ? (
+                            <FormattedMessage
+                                defaultMessage="Wi-Fi off"
+                                description="Chip of a board that did not take programs over Wi-Fi when last connected"
+                                id="gui.connection.wifi.off"
+                            />
                         ) : (
                             <FormattedMessage
                                 defaultMessage="No answer"
@@ -150,6 +158,19 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
                     </button>
                 </div>
             ))}
+            {current && current.wifi === false && !current.online ? (
+                <div
+                    className={styles.wifiProblem}
+                    data-testid="wifi-off"
+                >
+                    <FormattedMessage
+                        defaultMessage="Programming over Wi-Fi was off when {board} was last connected. Connect it by USB, turn that on in the Board settings and upload once." // eslint-disable-line @stylistic/max-len
+                        description="Connection dialog: the chosen board does not take programs over Wi-Fi yet"
+                        id="gui.connection.wifi.offHint"
+                        values={{board: keyOf(current)}}
+                    />
+                </div>
+            ) : null}
             <div className={styles.wifiTyped}>
                 <label>
                     <span>{intl.formatMessage(messages.address)}</span>
@@ -176,7 +197,7 @@ const WifiBoards = ({boardId, last, look, problem, onSelect}) => {
             </div>
             <div className={styles.wifiHint}>
                 <FormattedMessage
-                    defaultMessage="A browser cannot search the network. Boards appear here once you connected them by USB with “Programming over Wi-Fi” on in the Board settings." // eslint-disable-line @stylistic/max-len
+                    defaultMessage="A browser cannot search the network. Boards appear here once this browser installed their firmware or connected them by USB." // eslint-disable-line @stylistic/max-len
                     description="Connection dialog: where the list of boards on the network comes from"
                     id="gui.connection.wifi.hint"
                 />
