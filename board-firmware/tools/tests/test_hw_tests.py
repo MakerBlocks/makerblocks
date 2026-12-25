@@ -314,6 +314,8 @@ class FakeBoard:
         if name == "sound_led.py":
             self.sound_led = args
             return 0, "RESULT led (True, '20 writes')\nRESULT led_with_uart (False, 'OSError(-261,)')\nDONE\n"
+        if name == "socket_events.py":
+            return 0, "RESULT sleeping 8\nRESULT busy 95\nRESULT loop_kept_percent 99\nRESULT switched_off None\nDONE\n"
         if name == "fsstate.py":
             return 0, self.listings.pop(0)
         if name == "info.py":
@@ -510,4 +512,16 @@ def test_natmod_full_checks(answer, failed):
     report = hwtest.Report()
     run = types.SimpleNamespace(report=report)
     hwtest.Session.natmod_full_checks(run, {"sen55": answer, "kept_kb": 34}, "DONE")
+    assert report.counts["FAIL"] == failed
+
+
+@pytest.mark.parametrize("answers, failed", [
+    ({"sleeping": 8, "busy": 95, "switched_off": None, "loop_kept_percent": 99}, 0),
+    ({"sleeping": 8, "busy": None, "switched_off": None, "loop_kept_percent": 100}, 1),
+    ({}, 3),
+])
+def test_socket_events_checks(answers, failed):
+    report = hwtest.Report()
+    run = types.SimpleNamespace(report=report)
+    hwtest.Session.socket_events_checks(run, answers, "DONE")
     assert report.counts["FAIL"] == failed

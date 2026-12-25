@@ -606,6 +606,20 @@ class Session:
             if k in res:
                 r.line("MEAS", "info." + k, "%s bytes" % res[k])
         r.check("info.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+        rc, out = self.dev.run_script("socket_events.py", timeout=30)
+        self.socket_events_checks(parse_results(out), out)
+
+    def socket_events_checks(self, res, out):
+        """A program that never waits must not keep the editor out (patch 0010)."""
+        r = self.report
+        for key, what in (("sleeping", "sleeps"), ("busy", "loops without a pause")):
+            ms = res.get(key)
+            r.check("socket_events." + key, isinstance(ms, int) and ms <= 300,
+                    "called after %s ms while the program %s" % (ms, what))
+        r.check("socket_events.switched_off", "switched_off" in res and res["switched_off"] is None,
+                "a socket without a callback: %s" % res.get("switched_off"))
+        r.line("MEAS", "socket_events.loop_kept_percent", "%s %%" % res.get("loop_kept_percent"))
+        r.check("socket_events.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_abi(self):
         r = self.report
