@@ -1,0 +1,15 @@
+empty slot False | let go of [None] | mounts []
+a line without a card -> no SD card in the slot
+names without a card -> no SD card in the slot
+card put in True [('VfsFat(SDCard(cmd=18, data=(21,), sck=17, slot=1, width=1))', '/sd')]
+asked again True same card True
+text 'hello\n21.5\n' '\n' none ''
+there True False | names ['a.txt', 'log.txt']
+after delete ['log.txt']
+picture on the card 4 2 ['log.txt', 'p.bmp']
+taken out False | let go of True | mounts []
+a picture without a card -> no SD card in the slot
+a recording without a card -> no SD card in the slot
+the board's own files need no card photo.bmp
+another card True [('VfsFat(SDCard(cmd=18, data=(21,), sck=17, slot=1, width=1))', '/sd')]
+finished with it True []

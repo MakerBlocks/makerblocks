@@ -46,6 +46,7 @@ describe('loadBundledBoards', () => {
       'messages',
       'json',
       'qr',
+      'sdcard',
       'pictures',
       'console',
     ])

@@ -26,6 +26,7 @@ import makerblocks_draw
 makerblocks_draw.SWAP_GB = False  # the panels take 0xRRGGBB as it is
 import makerblocks_sprites
 import makerblocks_engines
+import makerblocks_sd
 import makerblocks_sound
 
 ##############################################################################
@@ -38,7 +39,7 @@ import makerblocks_sound
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.11.0"
+API_VERSION = "1.12.0"
 
 I2C_ID = 0  # the hardware controller of I2C #1, the board's own bus
 
@@ -747,12 +748,12 @@ def wav_info(f):
 def play_wav(path):
     """Play a WAV file until it ends: 16-bit PCM (mono or stereo, any rate the codec table supports), or the mono
     IMA ADPCM the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124)."""
-    with open(_file(path), "rb") as f:
+    with open(makerblocks_sd.file(path), "rb") as f:
         channels, rate, bits, offset, size = wav_info(f)
         if bits == 4:
             import makerblocks_sound
 
-            return makerblocks_sound.play_adpcm(_file(path), _i2s_out)
+            return makerblocks_sound.play_adpcm(makerblocks_sd.file(path), _i2s_out)
         if bits != 16 or channels not in (1, 2):
             raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
         i2s = _i2s_out(rate, channels)
@@ -843,7 +844,7 @@ def record_wav(path, ms=2000, rate=16000):
     import makerblocks_adpcm
 
     makerblocks_adpcm.normalize(mv[:got], _REC_PEAK, _REC_MAX_GAIN)
-    with open(_file(path), "wb") as f:
+    with open(makerblocks_sd.file(path), "wb") as f:
         f.write(wav_header(got, 2, rate, 16))
         f.write(mv[:got])
     return got
@@ -866,47 +867,18 @@ def audio_off():
 ##############################################################################
 ##############################################################################
 #
-# The microSD slot (4 bits wide; the firmware knows its pins and power): the card's files are under /sd
+# The microSD slot (makerblocks_sd.py): the card's files are under /sd
 #
-
-SD_DIR = "/sd"
-_sd = None
-
 
 def sd_mount():
     """Make the card's files available under /sd. True when they are; False without a card, or with one that is not
     FAT (exFAT is not read)."""
-    global _sd
-    if _sd is not None:
-        return True
-    try:
-        card = machine.SDCard()
-    except OSError:
-        return False
-    try:
-        os.mount(card, SD_DIR)
-    except OSError:
-        card.deinit()
-        return False
-    _sd = card
-    return True
+    return makerblocks_sd.ready()
 
 
 def sd_unmount():
     """Before the card is taken out."""
-    global _sd
-    if _sd is not None:
-        os.umount(SD_DIR)
-        _sd.deinit()
-        _sd = None
-
-
-def _file(path):
-    """A path as a program writes it: a name alone is in the board's own files, "/sd/..." on the card."""
-    path = str(path)
-    if path.startswith(SD_DIR + "/") and not sd_mount():
-        raise RuntimeError("no SD card in the slot")
-    return path
+    makerblocks_sd.eject()
 
 
 ##############################################################################
@@ -970,7 +942,7 @@ def load_image(path):
     """The picture (JPEG or BMP) in a file as an image ("/sd/..." on the SD card)."""
     import makerblocks_image
 
-    with open(_file(path), "rb") as f:
+    with open(makerblocks_sd.file(path), "rb") as f:
         return makerblocks_image.decode(f.read())
 
 
@@ -1092,7 +1064,7 @@ def show_image_full(image):
 def save_image(image, path):
     """Save an image as a BMP file ("photo.bmp", or "/sd/photo.bmp" on the SD card)."""
     _image(image)
-    with open(_file(path), "wb") as f:
+    with open(makerblocks_sd.file(path), "wb") as f:
         f.write(image.bmp())
 
 

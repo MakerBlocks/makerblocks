@@ -1,5 +1,5 @@
 {
-  "apiVersion": "1.11.0",
+  "apiVersion": "1.12.0",
   "board": "waveshare-esp32-p4-wifi6-dev-kit",
   "modules": {
     "makerblocks": {
@@ -1993,7 +1993,6 @@
         "I2S_MCK",
         "AMPLIFIER",
         "MIC_GAIN_DB",
-        "SD_DIR",
         "CAMERA_PORT",
         "CAMERA_NAMES",
         "CAMERA_SETTLE"
@@ -2497,6 +2496,86 @@
       },
       "classes": {},
       "constants": []
+    },
+    "makerblocks_sd": {
+      "functions": {
+        "ready": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "eject": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "file": {
+          "params": [
+            {
+              "name": "path"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "add_line": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "text",
+              "default": "\"\""
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "exists": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "delete": {
+          "params": [
+            {
+              "name": "name"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "names": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "DIR"
+      ]
     }
   }
 }
