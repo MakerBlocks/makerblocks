@@ -166,8 +166,8 @@
     "swapGB": false
   },
   "firmware": {
-    "version": "7a587710f9",
-    "built": "2026-12-24",
+    "version": "1e2de01a62",
+    "built": "2026-12-26",
     "apiVersion": "1.11.0",
     "chip": "esp32s3",
     "flashSize": "16MB",
@@ -177,33 +177,33 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/7a587710f9/bootloader.bin",
+        "url": "firmware/1e2de01a62/bootloader.bin",
         "size": 19296,
         "sha256": "860d675e7dad9e44bba2e67cec9d3c7b952291d1cef878deeed3895e33a71f6f"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/7a587710f9/partition-table.bin",
+        "url": "firmware/1e2de01a62/partition-table.bin",
         "size": 3072,
         "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/7a587710f9/ota_data_initial.bin",
+        "url": "firmware/1e2de01a62/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/7a587710f9/micropython.bin",
-        "size": 2794512,
-        "sha256": "bfd29520a94da04094fd5de7e1cbb3b0ad64042e01c4c363a7471ddade93665b"
+        "url": "firmware/1e2de01a62/micropython.bin",
+        "size": 2794816,
+        "sha256": "7d5b4db7fe6208c0a95f070c2b14faa74e5a92d0fe679606ee0f5a010bae4f13"
       }
     ],
-    "release": "fw-spotpear-s3-lcd-128-box-1.11.0-7a587710f9"
+    "release": "fw-spotpear-s3-lcd-128-box-1.11.0-1e2de01a62"
   },
   "settings": [
     {
