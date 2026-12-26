@@ -1289,8 +1289,8 @@ test('a fetched driver goes to a micro:bit compiled, or not at all, and says why
     t.equal(result.done.method, 'uploadError');
     t.equal(result.done.params.kind, 'driver');
     t.match(result.done.params.message, 'adafruit_bme280.py has to go to this board compiled, and its firmware ' +
-        'does not load compiled modules: install the MakerBlocks micro:bit firmware from the board information (i) ' +
-        'button.');
+        'does not load compiled modules: install the MakerBlocks micro:bit firmware under Settings > ' +
+        'Board settings > Firmware.');
     t.notOk(official.port.board.exists('/busio.py'), 'nothing was sent');
     t.equal(official.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
     official.socket.close();

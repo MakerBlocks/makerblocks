@@ -54,6 +54,7 @@ test('the AI Dog: its blocks make the Python, and the board settings ask for the
 
     // which screen (found by itself unless chosen), which way up, which fan
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await expect(page.getByTestId('board-setting-dog-screen').getByRole('radio')).toHaveCount(3);
     await expect(page.getByTestId('board-setting-dog-screen').getByLabel('Automatic')).toBeChecked();

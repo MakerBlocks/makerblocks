@@ -4,7 +4,7 @@ import EventEmitter from 'events';
 import {getBundledBoard, resolveBoardSettings, storedValues} from '@makerblocks/boards';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
-import BoardSettings, {BoardSettingsMenuItem} from '../../../src/components/board-settings/board-settings.jsx';
+import BoardSettings from '../../../src/components/board-settings/board-settings.jsx';
 import {boardSettingsView, hasBoardSettings, keepComputerSettings, openBoardSettings} from '../../../src/lib/board-settings';
 import {translateText} from '../../../src/lib/makerblocks-l10n';
 
@@ -149,16 +149,11 @@ describe('the Board settings dialog', () => {
         return screen.getByTestId('board-settings');
     };
 
-    test('the menu item opens it; it shows the setting, its source, and reset is off at the default', () => {
+    test('it shows the setting, its source, and reset is off at the default', () => {
         const vm = fakeVm();
         renderWithIntl(<BoardSettings vm={vm} />);
-        const closeMenu = jest.fn();
-        renderWithIntl(<ul><BoardSettingsMenuItem onClose={closeMenu} /></ul>);
-        act(() => {
-            fireEvent.click(screen.getByTestId('board-settings-item'));
-        });
-        expect(closeMenu).toHaveBeenCalledWith();
-        expect(screen.getByText('Board settings')).toBeTruthy();
+        act(() => openBoardSettings());
+        expect(screen.getByText('General settings')).toBeTruthy();
         expect(screen.getByText('Bluetooth security')).toBeTruthy();
         expect(screen.getByTestId('board-setting-source').textContent).toBe('Default');
         expect(screen.getByLabelText(/Just Works pairing/).checked).toBe(true);

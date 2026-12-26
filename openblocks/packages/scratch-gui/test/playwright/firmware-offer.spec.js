@@ -15,7 +15,7 @@ test.beforeEach(async ({page}) => {
 /**
  * OpenBlock / MakerBlocks: the MakerBlocks micro:bit firmware (the micro:bit manifest's `firmware.alternatives`, ABI 1):
  * the official MicroPython for the micro:bit V2 that also loads the native modules built from MakeCode extensions'
- * C++ (lib/boards/alternative-firmware.js, firmware-abi.js). Board information (the i next to the connected board)
+ * C++ (lib/boards/alternative-firmware.js, firmware-abi.js). The Firmware window (Settings > Board settings)
  * says which a V2 runs: on the official firmware it offers the MakerBlocks one, with an Install button and the warning
  * that installing erases the board's files; when `os.uname().machine` ends in "(MakerBlocks ABI 1)" it says so and
  * offers nothing. A V1 cannot run it and is told nothing. The ESP32 boards have no such second firmware: their
@@ -64,11 +64,13 @@ const connectTo = async (page, deviceId, board) => {
     return pageErrors;
 };
 
-const openBoardInfo = async page => {
-    await page.getByTestId('board-info-button').click();
-    await expect(page.getByTestId('board-info-popover')).toBeVisible();
+const openFirmware = async page => {
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
+    await page.getByTestId('firmware-item').click();
+    await expect(page.getByTestId('change-firmware')).toBeVisible();
 };
-const firmwareLine = page => page.getByTestId('board-info-popover').locator('[data-makerblocks-firmware]');
+const firmwareLine = page => page.getByTestId('change-firmware').locator('[data-makerblocks-firmware]');
 
 /**
  * Stand in for the MakerBlocks firmware's download and the board's USB interface chip: the checksum is not asked of
@@ -107,7 +109,7 @@ const standInForDownload = (page, options) => page.evaluate(({machine, failAt}) 
 test.describe('The MakerBlocks micro:bit firmware', () => {
     test('a V2 on the official MicroPython: offered, and Install writes the MakerBlocks image', async ({page}) => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
-        await openBoardInfo(page);
+        await openFirmware(page);
         await expect(firmwareLine(page)).toHaveAttribute('data-makerblocks-firmware', 'offer');
         await expect(firmwareLine(page)).toContainText('2.1.2_makerblocks1');
         await expect(page.getByTestId('install-makerblocks-firmware-erases')).toBeVisible();
@@ -120,7 +122,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
             machine: V2_MAKERBLOCKS.machine
         });
         await page.getByTestId('install-makerblocks-firmware').click();
-        await expect(page.getByTestId('board-info-popover')).toHaveCount(0);
+        await expect(page.getByTestId('change-firmware')).toHaveCount(0);
 
         // the window says what is installed and that the board's files go; no program-upload wording
         const dialog = page.getByTestId('upload-progress');
@@ -153,9 +155,9 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
         await dialog.getByTestId('upload-close').click();
         await expect(dialog).toHaveCount(0);
 
-        // Board information says what runs now, without a reconnect
+        // the window says what runs now, without a reconnect
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true');
-        await openBoardInfo(page);
+        await openFirmware(page);
         await expect(firmwareLine(page)).toHaveAttribute('data-makerblocks-firmware', 'installed');
         await expect(page.getByTestId('install-makerblocks-firmware')).toHaveCount(0);
         expect(pageErrors).toEqual([]);
@@ -163,7 +165,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
 
     test('the interface chip does not answer: the install stopped, nothing written, Install again retries it', async ({page}) => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2);
-        await openBoardInfo(page);
+        await openFirmware(page);
         const alternative = await standInForDownload(page, {machine: V2_MAKERBLOCKS.machine, failAt: 'connect'});
         await page.evaluate(() => window.__releaseDownload());
         await page.getByTestId('install-makerblocks-firmware').click();
@@ -192,7 +194,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
 
     test('a V2 whose banner says "(MakerBlocks ABI 1)": installed, nothing to install', async ({page}) => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V2_MAKERBLOCKS);
-        await openBoardInfo(page);
+        await openFirmware(page);
         await expect(firmwareLine(page)).toHaveAttribute('data-makerblocks-firmware', 'installed');
         await expect(firmwareLine(page)).toContainText('MakerBlocks ABI 1');
         await expect(page.getByTestId('install-makerblocks-firmware')).toHaveCount(0);
@@ -203,10 +205,10 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
         expect(pageErrors).toEqual([]);
     });
 
-    test('a V1 cannot run it: Board information does not offer it', async ({page}) => {
+    test('a V1 cannot run it: the window does not offer it', async ({page}) => {
         const pageErrors = await connectTo(page, 'bbcmicrobit', V1);
-        await openBoardInfo(page);
-        await expect(page.getByTestId('board-info-popover')).toContainText('micro:bit with nRF51822');
+        await openFirmware(page);
+        await expect(page.getByTestId('version-board-image')).toBeVisible();
         await expect(firmwareLine(page)).toHaveCount(0);
         expect(pageErrors).toEqual([]);
     });
@@ -270,7 +272,7 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
             await page.getByTestId('connection-status').click();
             await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true',
                 {timeout: 20000});
-            await openBoardInfo(page);
+            await openFirmware(page);
             await expect(firmwareLine(page)).toHaveCount(0);
             const seen = await page.evaluate(() => JSON.parse(window.localStorage.getItem('makerblocks.lastFirmware')));
             expect(seen['spotpear-c3-minitv-144']).toMatchObject({machine: banner, abi, version: null});

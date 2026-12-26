@@ -1414,7 +1414,7 @@ class WebSerialLinkSocket {
             `a MakerBlocks firmware with the ESP32 runtime for MakeCode C++ (MakerBlocks ESP ABI ${wrong[0].abi})` :
             `the MakerBlocks micro:bit firmware (V2, MakerBlocks ABI ${wrong[0].abi})`;
         const how = wrong[0].esp ? 'Update the board\'s firmware' :
-            'Install that firmware from the board information (i) button';
+            'Install that firmware under Settings > Board settings > Firmware';
         throw new Error(`${names} need${wrong.length === 1 ? 's' : ''} ${need}, but this board says "${
             machine || 'nothing'}". ${how}, or remove the blocks that use C++.`);
     }
@@ -1536,7 +1536,7 @@ class WebSerialLinkSocket {
         }
         if (compileModule && (!compileTarget(this._mpyFormat || null) || driver.notLoaded)) {
             throw driverError(`${needs}, and its firmware does not load compiled modules: install the MakerBlocks ` +
-                'micro:bit firmware from the board information (i) button.');
+                'micro:bit firmware under Settings > Board settings > Firmware.');
         }
         throw driverError(`${needs}: turn compiled pack drivers back on in the settings.`);
     }

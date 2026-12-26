@@ -41,7 +41,7 @@ hardware enters through one button.
    again." The ROM cannot name the board (both S3 boards read as an S3 with 8 MB PSRAM), so there
    is no board chooser.
 6. **Connected step.** Board information (name, version, API, transport, features) and Go to
-   Editor; the same information later from a header popover.
+   Editor; the same information later from *Settings > Board settings > Board information*.
 7. **Not done.** No port-to-board memory (Chrome's Web Serial exposes only the shared USB ids);
    the silent re-scan after a reset (upload, flash, `machine.reset()`) stays as it is and never
    opens the dialog; the micro:bit update phase is replaced, not extended.
@@ -205,7 +205,7 @@ Bluetooth polyfill) and picked one by the browser's capabilities; the person cou
     the primary button. The click is the user gesture the browser's port list needs.
 36. **The step appears only when the answer matters**: the browser has a cable route (Web Serial or WebUSB) and
     Web Bluetooth, and the board can be reached over Bluetooth: its manifest has `ble-direct` (the AMOLED, the
-    BOX), or the person turned on *Settings > Bluetooth bridge > I use a Bluetooth bridge*, which offers Bluetooth
+    BOX), or the person turned on *Settings > Board settings > Bluetooth bridge > I use a Bluetooth bridge*, which offers Bluetooth
     for every board. Elsewhere the dialog goes straight to identifying, as before, and device-link decides.
 37. **The answer is remembered per board** in the browser (`makerblocks.connect.<board id>.last` and `.remember`):
     with *Remember this for the <board>* ticked, the next connect skips the question. The way back is always on

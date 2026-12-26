@@ -1676,6 +1676,9 @@ const VERSION_TEXT = {
     }
 };
 
+/** The headings alone, for the Firmware window. */
+const VERSION_TITLES = Object.fromEntries(Object.entries(VERSION_TEXT).map(([kind, {title}]) => [kind, title]));
+
 /** The version step (decisions 11-17): the verdict, versions at a glance, Details, the buttons of the case. */
 const VersionStep = props => {
     const {columns, compatibility} = props;
@@ -2773,5 +2776,6 @@ export {
     InBootloaderStep,
     VersionStep,
     VersionTable,
+    VERSION_TITLES,
     otherWayLabel
 };

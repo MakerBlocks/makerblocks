@@ -2,7 +2,6 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
-import Switch from 'react-switch';
 
 import Divider from '../divider/divider.jsx';
 
@@ -105,52 +104,7 @@ ConnectionStatusButton.propTypes = {
 };
 
 /*
- * Realtime / upload program-mode toggle. Checked means upload mode.
- * @param {object} props - see propTypes.
- * @returns {React.ReactElement} the switch with its label.
- */
-const ProgramModeSwitch = ({isRealtimeMode, isSupportSwitchMode, isToolboxUpdating, onToggleProgramMode}) => {
-    const disabled = isToolboxUpdating || !isSupportSwitchMode;
-    return (
-        <div className={classNames(menuBarStyles.menuBarItem, styles.programModeGroup)}>
-            <span className={styles.label}>
-                <FormattedMessage
-                    defaultMessage="Program Mode"
-                    description="Button to switch to upload mode"
-                    id="gui.menu-bar.programMode"
-                />
-            </span>
-            <Switch
-                className={styles.programModeSwitch}
-                onChange={onToggleProgramMode}
-                checked={!isRealtimeMode}
-                disabled={disabled}
-                height={25}
-                width={45}
-                onColor={disabled ? '#888888' : '#008800'}
-                offColor={disabled ? '#888888' : '#FF8C1A'}
-                uncheckedIcon={false}
-                checkedIcon={false}
-            />
-        </div>
-    );
-};
-
-ProgramModeSwitch.propTypes = {
-    isRealtimeMode: PropTypes.bool,
-    isSupportSwitchMode: PropTypes.bool,
-    isToolboxUpdating: PropTypes.bool,
-    onToggleProgramMode: PropTypes.func
-};
-
-ProgramModeSwitch.defaultProps = {
-    isRealtimeMode: true,
-    isSupportSwitchMode: false,
-    isToolboxUpdating: false
-};
-
-/*
- * MakerBlocks: the button next to the program mode switch that shows or hides the code panel (the Python code
+ * MakerBlocks: the button next to the connection that shows or hides the code panel (the Python code
  * and the board's console) in upload mode.
  * @param {object} props - see propTypes.
  * @returns {React.ReactElement} the button.
@@ -185,9 +139,9 @@ CodePanelButton.propTypes = {
 };
 
 /*
- * The OpenBlock hardware controls for the menu bar: device selector,
- * connection status, program-mode switch and upload-firmware button.
- * Purely presentational; the menu bar supplies state and callbacks.
+ * The OpenBlock hardware controls for the menu bar: device selector, connection status and, in upload mode, the
+ * code button. Purely presentational; the menu bar supplies state and callbacks. The program mode is under
+ * Settings > Board settings (board-menu.jsx).
  * @param {object} props - see propTypes.
  * @returns {React.ReactElement} the controls.
  */
@@ -195,12 +149,9 @@ const DeviceMenu = ({
     deviceName,
     isCodePanelVisible,
     isRealtimeMode,
-    isSupportSwitchMode,
-    isToolboxUpdating,
     onOpenConnectionModal,
     onOpenDeviceLibrary,
     onToggleCodePanel,
-    onToggleProgramMode,
     peripheralName
 }) => (
     <React.Fragment>
@@ -215,13 +166,6 @@ const DeviceMenu = ({
             onOpenConnectionModal={onOpenConnectionModal}
         />
         <Divider className={classNames(menuBarStyles.divider)} />
-        {/* MakerBlocks: the firmware is flashed from the connection dialog, the files button sits by Upload */}
-        <ProgramModeSwitch
-            isRealtimeMode={isRealtimeMode}
-            isSupportSwitchMode={isSupportSwitchMode}
-            isToolboxUpdating={isToolboxUpdating}
-            onToggleProgramMode={onToggleProgramMode}
-        />
         {isRealtimeMode === false && onToggleCodePanel ? (
             <CodePanelButton
                 isCodePanelVisible={isCodePanelVisible}
@@ -235,12 +179,9 @@ DeviceMenu.propTypes = {
     deviceName: PropTypes.string,
     isCodePanelVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
-    isSupportSwitchMode: PropTypes.bool,
-    isToolboxUpdating: PropTypes.bool,
     onOpenConnectionModal: PropTypes.func,
     onOpenDeviceLibrary: PropTypes.func,
     onToggleCodePanel: PropTypes.func,
-    onToggleProgramMode: PropTypes.func,
     peripheralName: PropTypes.string
 };
 
@@ -248,6 +189,5 @@ export {
     DeviceMenu as default,
     DeviceSelectorButton,
     CodePanelButton,
-    ConnectionStatusButton,
-    ProgramModeSwitch
+    ConnectionStatusButton
 };

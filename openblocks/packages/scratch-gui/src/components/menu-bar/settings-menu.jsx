@@ -10,11 +10,8 @@ import MenuBarMenu from './menu-bar-menu.jsx';
 import {MenuSection} from '../menu/menu.jsx';
 import PreferenceMenu from './preference-menu.jsx';
 import {MakerBlocksAboutMenuItem} from '../makerblocks-about/makerblocks-about.jsx'; // OpenBlock / MakerBlocks
-import {BoardSettingsMenuItem} from '../board-settings/board-settings.jsx'; // OpenBlock / MakerBlocks
-import {hasBoardSettings} from '../../lib/board-settings'; // OpenBlock / MakerBlocks
 import WiringMenu from './wiring-menu.jsx'; // OpenBlock / MakerBlocks
-import BluetoothMenu from './bluetooth-menu.jsx'; // OpenBlock / MakerBlocks
-import UploadMenu from './upload-menu.jsx'; // OpenBlock / MakerBlocks
+import BoardMenu, {FirmwareUpdateDot} from './board-menu.jsx'; // OpenBlock / MakerBlocks
 
 import {DEFAULT_MODE, HIGH_CONTRAST_MODE, colorModeMap} from '../../lib/settings/color-mode/index.js';
 import {themeMap} from '../../lib/settings/theme/index.js';
@@ -48,7 +45,7 @@ const SettingsMenu = ({
     activeTheme,
     onChangeTheme,
     depth,
-    showBoardSettings
+    onToggleProgramMode
 }) => {
     const intl = useIntl();
 
@@ -96,6 +93,7 @@ const SettingsMenu = ({
                 id="gui.menuBar.settings"
             />
         </span>
+        <FirmwareUpdateDot />{/* OpenBlock / MakerBlocks: the way to a firmware update */}
         <img src={dropdownCaret} />
         <MenuBarMenu
             className={menuBarStyles.menuBarMenu}
@@ -134,10 +132,12 @@ const SettingsMenu = ({
                     depth={depth + 1}
                 />}
                 <WiringMenu depth={depth + 1} />{/* OpenBlock / MakerBlocks: how wires are drawn */}
-                <BluetoothMenu depth={depth + 1} />{/* OpenBlock / MakerBlocks: boards through a Bluetooth bridge */}
-                <UploadMenu depth={depth + 1} />{/* OpenBlock / MakerBlocks: pack drivers compiled (.mpy) or as .py */}
-                {/* OpenBlock / MakerBlocks: the selected board's settings, for a board that declares some */}
-                {showBoardSettings && <BoardSettingsMenuItem onClose={handleOnClose} />}
+                {/* OpenBlock / MakerBlocks: everything about the selected board */}
+                <BoardMenu
+                    depth={depth + 1}
+                    onClose={handleOnClose}
+                    onToggleProgramMode={onToggleProgramMode}
+                />
                 <MakerBlocksAboutMenuItem />{/* OpenBlock / MakerBlocks: About MakerBlocks */}
             </MenuSection>
         </MenuBarMenu>
@@ -155,15 +155,13 @@ SettingsMenu.propTypes = {
     activeTheme: PropTypes.string,
     onChangeTheme: PropTypes.func,
     depth: PropTypes.number,
-    showBoardSettings: PropTypes.bool
+    onToggleProgramMode: PropTypes.func
 };
 
 const mapStateToProps = state => ({
     activeColorMode: state.scratchGui.settings.colorMode,
     activeTheme: state.scratchGui.settings.theme,
-    isRtl: state.locales.isRtl,
-    showBoardSettings: hasBoardSettings(state.scratchGui.vm,
-        state.scratchGui.device && state.scratchGui.device.deviceId)
+    isRtl: state.locales.isRtl
 });
 
 const mapDispatchToProps = dispatch => ({

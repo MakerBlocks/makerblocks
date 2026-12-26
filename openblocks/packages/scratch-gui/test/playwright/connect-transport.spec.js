@@ -170,8 +170,9 @@ test.describe('How is the board connected (decisions 35-39)', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
 
-        // Settings > Bluetooth bridge > I use a Bluetooth bridge
+        // Settings > Board settings > Bluetooth bridge > I use a Bluetooth bridge
         await page.getByText('Settings', {exact: true}).click();
+        await page.getByTestId('board-menu').click();
         await page.getByText('Bluetooth bridge', {exact: true}).click();
         await page.getByText('I use a Bluetooth bridge').click();
         expect(await page.evaluate(() => window.localStorage.getItem('makerblocks.connect.bleBridge'))).toBe('true');

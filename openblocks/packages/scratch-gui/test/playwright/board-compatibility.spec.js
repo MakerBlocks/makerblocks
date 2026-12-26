@@ -102,6 +102,12 @@ const connectAndExpect = async (page, outcome) => {
     return step;
 };
 
+/** Open a window from Settings > Board settings. */
+const openFromBoardMenu = async (page, item) => {
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
+    await page.getByTestId(item).click();
+};
 const banner = page => page.getByTestId('board-banner');
 const editorApi = page => page.evaluate(() =>
     window.__makerblocksTestHooks.vm.runtime.boards.get('makerblocks').manifest.firmware.apiVersion);
@@ -247,6 +253,11 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await expect(banner(page)).toHaveAttribute('data-board-state', 'older');
         await expect(page.getByTestId('board-banner-action')).toHaveText('Reflash suggested');
         await expect(uploadButton(page)).toBeEnabled();
+        // a dot on Settings leads to the update, which the firmware window offers
+        await expect(page.getByTestId('firmware-update-dot').first()).toBeVisible();
+        await openFromBoardMenu(page, 'firmware-item');
+        await expect(page.getByTestId('firmware-verdict')).toHaveText('Update recommended');
+        await expect(page.getByTestId('firmware-reinstall')).toHaveText('Update board');
         expect(pageErrors).toEqual([]);
     });
 
@@ -316,8 +327,8 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await expect(dialog).toHaveCount(0);
         // the board was checked again: no banner, and Board information shows the image it runs now
         await expect(banner(page)).toHaveCount(0);
-        await page.getByTestId('board-info-button').click();
-        await expect(page.getByTestId('board-info-popover').getByTestId('version-board-image'))
+        await openFromBoardMenu(page, 'board-info-item');
+        await expect(page.getByTestId('board-info').getByTestId('version-board-image'))
             .toHaveText(await editorImage(page));
         expect(pageErrors).toEqual([]);
     });
@@ -348,12 +359,19 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         await expect(page.getByTestId('connected-board-info').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
         await expect(page.getByTestId('connected-board-features')).toContainText('display-128x128');
         await page.getByRole('button', {name: 'Go to Editor'}).click();
-        // and from the hardware header's board-information button
-        await page.getByTestId('board-info-button').click();
-        await expect(page.getByTestId('board-info-popover').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
+        // and under Settings > Board settings > Board information
+        await openFromBoardMenu(page, 'board-info-item');
+        await expect(page.getByTestId('board-info').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
         await expect(page.getByTestId('board-info-features')).toContainText('display-128x128');
-        await page.getByTestId('board-info-button').click();
-        await expect(page.getByTestId('board-info-popover')).toHaveCount(0);
+        // its Firmware button leads to the firmware window: up to date, so the same version can be written again
+        await page.getByTestId('board-info-firmware').click();
+        await expect(page.getByTestId('board-info')).toHaveCount(0);
+        await expect(page.getByTestId('firmware-verdict')).toHaveText('Your board is up to date');
+        await expect(page.getByTestId('firmware-reinstall')).toHaveText('Reflash');
+        await expect(page.getByTestId('firmware-reinstall')).toBeEnabled();
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('change-firmware')).toHaveCount(0);
+        await expect(page.getByTestId('firmware-update-dot')).toHaveCount(0);
         const report = await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.report);
         expect(report.api).toMatchObject({state: 'compatible', boardVersion: await editorApi(page), source: 'live'});
         // The report also names every other board's blocks, as blocks that cannot run here (a project that changed

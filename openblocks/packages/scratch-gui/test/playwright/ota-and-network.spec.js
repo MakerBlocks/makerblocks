@@ -59,6 +59,7 @@ const openWith = async (page, deviceId) => {
 
 const setNetwork = async (page, name, password) => {
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     // no board is connected: only the network can be filled in
     await expect(page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)).toBeDisabled();
@@ -234,6 +235,7 @@ const connectBoard = page => page.evaluate(() => {
 test('the Board settings show what the board has and write a change to it at once', async ({page}) => {
     const pageErrors = await openWith(page, BOX);
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     const code = page.getByTestId('board-setting-ota-code');
     await expect(code.getByLabel(/^Ask for a code/)).not.toBeChecked();
@@ -281,6 +283,7 @@ test('the Board settings show what the board has and write a change to it at onc
     await page.getByTestId('board-settings-cancel').click();
     await expect(page.getByTestId('board-settings')).toHaveCount(0);
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await expect(code.getByLabel(/^Ask for a code/)).toBeChecked();
     // connected over Wi-Fi, switching that off is warned about
@@ -300,6 +303,7 @@ test('the Wi-Fi network is chosen from those the board sees, kept up to date whi
     await setNetwork(page, 'duckpond', 'my secret');
     await connectBoard(page);
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await page.getByTestId('board-setting-ota-wifi').getByLabel(/^On/)
         .check();
@@ -345,6 +349,7 @@ test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', a
         headers: {'access-control-allow-origin': '*'}, json: {makerblocks: 1, name: 'makerblocks-1a2b', board: 'box'}
     }));
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     const wifi = page.getByTestId('wifi-test');
     await page.getByTestId('board-setting-text-ota-ssid').fill('Home Net');
@@ -385,6 +390,7 @@ test('the Board settings test Wi-Fi and Bluetooth at once, without an upload', a
 test('the Board settings say where the board will be found: SSID, name, and no code when that is chosen', async ({page}) => {
     await openWith(page, BOX);
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await expect(page.getByTestId('board-setting-ota-ssid')).toContainText('Wi-Fi SSID');
     await expect(page.getByTestId('board-setting-ota-password')).toContainText('Wi-Fi Password');
