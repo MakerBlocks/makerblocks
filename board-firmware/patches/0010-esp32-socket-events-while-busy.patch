@@ -1,0 +1,131 @@
+A program that loops without a pause was unreachable over Wi-Fi. setsockopt(SOL_SOCKET, 20, callback), which
+makerblocks_ws.py (and MicroPython's WebREPL) listens with, had its callbacks called only from the hooks that run while
+a program sleeps or waits: nobody accepted the editor's connection, and lwIP drops further ones without an answer once
+the backlog is full (found on a SuperMini and measured on the C3 MiniTV 2026-12-25). While a socket has a callback, an
+esp_timer ticks every 100 ms and schedules the poll when the program did not poll since the last tick, so a program
+that waits pays nothing. A candidate for upstream.
+
+diff --git a/ports/esp32/modsocket.c b/ports/esp32/modsocket.c
+--- a/ports/esp32/modsocket.c
++++ b/ports/esp32/modsocket.c
+@@ -54,6 +54,7 @@
+ #include "lwip/ip4.h"
+ #include "lwip/igmp.h"
+ #include "esp_log.h"
++#include "esp_timer.h"
+ 
+ // See note at bottom of file about why this isn't MICROPY_PY_SOCKET
+ #if MICROPY_PY_NETWORK
+@@ -99,12 +100,67 @@ void _socket_settimeout(socket_obj_t *sock, uint64_t timeout_ms);
+ static uint8_t socket_events_divisor;
+ static socket_obj_t *socket_events_head;
+ 
++// MakerBlocks: socket_events_handler() runs only while the program sleeps or waits, so a program that loops without
++// a pause never had its callbacks called, and the editor could not reach the board over Wi-Fi. While there are sockets
++// with a callback, a timer has the VM poll them when the program did not do so since the last tick.
++#define SOCKET_EVENTS_TICK_US (100000)
++
++static esp_timer_handle_t socket_events_timer;
++static mp_sched_node_t socket_events_node;
++static volatile bool socket_events_polled; // socket_events_handler() ran since the last tick
++static bool socket_events_busy; // the callbacks are being called
++
++static void socket_events_poll(void);
++
++static void socket_events_scheduled(mp_sched_node_t *node) {
++    (void)node;
++    if (socket_events_head != NULL && !socket_events_busy) {
++        socket_events_poll();
++    }
++}
++
++// Runs in the esp_timer task
++static void socket_events_tick(void *arg) {
++    (void)arg;
++    if (socket_events_polled) {
++        socket_events_polled = false;
++    } else {
++        mp_sched_schedule_node(&socket_events_node, socket_events_scheduled);
++    }
++}
++
++static void socket_events_timer_start(void) {
++    if (socket_events_timer == NULL) {
++        const esp_timer_create_args_t args = {
++            .callback = socket_events_tick,
++            .name = "socket_events",
++            .skip_unhandled_events = true,
++        };
++        if (esp_timer_create(&args, &socket_events_timer) != ESP_OK) {
++            socket_events_timer = NULL;
++            return; // the sockets are still polled while the program waits
++        }
++    }
++    esp_timer_start_periodic(socket_events_timer, SOCKET_EVENTS_TICK_US);
++}
++
++static void socket_events_timer_stop(void) {
++    if (socket_events_timer != NULL) {
++        esp_timer_stop(socket_events_timer);
++    }
++}
++
+ void socket_events_deinit(void) {
++    socket_events_timer_stop();
++    socket_events_busy = false;
+     socket_events_head = NULL;
+ }
+ 
+ // Assumes the socket is not already in the linked list, and adds it
+ static void socket_events_add(socket_obj_t *sock) {
++    if (socket_events_head == NULL) {
++        socket_events_timer_start();
++    }
+     sock->events_next = socket_events_head;
+     socket_events_head = sock;
+ }
+@@ -114,12 +170,15 @@ static void socket_events_remove(socket_obj_t *sock) {
+     for (socket_obj_t **s = &socket_events_head;; s = &(*s)->events_next) {
+         if (*s == sock) {
+             *s = (*s)->events_next;
++            if (socket_events_head == NULL) {
++                socket_events_timer_stop();
++            }
+             return;
+         }
+     }
+ }
+ 
+-// Polls all registered sockets for readability and calls their callback if they are readable
++// Called while the program sleeps or waits: polls the sockets every USOCKET_EVENTS_DIVISOR calls
+ void socket_events_handler(void) {
+     if (socket_events_head == NULL) {
+         return;
+@@ -128,7 +187,12 @@ void socket_events_handler(void) {
+         return;
+     }
+     socket_events_divisor = USOCKET_EVENTS_DIVISOR;
++    socket_events_polled = true;
++    socket_events_poll();
++}
+ 
++// Polls all registered sockets for readability and calls their callback if they are readable
++static void socket_events_poll(void) {
+     fd_set rfds;
+     FD_ZERO(&rfds);
+     int max_fd = 0;
+@@ -146,11 +210,14 @@ void socket_events_handler(void) {
+     }
+ 
+     // Call the callbacks
++    bool nested = socket_events_busy;
++    socket_events_busy = true;
+     for (socket_obj_t *s = socket_events_head; s != NULL; s = s->events_next) {
+         if (FD_ISSET(s->fd, &rfds)) {
+             mp_call_function_1_protected(s->events_callback, s);
+         }
+     }
++    socket_events_busy = nested;
+ }
+ 
+ #endif // MICROPY_PY_SOCKET_EVENTS
