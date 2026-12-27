@@ -207,18 +207,22 @@ class EPaper:
         self.width, self.height = (max(w, h), min(w, h)) if turns % 2 == 0 else (min(w, h), max(w, h))
         # How the rows of the panel are read from the picture (`_send`): a panel whose own rows are the short side
         self._turns = turns if w >= h else (turns + 3) % 4
-        self._planes = self._shown = None
+        planes, self._planes = self._planes, None
+        self._shown = self._fbs = self.fb = None
         self._crc = None
         self._partials = 0
-        gc.collect()
         if self.colours == 7:
             self._stride = (self.width + 1) // 2 * 2
             size, count, form = self._stride * self.height // 2, 1, framebuf.GS4_HMSB
         else:
             self._stride = (self.width + 7) // 8 * 8
             size, count, form = self._stride * self.height // 8, self.colours - 1, framebuf.MONO_HLSB
+        # A turned picture is as large on most panels: it takes the memory of the one before, a second has no room.
+        if not planes or len(planes[0]) != size:
+            planes = None
+        gc.collect()
         try:
-            self._planes = [bytearray(size) for _ in range(count)]
+            self._planes = planes or [bytearray(size) for _ in range(count)]
         except MemoryError:
             raise MemoryError("this board has not enough memory for the picture of a %s panel" % self.panel)
         self._fbs = [framebuf.FrameBuffer(p, self.width, self.height, form) for p in self._planes]

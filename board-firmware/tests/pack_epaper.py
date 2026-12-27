@@ -279,6 +279,15 @@ e.turn(90)
 e.show("partial")
 print("after turning:", e.last)
 
+# A turned picture has the memory of the one before (a small board has no room for two), and starts white.
+for name in ("5.65F", "7.5BV2", "2.13V4"):
+    e, _ = make(name)
+    e.pixel(3, 3, epaper.RED)
+    planes = [id(p) for p in e._planes]
+    e.turn(90)
+    white = all(e.fb.pixel(x, y) == 1 for y in range(0, e.height, 3) for x in range(0, e.width, 3))
+    print(name, "turned:", [id(p) for p in e._planes] == planes, white, e.width, e.height)
+
 print("two controllers")
 e, _ = make("4.2BV2")
 panel = Uc(400, 300)

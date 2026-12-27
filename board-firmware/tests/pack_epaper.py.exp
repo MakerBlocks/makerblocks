@@ -49,6 +49,9 @@ full partial partial partial partial partial full partial ['0xf7', '0xcf', '0xcf
 partial True True
 full
 after turning: full
+5.65F turned: True True 448 600
+7.5BV2 turned: True True 480 800
+2.13V4 turned: False True 122 250
 two controllers
 uc 0x80 0xff
 power pin
