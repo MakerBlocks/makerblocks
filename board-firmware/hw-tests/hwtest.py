@@ -146,7 +146,7 @@ BOARDS = {
         "arch": "xtensawin",
         "display": None,
         "pin": 1,  # header pin IO1: nothing may be connected
-        "absent_pin": 19,  # a data line of the USB socket: no pin of the header's for a program
+        "absent_pin": 11,  # the board has P0 to P16 all: natmod.py takes this one away for the check
         "sen55_i2c": None,  # a default I2C (IO8/IO9)
         "psram": True,  # not on an N8 module: natmod's check of a full heap is left out there too
         "split": None,

@@ -1,8 +1,9 @@
-// Espressif's ESP32-S3-DevKitC-1 and Freenove's ESP32-S3 WROOM Lite (FNK0099): one image for both. Each has an ESP32-S3-WROOM-1
-// module, the BOOT button on GPIO0, a WS2812 LED (GPIO48; GPIO38 on the DevKitC-1 v1.1: a board setting, led.py) and two USB
-// sockets, the chip's own USB (GPIO19, GPIO20) and a serial chip on UART0 (GPIO43, GPIO44; CP2102N on the DevKitC-1, CH343 on
-// Freenove's). The module has 8 MB flash (N8, N8R8) or 16 MB (N16R8), of which the image uses 8, and mostly 8 MB octal
-// PSRAM, which is used where it is found. Pins: Espressif's schematics and Freenove's pinout.
+// Espressif's ESP32-S3-DevKitC-1, Freenove's ESP32-S3 WROOM Lite (FNK0099) and VCC-GND's YD-ESP32-S3: one image for all. Each
+// has an ESP32-S3-WROOM-1 module, the BOOT button on GPIO0, a WS2812 LED (GPIO48; GPIO38 on the DevKitC-1 v1.1: a board
+// setting, led.py) and two USB sockets, the chip's own USB (GPIO19, GPIO20) and a serial chip on UART0 (GPIO43, GPIO44;
+// CP2102N on the DevKitC-1, CH343 on the others). The module has 8 MB flash (N8, N8R8) or 16 MB (N16R8), of which the image
+// uses 8, and mostly 8 MB octal PSRAM, which is used where it is found. Pins: Espressif's and VCC-GND's schematics and
+// Freenove's pinout.
 //
 // Not for the DevKitC-1 with the ESP32-S3-WROOM-2 module (N32R16V): its flash is octal and needs an image of its own.
 //

@@ -59,11 +59,17 @@ try:
         try:
             import ds18b20
 
+            # a board with all of the extension's pins (P0 to P16) has this one taken away for the check
+            absent = ARGS.get("absent_pin", 0)
+            had = makerblocks.PIN_MAP.pop(absent, None)
             try:
-                ds18b20.temperature(ARGS.get("absent_pin", 0))
+                ds18b20.temperature(absent)
                 R("pin_refusal", "no error")
             except Exception as e:
                 R("pin_refusal", err(e))
+            finally:
+                if had is not None:
+                    makerblocks.PIN_MAP[absent] = had
             timed("ds18b20", ds18b20.temperature, pin)
         except Exception as e:
             R("ds18b20_error", err(e))
