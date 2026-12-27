@@ -679,30 +679,7 @@
       ]
     },
     {
-      "id": "sdcard",
-      "name": "SD card",
-      "color1": "#CF8B17",
-      "color2": "#B97A12",
-      "color3": "#9E680F",
-      "blocks": [
-        {
-          "opcode": "ready",
-          "blockType": "boolean",
-          "text": "SD card in the slot?",
-          "python": {
-            "code": "sd_mount()",
-            "order": "ATOMIC"
-          }
-        },
-        {
-          "opcode": "eject",
-          "blockType": "command",
-          "text": "finish with the SD card, so that it can be taken out",
-          "python": {
-            "code": "sd_unmount()\n"
-          }
-        }
-      ]
+      "include": "common:sdcard"
     },
     {
       "id": "sensor",
@@ -759,10 +736,19 @@
       }
     },
     {
+      "include": "common:network"
+    },
+    {
+      "include": "common:messages"
+    },
+    {
       "include": "common:json"
     },
     {
       "include": "common:qr"
+    },
+    {
+      "include": "common:pictures"
     },
     {
       "include": "common:timer"

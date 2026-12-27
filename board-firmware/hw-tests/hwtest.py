@@ -71,6 +71,7 @@ BOARDS = {
         "pin": 1,
         "sen55_i2c": [1, 3, 4],  # no default I2C: makerblocks_engines.enable_i2c(1, 3, 4) first
         "sound_led": [1, 3, 4],  # the UART (number, TX, RX) open while the LED is written
+        "sd": True,
         "split": "box_split.py",
     },
     "amoled": {
@@ -84,6 +85,20 @@ BOARDS = {
         "sen55_i2c": None,
         "split": None,
     },
+    "dongle": {
+        "name": "T-Dongle S3",
+        "kind": "esp32",
+        "match": "LilyGO T-Dongle S3",
+        "board_id": "lilygo-t-dongle-s3",
+        "arch": "xtensawin",
+        "display": "display-160x80",
+        "pin": 1,  # IO43 of the socket: nothing may be connected
+        "absent_pin": 11,  # pins 1 and 2 only
+        "sen55_i2c": None,  # the socket is I2C #1
+        "psram": False,  # only the S3 Plus has it
+        "sd": True,
+        "split": None,
+    },
     "supermini": {
         "name": "ESP32-C3 SuperMini",
         "kind": "esp32",
@@ -95,6 +110,93 @@ BOARDS = {
         "absent_pin": 11,  # the board has IO0 (P0 of an extension is IO0 here): P11 is the micro:bit pin it lacks
         "sen55_i2c": None,  # a default I2C (IO6/IO7), as on the C3 MiniTV
         "psram": False,
+        "split": None,
+    },
+    "oled": {
+        "name": "ESP32-C3 0.42 OLED",
+        "kind": "esp32",
+        "match": "ESP32-C3 OLED 0.42",
+        "board_id": "esp32-c3-oled-042",
+        "arch": "rv32imc",
+        "display": "display-72x40",
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 11,  # as on the SuperMini
+        "sen55_i2c": None,  # a default I2C, the screen's bus (IO5/IO6)
+        "psram": False,
+        "split": None,
+    },
+    "c6": {
+        "name": "ESP32-C6 (DevKitC-1, nanoESP32-C6)",
+        "kind": "esp32",
+        "match": "ESP32-C6-DevKitC-1",
+        "board_id": "esp32-c6-devkitc-1",
+        "arch": "rv32imc",
+        "display": None,
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 12,  # a data line of the USB socket: no pin of the header's for a program
+        "sen55_i2c": None,  # a default I2C (IO6/IO7)
+        "psram": False,
+        "split": None,
+    },
+    "s3": {
+        "name": "ESP32-S3 (DevKitC-1, Freenove WROOM Lite)",
+        "kind": "esp32",
+        "match": "ESP32-S3-DevKitC-1",
+        "board_id": "esp32-s3-devkitc-1",
+        "arch": "xtensawin",
+        "display": None,
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 11,  # the board has P0 to P16 all: natmod.py takes this one away for the check
+        "sen55_i2c": None,  # a default I2C (IO8/IO9)
+        "psram": True,  # not on an N8 module: natmod's check of a full heap is left out there too
+        "split": None,
+    },
+    "ws169": {
+        "name": "Waveshare S3 LCD 1.69",
+        "kind": "esp32",
+        "match": "Waveshare ESP32-S3-Touch-LCD-1.69",
+        "board_id": "waveshare-s3-touch-lcd-169",
+        "arch": "xtensawin",
+        "display": "display-240x280",
+        "pin": 2,  # header pin IO2: nothing may be connected
+        "absent_pin": 1,  # the battery's voltage, not on the header
+        "sen55_i2c": None,  # a default I2C, the board's own bus (SDA IO11, SCL IO10)
+        "split": None,
+    },
+    "twatchs3": {
+        "name": "LilyGO T-Watch S3",
+        "kind": "esp32",
+        "match": "LilyGO T-Watch S3",
+        "board_id": "lilygo-t-watch-s3",
+        "arch": "xtensawin",
+        "display": "display-240x240",
+        "pin": None,  # no pins to connect anything to
+        "absent_pin": 1,
+        "sen55_i2c": None,
+        "split": None,
+    },
+    "twatch2020": {
+        "name": "LilyGO T-Watch 2020 V3",
+        "kind": "esp32",
+        "match": "LilyGO T-Watch 2020 V3",
+        "board_id": "lilygo-t-watch-2020-v3",
+        "arch": "xtensawin",
+        "display": "display-240x240",
+        "pin": None,  # no pins to connect anything to
+        "absent_pin": 1,
+        "sen55_i2c": None,
+        "split": None,
+    },
+    "earm": {
+        "name": "siyeenove eArm",
+        "kind": "esp32",
+        "match": "siyeenove eArm",
+        "board_id": "siyeenove-earm",
+        "arch": "rv32imc",
+        "display": None,
+        "pin": 18,  # a free pad of the servo header: nothing may be connected. No probe touches the arm's servos.
+        "absent_pin": 9,  # the buzzer
+        "sen55_i2c": None,
         "split": None,
     },
     "p4": {
@@ -113,6 +215,8 @@ BOARDS = {
         "absent_pin": 11,  # as on the SuperMini: the board has IO0 to IO8 but no IO11
         "sen55_i2c": None,  # a default I2C (IO7/IO8)
         "split": None,
+        "sd": True,
+        "radio": True,
         "media": True,
     },
     "microbit": {
@@ -122,7 +226,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "media", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "sd", "radio", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -751,6 +855,39 @@ class Session:
             ok, detail = value if isinstance(value, tuple) else (False, value)
             r.check("sound_led." + key, ok, detail)
         r.check("sound_led.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_sd(self):
+        """Text files on the micro-SD card (device/sd_card.py)."""
+        r = self.report
+        if not self.prof.get("sd"):
+            r.line("SKIP", "sd", "the %s has no card slot" % self.prof["name"])
+            return
+        rc, out = self.dev.run_script("sd_card.py", timeout=60)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            if ok is None:
+                r.line("SKIP", "sd." + key, detail)
+            else:
+                r.check("sd." + key, ok, detail)
+        r.check("sd.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_radio(self):
+        """Wi-Fi and Bluetooth on the P4 board's second chip (device/radio.py); a place without networks or Bluetooth
+        devices is skipped, not failed."""
+        r = self.report
+        if not self.prof.get("radio"):
+            r.line("SKIP", "radio", "the %s has its radio on the chip itself" % self.prof["name"])
+            return
+        # The chip sleeps until Wi-Fi or Bluetooth is first used after a hard reset.
+        self.dev.hard_reset(self.opts.settle)
+        rc, out = self.dev.run_script("radio.py", timeout=120)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            if ok is None:
+                r.line("SKIP", "radio." + key, detail)
+            else:
+                r.check("radio." + key, ok, detail)
+        r.check("radio.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_media(self):
         """The screen, touch, camera, SD card, speaker and microphone (device/media.py); what is not connected is

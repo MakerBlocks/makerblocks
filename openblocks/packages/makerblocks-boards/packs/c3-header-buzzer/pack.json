@@ -5,7 +5,18 @@
   "description": "A passive piezo buzzer on a header pin: tones by frequency or note name, rests, simple melodies.",
   "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini", "spotpear-s3-lcd-128-box"],
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "waveshare-s3-touch-lcd-169",
+    "spotpear-s3-lcd-128-box"
+  ],
   "requires": {
     "api": ">=1.5",
     "features": ["gpio", "pwm"]

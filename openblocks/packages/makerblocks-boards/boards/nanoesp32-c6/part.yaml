@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# MuseLab's nanoESP32-C6 (v1.0) as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO
+# pins come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from the module's side with the USB-C sockets at the bottom: two rows of fifteen pins, J1 on the left and J6 on the
+# right, in the order of the board's schematic and of what is printed on it.
+#
+# The drawing is not to scale: the pins are two pitches apart so their names fit.
+part: 1
+id: nanoesp32-c6
+name: nanoESP32-C6
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 32 }
+pinDefaults:
+  # ESP32-C6 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins: [GND, 3V3, RST, IO4, IO5, IO6, IO7, IO0, IO1, IO8, IO10, IO11, IO12, IO13, 5V],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins: [GND2, IO2, IO3, TX, RX, IO15, IO23, IO22, IO21, IO20, IO19, IO18, IO9, GND3, 5V2],
+    }
+pins:
+  IO0: { type: io, silk: '0' }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2' }
+  IO3: { type: io, silk: '3' }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8', tags: [strapping] }
+  IO9: { type: io, silk: '9', tags: [strapping] }
+  IO10: { type: io, silk: '10' }
+  IO11: { type: io, silk: '11' }
+  IO12: { type: nc, silk: '12', note: 'A data line of the USB-C socket marked ESP32C6.' }
+  IO13: { type: nc, silk: '13', note: 'A data line of the USB-C socket marked ESP32C6.' }
+  IO15: { type: io, silk: '15' }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: io, silk: '19' }
+  IO20: { type: io, silk: '20' }
+  IO21: { type: io, silk: '21' }
+  IO22: { type: io, silk: '22' }
+  IO23: { type: io, silk: '23' }
+  TX: { type: nc, note: 'The console (GPIO16), used by the serial chip of the other USB-C socket.' }
+  RX: { type: nc, note: 'The console (GPIO17), used by the serial chip of the other USB-C socket.' }
+  RST: { type: in, mustConnect: false, note: 'Low restarts the board; pulled up on the board.' }
+  3V3: { type: power-out, volts: 3.3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  5V2: { type: power-out, volts: 5, label: 5V, note: 'USB power: live only while USB is plugged in.' }
+  GND: { type: ground }
+  GND2: { type: ground, label: GND }
+  GND3: { type: ground, label: GND }
+internal:
+  - [GND, GND2, GND3]
+  - [5V, 5V2]
+controls:
+  BOOT: { kind: button, at: [3.6, 26.6], gpio: 9, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [8.4, 26.6], note: 'Restarts the board.' }
+  LED: { kind: led, at: [6, 15.6], gpio: 8, note: 'The RGB LED.' }

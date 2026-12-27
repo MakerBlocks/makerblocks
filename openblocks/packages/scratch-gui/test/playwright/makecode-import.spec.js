@@ -117,11 +117,13 @@ const openWith = async (page, deviceId, board = null) => {
         }, board);
     }
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     if (board) {
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true',
             {timeout: 20000});
     }

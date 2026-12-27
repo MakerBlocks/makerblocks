@@ -50,9 +50,20 @@ namespace gadget {
   test('the pack names the ESP32 boards and their driver', () => {
     expect(validatePack(result.pack).ok).toBe(true)
     expect(Object.keys(result.pack.targets)).toEqual([
+      'esp32-c3-oled-042',
+      'esp32-c6-devkitc-1',
+      'esp32-s3-devkitc-1',
+      'freenove-esp32-s3-wroom-lite',
+      'lilygo-t-dongle-s3',
+      'nanoesp32-c6',
       'spotpear-c3-minitv-144',
       'spotpear-s3-amoled-143',
       'spotpear-s3-lcd-128-box',
+      'yd-esp32-s3',
+      'waveshare-s3-touch-lcd-169',
+      'lilygo-t-watch-s3',
+      'lilygo-t-watch-2020-v3',
+      'siyeenove-earm',
     ])
     expect(result.report.targets[0]).toMatchObject({ name: 'esp32', driver: 'esp32/mc_gadget.py' })
   })

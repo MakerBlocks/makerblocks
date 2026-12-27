@@ -102,6 +102,8 @@ def _level_color(level):
     the dimmest LED still shows lit (a real LED at brightness 1 glows; a screen pixel at 1/255 is black)."""
     if level <= 0:
         return 0
+    if getattr(makerblocks, "_SCREEN_MONO", False):
+        return 0xFFFFFF  # a screen of one colour: lit or not
     level = 32 + level * 223 // 255
     r = (_color >> 16) * level // 255
     g = ((_color >> 8) & 0xFF) * level // 255

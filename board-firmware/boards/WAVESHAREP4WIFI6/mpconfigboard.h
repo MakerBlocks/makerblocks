@@ -1,6 +1,6 @@
 // Waveshare ESP32-P4-WIFI6-DEV-KIT with ESP32-P4 silicon v3.x (ESP32-P4NRW32X: 32 MB PSRAM in the package; 16 MB
 // flash). Pins: Waveshare's esp32_p4_platform board support package, the board's schematic and its pinout picture.
-// The on-board ESP32-C6 is not used: no Wi-Fi and no Bluetooth.
+// Wi-Fi and Bluetooth: the on-board ESP32-C6 (cmodules/makerblocks_c6), with the firmware the board comes with.
 //
 // The version string is generated into makerblocks_version.h by `make version-WAVESHAREP4WIFI6` (from
 // `git rev-parse --short=10 HEAD` of this repository). The editor compares the "(version X)"
@@ -26,9 +26,12 @@
 // Closes the camera, then makerblocks_codal_soft_reset().
 #define MICROPY_PORT_SOFT_RESET_HOOK makerblocks_camera_soft_reset
 
+// On the ESP32-C6 through esp_hosted, which has no ESP-NOW.
+#define MICROPY_PY_NETWORK_WLAN             (1)
+#define MICROPY_PY_BLUETOOTH                (1)
 #define MICROPY_PY_ESPNOW                   (0)
-#define MICROPY_PY_NETWORK_WLAN             (0)
-#define MICROPY_PY_BLUETOOTH                (0)
+// Connects the C6 first and raises OSError when it does not answer.
+#define MICROPY_PORT_BLUETOOTH_START_HOOK makerblocks_c6_before_bluetooth
 
 // The console is UART0 (GPIO37/38), wired to the "USB TO UART" Type-C socket.
 #define MICROPY_HW_ENABLE_UART_REPL         (1)

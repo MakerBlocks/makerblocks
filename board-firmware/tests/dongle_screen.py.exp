@@ -1,0 +1,13 @@
+panels 1 pins (5, 3, 4, 2, 1) size (160, 80) gaps 1 26
+log [('init', 168, True), ('flush', 0, 0, 159, 19, 6400, False), ('flush', 0, 20, 159, 39, 6400, False), ('flush', 0, 40, 159, 59, 6400, False), ('flush', 0, 60, 159, 79, 6400, False)] buffers [6400, 6400]
+backlight pin Pin(38) duty at 100 % 0
+at 0 % 65535
+at 50 % 32768 too much 100
+set-up [('0xb1', 3), ('0xb2', 3), ('0xb3', 6), ('0xb4', 1), ('0xc0', 3), ('0xc1', 1), ('0xc2', 2), ('0xc3', 2), ('0xc4', 2), ('0xc5', 1), ('0x3a', 1), ('0xe0', 16), ('0xe1', 16), ('0x13', 0)] whole True
+screen 160 80 display 160 80
+flush ('flush', 0, 60, 159, 79, 6400, True) ready 1
+grid 46 113 6 73 left and right margins 46 46
+LED 0x102030 [0, 0, 0, 0, 232, 48, 32, 16, 255, 255, 255, 255] True
+off [232, 0, 0, 0] False
+on again in its colour [232, 48, 32, 16] True
+black is off [232, 0, 0, 0] False

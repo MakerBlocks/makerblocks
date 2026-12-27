@@ -11,8 +11,6 @@ import styles from './hardware-header.css';
 
 // eslint-disable-next-line @stylistic/max-len
 import {BrowserReminder, UploadButton, RefreshButton, FilesButton} from './makerblocks-buttons.jsx'; // OpenBlock / MakerBlocks
-import {BoardInfoPopover} from './board-info-popover.jsx'; // OpenBlock / MakerBlocks: the connected board's versions
-import {ChangeFirmwareButton} from '../change-firmware/change-firmware.jsx'; // OpenBlock / MakerBlocks
 import BoardVariantSwitch from '../board-variant-switch/board-variant-switch.jsx'; // OpenBlock / MakerBlocks
 
 const messages = defineMessages({
@@ -45,8 +43,6 @@ const HardwareHeaderComponent = props => {
                 <RefreshButton />{/* OpenBlock / MakerBlocks: live capability check (TODO 41) */}
                 <FilesButton />{/* OpenBlock / MakerBlocks: the file manager, next to Upload */}
                 <BrowserReminder />{/* OpenBlock / MakerBlocks: a browser that cannot reach boards (TODO 24) */}
-                <BoardInfoPopover />
-                <ChangeFirmwareButton compact />{/* OpenBlock / MakerBlocks: a board with firmware types */}
                 <BoardVariantSwitch className={styles.variantSwitch} />{/* OpenBlock / MakerBlocks: V1 | V2 */}
             </div>
         </Box>

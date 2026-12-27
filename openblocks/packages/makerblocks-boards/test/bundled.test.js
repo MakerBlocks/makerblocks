@@ -8,6 +8,7 @@ import {
   loadBundledBlockSets,
   loadBundledBoards,
   svgDataUrl,
+  toLinkDescriptor,
 } from '../src/index.ts'
 import { BOARDS_DIR, c3Blocks, c3BlocksSource, c3Manifest, commonBlocks } from './helpers.js'
 
@@ -46,6 +47,9 @@ describe('loadBundledBoards', () => {
       'messages',
       'json',
       'qr',
+      'movement',
+      'clock',
+      'sdcard',
       'pictures',
       'console',
     ])
@@ -119,6 +123,65 @@ describe('loadBundledBoards', () => {
   })
 })
 
+const bundled = (id) => loadBundledBoards().find((b) => b.id === id)
+
+describe('the ESP32-S3 development boards, with one firmware', () => {
+  const [devkit, freenove, yd] = ['esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite', 'yd-esp32-s3'].map(bundled)
+
+  test('the other two have the API of the board their manifests name, and say so to the serial link', () => {
+    for (const board of [freenove, yd]) {
+      expect(board.api).toBe(devkit.api)
+      expect(toLinkDescriptor(board.manifest)).toMatchObject({ board: board.id, firmwareBoard: 'esp32-s3-devkitc-1' })
+    }
+  })
+
+  test('the analog block offers the pins that can measure; the rest of the Pins category is the shared one', () => {
+    for (const board of [devkit, freenove, yd]) {
+      const pin = board.blocks.categories.find((c) => c.id === 'pin')
+      const shared = commonBlocks().categories.find((c) => c.id === 'pin')
+      const opcodes = (category) => category.blocks.map((b) => (typeof b === 'string' ? b : b.opcode))
+      expect(opcodes(pin)).toEqual(opcodes(shared))
+      const { PIN } = pin.blocks.find((b) => b.opcode === 'readAnalogPin').arguments
+      expect(pin.menus[PIN.menu].source).toBe('pins:adc')
+      const first = board.manifest.pins.find((p) => String(p.id) === PIN.default)
+      expect(first.capabilities).toContain('adc')
+    }
+  })
+
+  test('the same pins; the LED of the DevKitC-1 only is on a pin to choose', () => {
+    const pins = ({ manifest }) => manifest.pins.map(({ id, gpio, capabilities }) => ({ id, gpio, capabilities }))
+    const settings = ({ manifest }) => manifest.settings.map((s) => s.id)
+    for (const board of [freenove, yd]) {
+      expect(pins(board)).toEqual(pins(devkit))
+      expect(board.manifest.features).toEqual(devkit.manifest.features)
+      expect(settings(devkit)).toEqual(['led-pin', ...settings(board)])
+    }
+  })
+})
+
+describe('two boards with one firmware', () => {
+  const [devkit, nano] = ['esp32-c6-devkitc-1', 'nanoesp32-c6'].map(bundled)
+
+  test('the nanoESP32-C6 has the API of the board its manifest names, and says so to the serial link', () => {
+    expect(nano.api).toBe(devkit.api)
+    expect(toLinkDescriptor(nano.manifest)).toMatchObject({
+      board: 'nanoesp32-c6',
+      firmwareBoard: 'esp32-c6-devkitc-1',
+      bannerPrefix: devkit.manifest.connection.probe.bannerPrefix,
+    })
+    expect(toLinkDescriptor(devkit.manifest)).not.toHaveProperty('firmwareBoard')
+  })
+
+  test('they have the same pins, blocks and settings', () => {
+    expect(nano.manifest.pins).toEqual(devkit.manifest.pins)
+    expect(nano.manifest.features).toEqual(devkit.manifest.features)
+    expect(nano.manifest.settings).toEqual(devkit.manifest.settings)
+    const opcodes = (board) =>
+      board.blocks.categories.flatMap((c) => c.blocks.map((b) => (typeof b === 'string' ? b : b.opcode)))
+    expect(opcodes(nano)).toEqual(opcodes(devkit))
+  })
+})
+
 describe('the 16x16 show-image default', () => {
   // Every board that has the 16x16 block opens with the same picture: a heart. The MiniTV used to
   // inherit OpenBlock's default, which is the 5x5 pattern repeated to fill 256 cells and reads as
@@ -158,11 +221,16 @@ describe('the 16x16 show-image default', () => {
   test('every bundled board that has the block opens with the heart', () => {
     const boards = loadBundledBoards().filter((board) => defaultsOf(board.blocks).length > 0)
     expect(boards.map((board) => board.id).sort()).toEqual([
+      'esp32-c3-oled-042',
+      'lilygo-t-dongle-s3',
+      'lilygo-t-watch-2020-v3',
+      'lilygo-t-watch-s3',
       'spotpear-c3-minitv-144',
       'spotpear-s3-ai-dog',
       'spotpear-s3-amoled-143',
       'spotpear-s3-lcd-128-box',
       'waveshare-esp32-p4-wifi6-dev-kit',
+      'waveshare-s3-touch-lcd-169',
     ])
     for (const board of boards) {
       for (const value of defaultsOf(board.blocks)) {

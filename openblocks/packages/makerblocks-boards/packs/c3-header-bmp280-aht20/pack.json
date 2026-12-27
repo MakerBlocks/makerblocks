@@ -2,10 +2,20 @@
   "packVersion": 2,
   "id": "c3-header-bmp280-aht20",
   "name": "BMP280 / AHT20",
-  "description": "The common BMP280 + AHT20 environment module on an I2C engine of the board (I2C #1 is the header bus, SDA IO6 / SCL IO7, unless an enable block moves it): temperature, pressure, altitude, humidity.",
+  "description": "The common BMP280 + AHT20 environment module on an I2C engine of the board (I2C #1 is the header bus, SDA IO6 / SCL IO7; ESP32-C3 0.42\" OLED: SDA IO5 / SCL IO6, unless an enable block moves it): temperature, pressure, altitude, humidity.",
   "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini"],
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "waveshare-s3-touch-lcd-169"
+  ],
   "requires": {
     "api": ">=1.5",
     "features": ["i2c"]

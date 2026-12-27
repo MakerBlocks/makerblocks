@@ -42,14 +42,28 @@ const openWith = async (page, type) => {
         return id;
     }, [BOARD, type]);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
-    await expect(page.getByTestId('firmware-type-button')).toBeVisible({timeout: 15000});
+    await expect(page.getByTestId('code-panel-button')).toBeVisible({timeout: 15000});
     return {pageErrors, deviceId};
+};
+
+/** Open Settings > Board settings; the firmware line says the type. */
+const openBoardMenu = async page => {
+    await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
+    return page.getByTestId('firmware-item');
+};
+const closeMenus = async page => {
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('firmware-item')).toBeHidden();
 };
 
 const connect = async page => {
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     const useAsItIs = page.getByTestId('connect-ok');
     await expect.poll(async () => {
         if (await useAsItIs.isVisible()) await useAsItIs.click();
@@ -89,24 +103,26 @@ const stateOf = (page, opcode) => page.evaluate(name =>
 
 test('the board says its type at connect; an extension it cannot run is refused', async ({page}) => {
     const {pageErrors, deviceId} = await openWith(page, 'wireless');
-    const button = page.getByTestId('firmware-type-button');
-    await expect(button).toHaveText('Firmware: Standard');
+    await expect(await openBoardMenu(page)).toHaveText('Firmware: Standard…');
+    await closeMenus(page);
     await addScreenPack(page);
     await place(page, deviceId);
     await expect.poll(() => stateOf(page, `${deviceId}_screen_show`)).toBe('ok');
 
     await connect(page);
-    await expect(button).toHaveText('Firmware: Wireless updates');
     await expect.poll(() => stateOf(page, `${deviceId}_screen_show`)).toBe('missing');
     const block = await page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock ?
         window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock() : null));
     expect(block.blocked).toBe(true);
     expect(JSON.stringify(block)).toContain('_screen_show');
 
-    await button.click();
+    const item = await openBoardMenu(page);
+    await expect(item).toContainText('Firmware: Wireless updates…');
+    await item.click();
     await expect(page.getByTestId('change-firmware')).toContainText('On your board');
     await expect(page.getByTestId('change-firmware-wireless')).toBeChecked();
-    await expect(page.getByTestId('change-firmware-install')).toBeDisabled();
+    await expect(page.getByTestId('change-firmware-install')).toHaveCount(0);
+    await expect(page.getByTestId('firmware-reinstall')).toBeVisible();
     await page.getByTestId('change-firmware-standard').check();
     await expect(page.locator('[data-note="erases"]')).toBeVisible();
     await expect(page.getByTestId('change-firmware-install')).toBeEnabled();
@@ -118,10 +134,15 @@ test('on the Standard firmware the same extension is fine', async ({page}) => {
     await addScreenPack(page);
     await place(page, deviceId);
     await connect(page);
-    await expect(page.getByTestId('firmware-type-button')).toHaveText('Firmware: Standard');
+    await expect(await openBoardMenu(page)).toContainText('Firmware: Standard…');
     await expect.poll(() => stateOf(page, `${deviceId}_screen_show`)).toBe('ok');
-    // the board's information offers the change too
-    await page.getByTestId('board-info-button').click();
+    // the board's information and its general settings offer the change too
+    await page.getByTestId('board-info-item').click();
+    await page.getByTestId('board-info-firmware').click();
+    await expect(page.getByTestId('change-firmware')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await openBoardMenu(page);
+    await page.getByTestId('board-settings-item').click();
     await page.getByTestId('change-firmware-button').click();
     await expect(page.getByTestId('change-firmware')).toBeVisible();
     expect(pageErrors).toEqual([]);

@@ -21,8 +21,9 @@
 // so a write to OUTSET or a read of IN takes a few tens of CPU cycles here with the pin lookup (160 MHz on the C3, 240
 // MHz on the S3), against a few on the nRF. Loops that time by counting reads of IN therefore run longer here.
 //
-// The register layout of these chips: soc/gpio_reg.h of ESP-IDF's esp32c3 and esp32s3 (GPIO base 0x60004000) and of
-// its esp32p4 (the same offsets from 0x500E0000).
+// The register layout of these chips: soc/gpio_reg.h of ESP-IDF's esp32c3 and esp32s3 (GPIO base 0x60004000), of
+// its esp32c6 (the same offsets from 0x60091000), of its esp32p4 (from 0x500E0000) and of its esp32 (from 0x3FF44000,
+// where the pins' own registers start later).
 // SPDX-License-Identifier: MIT
 #ifndef MAKERBLOCKS_NRF_H
 #define MAKERBLOCKS_NRF_H
@@ -35,9 +36,16 @@
 #define SPNRF_GPIO_COUNT 22
 #elif defined(MAKERBLOCKS_SOC_ESP32S3)
 #define SPNRF_GPIO_COUNT 49
+#elif defined(MAKERBLOCKS_SOC_ESP32C6)
+#define SPNRF_GPIO_COUNT 31
+#define SPNRF_GPIO_BASE 0x60091000u
 #elif defined(MAKERBLOCKS_SOC_ESP32P4)
 #define SPNRF_GPIO_COUNT 55
 #define SPNRF_GPIO_BASE 0x500E0000u
+#elif defined(MAKERBLOCKS_SOC_ESP32)
+#define SPNRF_GPIO_COUNT 40
+#define SPNRF_GPIO_BASE 0x3FF44000u
+#define SPNRF_GPIO_PIN0 0x88
 #else
 // Another chip: the layer compiles, and the first pin it is asked for raises.
 #define SPNRF_GPIO_COUNT 0
@@ -47,13 +55,16 @@
 #ifndef SPNRF_GPIO_BASE
 #define SPNRF_GPIO_BASE 0x60004000u
 #endif
+#ifndef SPNRF_GPIO_PIN0
+#define SPNRF_GPIO_PIN0 0x74
+#endif
 #ifndef SPNRF_GPIO_REG
 #define SPNRF_GPIO_REG(offset) (*(volatile uint32_t *)(SPNRF_GPIO_BASE + (offset)))
 #endif
 
 namespace spnrf {
 
-// soc/gpio_reg.h: GPIO 0..31 in the first registers, 32..48 (the S3) in the second ones.
+// soc/gpio_reg.h: GPIO 0..31 in the first registers, the rest (the S3's go up to 48) in the second ones.
 enum : uint32_t {
     GPIO_OUT = 0x04,
     GPIO_OUT_W1TS = 0x08,
@@ -69,7 +80,7 @@ enum : uint32_t {
     GPIO_ENABLE1_W1TC = 0x34,
     GPIO_IN = 0x3C,
     GPIO_IN1 = 0x40,
-    GPIO_PIN0 = 0x74,         // GPIO_PINn_REG: 0x74 + 4 n
+    GPIO_PIN0 = SPNRF_GPIO_PIN0, // GPIO_PINn_REG: this + 4 n
     GPIO_PIN_PAD_DRIVER = 1u << 2, // open drain
 };
 

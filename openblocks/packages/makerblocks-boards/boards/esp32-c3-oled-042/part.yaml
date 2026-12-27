@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The ESP32-C3 board with a 0.42" OLED (ABrobot) as a wiring part. GPIO numbers, firmware pin ids and capabilities of the
+# IO pads come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from the screen's side with the USB-C socket on top: two rows of eight pads on the long edges, in the order printed
+# on the board (V5 GD V3 RX TX 2 1 0 and 10 9 8 7 6 5 4 3), which is the schematic's too.
+#
+# The drawing is not to scale: the pads are two pitches apart so their names fit.
+part: 1
+id: esp32-c3-oled-042
+name: ESP32-C3 0.42" OLED
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 18 }
+pinDefaults:
+  # ESP32-C3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: left, side: left, offset: 2, step: 2, inset: 1, pins: [5V, GND, 3V3, IO20, IO21, IO2, IO1, IO0] }
+  - { id: right, side: right, offset: 2, step: 2, inset: 1, pins: [IO10, IO9, IO8, IO7, IO6, IO5, IO4, IO3] }
+pins:
+  IO0: { type: io, silk: '0' }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2', tags: [strapping] }
+  IO3: { type: io, silk: '3' }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5', note: 'SDA of the screen, with a 4.7 kOhm resistor to 3.3 V on the board.' }
+  IO6: { type: io, silk: '6', note: 'SCL of the screen, with a 4.7 kOhm resistor to 3.3 V on the board.' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8', tags: [strapping] }
+  IO9: { type: io, silk: '9', tags: [strapping] }
+  IO10: { type: io, silk: '10' }
+  IO20: { type: io, silk: RX, tags: [console] }
+  IO21: { type: io, silk: TX, tags: [console] }
+  GND: { type: ground, silk: GD }
+  # An ME6211 regulator; what it can give beside the chip's own needs is not stated, so no `current` is given.
+  3V3: { type: power-out, volts: 3.3, silk: V3 }
+  5V: { type: power-out, volts: 5, silk: V5, note: 'USB power: live only while USB is plugged in.' }
+controls:
+  BOOT: { kind: button, at: [3.6, 16.3], gpio: 9, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [8.4, 16.3], note: 'Restarts the board.' }
+  LED: { kind: led, at: [3.4, 3.4], gpio: 8, note: 'The blue LED: lit while IO8 is low.' }

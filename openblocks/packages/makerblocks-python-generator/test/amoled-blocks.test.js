@@ -434,6 +434,9 @@ describe('the common block set', () => {
       'messages',
       'json',
       'qr',
+      'movement',
+      'clock',
+      'sdcard',
       'pictures',
       'console',
     ])
@@ -548,6 +551,21 @@ describe('the common block set', () => {
       json_put: "makerblocks_json.put(None, 'temp', '21')\n",
       json_text: 'makerblocks_json.text(None)',
       qr_draw: "makerblocks_qr.draw('url', 'makerblocks.github.io', 0, 0, 120)\n",
+      movement_shaken: 'makerblocks_motion.shaken()',
+      movement_tilted: "makerblocks_motion.tilted('left')",
+      movement_acceleration: "makerblocks_motion.acceleration('x')",
+      clock_text: "makerblocks_clock.text('time')",
+      clock_part: "makerblocks_clock.get('hour')",
+      clock_isSet: 'makerblocks_clock.is_set()',
+      clock_set: 'makerblocks_clock.set(2027, 1, 1, 12, 0)\n',
+      clock_setFromInternet: 'makerblocks_clock.set_from_internet(0)\n',
+      sdcard_ready: 'makerblocks_sd.ready()',
+      sdcard_addLine: "makerblocks_sd.add_line('log.txt', 'hello')\n",
+      sdcard_text: "makerblocks_sd.text('log.txt')",
+      sdcard_exists: "makerblocks_sd.exists('log.txt')",
+      sdcard_names: 'makerblocks_sd.names()',
+      sdcard_delete: "makerblocks_sd.delete('log.txt')\n",
+      sdcard_eject: 'makerblocks_sd.eject()\n',
       pictures_fetch: "makerblocks_web.image('https://example.com/cat.jpg')",
       pictures_load: "load_image('cat.jpg')",
       display_drawRoundedRectangle: 'draw_rounded_rectangle(10, 10, 60, 40, 8, 0xff8800)\n',
@@ -643,7 +661,7 @@ describe.skipIf(!fs.existsSync(DEMOS_DIR))('hardware demo projects generate the 
 
   test('there is one demo per category', () => {
     // the network, a second board or a file are not in a demo (makerblocks-boards test/demos.test.js)
-    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image', 'sdcard']
     const categories = board.blocks.categories.map((c) => c.id).filter((id) => !without.includes(id))
     expect(demos.map((f) => f.replace(/\.sb3$/, '')).sort()).toEqual([...categories, 'events'].sort())
   })

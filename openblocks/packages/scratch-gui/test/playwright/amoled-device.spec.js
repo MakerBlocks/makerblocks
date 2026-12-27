@@ -103,6 +103,7 @@ test.describe('SpotPear S3 AMOLED board', () => {
 
         // The board is a bundled card in the device library, next to the C3.
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await expect(page.locator('button#makerblocks')).toBeVisible();
         const card = page.locator(`button#${DEVICE}`).first();
         await expect(card).toBeVisible();

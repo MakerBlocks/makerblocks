@@ -5,7 +5,18 @@
   "description": "Eight more digital pins from a PCF8574, PCF8574A, PCA8574 or PCA8574A I/O expander on an I2C bus, up to eight expanders numbered 1 to 8. The same blocks for MakeCode are pxt/pca8574-pcf8574 in the MakerBlocks repository.",
   "version": "1.0.0",
   "icon": "icon.svg",
-  "boards": ["bbc-microbit", "makergo-esp32c3-supermini", "spotpear-c3-minitv-144"],
+  "boards": [
+    "bbc-microbit",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "waveshare-s3-touch-lcd-169",
+    "spotpear-c3-minitv-144"
+  ],
   "requires": {
     "features": ["i2c"]
   },

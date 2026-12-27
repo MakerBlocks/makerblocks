@@ -10,6 +10,7 @@ import bluetooth
 import esp32
 
 import makerblocks_net
+import makerblocks_sd
 import makerblocks_update
 
 makerblocks_net.FILE = "wifi.ini"
@@ -38,6 +39,7 @@ def run(button_low, ble_off=False, sd=False, sd_error=None):
     import power
     power._hold = None
     makerblocks_net._config = None
+    makerblocks_sd._card = None
     machine.set_reset_cause(machine.SOFT_RESET)  # the editor's restarts are no quick starts
     exec(boot_src, {"__name__": "_boot"})
     s = ble_serial.serial()

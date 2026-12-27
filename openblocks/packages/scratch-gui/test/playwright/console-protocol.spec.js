@@ -49,9 +49,11 @@ const connectFakeBoard = async page => {
         hooks.useFakeSerialPort({boardInfo: JSON.parse(text), boardApi: api});
     }, INFO);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     // the board is up to date: the dialog connects by itself and a toast says so (connect flow decision 14)
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 15000});
     await expect(page.getByTestId('connected-toast')).toBeVisible();

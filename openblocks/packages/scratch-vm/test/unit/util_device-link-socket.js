@@ -470,6 +470,23 @@ test('connect policy: a board that keeps printing but is not MicroPython is "no 
     t.end();
 });
 
+test('closing during the scan of a board that takes no bytes lets the port go', async t => {
+    // a chip without firmware restarts over and over: it keeps printing, and what is written to it stays pending
+    const rig = createSocket({
+        micropython: false, chatter: 'E (41) boot: No bootable app partitions\r\n', chatterMs: 20, undrained: true
+    });
+    await rig.opened;
+    rig.request('discover', {firmware: FIRMWARE}).catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const closed = await Promise.race([
+        rig.socket.close().then(() => true),
+        new Promise(resolve => setTimeout(resolve, 2000, false))
+    ]);
+    t.ok(closed, 'the close finished, so the next socket (an install) gets the port');
+    t.equal(rig.port.state, 'closed');
+    t.end();
+});
+
 /**
  * Recovery on a real clock is 1.5 s of silence per attempt and 1.2 s after a pulse; tests shrink both.
  * @param {function(): Promise} body - the test body.
@@ -918,6 +935,47 @@ test('uploadFirmware that cannot download an image reports kind "download" and t
 });
 
 /**
+ * Install over USB on a board that says at first that it has no `makerblocks_board` module, as one does that is
+ * asked while it is still starting.
+ * @param {number} notYet - how many times the board answers so
+ * @returns {Promise<{states: Array<string>, asked: number}>} every verdict reported, and how often it was asked
+ */
+const installOnStartingBoard = async notYet => {
+    let asked = 0;
+    WebSerialLinkSocket.setDeviceLinkForTests(deviceLinkWithFlash(port => {
+        Object.defineProperty(port.board, 'boardInfo', {get: () => (++asked > notYet ? INFO : null)});
+        return Promise.resolve();
+    }));
+    const rig = createSocket({boardInfo: INFO, boardApi: API('1.0.0')});
+    try {
+        await rig.opened;
+        await rig.request('uploadFirmware', {firmware: FALLBACK_FIRMWARE});
+        await rig.waitFor('uploadSuccess');
+        return {
+            states: rig.notifications.filter(({method}) => method === 'boardCompatibility')
+                .map(({params}) => params.state),
+            asked
+        };
+    } finally {
+        WebSerialLinkSocket.setDeviceLinkForTests(null);
+        rig.socket.close();
+    }
+};
+
+test('after an install over USB, a board asked while it is still starting is asked again', async t => {
+    const {states} = await installOnStartingBoard(2);
+    t.same(states, ['compatible'], 'only the verdict on the started board is reported');
+    t.end();
+});
+
+test('after an install over USB, firmware that has no board API still gets its verdict', async t => {
+    const {states, asked} = await installOnStartingBoard(Infinity);
+    t.same(states, ['unknown-build']);
+    t.ok(asked > 1 && asked < 10, `asked a few times, not for ever: ${asked}`);
+    t.end();
+});
+
+/**
  * A bare socket with its handlers wired, as io/serialport.js wires them.
  * @returns {{socket: WebSerialLinkSocket, opened: Promise, errors: Array<Error>}} the socket and what it reports
  */
@@ -982,6 +1040,31 @@ test('open({reusePort}) asks after all when the last port is gone', async t => {
     d.socket.open({reusePort: true});
     await new Promise(resolve => setTimeout(resolve, 50));
     t.equal(asked, 1);
+    WebSerialLinkSocket.setDeviceLinkForTests(null);
+    t.end();
+});
+
+test('open({reusePort}) of a Bluetooth board: the same device, though the browser does not list it', async t => {
+    const bluetooth = Object.assign(new FakeSerialPort({}), {getBridgeInfo: () => null});
+    WebSerialLinkSocket.setPortProviderForTests(() => Promise.resolve(bluetooth));
+    const a = bareSocket();
+    a.socket.open({transport: 'ble'});
+    await a.opened;
+    a.socket.close();
+    WebSerialLinkSocket.setPortProviderForTests(null);
+    let asked = 0;
+    WebSerialLinkSocket.setDeviceLinkForTests(Object.assign({}, require('@makerblocks/device-link'), {
+        requestPort: () => {
+            asked++;
+            return Promise.reject(new Error('the chooser'));
+        },
+        reacquirePort: () => Promise.resolve(null)
+    }));
+    const b = bareSocket();
+    b.socket.open({transport: 'ble', reusePort: true});
+    await b.opened;
+    t.equal(asked, 0);
+    b.socket.close();
     WebSerialLinkSocket.setDeviceLinkForTests(null);
     t.end();
 });
@@ -1289,8 +1372,8 @@ test('a fetched driver goes to a micro:bit compiled, or not at all, and says why
     t.equal(result.done.method, 'uploadError');
     t.equal(result.done.params.kind, 'driver');
     t.match(result.done.params.message, 'adafruit_bme280.py has to go to this board compiled, and its firmware ' +
-        'does not load compiled modules: install the MakerBlocks micro:bit firmware from the board information (i) ' +
-        'button.');
+        'does not load compiled modules: install the MakerBlocks micro:bit firmware under Settings > ' +
+        'Board settings > Firmware.');
     t.notOk(official.port.board.exists('/busio.py'), 'nothing was sent');
     t.equal(official.port.board.readText('/main.py'), 'print("old")\n', 'the program on the board is untouched');
     official.socket.close();
@@ -1472,6 +1555,37 @@ test('a micro:bit without MicroPython: the install writes the .hex for that boar
     t.equal(rig.port.board.readText('/main.py'), 'print("installed")\n');
     WebSerialLinkSocket.setDaplinkForTests(null);
     rig.socket.close();
+    t.end();
+});
+
+test('a micro:bit that does not answer yet after an install is asked again', async t => {
+    // it makes its filesystem on the first start: MicroPython answers only after the first question went unheard
+    const rig = await microbitWithoutMicropython({onFlashed: () => {}}, true);
+    const from = rig.notifications.length;
+    // the port is closed after a board stayed silent; a browser finds it again
+    WebSerialLinkSocket.setPortReacquirerForTests(() => Promise.resolve(rig.port));
+    WebSerialLinkSocket.setReplOptionsForTests({timeoutMs: 150, identifyTimeoutMs: 150});
+    WebSerialLinkSocket.setRecoveryOptionsForTests({
+        silenceMs: 40, totalMs: 1000, sleep: ms => new Promise(resolve => setTimeout(resolve, Math.min(ms, 5)))
+    });
+    const started = setInterval(() => {
+        if (!rig.notifications.slice(from).some(message => message.method === 'uploadStdout' &&
+            /no MicroPython REPL/.test(message.params.message))) return;
+        clearInterval(started);
+        rig.port.board.installMicropython();
+    }, 2);
+    try {
+        const {done, verdict} = await installOn(rig);
+        t.equal(done.method, 'uploadSuccess', JSON.stringify(done.params));
+        t.match(verdict && verdict.params, {state: 'compatible', boardId: 'bbc-microbit'});
+    } finally {
+        clearInterval(started);
+        WebSerialLinkSocket.setPortReacquirerForTests(null);
+        WebSerialLinkSocket.setReplOptionsForTests({});
+        WebSerialLinkSocket.setRecoveryOptionsForTests({});
+        WebSerialLinkSocket.setDaplinkForTests(null);
+        rig.socket.close();
+    }
     t.end();
 });
 

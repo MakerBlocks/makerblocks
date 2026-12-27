@@ -28,6 +28,7 @@ test('read digital pin is a round reporter, digital pin reads a condition with a
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').first()
         .click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -78,6 +79,7 @@ test('a project with read digital pin as a condition opens with digital pin read
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').first()
         .click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});

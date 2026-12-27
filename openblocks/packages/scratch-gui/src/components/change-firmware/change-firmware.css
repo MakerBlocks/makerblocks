@@ -1,7 +1,7 @@
 @import "../../css/units.css";
 @import "../../css/colors.css";
 
-/* OpenBlock / MakerBlocks: the dialog that changes a board's firmware type. */
+/* OpenBlock / MakerBlocks: the window with a board's firmware. */
 .modal-content {
     width: 540px;
     max-width: calc(100vw - 2rem);
@@ -69,8 +69,7 @@
 }
 
 .primary,
-.secondary,
-.header-button {
+.secondary {
     border: 1px solid $motion-primary;
     border-radius: $form-radius;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -88,7 +87,8 @@
     color: $ui-white;
 }
 
-.primary:disabled {
+.primary:disabled,
+.secondary:disabled {
     opacity: 0.5;
     cursor: default;
 }
@@ -96,20 +96,4 @@
 .secondary {
     background: $ui-white;
     color: $motion-primary;
-}
-
-/* the button in the hardware header: which firmware type the board has */
-.header-button {
-    flex: 0 0 auto;
-    height: 2rem;
-    padding: 0 0.6rem;
-    border-color: $ui-black-transparent;
-    background: $ui-white;
-    color: $text-primary;
-    font-size: 0.75rem;
-    white-space: nowrap;
-}
-
-.header-button:hover {
-    background: $ui-tertiary;
 }

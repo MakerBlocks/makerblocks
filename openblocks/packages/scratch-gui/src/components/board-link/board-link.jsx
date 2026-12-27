@@ -8,6 +8,7 @@ import {FormattedMessage} from 'react-intl';
 
 import {HOTSPOT_ADDRESS} from '../../lib/board-link';
 import styles from './board-link.css';
+import UpdateButton from './update-button.jsx';
 
 const Row = ({id, label, children}) => (
     <React.Fragment>
@@ -45,7 +46,7 @@ Code.propTypes = {
 };
 
 /** The row of the network the board makes itself. */
-const Hotspot = ({password, ssid}) => (
+const Hotspot = ({button, password, ssid}) => (
     <Row
         id="hotspot"
         label={(
@@ -58,26 +59,31 @@ const Hotspot = ({password, ssid}) => (
     >
         {password ? (
             <FormattedMessage
-                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, password {password}, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
+                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, password {password}, and has the address {address}. Hold {button} for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
                 description="Where to find a board: its own network in update mode"
                 id="gui.boardLink.hotspot"
                 values={{
                     address: HOTSPOT_ADDRESS,
+                    button: <UpdateButton name={button} />,
                     password: <strong className={styles.code}>{password}</strong>,
                     ssid: <strong>{ssid}</strong>
                 }}
             />
         ) : (
             <FormattedMessage
-                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, without a password, and has the address {address}. Hold BOOT for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
+                defaultMessage="Without a network the board makes its own Wi-Fi {ssid}, without a password, and has the address {address}. Hold {button} for 3 seconds after it started." // eslint-disable-line @stylistic/max-len
                 description="Where to find a board: its own network in update mode, for a board without a code" // eslint-disable-line @stylistic/max-len
                 id="gui.boardLink.hotspotOpen"
-                values={{address: HOTSPOT_ADDRESS, ssid: <strong>{ssid}</strong>}}
+                values={{
+                    address: HOTSPOT_ADDRESS,
+                    button: <UpdateButton name={button} />,
+                    ssid: <strong>{ssid}</strong>
+                }}
             />
         )}
     </Row>
 );
-Hotspot.propTypes = {password: PropTypes.string, ssid: PropTypes.string.isRequired};
+Hotspot.propTypes = {button: PropTypes.string, password: PropTypes.string, ssid: PropTypes.string.isRequired};
 
 /**
  * @param {object} props - `reach`: `reachNow` or `reachWith` of lib/board-link.js
@@ -144,6 +150,7 @@ const BoardLink = ({reach}) => {
                 ) : null}
                 {hotspot ? (
                     <Hotspot
+                        button={hotspot.button}
                         password={hotspot.password}
                         ssid={hotspot.ssid}
                     />
@@ -192,7 +199,11 @@ BoardLink.propTypes = {
     reach: PropTypes.shape({
         bluetooth: PropTypes.shape({name: PropTypes.string}),
         code: PropTypes.string,
-        hotspot: PropTypes.shape({password: PropTypes.string, ssid: PropTypes.string}),
+        hotspot: PropTypes.shape({
+            button: PropTypes.string,
+            password: PropTypes.string,
+            ssid: PropTypes.string
+        }),
         known: PropTypes.bool,
         later: PropTypes.bool,
         wifi: PropTypes.shape({address: PropTypes.string, host: PropTypes.string, ssid: PropTypes.string})

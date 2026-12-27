@@ -42,3 +42,10 @@ CONFIG_CAM_MOTOR_DW9807_AUTO_DETECT=y
 
 # The vision models (components/makerblocks_vision): only the operations they use are compiled in (1.5 MB less code).
 CONFIG_ESPDL_COMPILE_STRIP=y
+
+# The Wi-Fi and Bluetooth chip (boards/sdkconfig.p4_wifi_c6). When the link to it breaks, Wi-Fi and Bluetooth calls
+# fail and the program goes on; esp_hosted would restart the board.
+CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE=n
+
+# BLE device name seen before ble_serial.py renames the advertisement
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="MakerBlocks"

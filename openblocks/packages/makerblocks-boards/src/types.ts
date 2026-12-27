@@ -35,6 +35,11 @@ export interface BoardProbe {
    * version to compare. Absent: the board answers `makerblocks_board.info()`.
    */
   identity?: 'uname'
+  /**
+   * The bundled board whose firmware this one runs: the id `makerblocks_board.info()` answers with here. Two boards that
+   * differ in their header pins only share an image, which cannot tell them apart.
+   */
+  board?: string
 }
 
 /**
@@ -60,6 +65,8 @@ export interface BoardConnection {
   filesystem?: 'flat'
   /** Recovery strategies this hardware supports; the link still checks each one works on the connection at hand. */
   recovery?: RecoveryStrategy[]
+  /** What to hold for the update mode when it is not the BOOT button, in words ("the crown"). */
+  updateButton?: string
 }
 
 export interface FirmwareImage {

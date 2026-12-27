@@ -1,0 +1,42 @@
+bus Pin(21) Pin(22)
+supplies 0e at ff
+charger 0xc0 USB 0x60 light 0x4e measures 0x83
+crown 0x60 0x5d
+lilygo-t-watch-2020-v3 275f29f5c6 1.12.0 ['display-240x240', 'touch', 'buttons-1', 'audio-out', 'battery', 'motion-bma423', 'clock-pcf8563', 'vibration-motor', 'psram', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'littlefs-vfs', 'assets']
+api lilygo-t-watch-2020-v3 not listed []
+panel (18, 19, 5, 27, -1) (240, 240) gaps 0 80 log ('init', 192, True) ('flush', 0, 0, 239, 23, 11520, False) ('flush', 0, 216, 239, 239, 11520, False)
+backlight Pin(15) 65535 50 32767
+touch Pin(23) Pin(32) reset 1 0x0 0x1
+no pull-up asked of the pins without one []
+tap (True, 100, 50, 'none') (False, 100, 50, 'click') (False, 100, 50, 'click') (False, 100, 50, 'none')
+double (True, 100, 50, 'none') (False, 100, 50, 'click') (True, 101, 50, 'none') (False, 101, 50, 'double')
+swipes ['left', 'right', 'up', 'down']
+long (True, 5, 5, 'none') (True, 7, 5, 'long') (True, 7, 5, 'long') (False, 7, 5, 'none') (False, 7, 5, 'none')
+outside (True, 239, 239) slow and short (False, 230, 239, 'none')
+no answer (False, 230, 239, 0)
+RuntimeError: pin 17: the watch has no pins to connect anything to
+RuntimeError: pin 1: the watch has no pins to connect anything to
+RuntimeError: pin 1: the watch has no pins to connect anything to
+RuntimeError: I2C #1 is not enabled
+RuntimeError: PWM #1: this board has PWM #1..#0
+sound speaker #1 26 25 33 16000
+volume 100 20000
+volume 50 10000
+volume 0 0
+wav 8 (1000, -1000, 2000, -32768) 8000
+wav 8 (500, -500, 1000, -16384) 8000
+muted 0x6 0xe
+vibrates 4 1 drive 0 300 stopped 0 strength 0 0
+battery 3965 73 True
+curve [100, 100, 95, 60, 50, 2, 0, 0]
+without one 0 0 False
+click (['press', 'release', 'click'], [1, 0, 0])
+a click the program was too busy to see (['press', 'release', 'click'], [1, 0, 0])
+double (['press', 'release', 'press', 'release', 'double'], [0, 0, 1])
+long (['press', 'long', 'release'], [0, 1, 0])
+flat on the table [0, 0, 1000, 1000] True
+never set False 00:00
+chip ['0x30', '0x5', '0x9', '0x31', '0x0', '0x1', '0x27'] True 09:05:30 2027-01-31
+('deepsleep', 5000) 0x2
+('deepsleep', None) off 0xce
+RuntimeError: no AXP202

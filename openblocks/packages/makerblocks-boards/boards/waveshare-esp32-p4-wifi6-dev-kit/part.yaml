@@ -111,8 +111,8 @@ pins:
   IO21: { type: io, silk: '21' }
   IO22: { type: io, silk: '22' }
   IO23: { type: io, silk: '23' }
-  IO24: { type: io, silk: '24' }
-  IO25: { type: io, silk: '25' }
+  IO24: { type: nc, silk: '24', note: 'A data line of the second USB-C socket.' }
+  IO25: { type: nc, silk: '25', note: 'A data line of the second USB-C socket.' }
   IO26: { type: io, silk: '26' }
   IO27: { type: io, silk: '27' }
   IO32: { type: io, silk: '32' }
@@ -123,7 +123,7 @@ pins:
   IO47: { type: io, silk: '47' }
   IO48: { type: io, silk: '48' }
   IO53: { type: io, silk: '53' }
-  IO54: { type: io, silk: '54' }
+  IO54: { type: nc, silk: '54', note: 'The reset line of the Wi-Fi and Bluetooth chip.' }
   TXD: { type: nc, note: 'The console (GPIO37), used by the editor through the USB TO UART socket.' }
   RXD: { type: nc, note: 'The console (GPIO38), used by the editor through the USB TO UART socket.' }
   3V3: { type: power-out, volts: 3.3 }

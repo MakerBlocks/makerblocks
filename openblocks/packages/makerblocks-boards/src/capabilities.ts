@@ -309,19 +309,35 @@ export function featuresOfDriver(driver: string | null | undefined): string[] {
 }
 
 /**
- * Problems and call names per opcode of a catalogue against an API.
+ * A catalogue whose opcodes carry their category (`json_text`): two categories may each have a block of one name.
  * @param blocks - a resolved catalogue
+ * @returns the same blocks under those opcodes; the hats, which have one list, as they are
+ */
+const withCategoryOpcodes = (blocks: BoardBlocks): BoardBlocks => ({
+  ...blocks,
+  categories: blocks.categories.map((category) => ({
+    ...category,
+    blocks: category.blocks.map((block) =>
+      block === '---' ? block : { ...block, opcode: `${category.id}_${block.opcode}` },
+    ),
+  })),
+})
+
+/**
+ * Problems and call names per opcode of a catalogue against an API.
+ * @param written - a resolved catalogue
  * @param api - the API in force
  * @param options - the main module and the extra modules (a pack's driver)
  * @param options.module - the board's main module
  * @param options.modules - extra modules (a pack's driver)
- * @returns opcode -> call checks
+ * @returns opcode with its category -> call checks
  */
 function callChecks(
-  blocks: BoardBlocks,
+  written: BoardBlocks,
   api: BoardApi | null,
   options: { module: string; modules?: Record<string, ReturnType<typeof moduleFromPython>> },
 ): Map<string, CallCheck[]> {
+  const blocks = withCategoryOpcodes(written)
   const out = new Map<string, CallCheck[]>()
   const problems = new Map<string, Problem[]>()
   if (api) {
@@ -355,11 +371,17 @@ const stateOfCalls = (calls: CallCheck[], api: BoardApi | null): CapabilityState
   return calls.some((call) => !call.ok) ? 'missing' : 'ok'
 }
 
+/**
+ * Opcode with its category, as `callChecks` has them -> the opcode in the editor.
+ * @param deviceId - the board's device id
+ * @param blocks - a resolved catalogue
+ * @returns the map
+ */
 const opcodesOf = (deviceId: string, blocks: BoardBlocks): Map<string, string> => {
   const out = new Map<string, string>()
   for (const category of blocks.categories) {
     for (const block of category.blocks) {
-      if (block !== '---') out.set(block.opcode, `${deviceId}_${category.id}_${block.opcode}`)
+      if (block !== '---') out.set(`${category.id}_${block.opcode}`, `${deviceId}_${category.id}_${block.opcode}`)
     }
   }
   for (const hat of blocks.hats ?? []) out.set(hat.opcode, hat.opcode)

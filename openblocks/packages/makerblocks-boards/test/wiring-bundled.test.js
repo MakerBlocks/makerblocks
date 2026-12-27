@@ -55,9 +55,13 @@ describe('bundled parts', () => {
       'ds1307',
       'ds18b20',
       'ds3231',
+      'esp32-c3-oled-042',
+      'esp32-c6-devkitc-1',
+      'esp32-s3-devkitc-1',
       'flame-sensor',
       'flex-sensor',
       'force-sensing-resistor',
+      'freenove-esp32-s3-wroom-lite',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
       'hex-inverter',
@@ -73,6 +77,7 @@ describe('bundled parts', () => {
       'led',
       'led-module',
       'level-shifter',
+      'lilygo-t-dongle-s3',
       'lm35-tmp36',
       'lm358',
       'makergo-esp32c3-supermini',
@@ -80,6 +85,7 @@ describe('bundled parts', () => {
       'max7219',
       'mq-gas-sensor',
       'n-mosfet',
+      'nanoesp32-c6',
       'ne555',
       'neopixel',
       'npn-transistor-cbe',
@@ -107,6 +113,7 @@ describe('bundled parts', () => {
       'seven-segment-4digit',
       'seven-segment-digit',
       'sht3x',
+      'siyeenove-earm',
       'siyeenove-pybit',
       'slide-potentiometer',
       'slide-switch',
@@ -131,6 +138,8 @@ describe('bundled parts', () => {
       'waveshare-epaper-driver-hat',
       'waveshare-epaper-driver-hat-rev2-2',
       'waveshare-esp32-p4-wifi6-dev-kit',
+      'waveshare-s3-touch-lcd-169',
+      'yd-esp32-s3',
       'zener-diode',
     ])
   })
@@ -173,6 +182,25 @@ describe('bundled parts', () => {
       for (const pin of board.manifest.pins ?? [])
         expect(part.pins[pin.name], `${board.id} ${pin.name}`).toBeDefined()
     }
+  })
+  test('the ESP32-P4 board: header pads the board keeps for itself are drawn, said why, and offered to no block', () => {
+    const { manifest } = loadBundledBoards().find((b) => b.id === 'waveshare-esp32-p4-wifi6-dev-kit')
+    const part = parts['waveshare-esp32-p4-wifi6-dev-kit']
+    const kept = ['IO24', 'IO25', 'IO54', 'TXD', 'RXD']
+    for (const id of kept) {
+      expect(part.pins[id].type, id).toBe('nc')
+      expect(part.pins[id].note, id).toBeTruthy()
+      expect(
+        manifest.pins.map((pin) => pin.name),
+        id,
+      ).not.toContain(id)
+    }
+    const count = manifest.pins.length
+    expect(manifest.features).toContain(`pins-${count}`)
+    expect(manifest.description).toContain(`${count} pins`)
+    const gpios = manifest.pins.map((pin) => pin.gpio)
+    for (const pin of manifest.buses.onewire.pins) expect(gpios).toContain(pin)
+    for (const id of ['IO32', 'IO33', 'IO36', 'IO45']) expect(part.pins[id].note, id).toBeTruthy()
   })
   test('roles, tags and packs that parts name exist, and every part can be drawn', () => {
     const packs = loadBundledPacks().map((p) => p.id)

@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import keyMirror from 'keymirror';
+import {useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
 import Modal from '../../containers/modal.jsx';
@@ -15,9 +16,11 @@ import UnavailableStep from './unavailable-step.jsx';
 import UpdatePeripheralStep from './update-peripheral-step.jsx';
 import {
     FilesReadyStep, FlashFailedStep, FlashingStep, FlashRefusedStep, HexInstallFailedStep, IdentifyStep,
-    InBootloaderStep, NoBrowserStep, NotBackStep, ReconnectingStep, SwitchBoardStep, TransportStep, UnknownBoardStep,
-    UnknownSoftwareStep, VersionStep
+    InBootloaderStep, NotBackStep, ReconnectingStep, SwitchBoardStep, UnknownBoardStep, UnknownSoftwareStep, VersionStep
 } from './board-steps.jsx';
+import ConnectPanel from './connect-panel.jsx';
+import {ChooseHardwareStep, ConfirmHardwareStep} from './reflash-steps.jsx';
+import connectionTitle from '../../lib/connection-title';
 import InstalledStep from '../connection-test/installed-step.jsx';
 
 import styles from './connection-modal.css';
@@ -30,7 +33,9 @@ const PHASES = keyMirror({
     unavailable: null,
     updatePeripheral: null,
     // OpenBlock / MakerBlocks: the board flow (docs/design-connect-flow.md, board-steps.jsx)
-    transport: null, // by USB cable or Bluetooth (decisions 35-39)
+    panel: null, // a card for each way to a board, and one to choose it without connecting (decisions 40-46)
+    chooseHardware: null, // Reflash board: which board is it (decision 44)
+    confirmHardware: null, //  ... is it exactly that one
     identifying: null,
     unknownSoftware: null,
     inBootloader: null,
@@ -43,11 +48,41 @@ const PHASES = keyMirror({
     notBack: null, //  ... it did not come back in time (decision 21)
     flashFailed: null, // the flash fallback: an image could not be downloaded or did not match
     flashRefused: null, // the flasher refused the board: another chip, or too little flash memory
-    filesReady: null, //  ... the files the user chose, checked
-    noBrowser: null // this browser cannot reach boards (TODO 24)
+    filesReady: null //  ... the files the user chose, checked
 });
 
+/** What the title says of each step of an attempt; any other step is about a board that is not connected. */
+const TITLE_STATE = {
+    identifying: 'connecting',
+    connecting: 'connecting',
+    reconnecting: 'connecting',
+    flashing: 'installing'
+};
+
+/**
+ * @param {object} intl - react-intl's
+ * @param {object} props - the dialog's
+ * @returns {string} which board, and how it stands
+ */
+const boardTitle = (intl, props) => {
+    const {connectedBy, failure, wifiProblem} = props;
+    if (connectedBy) return connectionTitle(intl, props.name, 'connected', connectedBy);
+    const state = TITLE_STATE[props.phase];
+    if (state) return connectionTitle(intl, props.name, state, props.connectBy);
+    // a board that asks for its access code has not failed
+    const failed = props.phase === PHASES.panel &&
+        (failure ? failure.kind : (wifiProblem && wifiProblem !== 'code' && 'wifi'));
+    return failed ? connectionTitle(intl, props.name, 'failed', failed) : connectionTitle(intl, props.name);
+};
+
 const ConnectionModalComponent = props => {
+    const intl = useIntl();
+    const [body, setBody] = useState(null);
+    // A step's button goes away with its step and takes the keyboard focus along: keep it in the dialog, for Escape.
+    useEffect(() => {
+        const dialog = body && body.closest('.ReactModal__Content');
+        if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+    }, [props.phase]);
     // ScanningStep allows the user to choose a peripheral from a list.
     // AutoScanningStep connects to the first peripheral found.
     // Also, AutoScanningStep adds "prescan" and "pressbutton" phases before the actual scan.
@@ -64,50 +99,66 @@ const ConnectionModalComponent = props => {
             ScanningStep
     );
     return (<Modal
-        className={classNames(styles.modalContent, {[styles.modalContentBoard]: props.isSerialport})}
-        contentLabel={props.name}
+        className={classNames(styles.modalContent, {
+            [styles.modalContentBoard]: props.boardFlow,
+            [styles.modalContentPanel]: props.phase === PHASES.panel
+        })}
+        contentLabel={props.boardFlow ? boardTitle(intl, props) : props.name}
         headerClassName={styles.header}
         headerImage={props.connectionSmallIconURL}
         id="connectionModal"
         onHelp={props.onHelp}
         onRequestClose={props.onCancel}
     >
-        <Box className={styles.body}>
+        <Box
+            className={styles.body}
+            componentRef={setBody}
+        >
             {props.phase === PHASES.scanning && <ScanningStepContainer {...props} />}
             {props.phase === PHASES.connecting && <ConnectingStep {...props} />}
-            {props.phase === PHASES.connected && (
-                <ConnectedStep
-                    {...props}
-                    columns={props.compatibility ? props.columns : null}
-                    connection={props.compatibility ? props.compatibility.connection : null}
-                    features={props.compatibility ? props.compatibility.features : null}
-                />
-            )}
+            {props.phase === PHASES.connected && <ConnectedStep {...props} />}
             {props.phase === PHASES.error && <ErrorStep {...props} />}
             {props.phase === PHASES.unavailable && <UnavailableStep {...props} />}
             {props.phase === PHASES.updatePeripheral && <UpdatePeripheralStep {...props} />}
-            {props.phase === PHASES.transport && (
-                <TransportStep
-                    bluetoothReach={props.transportChoice.bluetoothReach}
-                    boardId={props.transportChoice.boardId}
-                    boardName={props.name}
-                    last={props.transportChoice.last}
-                    remember={props.transportChoice.remember}
-                    ways={props.transportChoice.ways}
+            {props.phase === PHASES.panel && (
+                <ConnectPanel
+                    bluetoothProblem={props.bluetoothProblem}
+                    boardId={props.boardId}
+                    connectedBy={props.connectedBy}
+                    failure={props.failure}
+                    last={props.lastWay}
+                    noBrowser={props.noBrowser}
+                    reach={props.reach}
+                    updateButton={props.updateButton}
+                    ways={props.ways}
                     wifiLast={props.wifiLast}
                     wifiProblem={props.wifiProblem}
-                    bluetoothProblem={props.bluetoothProblem}
                     onCancel={props.onCancel}
-                    onChoose={props.onChooseTransport}
+                    onChooseOffline={props.onChooseOffline}
+                    onConnect={props.onConnectBy}
+                    onDisconnect={props.onDisconnect}
+                    onReflash={props.onReflash}
+                />
+            )}
+            {props.phase === PHASES.chooseHardware && (
+                <ChooseHardwareStep
+                    boards={props.hardwareChoices}
+                    onBack={props.onHardwareBack}
+                    onChoose={props.onChooseHardware}
+                />
+            )}
+            {props.phase === PHASES.confirmHardware && (
+                <ConfirmHardwareStep
+                    board={props.hardware}
+                    onBack={props.onHardwareBack}
+                    onConfirm={props.onConfirmHardware}
                 />
             )}
             {props.phase === PHASES.identifying && (
                 <IdentifyStep
                     connectBy={props.connectBy}
                     switchingTo={props.switchingTo}
-                    onCancel={props.onCancel}
-                    ways={props.transportChoice ? props.transportChoice.ways : null}
-                    onOtherWay={props.onOtherWay}
+                    onBack={props.onBackToPanel}
                     onRetry={props.onScanning}
                 />
             )}
@@ -233,9 +284,9 @@ const ConnectionModalComponent = props => {
                     firmware={props.flashFailure.firmware}
                     kind={props.flashFailure.kind}
                     onCancel={props.onCancel}
+                    onChooseHardware={props.connectBy === 'cable' ? props.onReflash : null}
                 />
             )}
-            {props.phase === PHASES.noBrowser && <NoBrowserStep onCancel={props.onCancel} />}
             {props.phase === PHASES.filesReady && (
                 <FilesReadyStep
                     boardName={props.name}
@@ -255,15 +306,26 @@ ConnectionModalComponent.propTypes = {
     canFlash: PropTypes.bool,
     connectBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
     needsCable: PropTypes.bool,
-    onChooseTransport: PropTypes.func,
-    onOtherWay: PropTypes.func,
-    transportChoice: PropTypes.shape({
-        bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']),
-        boardId: PropTypes.string,
-        last: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
-        remember: PropTypes.bool,
-        ways: PropTypes.arrayOf(PropTypes.string)
-    }),
+    updateButton: PropTypes.string,
+    ways: PropTypes.arrayOf(PropTypes.shape({kind: PropTypes.string, missing: PropTypes.string})),
+    reach: PropTypes.oneOf(['direct', 'bridge', 'both']),
+    boardId: PropTypes.string,
+    connectedBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
+    failure: PropTypes.object,
+    lastWay: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
+    noBrowser: PropTypes.bool,
+    hardware: PropTypes.object,
+    hardwareChoices: PropTypes.arrayOf(PropTypes.object),
+    onBackToPanel: PropTypes.func,
+    onChooseHardware: PropTypes.func,
+    onChooseOffline: PropTypes.func,
+    onConfirmHardware: PropTypes.func,
+    onConnectBy: PropTypes.func,
+    onDisconnect: PropTypes.func,
+    onHardwareBack: PropTypes.func,
+    onReflash: PropTypes.func,
+    /** The dialog is about a board, or about none: the panel and the steps that follow it. */
+    boardFlow: PropTypes.bool,
     wifiLast: PropTypes.object,
     wifiProblem: PropTypes.string,
     bluetoothProblem: PropTypes.object,
@@ -293,23 +355,21 @@ ConnectionModalComponent.propTypes = {
     switchTarget: PropTypes.object,
     switchingTo: PropTypes.string,
     versionVerdict: PropTypes.object,
-    connectingMessage: PropTypes.node.isRequired,
+    connectingMessage: PropTypes.node,
     connectionIconURL: PropTypes.string,
     connectionSmallIconURL: PropTypes.string,
     connectionTipIconURL: PropTypes.string,
-    errorMessage: PropTypes.string,
     extensionId: PropTypes.string,
     isListAll: PropTypes.bool,
     isSerialport: PropTypes.bool,
     name: PropTypes.node,
     onClickListAll: PropTypes.func,
     onCancel: PropTypes.func.isRequired,
-    onHelp: PropTypes.func.isRequired,
+    onHelp: PropTypes.func,
     phase: PropTypes.oneOf(Object.keys(PHASES)).isRequired,
     prescanMessage: PropTypes.node,
     scanBeginMessage: PropTypes.node,
-    title: PropTypes.string.isRequired,
-    useAutoScan: PropTypes.bool.isRequired,
+    useAutoScan: PropTypes.bool,
     useExternalPeripheralList: PropTypes.bool,
     vm: PropTypes.object
 };

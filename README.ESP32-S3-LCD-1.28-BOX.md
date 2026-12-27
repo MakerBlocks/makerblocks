@@ -116,7 +116,8 @@ Not used: GPIO 33–37 are the octal PSRAM bus; 22–32 do not exist on the S3.
   ADC on DIN 10 (no ES7210 here), so `mic_level` / `record_wav` read the ES8311.
 * Battery: `battery.py` with `ADC_PIN = 1` and the divider from the bench; no charger STAT pin is
   known.
-* SD card: `machine.SDCard` mounted at `/sd` (the C3 has none; the AMOLED has none).
+* SD card: `makerblocks_sd.py` mounts a FAT32 card at `/sd` at the start and when a block asks for it (the C3 has none;
+  the AMOLED has none).
 * Power: GPIO3 must stay high while running if it is the power-hold line; GPIO45/46 are strapping
   pins (WS and PA), which xiaozhi drives after boot without trouble.
 

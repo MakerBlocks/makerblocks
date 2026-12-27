@@ -63,7 +63,7 @@ const BoardCode = ({kind, onChange, onSubmit, problem, value}) => {
             </div>
             <div className={styles.wifiHint}>
                 <FormattedMessage
-                    defaultMessage="Connect the board once with the USB cable and this browser learns the code by itself. The code is also in the board information (i) and the Board settings of an editor that knows the board, and on the board's screen in update mode." // eslint-disable-line @stylistic/max-len
+                    defaultMessage="Connect the board once with the USB cable and this browser learns the code by itself. The code is also under Settings > Board settings in an editor that knows the board, and on the board's screen in update mode." // eslint-disable-line @stylistic/max-len
                     description="Connection dialog: where the code of a board is found"
                     id="gui.connection.boardCode.hint"
                 />

@@ -53,15 +53,18 @@ class Pin:
     PULL_DOWN = 1
     IRQ_RISING = 1
     IRQ_FALLING = 2
+    DRIVE_0 = 0
 
     levels = {}  # pin id -> level shared by every Pin instance of that id
     created = []  # (id, mode, pull)
     handlers = {}  # id -> (trigger, handler)
 
-    def __init__(self, id, mode=-1, pull=-1, value=None):
+    def __init__(self, id, mode=-1, pull=-1, value=None, hold=None, drive=None):
         self.id = id
+        self.drive = drive
         self.mode = mode
         self.pull = pull
+        self.hold = hold
         Pin.created.append((id, mode, pull))
         if value is not None:
             Pin.levels[id] = 1 if value else 0
@@ -70,9 +73,10 @@ class Pin:
             Pin.levels[id] = 1 if pull == Pin.PULL_UP else 0
         self._trigger = None
 
-    def init(self, mode=-1, pull=-1, value=None):
+    def init(self, mode=-1, pull=-1, value=None, hold=None):
         self.mode = mode
         self.pull = pull
+        self.hold = hold
         if value is not None:
             Pin.levels[self.id] = 1 if value else 0
 
@@ -373,6 +377,12 @@ class SDCard:
     def info(self):
         return (4 * 1024 * 1024 * 1024, 512)
 
+    def readblocks(self, n, buf):
+        return 0 if SDCard.present else -5
+
+    def deinit(self):
+        self.kw["deinit"] = True
+
 
 class Timer:
     ONE_SHOT = 0
@@ -401,6 +411,15 @@ class Timer:
     def fire(self):
         if self.callback:
             self.callback(self)
+
+
+class RTC:
+    now = None  # what datetime() was set to
+
+    def datetime(self, t=None):
+        if t is None:
+            return RTC.now
+        RTC.now = t
 
 
 class I2S:

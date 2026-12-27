@@ -11,6 +11,14 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 | `SPOTPEARS3AMOLED143` | `boards/SPOTPEARS3AMOLED143/` | ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM) | CO5300 466×466 AMOLED over QSPI (`cmodules/co5300` + `amoled.py`) | new port: display, touch, audio, battery, BLE direct mode, OTA — build-verified only |
 | `SPOTPEARS3AIDOG` | `boards/SPOTPEARS3AIDOG/` | ESP32-S3 (16 MB flash, 8 MB octal PSRAM assumed, to verify) | SSD1306 or SH1106 128×64 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | **work in progress**: written before the dog arrived, build-verified and host-tested only; `make stage-`/`release-SPOTPEARS3AIDOG` refuse it (`WIP_BOARDS`). `../README.ESP32-S3-AI-Dog.md` |
 | `MAKERGOC3SUPERMINI` | `boards/MAKERGOC3SUPERMINI/` | ESP32-C3FN4 (4 MB flash in the package) | none (blue LED on GPIO8, BOOT button on GPIO9) | the C3 MiniTV's C build with its own Python modules (no display; one button; 13 header pads); host-tested, and the image ran the `supermini` hardware suites on a C3 MiniTV; **not yet run on a SuperMini** |
+| `ESP32C3OLED042` | `boards/ESP32C3OLED042/` | ESP32-C3FH4 (4 MB flash in the package) | SSD1306-type 72×40 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | the ESP32-C3 board with a 0.42" OLED (ABrobot): the SuperMini's pads, LED, button and partition table with the C3 MiniTV's drawing and sprites; other I2C devices share the screen's bus as I2C #1 |
+| `ESP32C6DEVKIT` | `boards/ESP32C6DEVKIT/` | ESP32-C6 (8 MB flash) | none (RGB LED on GPIO8, BOOT button on GPIO9) | one image for Espressif's ESP32-C6-DevKitC-1 and MuseLab's nanoESP32-C6, which differ in the order of their header pins: 19 pins, two firmware slots, both USB-C sockets work as the console; ran the `c6` hardware suites on a nanoESP32-C6 (2026-12-27); **not run on a DevKitC-1**, and not released yet |
+| `ESP32S3DEVKIT` | `boards/ESP32S3DEVKIT/` | ESP32-S3 (8 MB flash used, octal PSRAM where there is one) | none (RGB LED on GPIO48 or GPIO38, BOOT button on GPIO0) | one image for Espressif's ESP32-S3-DevKitC-1 (not the version with the WROOM-2 module) Freenove's ESP32-S3 WROOM Lite (FNK0099) and VCC-GND's YD-ESP32-S3: 29 pins, two firmware slots, both USB sockets work as the console; ran the `s3` hardware suites on a Freenove board (N16R8, 2026-12-27); **not run on a DevKitC-1 or YD-ESP32-S3**, and not released yet |
+| `LILYGOTDONGLES3` | `boards/LILYGOTDONGLES3/` | ESP32-S3 (16 MB flash, no PSRAM; 8 MB octal on the S3 Plus) | ST7735 160×80 over SPI (`cmodules/gc9a01` with its own set-up commands, `lcd160.py`), or none | LilyGO T-Dongle S3: one image for the versions with and without a screen and the S3 Plus; ran the `dongle` hardware suites, and a secure web request with the screen, Wi-Fi and Bluetooth on, on a stick with a screen (2026-12-27); `board_init.c` sets the flash back to full speed where ESP-IDF finds no PSRAM; **not run on the two other versions**, and not released yet |
+| `WAVESHARES3LCD169` | `boards/WAVESHARES3LCD169/` | ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM) | ST7789V2 240×280 over SPI (`cmodules/gc9a01` with its own set-up commands, `makerblocks_st7789.py`), CST816 touch | Waveshare ESP32-S3-Touch-LCD-1.69: QMI8658 motion sensor (`makerblocks_motion.py`), PCF85063 clock (`makerblocks_clock.py`), buzzer, battery with the power button in software (`power.py`), eight pins; for the board of schematic V2.1, the first boards have the power lines and the buzzer on pins the PSRAM needs; **not run on a board yet**, and not released |
+| `LILYGOTWATCHS3` | `boards/LILYGOTWATCHS3/` | ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM) | ST7789V 240×240 over SPI (`cmodules/gc9a01`, `makerblocks_st7789.py`), FT6336 touch (`ft6336.py`) | LilyGO T-Watch S3: AXP2101 power chip with the crown on it (`power.py`), BMA423 motion sensor, PCF8563 clock, DRV2605 vibration motor (`haptic.py`), MAX98357A speaker (`makerblocks_i2s.py`), no pins; its microphone, infrared LED and LoRa radio have no blocks; **not run on a watch yet**, and not released |
+| `LILYGOTWATCH2020V3` | `boards/LILYGOTWATCH2020V3/` | the original ESP32 (ESP32-D0WDQ6; 16 MB flash, 8 MB PSRAM of which 4 MB is mapped) | ST7789V 240×240 over SPI (`cmodules/gc9a01`, `makerblocks_st7789.py`), FT6336 touch (`ft6336.py`) | LilyGO T-Watch 2020 V3: AXP202 power chip with the crown on it (`power.py`), BMA423 motion sensor, PCF8563 clock, a vibration motor that knows on and off only (`haptic.py`), MAX98357A speaker (`makerblocks_i2s.py`), no pins; the console is UART0 through a CP2104; its microphone and infrared LED have no blocks; **not run on a watch yet**, and not released |
+| `SIYEENOVEEARM` | `boards/SIYEENOVEEARM/` | ESP32-C3-MINI-1 (4 MB flash) | none | siyeenove eArm (E1R0000), a robot arm: four servos and two joysticks (`arm.py`), a buzzer that sounds while its pin is low; the console is UART0 through a CH340, the chip's own USB is off because its pins are on the servo header; **not run on an arm yet**, and not released |
 
 Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.MakerBlocksPlan.md`
 §2.4 (4–6), §3.5, §4.4, §6 (6–8).
@@ -40,6 +48,28 @@ board-firmware/
                             (4 MB flash) and its partition table, _boot.py (mount only: BOOT held at reset is the chip's
                             download mode), modules/{makerblocks.py (no display; LED GPIO8, BOOT GPIO9, pins IO0..IO21),
                             makerblocks_microbit.py (MakeCode: button A = BOOT, no matrix, the tick from a timer), ...}
+  boards/ESP32C3OLED042/    the ESP32-C3 board with a 0.42" OLED: the SuperMini's build files (one firmware type),
+                            modules/{makerblocks.py, oled.py (72x40 of the controller's 128x64, LVGL to 1 bit), ...}
+  boards/ESP32C6DEVKIT/     the ESP32-C6-DevKitC-1 and the nanoESP32-C6 (no display): sdkconfig.board (8 MB flash),
+                            partitions.csv (two slots), board_init.c (download mode: the C6 has its flag elsewhere),
+                            modules/{makerblocks.py (no display; one I2C, LED, BOOT), led.py (WS2812), ble_serial.py,
+                            ota.py, makerblocks_board.py, ...}
+  boards/SIYEENOVEEARM/     the siyeenove eArm (four servos, two joysticks, no screen): sdkconfig.board, partitions.csv (one 3 MB
+                            app), modules/ (makerblocks, arm, ...)
+  boards/LILYGOTWATCHS3/    the LilyGO T-Watch S3 (240×240 touch screen, speaker, vibration, motion sensor, clock, battery):
+                            sdkconfig.board, partitions.csv (two 4 MB slots, 8 MB files), modules/ (twatch_lcd, power, haptic, ...)
+  boards/LILYGOTWATCH2020V3/ the LilyGO T-Watch 2020 V3 (the same kind of watch on the original ESP32): sdkconfig.board, partitions.csv
+                            (two 4 MB slots, 8 MB files), modules/ (twatch_lcd, power, haptic, ...)
+  boards/WAVESHARES3LCD169/ the Waveshare ESP32-S3-Touch-LCD-1.69 (240×280 touch screen, motion sensor, clock, battery):
+                            sdkconfig.board, partitions.csv (two 4 MB slots, 8 MB files), modules/ (lcd169, power, ...)
+  boards/ESP32S3DEVKIT/     the ESP32-S3-DevKitC-1 and the boards made like it (no display): sdkconfig.board (8 MB
+                            flash, octal PSRAM where found), partitions.csv (two slots), board_init.c (flash speed
+                            without PSRAM), modules/{makerblocks.py (no display; pins, touch, LED, BOOT), led.py (WS2812
+                            on the pin of the board setting "led-pin"), makerblocks_board.py, ...}
+  boards/LILYGOTDONGLES3/   the LilyGO T-Dongle S3, one image for all its versions: the BOX's partition table and panel driver,
+                            sdkconfig.board (no PSRAM needed: smaller caches, more in flash), modules/{makerblocks.py,
+                            lcd160.py (ST7735 commands, backlight), led.py (APA102), sd_slot.py, button.py,
+                            makerblocks_board.py, ...}; findings about memory in mpconfigboard.h and sdkconfig.board
   modules-common/           Python shared by the boards, symlinked into each modules/ and frozen by every
                             manifests: makerblocks_draw.py (the canvas every drawing block paints into)
   cmodules/co5300/          user C module: esp_lcd_panel_io_spi in quad mode for the AMOLED
@@ -51,6 +81,7 @@ board-firmware/
   cmodules/makerblocks_codal/  the runtime for MakeCode extensions' C++ (CODAL-shaped headers in include/, C and C++),
                             its append-only function-table.txt (MakerBlocks ESP ABI 1) and makerblocks_abi (the C3, the
                             S3 LCD BOX and the S3 AMOLED)
+  cmodules/makerblocks_c6/  the ESP32-P4 board's Wi-Fi and Bluetooth chip: starts it for Bluetooth, tells its firmware's version
   tests/                    MicroPython test set (run-tests.sh, *.py + *.py.exp, fakes/)
   tools/gen_api.py          api.json + frozen makerblocks_api.py from the board modules (ast)
   tools/check_api_compat.py append-only check between two api.json files
@@ -127,6 +158,7 @@ build, depends on it. Each file starts with a few lines on why it exists; "1.24.
 `dynruntime.h` are unchanged since 1.29; the patch applies as it is). A board that defines `MICROPY_PORT_SOFT_RESET_HOOK` has it called before the heap is swept, which stops the runtime's timers and pin interrupts and frees what modules allocated. Boards that define neither build as before. Ours only. |
 | `0009-esp32-heap-reserve-for-native-code.patch` (new) | `py/gc.c` and `ports/esp32/main.c`. Native modules' code comes from the ESP-IDF heap, and the MicroPython heap took its largest free block whole when it grew: on the C3 MiniTV a program that used about 34 KB more left 9 KB, and importing a module with 10 KB of code (sen55) raised `MemoryError` (found 2026-12-24). A board that defines `MICROPY_GC_SPLIT_HEAP_RESERVE` (the two C3 boards, 16 KB) leaves that much at first; the next growth takes it, so the MicroPython heap can become about as large as before (1 KB less). Measured on the C3 MiniTV: the screen's 32 KB canvas and 10 KB of native code both fit after a program has taken up to 112 KB (80 KB before); the canvas alone after up to 112 KB (128 KB before). `esp_native_code_commit()` also collects once and tries again before it gives up. A candidate for upstream. |
 | `0010-esp32-socket-events-while-busy.patch` (new) | `ports/esp32/modsocket.c`. The callbacks of `setsockopt(SOL_SOCKET, 20, f)`, which the editor's Wi-Fi connection (`makerblocks_ws.py`) listens with, were called only while the program slept or waited. A program that loops without a pause kept the editor out: the board answered pings, but port 8266 did not (found 2026-12-25). While a socket has a callback, a timer now has them polled every 100 ms when the program did not wait by itself; a program that waits, or a board without Wi-Fi programming, pays nothing. One long native call still blocks it. A candidate for upstream. |
+| `0011-esp32-bluetooth-start-hook.patch` (new) | `ports/esp32/mpnimbleport.c`. On the ESP32-P4 board Bluetooth is on the ESP32-C6 (esp_hosted). NimBLE's start aborts when that chip does not answer, and its firmware from 2.5.2 on leaves the Bluetooth controller off until it is told. A board that defines `MICROPY_PORT_BLUETOOTH_START_HOOK` (`cmodules/makerblocks_c6`) has it called first; an errno it returns is raised by `BLE.active(True)`. Boards that do not define it build as before. Ours only. |
 | `lv_binding/0001-lv_conf-makerblocks-fonts.patch` (0002) | The font set of the images in the binding's `lv_conf.h` (docs/design-display-drawing.md, decision 11): Montserrat 14/16 (4 bpp) off, UNSCII 8/16 on, `LV_FONT_CUSTOM_DECLARE` for the three fonts of `cmodules/makerblocks_fonts/`, `LV_FONT_DEFAULT` = our 2-bit Montserrat 14. |
 | `lv_binding/0002-gen_mpy-micropython-1.29-int-to-bytes.patch` (new) | `gen/gen_mpy.py`: MicroPython 1.29 replaced `mp_obj_int_to_bytes_impl()` with `mp_obj_int_to_bytes()` (other argument order, signed and overflow flags); the generated `mp_obj_get_ull()` calls the one the MicroPython version has. |
 
@@ -397,7 +429,7 @@ target fails. `stage-<BOARD>` runs it, puts the bundle next to the images (the e
 against the `SHA256SUMS` of the release) and names it in `firmware.json` (`headers`: file, size, sha256); it refuses
 a bundle that carries a file time.
 
-**Work-in-progress boards.** `WIP_BOARDS` (today `SPOTPEARS3AIDOG`, the AI Dog, written before it arrived) lists
+**Work-in-progress boards.** `WIP_BOARDS` (today `SPOTPEARS3AIDOG`, the AI Dog, written before it arrived, and `WAVESHAREP4WIFI6`) lists
 the boards whose image has never run on the hardware. `stage-<BOARD>` and `release-<BOARD>` stop with a message for
 them (the `wip-check-<BOARD>` prerequisite), so no untested image reaches the editor's board folder, a manifest's
 `firmware` block or a GitHub release; `ALLOW_WIP=1` overrides it on the day the board is being brought up. Building,
@@ -790,6 +822,14 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
 | `supermini_board_info`, `supermini_pins`, `supermini_microbit`, `supermini_api_json` | the SuperMini (`# board: MAKERGOC3SUPERMINI`): `info()` and features; the pin map by GPIO number, ADC on IO0..IO4, the LED lit when GPIO8 is low, BOOT as button 1 (press, release, bounce, callback; no button 2), I2C #1 on IO6/IO7, SPI #1 hardware and #2 software; MakeCode's buttons (A = GPIO9) and the tick timer; the API table without drawing |
+| `dongle_board`, `dongle_screen` | the T-Dongle S3 (`# board: LILYGOTDONGLES3`): `info()` and features, `psram` only with a large heap, the two pins as digital, I2C and UART, BOOT as button 1; the ST7735's size, gaps and set-up commands, the backlight, the image grid in the middle, the APA102's frames |
+| `oled042_board`, `oled042_screen` | the ESP32-C3 0.42" OLED (`# board: ESP32C3OLED042`): `info()` and features, the pads, the LED, the screen's I2C bus shared as I2C #1 and refused to anything else; the set-up stream, the column offset, the flush, the image grid, the micro:bit matrix in one colour, update mode's text in pages |
+| `c6_board` | the ESP32-C6 boards (`# board: ESP32C6DEVKIT`): `info()` and features, the 19 pins with the analog ones, the colour of the RGB LED, BOOT as button 1, the one hardware I2C, SPI and UART, MakeCode's buttons |
+| `s3_board` | the ESP32-S3 development boards (`# board: ESP32S3DEVKIT`): `info()` and features with and without PSRAM, the 29 pins with the analog and touch ones, the RGB LED's two pins, BOOT as button 1, the two hardware I2C, SPI and UART, MakeCode's buttons |
+| `ws169_board` | the Waveshare ESP32-S3-Touch-LCD-1.69 (`# board: WAVESHARES3LCD169`): `info()`, the screen's wiring and its 20-row gap, the grid blocks on 240×280, the pins, the own I2C bus as I2C #1, the two buttons and the power button, the buzzer as the built-in sound output, the battery, the motion sensor's axes and states, the clock chip and the system clock |
+| `twatchs3_board` | the LilyGO T-Watch S3 (`# board: LILYGOTWATCHS3`): `info()`, what the power chip is told (supplies, 4.2 V charging, the crown), the screen's wiring and its 80-row gap, the touch panel and the gestures made from it, the speaker's tones, volume, WAV files and mute, the vibration motor, the battery, the crown's clicks, the motion sensor's axes, the clock chip, sleep and switching off |
+| `twatch2020_board` | the LilyGO T-Watch 2020 V3 (`# board: LILYGOTWATCH2020V3`): as `twatchs3_board`, for the AXP202 power chip (the ESP32's own supply stays on throughout), the pins without a pull-up and the motor that is on or off |
+| `earm_board` | the siyeenove eArm (`# board: SIYEENOVEEARM`): nothing moves at the start, the servos' pulses, smooth moves, the gripper that lets go after 40 seconds, the joysticks and their buttons, steering, the buzzer and the pins |
 | `dog_board_info`, `dog_oled`, `dog_legs`, `dog_makerblocks_api` | the AI Dog (work in progress; `# board: SPOTPEARS3AIDOG`): `info()` and features; the SSD1306 init stream, the SH1106 column offset, the 1-bit threshold of the flush (which colours light), clipping, page writes, `flush_ready` after an error; leg pulse widths, mirroring, duty, poses, walking, relax; the grid on 128x64, battery, the NS4168 I2S pins and tone levels |
 
 The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;

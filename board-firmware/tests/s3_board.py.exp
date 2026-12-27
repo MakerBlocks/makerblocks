@@ -1,0 +1,54 @@
+esp32-s3-devkitc-1 51c793e3bd 1.29.0 ['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+features ['buttons-1', 'led', 'pins-29', 'pwm', 'adc', 'touch', 'i2c', 'uart', 'spi', 'i2s', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'fat-vfs']
+pins as many as said True
+api esp32-s3-devkitc-1 True no drawing []
+PIN_MAP [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (10, 10), (11, 11), (12, 12), (13, 13), (14, 14), (15, 15), (16, 16), (17, 17), (18, 18), (21, 21), (38, 38), (39, 39), (40, 40), (41, 41), (42, 42), (45, 45), (46, 46), (47, 47), (48, 48)]
+adc (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) touch (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+set_pin 0 levels 1 0
+set_pin 18 levels 1 0
+set_pin 21 levels 1 0
+set_pin 38 levels 1 0
+set_pin 48 levels 1 0
+set_pin 19 refused
+set_pin 20 refused
+set_pin 22 refused
+set_pin 35 refused
+set_pin 36 refused
+set_pin 37 refused
+set_pin 43 refused
+set_pin 44 refused
+set_pin 49 refused
+read_analog(10) full 4095
+read_analog(0) RuntimeError: pin 0 (GPIO0) has no ADC on this board; analog pins: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+read_analog(11) RuntimeError: pin 11 (GPIO11) has no ADC on this board; analog pins: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+untouched 0 0
+a little more 0
+touched 1 1
+released 0
+a finger on it from the start 0
+released 0
+touched 1
+pin_touched(0) RuntimeError: pin 0 has no touch sensor; touch pins: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+pin_touched(15) RuntimeError: pin 15 has no touch sensor; touch pins: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+pin_touched(19) RuntimeError: pin 19: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48]
+LED on 48
+setting 38 LED on 38
+setting 7 LED on 48
+setting x LED on 48
+setting 48 LED on 48
+off False (0, 0, 0) on 38
+colour (16, 32, 48)
+the same colour again (16, 32, 48)
+reset: LED on 48
+idle 0 0
+pressed 1 0 button 2 0
+released 1 0
+MakeCode's buttons (0, -1, -1)
+i2c(1) I2C 0 Pin(8) Pin(9)
+i2c(2) I2C
+i2c(3) SoftI2C
+uart(1) 1
+uart(2) 2
+uart 3: UART #3: this board has 2 UARTs
+spi #1 SPI 1 Pin(4) Pin(5) Pin(6)
+spi #2 SPI 2 Pin(38) Pin(39) Pin(40)

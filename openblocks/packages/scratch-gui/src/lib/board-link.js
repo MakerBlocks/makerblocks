@@ -32,11 +32,12 @@ const reachNow = link => {
  * @param {Array.<{id: string, value: string, known: boolean}>} settings - the settings in force
  * @param {?object} link - what the connected board said, or null
  * @param {boolean} connected - whether a board is connected
+ * @param {string} [button] - what to hold for the board's update mode when it is not BOOT
  * @returns {?object} `reachNow`'s fields, `code` null when it is not known yet, and `hotspot` (the board's own
- * network: `{ssid, password}`), `known` (false: no board is connected) and `later` (something changes once the settings
- * are saved); null for a board, or a firmware, that is programmed by cable only
+ * network: `{ssid, password, button}`), `known` (false: no board is connected) and `later` (something changes once the
+ * settings are saved); null for a board, or a firmware, that is programmed by cable only
  */
-const reachWith = (settings, link, connected) => {
+const reachWith = (settings, link, connected, button) => {
     const settingOf = id => settings.find(setting => setting.id === id) || {value: null, known: false};
     const wifiSetting = settingOf('ota-wifi');
     if (wifiSetting.value === null || (connected && !link)) return null;
@@ -60,7 +61,8 @@ const reachWith = (settings, link, connected) => {
         wifi,
         bluetooth,
         code,
-        hotspot: link && link.hotspot && sameCode ? {ssid: link.hotspot[0], password: link.hotspot[1]} : null,
+        hotspot: link && link.hotspot && sameCode ?
+            {ssid: link.hotspot[0], password: link.hotspot[1], button} : null,
         known: Boolean(link),
         later: Boolean(link) && !(sameCode && Boolean(wifi) === Boolean(now.wifi) &&
             Boolean(bluetooth) === Boolean(now.bluetooth) && (!wifi || wifi.ssid === now.wifi.ssid))

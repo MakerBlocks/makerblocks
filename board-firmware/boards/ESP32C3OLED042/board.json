@@ -1,0 +1,17 @@
+{
+    "deploy": [
+        "../deploy_c3.md"
+    ],
+    "docs": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+    "features": [
+        "BLE",
+        "WiFi",
+        "Display"
+    ],
+    "images": [],
+    "mcu": "esp32c3",
+    "product": "ESP32-C3 0.42 inch OLED",
+    "thumbnail": "",
+    "url": "https://github.com/zhuhai-esp/ESP32-C3-ABrobot-OLED",
+    "vendor": "ABrobot"
+}

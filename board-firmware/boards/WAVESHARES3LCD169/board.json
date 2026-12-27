@@ -1,0 +1,22 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB",
+        "Display",
+        "Touch",
+        "Battery",
+        "IMU",
+        "RTC"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "Waveshare ESP32-S3-Touch-LCD-1.69",
+    "thumbnail": "",
+    "url": "https://www.waveshare.com/esp32-s3-touch-lcd-1.69.htm",
+    "vendor": "Waveshare"
+}

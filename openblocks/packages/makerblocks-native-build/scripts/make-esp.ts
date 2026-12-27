@@ -33,6 +33,7 @@ import { basename, join, posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import type { FirmwareInfo } from '../src/build.ts'
+import { readArchive } from '../src/mpy-ld-v6.ts'
 import type { NatmodFirmwareInfo } from '../src/natmod.ts'
 import { configHeaderV6 } from '../src/qstr.ts'
 import { deps, pool, tar } from './bundle.ts'
@@ -263,8 +264,15 @@ if (cxx) {
   files.set('/pxt/pxtconfig.h', new TextEncoder().encode(PXTCONFIG))
   files.set('/codal/makerblocks_soc.h', new TextEncoder().encode(SOC_HEADER))
 }
+// A builtins library made by an older make-builtins.ts still links most modules, so nobody would notice.
+const BUILTINS_NEED = ['sinl.o', ...(target.arch === 'rv32imc' ? ['multf3.o'] : [])]
 const libraries = (values.lib ?? []).map((f) => {
   const to = `/lib/${basename(f)}`
+  if (basename(f).startsWith('libclang_rt.builtins-')) {
+    const members = new Set(readArchive(f, readFileSync(f)).map((m) => m.name.split(':').pop()))
+    const missing = BUILTINS_NEED.filter((name) => !members.has(name))
+    if (missing.length) throw new Error(`${f} has no ${missing.join(', ')}: build it again with make-builtins.ts`)
+  }
   files.set(to, readFileSync(f))
   return to
 })

@@ -205,6 +205,13 @@ const GOLDEN = {
   json_put: { code: "makerblocks_json.put(None, 'temp', '21')\n" },
   json_text: { code: 'makerblocks_json.text(None)' },
   qr_draw: { code: "makerblocks_qr.draw('url', 'makerblocks.github.io', 0, 0, 120)\n" },
+  sdcard_ready: { code: 'makerblocks_sd.ready()' },
+  sdcard_addLine: { code: "makerblocks_sd.add_line('log.txt', 'hello')\n" },
+  sdcard_text: { code: "makerblocks_sd.text('log.txt')" },
+  sdcard_exists: { code: "makerblocks_sd.exists('log.txt')" },
+  sdcard_names: { code: 'makerblocks_sd.names()' },
+  sdcard_delete: { code: "makerblocks_sd.delete('log.txt')\n" },
+  sdcard_eject: { code: 'makerblocks_sd.eject()\n' },
   pictures_fetch: { code: "makerblocks_web.image('https://example.com/cat.jpg')" },
   pictures_load: { code: "load_image('cat.jpg')" },
   image_show: { code: 'show_image(None, 0, 0)\n' },
@@ -225,7 +232,7 @@ const GOLDEN = {
 }
 
 const { categories, board } = defineBoardHeadless(BOARD_ID)
-const api = firmwareApi()
+const api = firmwareApi('SPOTPEARS3LCD128BOX')
 
 /**
  * The block's palette XML and what kind of block it is.
@@ -290,7 +297,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(144) // the AMOLED's 120 + common:pin (6) + common:engines (18)
+    expect(blocks).toHaveLength(151) // the AMOLED's 120 + common:pin (6) + common:engines (18) + common:sdcard (7)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {
@@ -438,7 +445,7 @@ describe.skipIf(!fs.existsSync(DEMOS_DIR))('hardware demo projects generate the 
 
   test('there is one demo per category', () => {
     // the network, a second board or a file are not in a demo (makerblocks-boards test/demos.test.js)
-    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+    const without = ['network', 'messages', 'json', 'qr', 'pictures', 'image', 'sdcard']
     const categories = board.blocks.categories.map((c) => c.id).filter((id) => !without.includes(id))
     expect(demos.map((f) => f.replace(/\.sb3$/, '')).sort()).toEqual([...categories, 'events'].sort())
   })

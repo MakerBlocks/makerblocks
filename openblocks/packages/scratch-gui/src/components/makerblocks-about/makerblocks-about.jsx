@@ -18,6 +18,8 @@ import {
 } from '../../lib/makerblocks-about';
 import characterIcon from '../../../static/favicon.svg';
 
+import infoIcon from '../menu-bar/icon--info.svg';
+import menuStyles from '../menu-bar/settings-menu.css';
 import styles from './makerblocks-about.css';
 
 const titleMessage = defineMessage({
@@ -176,11 +178,18 @@ export const MakerBlocksAboutMenuItem = () => (
         data-testid="makerblocks-about-item"
         onClick={openAbout}
     >
-        <FormattedMessage
-            defaultMessage="About MakerBlocks"
-            description="Settings menu item opening the About box"
-            id="gui.makerblocksAbout.menuItem"
-        />
+        <div className={menuStyles.option}>
+            <img
+                alt=""
+                src={infoIcon}
+                style={{width: 24}}
+            />
+            <FormattedMessage
+                defaultMessage="About MakerBlocks"
+                description="Settings menu item opening the About box"
+                id="gui.makerblocksAbout.menuItem"
+            />
+        </div>
     </MenuItem>
 );
 

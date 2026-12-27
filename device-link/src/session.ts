@@ -139,6 +139,8 @@ export class SerialSession {
   /** The fatal read error that closed the session, if one did: recovery reads the diagnosis off it. */
   lastError: Error | null = null
   private waiters: Waiter[] = []
+  /** How to fail each write the device has not taken yet. */
+  private readonly pendingWrites = new Set<(error: Error) => void>()
   private readonly listeners: Record<SessionEvent, Set<Listener<never>>> = {
     data: new Set(),
     output: new Set(),
@@ -253,12 +255,23 @@ export class SerialSession {
   }
 
   /**
-   * Write bytes (or UTF-8 text) to the port.
+   * Write bytes (or UTF-8 text) to the port. A device that takes no bytes leaves a write pending for as long as the
+   * port is open; `cancelPending()` and `release()` fail it.
    * @param data What to send.
    */
   async write(data: Uint8Array | string): Promise<void> {
     if (!this.writer || !this.open_) throw new Error('Serial port is not open')
-    await this.writer.write(toBytes(data))
+    const writing = this.writer.write(toBytes(data))
+    let fail: (error: Error) => void = () => undefined
+    const cancelled = new Promise<never>((_, reject) => {
+      fail = reject
+    })
+    this.pendingWrites.add(fail)
+    try {
+      await Promise.race([writing, cancelled])
+    } finally {
+      this.pendingWrites.delete(fail)
+    }
   }
 
   /**
@@ -520,11 +533,11 @@ export class SerialSession {
   }
 
   /**
-   * Fail every pending `readUntil()` / `readExact()` with `error`, leaving the port open. Recovery uses it to
-   * cut short an attempt on a board that has said nothing, instead of waiting out the operation's deadline.
-   * @param error What the pending reads reject with.
+   * Fail every pending `readUntil()` / `readExact()` / `write()` with `error`, leaving the port open. Recovery uses
+   * it to cut short an attempt on a board that has said nothing, instead of waiting out the operation's deadline.
+   * @param error What the pending calls reject with.
    */
-  cancelReads(error: Error): void {
+  cancelPending(error: Error): void {
     this.failWaiters(error)
   }
 
@@ -533,6 +546,7 @@ export class SerialSession {
       this.removeWaiter(waiter)
       waiter.reject(error)
     }
+    for (const fail of this.pendingWrites) fail(error)
   }
 
   private emit(event: SessionEvent, payload: unknown): void {

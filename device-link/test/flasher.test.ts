@@ -79,6 +79,23 @@ describe('normalizeManifest', () => {
     ])
     expect(normalizeManifest(manifest)).not.toBe(manifest)
   })
+  test('keeps every image, whatever its name: the start marker of a board with two slots', () => {
+    const twoSlots = {
+      board: 'spotpear-s3-lcd-128-box',
+      recovery: ['resync'],
+      bootloader: { addr: 0x0, url: 'b.bin' },
+      partitionTable: { addr: 0x8000, url: 'p.bin' },
+      otaData: { addr: 0xd000, url: 'ota_data_initial.bin' },
+      app: { addr: 0x10000, url: 'a.bin' },
+      flashSize: '16MB',
+    }
+    expect(normalizeManifest(twoSlots).images.map(({ name, addr }) => [name, addr])).toEqual([
+      ['bootloader', 0x0],
+      ['partitionTable', 0x8000],
+      ['otaData', 0xd000],
+      ['app', 0x10000],
+    ])
+  })
 })
 
 describe('enterBootloaderViaRepl', () => {
@@ -106,6 +123,7 @@ interface Call {
  * @param chip The chip `main()` reports.
  * @param revision Its revision, major * 100 + minor.
  * @param onBoard What `readFlash()` answers: the partition table on the board, or an error.
+ * @param family The chip's family as esptool-js names it (`ESP32-S3`), beside its package in `chip`.
  * @returns The module and its call log.
  */
 function fakeEsptool(
@@ -114,6 +132,7 @@ function fakeEsptool(
   chip = 'ESP32-C3',
   revision = 4,
   onBoard: Uint8Array | Error | null = null,
+  family?: string,
 ): {
   esptool: EsptoolLike
   calls: Call[]
@@ -139,7 +158,7 @@ function fakeEsptool(
   }
   class ESPLoader {
     readonly options: { transport: Transport; baudrate: number }
-    readonly chip = { getChipRevision: () => Promise.resolve(revision) }
+    readonly chip = { CHIP_NAME: family, getChipRevision: () => Promise.resolve(revision) }
     constructor(options: { transport: Transport; baudrate: number }) {
       this.options = options
       calls.push({ name: 'ESPLoader', args: [options.baudrate] })
@@ -184,6 +203,10 @@ function fakeEsptool(
     }
     after(mode?: string): Promise<void> {
       calls.push({ name: 'after', args: [mode] })
+      return Promise.resolve()
+    }
+    writeReg(addr: number, value: number, mask?: number): Promise<void> {
+      calls.push({ name: 'writeReg', args: [addr, value, mask] })
       return Promise.resolve()
     }
     flashBegin(size: number, offset: number): Promise<number> {
@@ -263,6 +286,7 @@ describe('image integrity (docs/design-repo-migration.md decision 7)', () => {
 describe('chip guard', () => {
   test('chipMatches compares the family esptool reports with the manifest chip', () => {
     expect(chipMatches('ESP32-C3', 'esp32c3')).toBe(true)
+    expect(chipMatches('unknown ESP32-C6 (revision 0)', 'esp32c6')).toBe(true)
     expect(chipMatches('ESP32-S3 (QFN56)', 'esp32s3')).toBe(true)
     expect(chipMatches('ESP32-C3', 'esp32s3')).toBe(false)
     expect(chipMatches('ESP32', 'esp32')).toBe(true)
@@ -284,11 +308,72 @@ describe('chip guard', () => {
     expect(log).toContain('Refusing to flash: the manifest is built for esp32s3.')
   })
 
+  // What esptool-js calls the packages of one chip, and the chip's family beside it.
+  const packages = [
+    ['ESP32-S3-PICO-1 (LGA56) (revision v0.2)', 'ESP32-S3', 'esp32s3'],
+    ['ESP8685 (QFN28) (revision v0.4)', 'ESP32-C3', 'esp32c3'],
+    ['ESP32-D0WDQ6-V3 (revision 3)', 'ESP32', 'esp32'],
+    ['ESP32-PICO-D4 (revision 1)', 'ESP32', 'esp32'],
+  ]
+  test.each(packages)('%s is an %s', async (name, family, chip) => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x184020, name, 4, null, family)
+    await flash(port, { ...manifest, chip }, { esptool, fetchImage, clock })
+    expect(calls.map((c) => c.name)).toContain('writeFlash')
+  })
+
+  test('the original ESP32 is not an ESP32-S3', async () => {
+    const { port, clock } = await createRig()
+    const { esptool, calls } = fakeEsptool(false, 0x184020, 'ESP32-D0WD-V3 (revision 3)', 4, null, 'ESP32')
+    const promise = flash(port, { ...manifest, chip: 'esp32s3' }, { esptool, fetchImage, clock })
+    await expect(promise).rejects.toThrow(
+      'This is an ESP32-D0WD-V3 (revision 3); the selected board needs an ESP32-S3',
+    )
+    expect(calls.map((c) => c.name)).not.toContain('writeFlash')
+  })
+
   test('the matching chip passes the guard', async () => {
     const { port, clock } = await createRig()
     const { esptool, calls } = fakeEsptool()
     await flash(port, { ...manifest, chip: 'esp32c3' }, { esptool, fetchImage, clock })
     expect(calls.map((c) => c.name)).toContain('writeFlash')
+  })
+})
+
+describe("the ESP32-C6's download flag", () => {
+  const clear = { name: 'writeReg', args: [0x600b1034, 0, 0x40000000] }
+  const names = (calls: Call[]): string[] => calls.map((c) => c.name)
+
+  test('is cleared before the reset, with and without an EN line', async () => {
+    const usb = await createRig()
+    const c6 = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    await flash(usb.port, { ...manifest, chip: 'esp32c6' }, { esptool: c6.esptool, fetchImage, clock: usb.clock })
+    expect(names(c6.calls).slice(-5)).toEqual(['writeFlash', 'writeReg', 'setRTS', 'after', 'disconnect'])
+    expect(c6.calls).toContainEqual(clear)
+
+    const radio = await createRig({
+      bridgeInfo: { mode: 'v1', info: { featureFlags: { hasEn: false, hasBoot: false } } },
+    })
+    const viaRadio = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    await flash(radio.port, manifest, { esptool: viaRadio.esptool, fetchImage, clock: radio.clock })
+    expect(names(viaRadio.calls).slice(-4)).toEqual(['writeReg', 'flashBegin', 'flashFinish', 'disconnect'])
+  })
+
+  test('is cleared too when the firmware is refused, and is no business of the other chips', async () => {
+    const wrong = await createRig()
+    const c6 = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    const refused = flash(
+      wrong.port,
+      { ...manifest, chip: 'esp32c3' },
+      { esptool: c6.esptool, fetchImage, clock: wrong.clock },
+    )
+    await expect(refused).rejects.toBeInstanceOf(ChipMismatchError)
+    expect(c6.calls).toContainEqual(clear)
+
+    const { port, clock } = await createRig()
+    const c3 = fakeEsptool()
+    await flash(port, manifest, { esptool: c3.esptool, fetchImage, clock })
+    expect(names(c3.calls)).not.toContain('writeReg')
   })
 })
 

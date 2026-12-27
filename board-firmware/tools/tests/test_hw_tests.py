@@ -314,6 +314,8 @@ class FakeBoard:
         if name == "sound_led.py":
             self.sound_led = args
             return 0, "RESULT led (True, '20 writes')\nRESULT led_with_uart (False, 'OSError(-261,)')\nDONE\n"
+        if name == "sd_card.py":
+            return 0, "RESULT card (None, 'no card in the slot')\nRESULT empty_slot (True, 'asked again: False, 28 ms')\nDONE\n"
         if name == "socket_events.py":
             return 0, "RESULT sleeping 8\nRESULT busy 95\nRESULT loop_kept_percent 99\nRESULT switched_off None\nDONE\n"
         if name == "fsstate.py":
@@ -435,11 +437,40 @@ def test_sound_led_opens_the_uart_of_the_box(capsys):
     assert "FAIL sound_led.led_with_uart: OSError(-261,)" in out
 
 
+def test_sd_without_a_card_is_a_skip(capsys):
+    dev = FakeBoard(machine=BOX_MACHINE, board="spotpear-s3-lcd-128-box", features=("display-240x240",))
+    assert session("box", dev, no_reset=True).run(["sd"]) == 0
+    out = capsys.readouterr().out
+    assert "SKIP sd.card: no card in the slot" in out
+    assert "PASS sd.empty_slot: asked again: False, 28 ms" in out
+
+
 def test_sound_led_is_skipped_on_the_other_boards(capsys):
     dev = FakeBoard()
     session("c3", dev, no_reset=True).run(["sound_led"])
     assert "SKIP sound_led: not for the C3 MiniTV" in capsys.readouterr().out
     assert "sound_led.py" not in dev.calls
+
+
+def test_radio_skips_a_quiet_place_and_fails_a_silent_chip(capsys):
+    class P4(FakeBoard):
+        def hard_reset(self, settle):
+            self.calls.append("hard_reset")
+
+        def run_script(self, name, args=None, timeout=120, prelude=None):
+            if name != "radio.py":
+                return super().run_script(name, args, timeout, prelude)
+            return 0, ("RESULT chip (False, 'the ESP32-C6 does not answer')\nRESULT wifi_scan (None, '0 networks')\n"
+                       "RESULT own_network (True, 'WPA2')\nDONE\n")
+
+    dev = P4(machine="Waveshare ESP32-P4-WIFI6-DEV-KIT (version x) with ESP32P4 (MakerBlocks ESP ABI 1001)")
+    assert session("p4", dev, no_reset=True).run(["radio"]) == 1
+    out = capsys.readouterr().out
+    assert "hard_reset" in dev.calls
+    assert "FAIL radio.chip: the ESP32-C6 does not answer" in out
+    assert "SKIP radio.wifi_scan: 0 networks" in out and "PASS radio.own_network: WPA2" in out
+    session("c3", FakeBoard(), no_reset=True).run(["radio"])
+    assert "SKIP radio: the C3 MiniTV has its radio on the chip itself" in capsys.readouterr().out
 
 
 def test_media_skips_what_is_not_connected(capsys):
@@ -476,7 +507,12 @@ def test_parse_size():
 
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("ota_0", 0x400000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
-            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "MAKERGOC3SUPERMINI": ("factory", 0x300000), "WAVESHAREP4WIFI6": ("factory", 0x800000)}
+            "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "LILYGOTDONGLES3": ("ota_0", 0x400000), "MAKERGOC3SUPERMINI": ("factory", 0x300000),
+            "ESP32C3OLED042": ("factory", 0x300000), "SIYEENOVEEARM": ("factory", 0x300000),
+            "ESP32C6DEVKIT": ("ota_0", 0x300000), "ESP32S3DEVKIT": ("ota_0", 0x300000),
+            "WAVESHARES3LCD169": ("ota_0", 0x400000),
+            "LILYGOTWATCHS3": ("ota_0", 0x400000), "LILYGOTWATCH2020V3": ("ota_0", 0x400000),
+            "WAVESHAREP4WIFI6": ("factory", 0x800000)}
     for board, slot in want.items():
         with open(os.path.join(sizes.BOARDS_DIR, board, "partitions.csv")) as f:
             assert sizes.app_slot(sizes.parse_partitions(f.read())) == slot
@@ -504,7 +540,8 @@ def test_clean_checks_the_board_first():
 
 
 def test_native_module_with_a_full_heap_only_without_psram():
-    assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == ["c3", "supermini"]
+    assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == [
+        "c3", "dongle", "supermini", "oled", "c6"]
 
 
 @pytest.mark.parametrize("answer, failed", [("loaded", 0), ("MemoryError: memory allocation failed, allocating 10324 bytes", 1)])

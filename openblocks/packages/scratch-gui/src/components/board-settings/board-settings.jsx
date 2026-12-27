@@ -1,10 +1,10 @@
 /**
- * OpenBlock / MakerBlocks: the Board settings dialog, opened from the Settings menu while the selected board declares
- * settings (`manifest.settings`, the micro:bit's Bluetooth security). For each setting: what it is, its options,
- * where the value in force came from, a reset to the default, and with Advanced the names and values other systems
- * (CODAL, MakeCode) give the option in force. Nothing changes before the person saves: the project keeps its settings
- * and stores them on the board at every upload; what the board keeps itself (programming without the cable) is written
- * to the connected board at once. A connected board whose firmware cannot take a setting is said so.
+ * OpenBlock / MakerBlocks: the General settings of a board, opened from Settings > Board settings while the selected
+ * board declares settings (`manifest.settings`, the micro:bit's Bluetooth security). For each setting: what it is, its
+ * options, where the value in force came from, a reset to the default, and with Advanced the names and values other
+ * systems (CODAL, MakeCode) give the option in force. Nothing changes before the person saves: the project keeps its
+ * settings and stores them on the board at every upload; what the board keeps itself (programming without the cable) is
+ * written to the connected board at once. A connected board whose firmware cannot take a setting is said so.
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
@@ -12,22 +12,21 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import Modal from '../../containers/modal.jsx';
-import {MenuItem} from '../menu/menu.jsx';
-import {keepComputerSettings, onOpenBoardSettings, openBoardSettings, useBoardSettings} from '../../lib/board-settings';
+import {keepComputerSettings, onOpenBoardSettings, useBoardSettings} from '../../lib/board-settings';
 import {followBoards} from '../../lib/wifi-boards';
 import {resumeProgram, scanNetworks} from '../../lib/wifi-networks';
 import {translateText} from '../../lib/makerblocks-l10n';
 
 import BoardLink from '../board-link/board-link.jsx';
 import {BluetoothTest, WifiTest} from '../connection-test/connection-test.jsx';
-import {ChangeFirmwareButtonBase} from '../change-firmware/change-firmware.jsx';
+import {ChangeFirmwareButton} from '../change-firmware/change-firmware.jsx';
 import NetworkPicker from '../network-picker/network-picker.jsx';
 import styles from './board-settings.css';
 
 const messages = defineMessages({
     title: {
         id: 'gui.boardSettings.title',
-        defaultMessage: 'Board settings',
+        defaultMessage: 'General settings',
         description: 'Title of the dialog with the settings of the selected board (the micro:bit\'s Bluetooth security)'
     },
     onBoard: {
@@ -849,7 +848,7 @@ const testsFor = ({changed, deviceId, reach, settings}, vm) => {
 const NOTHING = {};
 
 /**
- * The dialog, mounted once in the menu bar and opened from the Settings menu (`BoardSettingsMenuItem`).
+ * The dialog, mounted once in the menu bar and opened from Settings > Board settings.
  * @param {object} props - `vm`
  * @returns {?React.ReactElement} the dialog while open
  */
@@ -904,7 +903,7 @@ const BoardSettings = ({vm}) => {
         >
             <BoardSettingsPanel
                 firmware={(
-                    <ChangeFirmwareButtonBase
+                    <ChangeFirmwareButton
                         deviceId={view.deviceId}
                         vm={vm}
                         onOpen={handleClose}
@@ -933,32 +932,4 @@ BoardSettings.propTypes = {
     })
 };
 
-/**
- * The Settings menu's "Board settings…" item.
- * @param {object} props - `onClose`: closes the menu once the dialog opens
- * @returns {React.ReactElement} the item
- */
-const BoardSettingsMenuItem = ({onClose}) => {
-    const handleClick = useCallback(() => {
-        openBoardSettings();
-        if (onClose) onClose();
-    }, [onClose]);
-    return (
-        <MenuItem
-            data-testid="board-settings-item"
-            onClick={handleClick}
-        >
-            <FormattedMessage
-                defaultMessage="Board settings…"
-                description="Settings menu item opening the settings of the selected board (the micro:bit's Bluetooth security)" // eslint-disable-line @stylistic/max-len
-                id="gui.boardSettings.menuItem"
-            />
-        </MenuItem>
-    );
-};
-
-BoardSettingsMenuItem.propTypes = {
-    onClose: PropTypes.func
-};
-
-export {BoardSettings as default, BoardSettingsMenuItem, BoardSettingsPanel};
+export {BoardSettings as default, BoardSettingsPanel};

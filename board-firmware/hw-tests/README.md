@@ -53,6 +53,14 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | C3 MiniTV 1.44 | `c3` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (USB-Serial-JTAG) | info, abi, natmod, bench |
 | S3 LCD 1.28 BOX | `box` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, bench |
 | S3 AMOLED 1.43 | `amoled` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | no (not connected) |
+| LilyGO T-Dongle S3 | `dongle` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, sd, bench (2026-12-27) |
+| ESP32-C3 0.42" OLED | `oled` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, bench (2026-12-27) |
+| ESP32-C6-DevKitC-1, nanoESP32-C6 | `c6` | ESP32-C6, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the socket marked USB or ESP32C6), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a nanoESP32-C6) |
+| ESP32-S3-DevKitC-1, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3 | `s3` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the chip's own USB socket), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a Freenove board, N16R8) |
+| Waveshare ESP32-S3-Touch-LCD-1.69 | `ws169` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | never run yet |
+| LilyGO T-Watch S3 | `twatchs3` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | never run yet |
+| LilyGO T-Watch 2020 V3 | `twatch2020` | ESP32, xtensawin | `usb-Silicon_Labs_CP2104_USB_to_UART_Bridge_Controller_<serial>-if00-port0` | never run yet |
+| siyeenove eArm | `earm` | ESP32-C3, rv32imc | `usb-1a86_USB_Serial-if00-port0` (its CH340 has no serial number) | never run yet |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
 
 The two ESP32 kinds look alike on USB: `run.sh ports` lists the ports (without opening them), and
@@ -82,12 +90,19 @@ project's agents: keep the default on a machine where agents also use the boards
 ```
 board-firmware/hw-tests/run.sh ports                        # the serial ports; opens none of them
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 c3 info
-board-firmware/hw-tests/run.sh c3 all                       # info abi natmod pixels sound_led bench, in one lock
+board-firmware/hw-tests/run.sh c3 all                       # info abi natmod pixels sound_led sd bench, in one lock
 board-firmware/hw-tests/run.sh --wait 900 box abi natmod    # wait up to 15 min for a held lock
 board-firmware/hw-tests/run.sh --tolerance 10 box bench     # fail numbers >10 % worse than reference.json
 board-firmware/hw-tests/run.sh --log-dir ~/hw-logs -v c3 natmod  # keep every output; echo the board's
 board-firmware/hw-tests/run.sh microbit info                # the micro:bit is found by its USB name
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 p4 all         # the ESP32-P4 board (through its USB TO UART socket)
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 oled all       # the ESP32-C3 0.42" OLED
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 c6 all         # an ESP32-C6 board
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 s3 all         # an ESP32-S3 development board
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 ws169 all      # the Waveshare ESP32-S3-Touch-LCD-1.69
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 twatchs3 all   # the LilyGO T-Watch S3
+board-firmware/hw-tests/run.sh --port /dev/ttyUSB0 twatch2020 all # the LilyGO T-Watch 2020 V3
+board-firmware/hw-tests/run.sh --port /dev/ttyUSB0 earm all       # the siyeenove eArm
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 supermini all  # the ESP32-C3 SuperMini (no display: no bench.py)
 board-firmware/hw-tests/run.sh c3 clean                     # remove /hwtest left by an interrupted run
 ```
@@ -111,6 +126,8 @@ answer, port in use, mpremote missing), 64 usage, 75 the lock is held.
 | `natmod` | ESP32 | `pybit_infrared.mpy`, `ds18b20.mpy`, `sen55.mpy`, `features1.mpy` | the Pybit's IR.cpp with no receiver: `ir_code()` **0** (after its ~100 ms wait), `read_pulse_in(1)` -1; a micro:bit pin the board lacks (P0; P11 on the SuperMini, which has IO0) is refused with `RuntimeError: the micro:bit's pin P0: not on this board`; DFRobot ds18b20 with no sensor: **40959**; bsiever sen55 with no sensor: `nan` and "Device Status Error" (BOX: after `enable_i2c(1, 3, 4)`); `features1`: `fibonacci(20)` 6765, `add(1, 2)` 3. Then all of it again after a soft reset (what every upload from the editor does: the runtime's soft-reset hook). Boards without PSRAM (the C3s): `sen55` still loads after a program has made MicroPython's heap grow (`natmod_full.py`) | the time of each call, the heap the modules took |
 | `pixels` | ESP32 with a header pin | nothing (runs from RAM) | the NeoPixel pack's driver (`packs/c3-header-neopixel/pixels.py`) on header pin 1, nothing connected: a strip of 8 is cleared when made, `fill` red holds (255, 0, 0) and the buffer is GRB (`00 ff 00`), brightness 50 % makes green 127, a pixel past the end is ignored, rainbow, shift, clear, the line idles low, 300 LEDs take 7 to 14 ms to send (9 ms on the line), two numbered strips and the old `px_*` functions. With a pulse counter (`esp32.PCNT`: the BOX, not the C3) every bit is counted as it leaves the pin: 24 rising edges per LED, plus at most one: the RMT driver drives one long pulse when it releases the pin after the last bit (the bit-banged path does not), which the LEDs pass on past the end of the chain | the edges counted, the send times |
 | `sound_led` | BOX | two files of its own in `/`, removed | the RGB LED while UART 1 is open on header pins 3 and 4 (100 writes; every one failed with MicroPython 1.24.1, TODO 123) and after it is closed; half a second recorded with `record_wav`: the file's size and format, and its loudest sample; a second of silence in the format the editor stores project sounds in, played by its path with `play_wav` | the loudest sample, the playing time |
+| `sd` | BOX, `p4` | nothing (one text file on the SD card, removed again) | through the block functions (`sd_card.py`): 20 lines added to a file read back the same, the file is listed, it is still there after the card is let go of and mounted again, and it is deleted. Without a card: SKIP, and a second look at the empty slot takes under 500 ms | the card's size, the time per line |
+| `radio` | `p4` | nothing | Wi-Fi and Bluetooth through the board's ESP32-C6 (`radio.py`), started asleep: it answers; the board makes a WPA2 network of its own and takes it down; Bluetooth advertises and scans while Wi-Fi scans; a look at the card slot, which shares the SD/MMC controller with the C6, works and leaves Wi-Fi working; both go off, and Bluetooth starts again. No network is joined. A place without networks or Bluetooth devices: SKIP | the C6's firmware version, how many networks and advertisements (never their names), the times |
 | `media` | `p4` | nothing (a file on the SD card, removed again) | through the block functions: the audio chip answers on the board's I2C bus; the DSI panel is found, its touch chip tells at least 5 fingers apart, a 64-row flush takes under 20 ms and a full redraw under 300 ms; the camera gives a 320x240 picture that is neither black nor white and not one flat colour, two frames differ, and it starts again after a stop; the face and hand models find nothing in a white image and a drawn QR code is read; the card is mounted and takes a file; the microphone reads; with `--sound` a 300 ms tone. What is not connected is SKIP, not FAIL | which panel and camera, the times (the models' too), the card's size, the room's loudness |
 | `bench` | ESP32 | nothing | each script ran to the end without an exception | after a hard reset: free heap (MicroPython, IDF, largest block, internal); `bench.py` (not on the SuperMini, which has no display): full LVGL redraws (24 widgets, an arc, 20 frames each), a 100k-iteration Python loop, free heap; the split script (C3, BOX): each redraw split into the flush (byte swap and SPI) and the rest, then the flush, SPI, `set_window`, pin, byte-swap and memcpy pieces alone |
 
@@ -192,8 +209,9 @@ its 5 files unchanged.
 
 Built with `@makerblocks/native-build` (the code the editor runs in the browser) for MakerBlocks ESP ABI 1 (the
 ESP32-P4's, `rv32imafc/`, for ABI 1001: floats in FPU registers), one set per chip; `rv32imafc/c3probe.mpy` is the C3's
-`shimprobe`, which the P4 must refuse. The P4's have not run on a board yet; the other the files are the ones tested on the boards, and `build-natmods.sh` rebuilds every
-one of them byte for byte (checked 2026-12-17).
+`shimprobe`, which the P4 must refuse. The original ESP32 takes the S3's set: the same sources compiled for it (`-mcpu=esp32`) give the same
+bytes (checked 2026-12-28). The P4's have not run on a board yet; the others are the files tested on the boards, and
+`build-natmods.sh` rebuilds every one of them byte for byte (checked 2026-12-28).
 
 | Module | Source | Licence |
 |---|---|---|
@@ -209,6 +227,7 @@ bundles are made as in README.MakeCode.md section 6.4):
 ```
 CLANG_WASM_RISCV=.../clang-wasm-riscv/out/clang.wasm CLANG_WASM_XTENSA=.../clang-wasm-xtensa/out/clang.wasm \
 HEADERS_C3=.../makerblocks-esp32c3-abi1.headers.tar.gz HEADERS_S3=.../makerblocks-esp32s3-abi1.headers.tar.gz \
+HEADERS_P4=.../makerblocks-esp32p4-abi1001.headers.tar.gz \
 DS18B20_CPP=.../pxt-ds18b20/ds18b20.cpp SEN55_CPP=.../pxt-sen55/sen55.cpp \
 FEATURES1_C=.../micropython/examples/natmod/features1/features1.c \
 board-firmware/hw-tests/build-natmods.sh --out <a scratch folder>

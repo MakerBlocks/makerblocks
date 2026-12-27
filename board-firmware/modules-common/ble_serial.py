@@ -280,6 +280,9 @@ class BLESerial(io.IOBase):
             ble.config(mtu=PREFERRED_MTU)
         except (OSError, ValueError):
             pass
+        if self._name is None and makerblocks_net._radio_sleeps:
+            # The radio's chip has an address of its own; the editor was told this name (makerblocks_net.info())
+            self._name = makerblocks_net.bluetooth_name()
         if self._name is None:
             try:
                 mac = ble.config("mac")[1]

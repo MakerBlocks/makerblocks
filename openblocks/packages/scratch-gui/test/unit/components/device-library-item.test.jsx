@@ -38,10 +38,14 @@ describe('a work-in-progress board on its device library card (manifest status "
         expect(container.querySelector('[data-board-wip-note]')).toBeNull();
     });
 
-    test('the catalogue entry says wip for the AI Dog and the ESP32-P4 board only', () => {
+    test('the catalogue entry says wip for the boards without a released firmware only', () => {
         const boards = loadBundledBoards();
         const wip = boards.filter(board => catalogueEntry(board).wip).map(board => board.id);
-        expect(wip).toEqual(['spotpear-s3-ai-dog', 'waveshare-esp32-p4-wifi6-dev-kit']);
+        expect(wip).toEqual([
+            'esp32-c3-oled-042', 'esp32-c6-devkitc-1', 'esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite',
+            'lilygo-t-dongle-s3', 'lilygo-t-watch-2020-v3', 'lilygo-t-watch-s3', 'nanoesp32-c6', 'siyeenove-earm',
+            'spotpear-s3-ai-dog', 'waveshare-esp32-p4-wifi6-dev-kit', 'waveshare-s3-touch-lcd-169', 'yd-esp32-s3'
+        ]);
         const dog = boards.find(board => board.id === 'spotpear-s3-ai-dog');
         expect(dog.manifest.firmware).toBeUndefined();
     });

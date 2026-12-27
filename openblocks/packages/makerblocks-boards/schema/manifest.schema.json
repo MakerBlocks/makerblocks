@@ -116,6 +116,11 @@
             "identity": {
               "enum": ["uname"],
               "description": "uname: the board runs a MicroPython without the MakerBlocks module, so os.uname().machine starting with bannerPrefix is its whole identity. Needs bannerPrefix."
+            },
+            "board": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "description": "The bundled board whose firmware this one runs, which is the board id makerblocks_board.info() answers with: two boards that differ in their header pins only share an image."
             }
           }
         },
@@ -125,6 +130,10 @@
             "enum": ["reset-pulse", "reacquire"]
           },
           "description": "What the link may try when the board stops answering (docs/design-board-recovery.md): reset-pulse when the reset line is wired to the port's control signals, reacquire when the board re-enumerates on the bus after a reset. resync needs nothing and is always tried."
+        },
+        "updateButton": {
+          "type": "string",
+          "description": "What to hold for 3 seconds for the update mode, on a board where it is not the BOOT button: the words that go into \"hold ... for 3 seconds\", translated like the board's description."
         },
         "filesystem": {
           "enum": ["flat"],
@@ -592,7 +601,7 @@
             ]
           },
           {
-            "enum": ["led", "espnow", "ota", "assets"]
+            "enum": ["led", "espnow", "ota", "assets", "psram"]
           },
           {
             "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9.]+)+$"

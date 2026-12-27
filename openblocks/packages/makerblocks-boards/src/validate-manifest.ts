@@ -81,8 +81,8 @@ const VARIANT_KEYS = [
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB', 'monochrome']
 const SPRITE_BOX_KEYS = ['width', 'height']
-const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'filesystem']
-const PROBE_KEYS = ['bannerPrefix', 'identity']
+const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'updateButton', 'filesystem']
+const PROBE_KEYS = ['bannerPrefix', 'identity', 'board']
 const FIRMWARE_KEYS = [
   'version',
   'built',
@@ -233,6 +233,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
     if (probe) {
       c.onlyKeys('manifest.connection.probe', probe, PROBE_KEYS)
       c.string('manifest.connection.probe.bannerPrefix', probe.bannerPrefix, false)
+      c.string('manifest.connection.probe.board', probe.board, false, KEBAB_ID, 'expected a board id')
       if (c.oneOf('manifest.connection.probe.identity', probe.identity, ['uname'], false) && !probe.bannerPrefix) {
         c.fail(
           'manifest.connection.probe.bannerPrefix',
@@ -240,6 +241,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         )
       }
     }
+    c.string('manifest.connection.updateButton', connection.updateButton, false)
     c.oneOf('manifest.connection.filesystem', connection.filesystem, ['flat'], false)
   }
 

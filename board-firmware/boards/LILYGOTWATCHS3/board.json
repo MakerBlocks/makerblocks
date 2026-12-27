@@ -1,0 +1,25 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://github.com/Xinyuan-LilyGO/TTGO_TWatch_Library/tree/t-watch-s3",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB",
+        "Display",
+        "Touch",
+        "Battery",
+        "IMU",
+        "RTC",
+        "Speaker",
+        "Microphone",
+        "LoRa"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "LilyGO T-Watch S3",
+    "thumbnail": "",
+    "url": "https://lilygo.cc/products/t-watch-s3",
+    "vendor": "LilyGO"
+}

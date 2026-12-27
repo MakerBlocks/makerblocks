@@ -1,0 +1,470 @@
+{
+  "manifestVersion": 1,
+  "id": "esp32-c3-oled-042",
+  "deviceId": "esp32c3oled042",
+  "name": "ESP32-C3 0.42\" OLED",
+  "vendor": "ABrobot",
+  "status": "wip",
+  "description": "A thumb-sized ESP32-C3 board with a tiny 0.42\" one-colour screen (72x40), Wi-Fi and Bluetooth, a blue LED and 13 pins.",
+  "mcu": "ESP32-C3",
+  "icon": "icon.svg",
+  "tags": [
+    "microPython"
+  ],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://emalliab.wordpress.com/2025/02/12/esp32-c3-0-42-oled/",
+  "programMode": [
+    "upload"
+  ],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": [
+      "USB\\VID_303A&PID_1001"
+    ],
+    "probe": {
+      "bannerPrefix": "ESP32-C3 OLED 0.42"
+    },
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
+  },
+  "blocks": "blocks.json",
+  "blocksVersion": 1,
+  "python": {
+    "module": "makerblocks",
+    "imports": [
+      "from makerblocks import *"
+    ],
+    "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
+  },
+  "pins": [
+    {
+      "name": "IO0",
+      "id": 0,
+      "gpio": 0,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO1",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO2",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "Strapping pin: keep it from being held low while the board starts"
+    },
+    {
+      "name": "IO3",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO4",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO5",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": [
+        "i2c"
+      ],
+      "function": "SDA",
+      "note": "The screen's I2C bus: other I2C devices can share it, nothing else can use this pin",
+      "noteUnless": "i2c"
+    },
+    {
+      "name": "IO6",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": [
+        "i2c"
+      ],
+      "function": "SCL",
+      "note": "The screen's I2C bus: other I2C devices can share it, nothing else can use this pin",
+      "noteUnless": "i2c"
+    },
+    {
+      "name": "IO7",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO8",
+      "function": "LED",
+      "id": 8,
+      "gpio": 8,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts"
+    },
+    {
+      "name": "IO9",
+      "function": "BOOT",
+      "id": 9,
+      "gpio": 9,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The BOOT button: held while the board starts, it selects firmware download mode"
+    },
+    {
+      "name": "IO10",
+      "id": 10,
+      "gpio": 10,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO20",
+      "function": "RX",
+      "id": 20,
+      "gpio": 20,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "UART0 RX: the ROM bootloader listens here for a download request at boot"
+    },
+    {
+      "name": "IO21",
+      "function": "TX",
+      "id": 21,
+      "gpio": 21,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "UART0 TX: the ROM bootloader prints its banner here at every reset"
+    }
+  ],
+  "features": [
+    "display-72x40",
+    "buttons-1",
+    "led",
+    "pins-13",
+    "gpio",
+    "pwm",
+    "adc",
+    "i2c",
+    "uart",
+    "spi",
+    "onewire",
+    "wifi",
+    "wifi-direct",
+    "espnow",
+    "ble",
+    "bootloader-cmd",
+    "fat-vfs",
+    "lvgl"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 5,
+        "scl": 6,
+        "freq": 400000,
+        "name": "the screen's (SDA IO5, SCL IO6)",
+        "devices": [
+          {
+            "addr": "0x3C",
+            "name": "SSD1306 OLED screen"
+          }
+        ]
+      }
+    ],
+    "onewire": {
+      "pins": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        7,
+        10,
+        20,
+        21
+      ]
+    }
+  },
+  "engines": {
+    "i2c": {
+      "count": 3,
+      "implicit": [
+        1
+      ],
+      "soft": 2
+    },
+    "uart": {
+      "count": 2
+    },
+    "spi": {
+      "count": 2,
+      "soft": 2
+    },
+    "pwm": {
+      "count": 6
+    },
+    "buzzer": {
+      "count": 2,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  },
+  "display": {
+    "width": 72,
+    "height": 40,
+    "spriteBox": {
+      "width": 24,
+      "height": 24
+    },
+    "swapGB": false,
+    "monochrome": true
+  },
+  "settings": [
+    {
+      "id": "oled-flip",
+      "type": "choice",
+      "label": "Screen direction",
+      "description": "Turns the picture by 180 degrees.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": "Normal",
+          "description": "The picture as the screen is usually mounted.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"oled-flip\")"
+        },
+        {
+          "value": "on",
+          "label": "Upside down",
+          "description": "The picture turned by 180 degrees.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"oled-flip\", \"on\")"
+        }
+      ]
+    },
+    {
+      "id": "matrix-size",
+      "type": "choice",
+      "label": "LED matrix size",
+      "description": "Where MakeCode extensions show the micro:bit's 5×5 LED matrix. It appears with an extension's first display call and stays until the program ends, above what the program draws, which carries on as before.",
+      "default": "full",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "full",
+          "label": "Large, in the middle",
+          "description": "Most of the screen, centred.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"matrix-size\")"
+        },
+        {
+          "value": "corner",
+          "label": "Small, in a corner",
+          "description": "A small matrix at the top right, so that more of the program's drawing stays in view.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"matrix-size\", \"corner\")"
+        }
+      ]
+    },
+    {
+      "id": "primary-display",
+      "type": "choice",
+      "label": "Primary display",
+      "description": "The screen the drawing, sprite and say blocks use when the program starts. The blocks that switch screens still change it while the program runs.",
+      "default": "board",
+      "requires": {
+        "module": "makerblocks_settings"
+      },
+      "options": [
+        {
+          "value": "board",
+          "label": "The board's screen",
+          "description": "The drawing blocks draw on the board's own screen. An attached display shows only what its own blocks draw.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.reset(\"primary-display\")"
+        },
+        {
+          "value": "attached",
+          "label": "An attached display",
+          "description": "The first attached display the program sets up, such as an OLED, becomes the screen of the drawing blocks. Without one, they use the board's screen.",
+          "python": "import makerblocks_settings\nmakerblocks_settings.set(\"primary-display\", \"attached\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "board",
+      "reads": "wifi",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. New firmware needs the cable.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "of": "ota-ssid",
+      "secret": true,
+      "label": "Wi-Fi Password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
+        }
+      ]
+    }
+  ]
+}

@@ -24,11 +24,16 @@ round **1.43 AMOLED** and the **BBC micro:bit**.
 ## Getting started
 
 1. Open **https://makerblocks.github.io/**.
-2. Click **No device selected** in the menu bar and pick your board's picture.
-3. The connect dialog opens. Plug the board in, click **Connect** and choose its port in the browser's list (an
-   ESP32 board shows up as *USB JTAG/serial debug unit*).
-4. The dialog checks the software on the board. A new board, or one with older software, is offered an
-   **update**: accept it and wait for the progress bar. The board restarts by itself afterwards.
+2. Plug the board in and click **No device selected** in the menu bar. The connection window opens.
+3. Click **USB cable** and choose the board's port in the browser's list (an ESP32 board shows up as *USB JTAG/serial
+   debug unit*). The editor asks the board what it is and selects it.
+   - A new board cannot say what it is yet: click **Reflash board**, choose your board by its picture and confirm. The
+     editor installs the firmware and connects.
+   - A board with older firmware is offered an **update**: accept it and wait for the progress bar. The board restarts by
+     itself afterwards.
+4. From now on the button shows your board's name and how it is connected: USB, Bluetooth, Wi-Fi, or a pulled plug while
+   it is not. Click it to connect another way, to disconnect, or to choose another board. **Select offline board** picks
+   a board from the list without connecting, to build a program first.
 5. Drag blocks from the palette into the middle: start with **when program starts** (Events), then, for example,
    a drawing block from **Display**.
 6. Press **Upload**. The program is sent to the board and starts at once; it also starts every time the board
@@ -47,13 +52,14 @@ Upload) lists what is stored on the board and lets you upload or delete files.
 ## When something goes wrong
 
 - **The board does not appear in the browser's list.** Try another cable or USB port. Unplug the board, wait a
-  few seconds, plug it in again and click **Refresh** in the dialog. Only one program can use the port at a time:
+  few seconds, plug it in again and click **USB cable** again. Only one program can use the port at a time:
   close other editors or serial terminals.
 - **The board stops answering after an upload.** Press the board's reset button; the editor reconnects. If a
   program keeps the board too busy, the connect dialog offers a **reflash**, which restores the board's software
   (your program is removed).
 - **The board will not start at all.** The connect dialog can flash a board in its ROM download mode: hold the
-  board's BOOT button while you plug it in, then choose **Flash** in the dialog.
+  board's BOOT button while you plug it in, click **USB cable**, then install the firmware (**Reflash board** when no
+  board is selected).
 - **Linux: the port is refused** ("Failed to open serial port", the board shows in the list but never
   connects). Your user has no access to the port. Either let everyone use SpotPear boards' ports, which needs no
   new login and survives unplugging:

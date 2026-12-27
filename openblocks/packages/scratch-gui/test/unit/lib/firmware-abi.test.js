@@ -121,6 +121,88 @@ describe('nativeTarget', () => {
             chip: 'esp32p4',
             backend: 'riscv'
         }],
+        // two boards with one firmware: the same headers for both
+        [{id: 'esp32-c6-devkitc-1'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'esp32-c6-devkitc-1',
+            arch: 'rv32imc',
+            chip: 'esp32c6',
+            backend: 'riscv'
+        }],
+        [{id: 'nanoesp32-c6'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'nanoesp32-c6',
+            arch: 'rv32imc',
+            chip: 'esp32c6',
+            backend: 'riscv'
+        }],
+        [{id: 'esp32-s3-devkitc-1'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'esp32-s3-devkitc-1',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'freenove-esp32-s3-wroom-lite'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'freenove-esp32-s3-wroom-lite',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'siyeenove-earm'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'siyeenove-earm',
+            arch: 'rv32imc',
+            chip: 'esp32c3',
+            backend: 'riscv'
+        }],
+        [{id: 'lilygo-t-watch-2020-v3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'lilygo-t-watch-2020-v3',
+            arch: 'xtensawin',
+            chip: 'esp32',
+            backend: 'xtensa'
+        }],
+        [{id: 'lilygo-t-watch-s3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'lilygo-t-watch-s3',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'waveshare-s3-touch-lcd-169'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'waveshare-s3-touch-lcd-169',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'yd-esp32-s3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'yd-esp32-s3',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
         [{id: 'spotpear-s3-amoled-143'}, null, {state: 'esp-unknown', abi: null}],
         [{id: 'some-other-board'}, {abi: 1}, {state: 'not-microbit', abi: null}],
         [null, null, {state: 'not-microbit', abi: null}]

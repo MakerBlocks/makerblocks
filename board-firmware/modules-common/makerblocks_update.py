@@ -29,6 +29,7 @@ STABLE_MS = 10000
 DELETE_MS = 10000
 QUICK_STARTS = 3
 IDLE_MS = 300000
+PAGE_MS = 2500  # update mode on a very small screen: how long some of the lines stay
 JOIN_MS = 20000  # update mode: how long the network of wifi.ini gets before the board makes its own
 
 ROOT = "/"
@@ -94,17 +95,20 @@ def _count_start():
     return n
 
 
-def boot(name, button=0, ble=True, board_id=None):
-    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO; ble: False on a
-    board with memory for one radio at a time, which is programmed over Wi-Fi only (makerblocks_net.py); otherwise
-    Bluetooth programming is on unless wifi.ini (ota_bluetooth) or a file /ble.off says otherwise; board_id: the
-    board's number in the Bluetooth profile, 0 when it has none."""
+def boot(name, button=0, ble=True, board_id=None, radio_sleeps=False):
+    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO, or something with
+    value() on a board whose button is elsewhere; ble: False on a board with memory for one radio at a time, which is
+    programmed over Wi-Fi only (makerblocks_net.py); otherwise Bluetooth programming is on unless wifi.ini
+    (ota_bluetooth) or a file /ble.off says otherwise; board_id: the board's number in the Bluetooth profile, 0 when it
+    has none; radio_sleeps: True on a board whose radio is a chip of its own that takes a while to wake: there Bluetooth
+    programming is off until wifi.ini switches it on."""
     global active, _button, _timer, _started, _last_seen
     import makerblocks_net
 
     makerblocks_net._one_radio = not ble
+    makerblocks_net._radio_sleeps = radio_sleeps
     makerblocks_net._bluetooth = name if ble else ""
-    _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP)
+    _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP) if isinstance(button, int) else button
     _started = _last_seen = time.ticks_ms()
     noted = store.get(_NOTE) is not None
     if noted:
@@ -115,7 +119,7 @@ def boot(name, button=0, ble=True, board_id=None):
     if noted or not no_wifi and _count_start() >= QUICK_STARTS:
         store.reset(_STARTS)
         active = True
-    if active or makerblocks_net.is_on("ota_bluetooth", ble) and not _exists(ROOT + "ble.off"):
+    if active or makerblocks_net.is_on("ota_bluetooth", ble and not radio_sleeps) and not _exists(ROOT + "ble.off"):
         try:
             import ble_serial
 
@@ -296,8 +300,29 @@ def place(text, width, height, is_round, measure, sizes=(24, 16, 14, 12)):
     return out
 
 
+def page(text, width, height, measure, turn, size=12, step=13):
+    """What a screen too narrow for whole lines shows at the turn-th time: each line cut into pieces that fit, at its spaces
+    where it has them, and as many lines at once as there is room for."""
+    pages = [[]]
+    for line in text:
+        rows = []
+        for word in line.split(" "):
+            if rows and measure(rows[-1] + " " + word, size) <= width:
+                rows[-1] += " " + word
+                continue
+            rows.append("")
+            for c in word:
+                if rows[-1] and measure(rows[-1] + c, size) > width:
+                    rows.append("")
+                rows[-1] += c
+        if pages[-1] and len(pages[-1]) + len(rows) > height // step:
+            pages.append([])
+        pages[-1] += rows
+    return pages[turn % len(pages)]
+
+
 def _show():
-    """The lines on the board's screen, when it has one and they changed."""
+    """The lines on the board's screen, when it has one and they changed; on a very small one some of them at a time."""
     global _shown
     try:
         import makerblocks as mb
@@ -306,9 +331,10 @@ def _show():
     except (ImportError, AttributeError):
         return  # a board without a screen
     text = lines(height <= 64)
-    if text == _shown:
+    turn = time.ticks_ms() // PAGE_MS if width < 100 else 0
+    if (text, turn) == _shown:
         return
-    first, _shown = _shown is None, text
+    first, _shown = _shown is None, (text, turn)
     try:
         if first:  # a second time would need memory for a second canvas, which the C3 does not have
             gc.collect()
@@ -316,6 +342,8 @@ def _show():
         import makerblocks_draw
 
         mb.clear_screen(0)
+        if width < 100:
+            text = page(text, width, height, makerblocks_draw.text_width, turn)
         for line, x, y, size in place(text, width, height, getattr(mb, "_SCREEN_ROUND", False),
                                       makerblocks_draw.text_width):
             mb.display_text_at_position(line, x, y, 0xFFFFFF, size)

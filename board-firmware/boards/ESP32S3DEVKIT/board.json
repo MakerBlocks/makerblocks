@@ -1,0 +1,16 @@
+{
+    "deploy": [
+        "../deploy_s3.md"
+    ],
+    "docs": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+    "features": [
+        "BLE",
+        "WiFi"
+    ],
+    "images": [],
+    "mcu": "esp32s3",
+    "product": "ESP32-S3-DevKitC-1 / Freenove ESP32-S3 WROOM Lite",
+    "thumbnail": "",
+    "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/index.html",
+    "vendor": "Espressif"
+}
