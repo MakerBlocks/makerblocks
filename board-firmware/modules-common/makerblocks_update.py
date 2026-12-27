@@ -29,6 +29,7 @@ STABLE_MS = 10000
 DELETE_MS = 10000
 QUICK_STARTS = 3
 IDLE_MS = 300000
+PAGE_MS = 2500  # update mode on a very small screen: how long some of the lines stay
 JOIN_MS = 20000  # update mode: how long the network of wifi.ini gets before the board makes its own
 
 ROOT = "/"
@@ -298,8 +299,29 @@ def place(text, width, height, is_round, measure, sizes=(24, 16, 14, 12)):
     return out
 
 
+def page(text, width, height, measure, turn, size=12, step=13):
+    """What a screen too narrow for whole lines shows at the turn-th time: each line cut into pieces that fit, at its spaces
+    where it has them, and as many lines at once as there is room for."""
+    pages = [[]]
+    for line in text:
+        rows = []
+        for word in line.split(" "):
+            if rows and measure(rows[-1] + " " + word, size) <= width:
+                rows[-1] += " " + word
+                continue
+            rows.append("")
+            for c in word:
+                if rows[-1] and measure(rows[-1] + c, size) > width:
+                    rows.append("")
+                rows[-1] += c
+        if pages[-1] and len(pages[-1]) + len(rows) > height // step:
+            pages.append([])
+        pages[-1] += rows
+    return pages[turn % len(pages)]
+
+
 def _show():
-    """The lines on the board's screen, when it has one and they changed."""
+    """The lines on the board's screen, when it has one and they changed; on a very small one some of them at a time."""
     global _shown
     try:
         import makerblocks as mb
@@ -308,9 +330,10 @@ def _show():
     except (ImportError, AttributeError):
         return  # a board without a screen
     text = lines(height <= 64)
-    if text == _shown:
+    turn = time.ticks_ms() // PAGE_MS if width < 100 else 0
+    if (text, turn) == _shown:
         return
-    first, _shown = _shown is None, text
+    first, _shown = _shown is None, (text, turn)
     try:
         if first:  # a second time would need memory for a second canvas, which the C3 does not have
             gc.collect()
@@ -318,6 +341,8 @@ def _show():
         import makerblocks_draw
 
         mb.clear_screen(0)
+        if width < 100:
+            text = page(text, width, height, makerblocks_draw.text_width, turn)
         for line, x, y, size in place(text, width, height, getattr(mb, "_SCREEN_ROUND", False),
                                       makerblocks_draw.text_width):
             mb.display_text_at_position(line, x, y, 0xFFFFFF, size)

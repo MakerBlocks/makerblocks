@@ -1,0 +1,18 @@
+esp32-c3-oled-042 ['display-72x40', 'buttons-1', 'led', 'pins-13', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'bootloader-cmd', 'fat-vfs', 'lvgl']
+['api', 'board', 'built', 'features', 'machine', 'micropython', 'version'] 51c793e3bd True
+IO10 1 pads [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+set_pin(5) RuntimeError: pin 5 is a wire of the screen's I2C bus
+set_pwm(6) RuntimeError: pin 6 is a wire of the screen's I2C bus
+PWM on IO5 RuntimeError: IO5 is a wire of the board's own I2C bus
+UART on IO6 RuntimeError: IO6 is a wire of the board's own I2C bus
+LED on: GPIO8 0
+LED off: GPIO8 1
+button 0 0 on [9]
+bus 0 Pin(5) Pin(6) 400000
+I2C #1 is the screen's True [('i2c', 1, {'SDA': 'IO5', 'SCL': 'IO6'})]
+enabled again on its pins True still at 400000
+the wires crossed RuntimeError: the board's own I2C bus has SDA on IO5 and SCL on IO6
+one wire of it RuntimeError: the board's own I2C bus has SDA on IO5 and SCL on IO6
+#2 on it as well RuntimeError: IO5 is the SDA of I2C #1
+moved to other pins SoftI2C the screen's bus stopped False True
+back True stopped False controllers made 2
