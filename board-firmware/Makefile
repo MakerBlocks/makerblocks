@@ -87,6 +87,7 @@ STAGE_SUBDIR_ESP32C6DEVKIT       := esp32-c6-devkitc-1
 STAGE_SUBDIR_ESP32S3DEVKIT       := esp32-s3-devkitc-1
 STAGE_SUBDIR_WAVESHARES3LCD169   := waveshare-s3-touch-lcd-169
 STAGE_SUBDIR_LILYGOTWATCHS3      := lilygo-t-watch-s3
+STAGE_SUBDIR_LILYGOTWATCH2020V3  := lilygo-t-watch-2020-v3
 STAGE_SUBDIR_SIYEENOVEEARM       := siyeenove-earm
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
@@ -272,7 +273,8 @@ check-api:
 # mtime 0, gzip header without a time: the bundle carries no clock time) and the firmware description next to it,
 # which must equal the one committed in @makerblocks/native-build/firmware (the editor's copy). stage-<BOARD> puts the
 # bundle next to the images, where the editor looks for it, and release-<BOARD> publishes it with them.
-# The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin); the first word names the chip's builtins library.
+# The C3 is RISC-V (rv32imc), the S3 boards Xtensa (xtensawin), as is the original ESP32, whose core is an older one; the first
+# word names the chip's builtins library.
 NATIVE_BUILD     := $(REPO)/openblocks/packages/makerblocks-native-build
 NODE             ?= node
 # The ESP-IDF's GCC (IDF 6.1.1: esp-15.2.0), in IDF_TOOLS_PATH.
@@ -296,6 +298,7 @@ HEADERS_ESP32C6DEVKIT       := rv32imc esp32c6 riscv riscv32-esp-elf ESP32-C6
 HEADERS_ESP32S3DEVKIT       := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_WAVESHARES3LCD169   := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_LILYGOTWATCHS3      := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+HEADERS_LILYGOTWATCH2020V3  := esp32 esp32 xtensa xtensa-esp-elf ESP32
 HEADERS_SIYEENOVEEARM       := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 # The P4 passes floats in FPU registers: builtins of its own, and an ABI number 1000 above the table's (make-esp.ts).
 HEADERS_WAVESHAREP4WIFI6    := rv32imafc esp32p4 riscv riscv32-esp-elf ESP32-P4

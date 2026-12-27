@@ -59,6 +59,7 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | ESP32-S3-DevKitC-1, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3 | `s3` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the chip's own USB socket), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a Freenove board, N16R8) |
 | Waveshare ESP32-S3-Touch-LCD-1.69 | `ws169` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | never run yet |
 | LilyGO T-Watch S3 | `twatchs3` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | never run yet |
+| LilyGO T-Watch 2020 V3 | `twatch2020` | ESP32, xtensawin | `usb-Silicon_Labs_CP2104_USB_to_UART_Bridge_Controller_<serial>-if00-port0` | never run yet |
 | siyeenove eArm | `earm` | ESP32-C3, rv32imc | `usb-1a86_USB_Serial-if00-port0` (its CH340 has no serial number) | never run yet |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
 
@@ -100,6 +101,7 @@ board-firmware/hw-tests/run.sh --port /dev/ttyACM0 c6 all         # an ESP32-C6 
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 s3 all         # an ESP32-S3 development board
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 ws169 all      # the Waveshare ESP32-S3-Touch-LCD-1.69
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 twatchs3 all   # the LilyGO T-Watch S3
+board-firmware/hw-tests/run.sh --port /dev/ttyUSB0 twatch2020 all # the LilyGO T-Watch 2020 V3
 board-firmware/hw-tests/run.sh --port /dev/ttyUSB0 earm all       # the siyeenove eArm
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 supermini all  # the ESP32-C3 SuperMini (no display: no bench.py)
 board-firmware/hw-tests/run.sh c3 clean                     # remove /hwtest left by an interrupted run
@@ -207,8 +209,9 @@ its 5 files unchanged.
 
 Built with `@makerblocks/native-build` (the code the editor runs in the browser) for MakerBlocks ESP ABI 1 (the
 ESP32-P4's, `rv32imafc/`, for ABI 1001: floats in FPU registers), one set per chip; `rv32imafc/c3probe.mpy` is the C3's
-`shimprobe`, which the P4 must refuse. The P4's have not run on a board yet; the other the files are the ones tested on the boards, and `build-natmods.sh` rebuilds every
-one of them byte for byte (checked 2026-12-17).
+`shimprobe`, which the P4 must refuse. The original ESP32 takes the S3's set: the same sources compiled for it (`-mcpu=esp32`) give the same
+bytes (checked 2026-12-28). The P4's have not run on a board yet; the others are the files tested on the boards, and
+`build-natmods.sh` rebuilds every one of them byte for byte (checked 2026-12-28).
 
 | Module | Source | Licence |
 |---|---|---|
@@ -224,6 +227,7 @@ bundles are made as in README.MakeCode.md section 6.4):
 ```
 CLANG_WASM_RISCV=.../clang-wasm-riscv/out/clang.wasm CLANG_WASM_XTENSA=.../clang-wasm-xtensa/out/clang.wasm \
 HEADERS_C3=.../makerblocks-esp32c3-abi1.headers.tar.gz HEADERS_S3=.../makerblocks-esp32s3-abi1.headers.tar.gz \
+HEADERS_P4=.../makerblocks-esp32p4-abi1001.headers.tar.gz \
 DS18B20_CPP=.../pxt-ds18b20/ds18b20.cpp SEN55_CPP=.../pxt-sen55/sen55.cpp \
 FEATURES1_C=.../micropython/examples/natmod/features1/features1.c \
 board-firmware/hw-tests/build-natmods.sh --out <a scratch folder>

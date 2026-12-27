@@ -1,8 +1,14 @@
 // The nRF register layer (nrf.h, nrf_gpio.h): micro:bit pin n's bit of NRF_P0 is GPIO PIN_GPIO[n]'s bit of the
-// ESP32's registers (stubs.h). P1 is GPIO 3 and, on the S3, P11 is GPIO 33 (the second registers).
+// ESP32's registers (stubs.h). P1 is GPIO 3 and, on the S3 and the original ESP32, P11 is GPIO 33 (the second registers).
 #include "stubs.h"
 #include "nrf_gpio.h"
 
+// GPIO_PIN0_REG in ESP-IDF's soc/gpio_reg.h.
+#ifdef MAKERBLOCKS_SOC_ESP32
+#define PIN0_OFFSET 0x88
+#else
+#define PIN0_OFFSET 0x74
+#endif
 #define REG(name, offset) printf(#name "=%08x\n", (unsigned)fake_gpio[(offset) / 4])
 
 int main() {
@@ -26,10 +32,10 @@ int main() {
     // a pull-up and open drain (ezmakershield, dfrobot's I2C pins)
     port->PIN_CNF[1] = (port->PIN_CNF[1] & ~GPIO_PIN_CNF_PULL_Msk) | (GPIO_PIN_CNF_PULL_Pullup << GPIO_PIN_CNF_PULL_Pos) |
                        (GPIO_PIN_CNF_DRIVE_S0D1 << GPIO_PIN_CNF_DRIVE_Pos);
-    REG(GPIO_PIN3, 0x74 + 4 * 3);
+    REG(GPIO_PIN3, PIN0_OFFSET + 4 * 3);
     nrf_gpio_cfg(1, NRF_GPIO_PIN_DIR_INPUT, NRF_GPIO_PIN_INPUT_CONNECT, NRF_GPIO_PIN_NOPULL, NRF_GPIO_PIN_S0S1,
                  NRF_GPIO_PIN_NOSENSE);
-    REG(GPIO_PIN3, 0x74 + 4 * 3);
+    REG(GPIO_PIN3, PIN0_OFFSET + 4 * 3);
     // No micro:bit pin: P1's bits and nRF pin 32 (dfrobot's nrf_gpio_cfg(32, ...)) are left alone.
     NRF_P1->OUTSET = 1;
     nrf_gpio_cfg(32, NRF_GPIO_PIN_DIR_INPUT, NRF_GPIO_PIN_INPUT_CONNECT, NRF_GPIO_PIN_PULLDOWN, NRF_GPIO_PIN_S0D1,
@@ -42,7 +48,7 @@ int main() {
     fake_gpio[0x20 / 4] = 1u << 3;
     printf("pin 2 out=%u OUT=%08x DIR=%08x\n", (unsigned)nrf_gpio_pin_out_read(2), (unsigned)port->OUT,
            (unsigned)port->DIR);
-#ifdef MAKERBLOCKS_SOC_ESP32S3
+#if defined(MAKERBLOCKS_SOC_ESP32S3) || defined(MAKERBLOCKS_SOC_ESP32)
     port->DIRSET = 1 << 11;
     REG(ENABLE1_W1TS, 0x30);
     port->OUTSET = (1 << 11) | (1 << 1);

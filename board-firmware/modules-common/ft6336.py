@@ -119,5 +119,6 @@ class FT6336:
         if self._irq_pin is None:
             return
         if self._irq is None:
-            self._irq = machine.Pin(self._irq_pin, machine.Pin.IN, machine.Pin.PULL_UP)
+            irq = self._irq_pin  # the GPIO, or a Pin for one that has no pull-up
+            self._irq = irq if isinstance(irq, machine.Pin) else machine.Pin(irq, machine.Pin.IN, machine.Pin.PULL_UP)
         self._irq.irq(handler=None) if callback is None else self._irq.irq(trigger=machine.Pin.IRQ_FALLING, handler=self._isr)
