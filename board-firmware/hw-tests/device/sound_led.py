@@ -54,6 +54,8 @@ try:
     # not above the peak it is raised to: louder means the microphone's switch-on swing is in it (or a real bang)
     result("recording_level", 0 < loudest <= mb._REC_PEAK, "loudest sample %d of 32767 (a quiet room: a few thousand, "
            "speech: up to %d)" % (loudest, mb._REC_PEAK))
+    left, right = (max(abs(data[i]) for i in range(side, len(data), 2)) for side in (0, 1))
+    result("recording_sides", left > 0 and right > 0, "loudest sample left %d, right %d" % (left, right))
 finally:
     try:
         os.remove(REC)
