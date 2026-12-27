@@ -173,6 +173,26 @@ Freenove's version of the ESP32-S3-DevKitC-1: all of the above goes for it too, 
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
 
+## YD-ESP32-S3 (sold as "ESP32-S3 N16R8")
+
+VCC-GND's version of the ESP32-S3-DevKitC-1, which other makers copy; shops often sell it as "ESP32-S3 N16R8" with no
+other name. You know it by the two pairs of solder pads marked **RGB** and **IN-OUT** and by the buttons next to the module.
+All about the DevKitC-1 goes for it too, with these differences.
+
+- The RGB LED is on IO48. It lights only when the two **RGB** pads are joined with a drop of solder: some boards come with
+  that done, others do not. (A picture of the pins that some shops show has the LED at 47.)
+- **The 5V pin only takes power in**, unlike Espressif's: a sensor or motor connected there gets nothing from USB. Joining the
+  two **IN-OUT** pads with solder makes it give USB's 5 V; then never connect a supply of your own to it while USB is
+  plugged in.
+- Its sockets are USB-C. With the sockets towards you, the left one goes to the chip itself and the right one through a
+  serial chip (CH343). Either works.
+- Shops sell a board with a CP2102 serial chip and the buttons next to the sockets under the same name. That one is a copy of
+  the DevKitC-1 v1.1: choose the ESP32-S3-DevKitC-1 and set its LED to IO38.
+- The firmware cannot tell the boards apart. If the editor calls yours a DevKitC-1, choose the YD-ESP32-S3 in the device
+  library.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 
 A USB stick with a small screen. One firmware runs all versions: with a screen, without one, and the S3 Plus. Choose

@@ -30,6 +30,7 @@ const SHARED_FIRMWARE = {
   'example-blink': 'spotpear-c3-minitv-144',
   'nanoesp32-c6': 'esp32-c6-devkitc-1',
   'freenove-esp32-s3-wroom-lite': 'esp32-s3-devkitc-1',
+  'yd-esp32-s3': 'esp32-s3-devkitc-1',
 }
 /** Boards whose api.json describes a MicroPython that is not MakerBlocks', written by hand. */
 const WRITTEN_BY_HAND = ['bbc-microbit']

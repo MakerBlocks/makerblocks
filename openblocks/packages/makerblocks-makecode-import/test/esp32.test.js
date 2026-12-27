@@ -59,6 +59,7 @@ namespace gadget {
       'spotpear-c3-minitv-144',
       'spotpear-s3-amoled-143',
       'spotpear-s3-lcd-128-box',
+      'yd-esp32-s3',
     ])
     expect(result.report.targets[0]).toMatchObject({ name: 'esp32', driver: 'esp32/mc_gadget.py' })
   })

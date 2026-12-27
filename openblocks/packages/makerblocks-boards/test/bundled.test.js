@@ -123,19 +123,18 @@ describe('loadBundledBoards', () => {
 
 const bundled = (id) => loadBundledBoards().find((b) => b.id === id)
 
-describe('the two ESP32-S3 development boards, with one firmware', () => {
-  const [devkit, freenove] = ['esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite'].map(bundled)
+describe('the ESP32-S3 development boards, with one firmware', () => {
+  const [devkit, freenove, yd] = ['esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite', 'yd-esp32-s3'].map(bundled)
 
-  test('the Freenove board has the API of the board its manifest names, and says so to the serial link', () => {
-    expect(freenove.api).toBe(devkit.api)
-    expect(toLinkDescriptor(freenove.manifest)).toMatchObject({
-      board: 'freenove-esp32-s3-wroom-lite',
-      firmwareBoard: 'esp32-s3-devkitc-1',
-    })
+  test('the other two have the API of the board their manifests name, and say so to the serial link', () => {
+    for (const board of [freenove, yd]) {
+      expect(board.api).toBe(devkit.api)
+      expect(toLinkDescriptor(board.manifest)).toMatchObject({ board: board.id, firmwareBoard: 'esp32-s3-devkitc-1' })
+    }
   })
 
   test('the analog block offers the pins that can measure; the rest of the Pins category is the shared one', () => {
-    for (const board of [devkit, freenove]) {
+    for (const board of [devkit, freenove, yd]) {
       const pin = board.blocks.categories.find((c) => c.id === 'pin')
       const shared = commonBlocks().categories.find((c) => c.id === 'pin')
       const opcodes = (category) => category.blocks.map((b) => (typeof b === 'string' ? b : b.opcode))
@@ -149,10 +148,12 @@ describe('the two ESP32-S3 development boards, with one firmware', () => {
 
   test('the same pins; the LED of the DevKitC-1 only is on a pin to choose', () => {
     const pins = ({ manifest }) => manifest.pins.map(({ id, gpio, capabilities }) => ({ id, gpio, capabilities }))
-    expect(pins(freenove)).toEqual(pins(devkit))
-    expect(freenove.manifest.features).toEqual(devkit.manifest.features)
     const settings = ({ manifest }) => manifest.settings.map((s) => s.id)
-    expect(settings(devkit)).toEqual(['led-pin', ...settings(freenove)])
+    for (const board of [freenove, yd]) {
+      expect(pins(board)).toEqual(pins(devkit))
+      expect(board.manifest.features).toEqual(devkit.manifest.features)
+      expect(settings(devkit)).toEqual(['led-pin', ...settings(board)])
+    }
   })
 })
 

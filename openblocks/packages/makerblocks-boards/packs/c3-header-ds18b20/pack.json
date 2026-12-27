@@ -12,7 +12,8 @@
     "esp32-c6-devkitc-1",
     "nanoesp32-c6",
     "esp32-s3-devkitc-1",
-    "freenove-esp32-s3-wroom-lite"
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3"
   ],
   "requires": {
     "api": ">=1.5",

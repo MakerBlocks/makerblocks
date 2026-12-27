@@ -40,6 +40,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         'spotpear-c3-minitv-144',
         'spotpear-s3-amoled-143',
         'spotpear-s3-lcd-128-box',
+        'yd-esp32-s3',
       ],
       driver: 'mc_pybit.py',
       version: '1.0.2',

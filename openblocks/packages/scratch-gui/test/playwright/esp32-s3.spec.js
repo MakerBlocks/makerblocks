@@ -1,4 +1,4 @@
-// OpenBlock / MakerBlocks: the two ESP32-S3 development boards in the editor. They run one firmware and have the same blocks;
+// OpenBlock / MakerBlocks: the ESP32-S3 development boards in the editor. They run one firmware and have the same blocks;
 // each has a card and a wiring part of its own.
 const {test, expect} = require('@playwright/test');
 
@@ -14,7 +14,8 @@ test.beforeEach(async ({page}) => {
 
 for (const [deviceId, name] of [
     ['esp32s3devkitc1', 'ESP32-S3-DevKitC-1'],
-    ['freenoveesp32s3lite', 'Freenove ESP32-S3 WROOM Lite']
+    ['freenoveesp32s3lite', 'Freenove ESP32-S3 WROOM Lite'],
+    ['ydesp32s3', 'YD-ESP32-S3 (N16R8)']
 ]) {
     test(`the ${name}: its card, its categories and its pins`, async ({page}) => {
         const pageErrors = [];

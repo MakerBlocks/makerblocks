@@ -158,6 +158,15 @@ describe('nativeTarget', () => {
             chip: 'esp32s3',
             backend: 'xtensa'
         }],
+        [{id: 'yd-esp32-s3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'yd-esp32-s3',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
         [{id: 'spotpear-s3-amoled-143'}, null, {state: 'esp-unknown', abi: null}],
         [{id: 'some-other-board'}, {abi: 1}, {state: 'not-microbit', abi: null}],
         [null, null, {state: 'not-microbit', abi: null}]

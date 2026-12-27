@@ -134,6 +134,7 @@ describe('bundled parts', () => {
       'vl53l0x',
       'water-level-sensor',
       'waveshare-esp32-p4-wifi6-dev-kit',
+      'yd-esp32-s3',
       'zener-diode',
     ])
   })
