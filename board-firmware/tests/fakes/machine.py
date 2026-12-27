@@ -58,10 +58,11 @@ class Pin:
     created = []  # (id, mode, pull)
     handlers = {}  # id -> (trigger, handler)
 
-    def __init__(self, id, mode=-1, pull=-1, value=None):
+    def __init__(self, id, mode=-1, pull=-1, value=None, hold=None):
         self.id = id
         self.mode = mode
         self.pull = pull
+        self.hold = hold
         Pin.created.append((id, mode, pull))
         if value is not None:
             Pin.levels[id] = 1 if value else 0
@@ -70,9 +71,10 @@ class Pin:
             Pin.levels[id] = 1 if pull == Pin.PULL_UP else 0
         self._trigger = None
 
-    def init(self, mode=-1, pull=-1, value=None):
+    def init(self, mode=-1, pull=-1, value=None, hold=None):
         self.mode = mode
         self.pull = pull
+        self.hold = hold
         if value is not None:
             Pin.levels[self.id] = 1 if value else 0
 
@@ -407,6 +409,15 @@ class Timer:
     def fire(self):
         if self.callback:
             self.callback(self)
+
+
+class RTC:
+    now = None  # what datetime() was set to
+
+    def datetime(self, t=None):
+        if t is None:
+            return RTC.now
+        RTC.now = t
 
 
 class I2S:
