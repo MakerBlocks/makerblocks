@@ -703,8 +703,10 @@ A pack whose part sits on the wiring diagram names the block that sets it up (`"
 "setup": "init", "part": "neopixel", "pins": { "PIN": "DIN" } }`. `key` is the
 argument by which the pack's other blocks name the part (an argument of `params`, `pins` or the `bus`); without
 one the pack has one such part. `params` maps arguments to the part's number parameters, `address` to its I2C
-address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL are wired to, `pins` to its
-pins. The editor keeps the block and the part in step, and greys out blocks that name a part no running
+address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL, or the SPI bus its SCK and MOSI,
+are wired to, `pins` to its pins. `supply` lists the arguments of `pins` that may be `None`: that pin of the part is
+wired to its supply then. `alternatives` lists other parts the same block sets up (an older revision, which may lack
+a `supply` pin). The editor keeps the block and the part in step, and greys out blocks that name a part no running
 setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
 
 Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block

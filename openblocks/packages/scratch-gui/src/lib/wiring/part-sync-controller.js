@@ -11,8 +11,8 @@ import {bundledPartsFor, bundledRules, diagramCatalogue, parsePartReference} fro
 import {variantState} from '../boards/variants';
 import {BOARD_INSTANCE, diagramToSave, ensureBoard} from './diagram';
 import {
-    UNUSED, blockChangesForDiagram, diagramForBlocks, greyReasons, greyedNote, linkToParts, linksOf, readArgument,
-    readSetups, unusedParts, writeArgument
+    BUS_WIRES, UNUSED, blockChangesForDiagram, diagramForBlocks, greyReasons, greyedNote, linkToParts, linksOf,
+    partsOf, readArgument, readSetups, unusedParts, writeArgument
 } from './part-sync';
 import {setBlockNote} from '../makerblocks-block-notes';
 
@@ -35,34 +35,83 @@ const referencesOf = block => {
     return out;
 };
 
+/** What the enable blocks call a bus's wires, where it is not the wire's own name. */
+const WIRE_ARGUMENTS = {sck: ['sck', 'clk']};
+
 /**
- * The I2C buses the program sets up with an enable block: bus number -> its SDA and SCL pins (menu values).
- * @param {object} workspace - the Blockly workspace
+ * The board's blocks that enable a bus.
  * @param {object} board - the board registry entry (`manifest`, `blocks`, `deviceId`)
- * @returns {object} the buses
+ * @returns {Array.<object>} per block: `type`, `protocol`, `number` (the bus number's argument), `wires` (wire -> its
+ *     argument) and `holders` (argument -> how it is held)
  */
-const enabledI2c = (workspace, board) => {
-    const out = {};
+const enableBlocks = board => {
+    const out = [];
     (board.blocks.categories || []).forEach(category => {
         category.blocks.forEach(block => {
-            const provides = block !== '---' && block.engine && block.engine.provides;
-            if (!provides || provides.protocol !== 'i2c') return;
+            // `{provides: 'spi', number: 'N'}`: the protocol, and the argument with the bus number.
+            const {provides: protocol, number} = (block !== '---' && block.engine) || {};
+            if (!protocol || !BUS_WIRES[protocol]) return;
             const args = Object.keys(block.arguments || {});
-            const sda = args.find(a => a.toLowerCase() === 'sda');
-            const scl = args.find(a => a.toLowerCase() === 'scl');
-            if (!sda || !scl) return;
+            const wires = {};
+            BUS_WIRES[protocol].forEach(wire => {
+                wires[wire] = args.find(a => (WIRE_ARGUMENTS[wire] || [wire]).includes(a.toLowerCase()));
+            });
+            if (!Object.values(wires).every(Boolean)) return;
             const holder = name => {
                 const argument = block.arguments[name];
                 const menu = argument.menu && category.menus ? category.menus[argument.menu] : null;
                 if (argument.menu && !(menu && menu.acceptReporters)) return {kind: 'field', field: null};
                 return {kind: 'shadow', field: argument.menu || (argument.type === 'number' ? 'NUM' : 'TEXT')};
             };
-            const type = `${board.deviceId}_${category.id}_${block.opcode}`;
-            workspace.getBlocksByType(type, false).forEach(b => {
-                const n = readArgument(b, provides.number, holder(provides.number));
-                const pins = {sda: readArgument(b, sda, holder(sda)), scl: readArgument(b, scl, holder(scl))};
-                if (n !== null && pins.sda !== null && pins.scl !== null) out[n] = pins;
+            const holders = {};
+            [number, ...Object.values(wires)].forEach(name => {
+                holders[name] = holder(name);
             });
+            out.push({
+                type: `${board.deviceId}_${category.id}_${block.opcode}`,
+                protocol,
+                number,
+                wires,
+                holders
+            });
+        });
+    });
+    return out;
+};
+
+/**
+ * The buses the program sets up with an enable block.
+ * @param {object} workspace - the Blockly workspace
+ * @param {object} board - the board registry entry
+ * @returns {{i2c: object, spi: object}} per protocol: bus number -> its pins (wire -> menu value)
+ */
+const enabledBuses = (workspace, board) => {
+    const out = {i2c: {}, spi: {}};
+    enableBlocks(board).forEach(({type, protocol, number, wires, holders}) => {
+        workspace.getBlocksByType(type, false).forEach(b => {
+            const n = readArgument(b, number, holders[number]);
+            const pins = {};
+            Object.entries(wires).forEach(([wire, name]) => {
+                pins[wire] = readArgument(b, name, holders[name]);
+            });
+            if (n !== null && Object.values(pins).every(value => value !== null)) out[protocol][n] = pins;
+        });
+    });
+    return out;
+};
+
+/**
+ * The bus numbers whose enable block is new or has other pins.
+ * @param {{i2c: object, spi: object}} before - the buses when last in step
+ * @param {{i2c: object, spi: object}} now - the buses now
+ * @returns {{i2c: Array.<string>, spi: Array.<string>}} per protocol, the bus numbers
+ */
+const movedBuses = (before, now) => {
+    const out = {};
+    Object.keys(now).forEach(protocol => {
+        out[protocol] = Object.keys(now[protocol]).filter(n => {
+            const was = before[protocol][n];
+            return !was || Object.entries(now[protocol][n]).some(([wire, value]) => was[wire] !== value);
         });
     });
     return out;
@@ -85,6 +134,7 @@ class PartSyncController {
         this.workspace = null;
         this.diagram = null;
         this.before = new Map();
+        this.buses = {i2c: {}, spi: {}};
         this.graveyard = new Map();
         this.blockGraveyard = new Map();
         this.greyed = new Set();
@@ -148,13 +198,16 @@ class PartSyncController {
         const links = linksOf(entries, board.deviceId);
         const {variant} = variantState(this.vm, board.deviceId);
         const catalogue = diagramCatalogue(this.current(), bundledPartsFor(board.manifest, variant));
+        const buses = enabledBuses(this.workspace, board);
         const context = {
             catalogue,
             manifest: board.manifest,
-            enabledI2c: enabledI2c(this.workspace, board),
+            enabledI2c: buses.i2c,
+            enabledSpi: buses.spi,
+            movedBuses: movedBuses(this.buses, buses),
             graveyard: this.graveyard
         };
-        return {board, links, context};
+        return {board, links, buses, context};
     }
 
     /**
@@ -165,6 +218,7 @@ class PartSyncController {
         if (!state) return;
         const setups = readSetups(this.workspace, state.links);
         this.before = new Map(setups.map(s => [s.id, s.values]));
+        this.buses = state.buses;
         this.diagram = this.current();
         this.link(state, setups);
         this.regrey(state);
@@ -209,6 +263,7 @@ class PartSyncController {
         }
         const next = diagramForBlocks(diagram, state.context, this.before, setups);
         this.before = new Map(setups.map(s => [s.id, s.values]));
+        this.buses = state.buses;
         if (next === this.current()) this.diagram = next;
         else this.publish(next, true);
         this.regrey(state);
@@ -243,7 +298,7 @@ class PartSyncController {
         diagram.parts.forEach(placed => {
             const part = state.context.catalogue[placed.part];
             if (!placed.block && part && part.pack && !before.parts.some(p => p.id === placed.id) &&
-                !state.links.some(l => l.link.part === placed.part)) this.pending.add(placed.id);
+                !state.links.some(l => partsOf(l).includes(placed.part))) this.pending.add(placed.id);
         });
         if (changes.length) this.apply(changes, state);
         this.regrey(state);
@@ -260,7 +315,7 @@ class PartSyncController {
         if (!state) return;
         const diagram = this.current();
         const waiting = diagram.parts.filter(p => this.pending.has(p.id) && !p.block);
-        const ready = waiting.filter(p => state.links.some(l => l.link.part === p.part &&
+        const ready = waiting.filter(p => state.links.some(l => partsOf(l).includes(p.part) &&
             this.ScratchBlocks.Blocks[l.setupType] && this.paletteBlock(l.setupType)));
         if (ready.length < waiting.length && tries < 50) {
             // The palette gets the pack's blocks a moment after the pack.
@@ -308,6 +363,8 @@ class PartSyncController {
                     Object.entries(change.values).forEach(([name, value]) => {
                         if (link.args[name]) writeArgument(block, name, link.args[name], value);
                     });
+                } else if (change.type === 'enable') {
+                    this.enableBus(change, state);
                 } else if (change.type === 'create') {
                     const id = this.createSetup(change, state);
                     if (id) {
@@ -324,7 +381,38 @@ class PartSyncController {
             ScratchBlocks.Events.setGroup(false);
         }
         this.before = new Map(readSetups(workspace, state.links).map(s => [s.id, s.values]));
+        this.buses = enabledBuses(workspace, state.board);
         if (diagram !== this.diagram) this.publish(diagram, false);
+    }
+
+    /**
+     * Gives a bus's enable block the pins a part is wired to; without one it puts one in the program, first in the
+     * script the setup blocks are in.
+     * @param {object} change - `{protocol, number, pins}`
+     * @param {object} state - links and context
+     */
+    enableBus (change, state) {
+        const {ScratchBlocks, workspace} = this;
+        const enable = enableBlocks(state.board).find(e => e.protocol === change.protocol);
+        if (!enable) return;
+        const write = (block, name, value) => writeArgument(block, name, enable.holders[name], value);
+        let block = workspace.getBlocksByType(enable.type, false)
+            .find(b => readArgument(b, enable.number, enable.holders[enable.number]) === change.number);
+        if (!block) {
+            const dom = this.paletteBlock(enable.type);
+            if (!dom) return;
+            block = ScratchBlocks.Xml.domToBlock(dom, workspace);
+            write(block, enable.number, change.number);
+            const setup = readSetups(workspace, state.links).find(s => s.active);
+            const hat = setup ? workspace.getBlockById(setup.id).getRootBlock() : this.beginHats(state)[0];
+            if (hat && block.previousConnection) {
+                hat.nextConnection.connect(block.previousConnection);
+            } else {
+                const {x, y} = this.freeSpot();
+                block.moveBy(x, y);
+            }
+        }
+        Object.entries(change.pins).forEach(([wire, value]) => write(block, enable.wires[wire], value));
     }
 
     /**
@@ -512,4 +600,4 @@ const greyedKind = block => {
 const greyedCount = workspace => (workspace ?
     workspace.getAllBlocks(false).filter(b => b.hasDisabledReason && b.hasDisabledReason(UNUSED)).length : 0);
 
-export {PartSyncController, greyedCount};
+export {PartSyncController, enableBlocks, enabledBuses, greyedCount};
