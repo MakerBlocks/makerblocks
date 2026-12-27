@@ -1,5 +1,5 @@
 /**
- * The ESP32 target: the same extension's driver for the SpotPear ESP32 boards. The translator writes Python for the
+ * The ESP32 target: the same extension's driver for the ESP32 boards. The translator writes Python for the
  * micro:bit (`from microbit import *`, pin objects, `i2c.write`...); here that driver is put together again with
  * ESP32 stand-ins for the micro:bit names it uses, built on `machine` and on the MakerBlocks firmware (`makerblocks`:
  * the board's pin numbers in `PIN_MAP`; `makerblocks_engines`: I2C, UART and SPI on the header with the board's
@@ -11,8 +11,13 @@ import { HELPERS } from './translator'
 import type { DriverParts } from './translator'
 import type { FlaggedItem } from './types'
 
-/** The SpotPear ESP32 boards an imported pack also attaches to. */
-export const ESP32_BOARDS = ['spotpear-c3-minitv-144', 'spotpear-s3-amoled-143', 'spotpear-s3-lcd-128-box']
+/** The ESP32 boards an imported pack also attaches to. */
+export const ESP32_BOARDS = [
+  'lilygo-t-dongle-s3',
+  'spotpear-c3-minitv-144',
+  'spotpear-s3-amoled-143',
+  'spotpear-s3-lcd-128-box',
+]
 
 /**
  * A helper's ESP32 text: the micro:bit one with its micro:bit parts exchanged.

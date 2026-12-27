@@ -13,6 +13,11 @@
 //   d.flush(0, 0, 239, 23, buf, swap=True)        # blocking; swap converts LVGL RGB565 to big-endian
 //
 // The backlight (GPIO42, active low) is a plain LEDC PWM driven from modules/lcd128.py.
+//
+// Other panels with the same commands (CASET, RASET, RAMWR) work too: give their width, height, gaps and MADCTL, and
+// init, their own set-up commands in place of the GC9A01's: command, number of data bytes, data bytes, and so on. The
+// ST7735 of the LilyGO T-Dongle S3 (modules/lcd160.py) is one. RAMWRC, which only chunked PSRAM buffers use, is not
+// on every panel: keep such a panel's buffers in internal RAM.
 
 #include <string.h>
 
@@ -64,6 +69,7 @@ typedef struct _gc9a01_display_obj_t {
     int queue_depth;
     int x_gap, y_gap;
     int width, height;
+    mp_obj_t init_table;        // bytes, or None: the GC9A01's
     size_t chunk;
     uint8_t madctl;
     bool invert;
@@ -231,10 +237,10 @@ static void gc9a01_bus_init(gc9a01_display_obj_t *self) {
 
 // ---------------------------------------------------------------------------------------------
 // Display(sclk=4, mosi=2, cs=5, dc=47, rst=38, freq=40_000_000, host=2, queue=2, x_gap=0, y_gap=0,
-//         chunk=16384, madctl=0x48, invert=True)
+//         chunk=16384, madctl=0x48, invert=True, width=240, height=240, init=None)
 static mp_obj_t gc9a01_display_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *all_args) {
     enum { ARG_sclk, ARG_mosi, ARG_cs, ARG_dc, ARG_rst, ARG_freq, ARG_host, ARG_queue, ARG_x_gap, ARG_y_gap,
-           ARG_chunk, ARG_madctl, ARG_invert };
+           ARG_chunk, ARG_madctl, ARG_invert, ARG_width, ARG_height, ARG_init };
     static const mp_arg_t allowed_args[] = {
         { MP_QSTR_sclk,   MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 4} },
         { MP_QSTR_mosi,   MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 2} },
@@ -249,9 +255,28 @@ static mp_obj_t gc9a01_display_make_new(const mp_obj_type_t *type, size_t n_args
         { MP_QSTR_chunk,  MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 16384} },
         { MP_QSTR_madctl, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = GC9A01_MADCTL_DEFAULT} },
         { MP_QSTR_invert, MP_ARG_KW_ONLY | MP_ARG_BOOL, {.u_bool = true} },
+        { MP_QSTR_width,  MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = GC9A01_WIDTH} },
+        { MP_QSTR_height, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = GC9A01_HEIGHT} },
+        { MP_QSTR_init,   MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_rom_obj = MP_ROM_NONE} },
     };
     mp_arg_val_t args[MP_ARRAY_SIZE(allowed_args)];
     mp_arg_parse_all_kw_array(n_args, n_kw, all_args, MP_ARRAY_SIZE(allowed_args), allowed_args, args);
+
+    if (args[ARG_width].u_int <= 0 || args[ARG_height].u_int <= 0) {
+        mp_raise_ValueError(MP_ERROR_TEXT("width and height must be > 0"));
+    }
+    if (args[ARG_init].u_obj != mp_const_none) {
+        mp_buffer_info_t table;
+        mp_get_buffer_raise(args[ARG_init].u_obj, &table, MP_BUFFER_READ);
+        const uint8_t *t = table.buf;
+        size_t i = 0;
+        while (i + 1 < table.len) {
+            i += 2 + t[i + 1];
+        }
+        if (i != table.len) {
+            mp_raise_ValueError(MP_ERROR_TEXT("init: command, length, data"));
+        }
+    }
 
     gc9a01_display_obj_t *self = mp_obj_malloc_with_finaliser(gc9a01_display_obj_t, type);
     self->io = NULL;
@@ -270,8 +295,9 @@ static mp_obj_t gc9a01_display_make_new(const mp_obj_type_t *type, size_t n_args
     self->queue_depth = args[ARG_queue].u_int > 0 ? args[ARG_queue].u_int : 1;
     self->x_gap = args[ARG_x_gap].u_int;
     self->y_gap = args[ARG_y_gap].u_int;
-    self->width = GC9A01_WIDTH;
-    self->height = GC9A01_HEIGHT;
+    self->width = args[ARG_width].u_int;
+    self->height = args[ARG_height].u_int;
+    self->init_table = args[ARG_init].u_obj;
     self->chunk = args[ARG_chunk].u_int > 0 ? (size_t)args[ARG_chunk].u_int : 16384;
     self->madctl = (uint8_t)args[ARG_madctl].u_int;
     self->invert = args[ARG_invert].u_bool;
@@ -314,7 +340,7 @@ static mp_obj_t gc9a01_display_del(mp_obj_t self_in) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(gc9a01_display_del_obj, gc9a01_display_del);
 
-// init(): hardware reset (esp_lcd_gc9a01 timing), SLPOUT, MADCTL, COLMOD, the vendor table, INVON, DISPON.
+// init(): hardware reset (esp_lcd_gc9a01 timing), SLPOUT, MADCTL, COLMOD, the panel's table, INVON, DISPON.
 static mp_obj_t gc9a01_display_init(mp_obj_t self_in) {
     gc9a01_display_obj_t *self = MP_OBJ_TO_PTR(self_in);
     gc9a01_check_io(self);
@@ -331,11 +357,20 @@ static mp_obj_t gc9a01_display_init(mp_obj_t self_in) {
     gc9a01_tx_param(self, GC9A01_CMD_MADCTL, &self->madctl, 1);
     uint8_t colmod = GC9A01_COLMOD_RGB565;
     gc9a01_tx_param(self, GC9A01_CMD_COLMOD, &colmod, 1);
-    for (size_t i = 0; i < MP_ARRAY_SIZE(gc9a01_init_cmds); i++) {
-        const gc9a01_init_cmd_t *c = &gc9a01_init_cmds[i];
-        gc9a01_tx_param(self, c->cmd, c->data, c->len);
-        if (c->delay_ms) {
-            mp_hal_delay_ms(c->delay_ms);
+    if (self->init_table != mp_const_none) {
+        mp_buffer_info_t table;
+        mp_get_buffer_raise(self->init_table, &table, MP_BUFFER_READ);
+        const uint8_t *t = table.buf;
+        for (size_t i = 0; i + 1 < table.len && i + 2 + t[i + 1] <= table.len; i += 2 + t[i + 1]) {
+            gc9a01_tx_param(self, t[i], t + i + 2, t[i + 1]);
+        }
+    } else {
+        for (size_t i = 0; i < MP_ARRAY_SIZE(gc9a01_init_cmds); i++) {
+            const gc9a01_init_cmd_t *c = &gc9a01_init_cmds[i];
+            gc9a01_tx_param(self, c->cmd, c->data, c->len);
+            if (c->delay_ms) {
+                mp_hal_delay_ms(c->delay_ms);
+            }
         }
     }
     gc9a01_tx_param(self, self->invert ? GC9A01_CMD_INVON : GC9A01_CMD_INVOFF, NULL, 0);

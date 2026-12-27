@@ -85,6 +85,20 @@ BOARDS = {
         "sen55_i2c": None,
         "split": None,
     },
+    "dongle": {
+        "name": "T-Dongle S3",
+        "kind": "esp32",
+        "match": "LilyGO T-Dongle S3",
+        "board_id": "lilygo-t-dongle-s3",
+        "arch": "xtensawin",
+        "display": "display-160x80",
+        "pin": 1,  # IO43 of the socket: nothing may be connected
+        "absent_pin": 11,  # pins 1 and 2 only
+        "sen55_i2c": None,  # the socket is I2C #1
+        "psram": False,  # only the S3 Plus has it
+        "sd": True,
+        "split": None,
+    },
     "supermini": {
         "name": "ESP32-C3 SuperMini",
         "kind": "esp32",
