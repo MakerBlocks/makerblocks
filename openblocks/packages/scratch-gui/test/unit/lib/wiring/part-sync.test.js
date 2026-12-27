@@ -2,7 +2,7 @@ import {bundledPartsFor, getBundledBoard, getBundledPack} from '@makerblocks/boa
 
 import {
     addressOf, addressText, applyValues, blockChangesForDiagram, busOfPins, busPins, diagramForBlocks, greyedBlocks,
-    greyedNote, greyReasons, linkToParts, linksOf, unusedParts, valuesOfPart
+    greyedNote, greyReasons, linkToParts, linksOf, unusedParts, valuesOfPart, revisionChanges
 } from '../../../../src/lib/wiring/part-sync';
 import {configurePart, removePart} from '../../../../src/lib/wiring/diagram';
 
@@ -360,7 +360,7 @@ describe('an SPI part: the e-Paper Driver HAT', () => {
     const on = (enabledSpi = {}, more = {}) => Object.assign({
         catalogue: parts, manifest: s3.manifest, enabledI2c: {}, enabledSpi, graveyard: new Map()
     }, more);
-    const VALUES = {N: '1', PANEL: '2.9" V2', SPI: '1', CS: '7', DC: '4', RST: '3', BUSY: '1', PWR: 'None'};
+    const VALUES = {N: '1', HAT, PANEL: '2.9" V2', SPI: '1', CS: '7', DC: '4', RST: '3', BUSY: '1', PWR: 'None'};
     const block = (values = {}, id = 'e1') => ({
         id, link: hat, active: true, values: Object.assign({}, VALUES, values)
     });
@@ -447,9 +447,45 @@ describe('an SPI part: the e-Paper Driver HAT', () => {
             parts: empty.parts.concat({id: 'hat-1', part: old, name: 'HAT', x: 40, y: 0, config: {panel: '4.2" V2'}})
         });
         expect(blockChangesForDiagram(empty, next, on(), [hat], [])).toEqual([{
-            type: 'create', instance: 'hat-1', link: hat, values: {N: '1', PANEL: '4.2" V2', PWR: 'None'}
+            type: 'create', instance: 'hat-1', link: hat, values: {N: '1', HAT: old, PANEL: '4.2" V2', PWR: 'None'}
         }]);
         expect(linkToParts(next, on(), [block()], [block()]).parts[1].block).toBe('e1');
         expect(unusedParts(next, [hat], [])).toEqual(new Set(['hat-1']));
+    });
+
+    test('the revision chosen in the block swaps the HAT: its place, settings and wires stay, PWR comes and goes', () => {
+        const old = `${HAT}-rev2-2`;
+        const pwr = {PWR: '6'};
+        const placed = diagramForBlocks(empty, on(SPI1), new Map(), [block(pwr)]);
+        const id = idOf(placed);
+        const was = placed.parts.find(p => p.id === id);
+        const before = new Map([['e1', Object.assign({}, VALUES, pwr)]]);
+        const setups = [block({HAT: old, PWR: '6'})];
+        const older = diagramForBlocks(placed, on(SPI1), before, setups);
+        const now = older.parts.find(p => p.id === id);
+        expect(now).toEqual(Object.assign({}, was, {part: old, name: `${parts[old].name} 1`}));
+        const {PWR, ...rest} = wired(placed, id);
+        expect(PWR).toBe('IO6');
+        expect(wired(older, id)).toEqual(rest);
+        // The older HAT has no PWR: neither has its block, once, when the revision changes.
+        expect(revisionChanges(older, on(SPI1), before, setups))
+            .toEqual([{type: 'set', block: 'e1', values: {PWR: 'None'}}]);
+        expect(revisionChanges(older, on(SPI1), new Map([['e1', setups[0].values]]), setups)).toEqual([]);
+        // And back: PWR to the supply.
+        const newer = diagramForBlocks(older, on(SPI1), new Map([['e1', Object.assign({}, VALUES, {HAT: old})]]),
+            [block()]);
+        expect(newer.parts.find(p => p.id === id)).toEqual(was);
+        expect(wired(newer, id)).toEqual(Object.assign({}, rest, {PWR: rest.VCC}));
+    });
+
+    test('a block for the older HAT places that one; two HATs of different revisions get two numbers', () => {
+        const old = `${HAT}-rev2-2`;
+        const first = diagramForBlocks(empty, on(SPI1), new Map(), [block({HAT: old})]);
+        expect(first.parts[1]).toMatchObject({part: old, block: 'e1'});
+        const second = Object.assign({}, first, {
+            parts: first.parts.concat({id: 'hat-9', part: HAT, name: 'HAT', x: 40, y: 40, config: {}})
+        });
+        expect(blockChangesForDiagram(first, second, on(SPI1), [hat], [block({HAT: old})]))
+            .toMatchObject([{type: 'create', instance: 'hat-9', values: {N: '2', HAT}, config: {number: 2}}]);
     });
 });

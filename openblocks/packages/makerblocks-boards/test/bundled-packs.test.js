@@ -71,9 +71,15 @@ describe('loadBundledPacks', () => {
     const parts = bundledPartsFor(devkit.manifest)
     const [link] = pack.blocks.parts
     expect(link).toMatchObject({ bus: 'SPI', supply: ['PWR'], alternatives: ['waveshare-epaper-driver-hat-rev2-2'] })
+    expect(category.menus.hats.items.map((item) => item.value)).toEqual([link.part, ...link.alternatives])
+    expect(menu).toContain('5.65" (F)')
     for (const id of [link.part, ...link.alternatives]) {
       expect(parts[id].pack).toBe('drv-epaper')
-      expect(parts[id].params.panel.options).toEqual(menu)
+      const { options, optionNotes } = parts[id].params.panel
+      expect(options).toEqual(menu)
+      expect(options.map((o) => (optionNotes[o] ? `${o} ${optionNotes[o]}` : o))).toEqual(
+        category.menus.panels.items.map((item) => item.text),
+      )
       expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
     }
     // `2.9" (B) V4` is `#panel 2.9BV4` in the driver; a line that ends in U is a panel's second controller.

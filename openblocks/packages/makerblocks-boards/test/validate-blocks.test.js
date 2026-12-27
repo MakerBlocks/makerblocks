@@ -518,6 +518,7 @@ describe('setup blocks linked to parts (blocks.parts)', () => {
     expect(paths(setAt(blocks(), 'parts[0].alternatives', ['pcf8574-chip', 'No Part']))).toEqual([
       'blocks.parts[0].alternatives[1]: expected a part id',
     ])
+    expect(paths(setAt(blocks(), 'parts[0].variant', 'REVISION'))[0]).toContain('blocks.parts[0].variant')
     expect(paths(setAt(blocks(), 'parts[0].supply', ['PIN', 'ADDRESS']))).toEqual([
       'blocks.parts[0].supply[1]: expected an argument in "pins"',
     ])

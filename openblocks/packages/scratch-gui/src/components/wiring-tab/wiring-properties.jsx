@@ -190,7 +190,8 @@ const ParamField = ({param, value, onChange, unitLabel}) => {
                         key={option}
                         value={option}
                     >
-                        {option}
+                        {param.optionNotes && param.optionNotes[option] ?
+                            `${option} ${param.optionNotes[option]}` : option}
                     </option>
                 ))}
             </select>
@@ -261,6 +262,7 @@ ParamField.propTypes = {
     onChange: PropTypes.func.isRequired,
     param: PropTypes.shape({
         label: PropTypes.string,
+        optionNotes: PropTypes.objectOf(PropTypes.string),
         options: PropTypes.arrayOf(PropTypes.string),
         presets: PropTypes.arrayOf(PropTypes.number),
         type: PropTypes.string,

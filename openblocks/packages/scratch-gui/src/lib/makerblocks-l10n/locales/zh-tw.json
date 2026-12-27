@@ -1614,7 +1614,7 @@
         "DHT [N] humidity (%)": "DHT [N] 的濕度 (%)",
         "E-paper": "電子紙",
         "Waveshare's e-paper panels on its e-Paper Driver HAT: draw text, lines and shapes, then show the picture, which stays without power. The panel sleeps after each new picture.": "接在 Waveshare e-Paper Driver HAT 上的電子紙螢幕：先畫文字、線條和圖形，再顯示畫面，斷電後畫面仍會保留。每次顯示新畫面後，螢幕都會休眠。",
-        "set up e-paper [N] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "設定電子紙 [N] 螢幕 [PANEL] 接在 SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
+        "set up e-paper [N] HAT Rev [HAT] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "設定電子紙 [N] HAT Rev [HAT] 螢幕 [PANEL] 接在 SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
         "turn the picture of e-paper [N] [WAY]": "把電子紙 [N] 的畫面方向設為 [WAY]",
         "clear e-paper [N] to [COLOR]": "把電子紙 [N] 的畫面清為 [COLOR]",
         "e-paper [N] write [TEXT] at x [X] y [Y] size [SIZE] in [COLOR]": "電子紙 [N] 在 x [X] y [Y] 寫 [TEXT] 大小 [SIZE] 顏色 [COLOR]",

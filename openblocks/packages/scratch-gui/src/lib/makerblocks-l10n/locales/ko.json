@@ -1614,7 +1614,7 @@
         "DHT [N] humidity (%)": "DHT [N] 습도(%)",
         "E-paper": "전자종이",
         "Waveshare's e-paper panels on its e-Paper Driver HAT: draw text, lines and shapes, then show the picture, which stays without power. The panel sleeps after each new picture.": "Waveshare e-Paper Driver HAT에 연결한 전자종이예요. 글자, 선, 도형을 그린 다음 그림을 보여 줘요. 그림은 전원이 없어도 남고, 패널은 새 그림을 보여 준 뒤 잠들어요.",
-        "set up e-paper [N] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "전자종이 [N] 설정 패널 [PANEL] SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
+        "set up e-paper [N] HAT Rev [HAT] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "전자종이 [N] 설정 HAT Rev [HAT] 패널 [PANEL] SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
         "turn the picture of e-paper [N] [WAY]": "전자종이 [N] 그림 방향을 [WAY](으)로 하기",
         "clear e-paper [N] to [COLOR]": "전자종이 [N] 그림을 [COLOR](으)로 지우기",
         "e-paper [N] write [TEXT] at x [X] y [Y] size [SIZE] in [COLOR]": "전자종이 [N] x [X] y [Y]에 [TEXT] 쓰기 크기 [SIZE] 색 [COLOR]",

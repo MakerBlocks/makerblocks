@@ -79,6 +79,10 @@
             "items": { "type": "string", "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" },
             "description": "Other parts the block sets up as well (an older revision): placed on the diagram, they get the same block."
           },
+          "variant": {
+            "type": "string",
+            "description": "The argument that chooses between part and alternatives; its menu's values are their ids."
+          },
           "key": {
             "type": "string",
             "description": "The argument the setup block and the pack's other blocks share to name one part among several: the bus argument, or one in params or pins. Without it the pack has one such part."

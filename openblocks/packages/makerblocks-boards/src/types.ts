@@ -697,6 +697,8 @@ export interface PartLink {
   part: string
   /** Other parts the block sets up as well (an older revision): placed on the diagram, they get the same block. */
   alternatives?: string[]
+  /** The argument that chooses between them: its menu's values are the ids of `part` and the `alternatives`. */
+  variant?: string
   /**
    * The argument the setup block and the pack's other blocks share to name one part among several (`N` of "set
    * up expander [N]"): a setting (`params`), the I2C bus (`bus`) or a pin (`pins`). Without it the pack has one

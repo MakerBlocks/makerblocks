@@ -1614,7 +1614,7 @@
         "DHT [N] humidity (%)": "humedad (%) del DHT [N]",
         "E-paper": "Papel electrónico",
         "Waveshare's e-paper panels on its e-Paper Driver HAT: draw text, lines and shapes, then show the picture, which stays without power. The panel sleeps after each new picture.": "Pantallas de papel electrónico de Waveshare con su e-Paper Driver HAT: dibuja texto, líneas y formas y luego muestra la imagen, que se queda sin corriente. La pantalla duerme después de cada imagen nueva.",
-        "set up e-paper [N] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "configura el papel electrónico [N] pantalla [PANEL] en SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
+        "set up e-paper [N] HAT Rev [HAT] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "configura el papel electrónico [N] HAT Rev [HAT] pantalla [PANEL] en SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
         "turn the picture of e-paper [N] [WAY]": "gira la imagen del papel electrónico [N]: [WAY]",
         "clear e-paper [N] to [COLOR]": "borra el papel electrónico [N] con [COLOR]",
         "e-paper [N] write [TEXT] at x [X] y [Y] size [SIZE] in [COLOR]": "papel electrónico [N]: escribe [TEXT] en x [X] y [Y] tamaño [SIZE] en [COLOR]",

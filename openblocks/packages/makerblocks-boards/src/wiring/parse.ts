@@ -151,9 +151,13 @@ const HEADER_KEYS = [
   'unlabelled',
 ]
 const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
-const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options']
+const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options', 'optionNotes']
 /** The properties of a parameter that belong to one type only. */
-const PARAM_KEYS_OF_TYPE = { number: ['min', 'max', 'units', 'presets'], choice: ['options'], boolean: [] }
+const PARAM_KEYS_OF_TYPE = {
+  number: ['min', 'max', 'units', 'presets'],
+  choice: ['options', 'optionNotes'],
+  boolean: [],
+}
 /** What `pinDefaults.<type>` may state: any fact of a pin; the type is the key it is written under. */
 const PIN_DEFAULT_KEYS = PIN_KEYS.filter((key) => key !== 'type')
 const CONTROL_KEYS = ['kind', 'label', 'at', 'gpio', 'note']
@@ -412,7 +416,17 @@ function checkParam(c: Checker, path: string, id: string, raw: unknown): PartPar
     const value = c.string(`${path}.default`, p.default)
     if (!options || value === null) return null
     if (!options.includes(value)) c.fail(`${path}.default`, 'expected one of the options')
-    return { id, type, label, default: value, options }
+    const param: PartParam = { id, type, label, default: value, options }
+    const notes = c.object(`${path}.optionNotes`, p.optionNotes, false)
+    if (notes) {
+      param.optionNotes = {}
+      for (const [option, note] of Object.entries(notes)) {
+        if (!options.includes(option)) c.fail(`${path}.optionNotes.${option}`, 'expected one of the options')
+        const text = c.string(`${path}.optionNotes.${option}`, note)
+        if (text !== null) param.optionNotes[option] = text
+      }
+    }
+    return param
   }
   const value = c.number(`${path}.default`, p.default)
   if (value === null) return null

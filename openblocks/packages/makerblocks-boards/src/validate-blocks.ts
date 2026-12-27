@@ -17,6 +17,7 @@ const PART_LINK_KEYS = [
   'setup',
   'part',
   'alternatives',
+  'variant',
   'key',
   'params',
   'address',
@@ -238,6 +239,7 @@ function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void
     if (link.key !== undefined) isArg(`${path}.key`, link.key)
     if (link.address !== undefined) isArg(`${path}.address`, link.address)
     if (link.bus !== undefined) isArg(`${path}.bus`, link.bus)
+    if (link.variant !== undefined) isArg(`${path}.variant`, link.variant)
     for (const key of ['params', 'pins'] as const) {
       const map = c.object(`${path}.${key}`, link[key], false)
       for (const [arg, target] of Object.entries(map ?? {})) {

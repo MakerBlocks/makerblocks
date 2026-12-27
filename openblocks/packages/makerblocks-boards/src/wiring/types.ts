@@ -195,6 +195,8 @@ export interface PartParam {
   presets?: number[]
   /** `choice`: the values to choose from. */
   options?: string[]
+  /** `choice`: what stands after an option in the menu, the same in every language (a panel's `600×448`). */
+  optionNotes?: Record<string, string>
 }
 
 /**

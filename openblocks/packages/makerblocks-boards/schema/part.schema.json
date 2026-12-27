@@ -933,7 +933,7 @@
       "properties": {
         "type": {
           "enum": ["number", "choice", "boolean"],
-          "description": "number takes \"min\", \"max\", \"units\" and \"presets\"; choice takes \"options\"; boolean takes neither."
+          "description": "number takes \"min\", \"max\", \"units\" and \"presets\"; choice takes \"options\" and \"optionNotes\"; boolean takes neither."
         },
         "label": {
           "$ref": "#/$defs/paramLabel"
@@ -1016,6 +1016,11 @@
             "type": "string"
           },
           "description": "The values to choose from."
+        },
+        "optionNotes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 },
+          "description": "Option -> what stands after it in the menu, the same in every language (a panel's 600×448)."
         }
       }
     },

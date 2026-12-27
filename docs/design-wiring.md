@@ -440,6 +440,8 @@ arguments say the part's number (`key`), settings (`params`), address, I2C or SP
   block, I2C or SPI, moves the wires of the parts on that bus.
 - **A pin that may be left out** (`supply`: the PWR of an e-paper HAT, "no pin" in the block) is wired to the
   part's supply then, and a part of an older revision without that pin (`alternatives`) reads "no pin" too.
+- **The revision is an argument too** (`variant`: "HAT Rev 2.3" or "2.2"). Choosing another one swaps the part on the
+  diagram: its place, name, settings and wires stay, except the wires of pins the other one does not have.
 - **Greyed out** (the Blockly disabled reason `makerblocks-unused`): a setup block not under a hat, or
   without its part; a block that names a part (by the pack's key, or a pin of the part in a pin menu)
   that no running setup block sets up. On the Wiring tab such a part is drawn faded. The generator
@@ -455,7 +457,7 @@ arguments say the part's number (`key`), settings (`params`), address, I2C or SP
 Packs with a setup block: the I/O expander (`set up expander [N] at address [ADDRESS] on I2C [ENGINE]`,
 key N), the five I2C sensor and display packs (`set up BME280 on I2C [ENGINE]` and the like, key the bus;
 the block makes the driver object that the other blocks of the pack use), and the e-paper HAT (`set up e-paper [N]
-panel [PANEL] on SPI [ENGINE] CS … DC … RST … BUSY … PWR …`, key N, both HAT revisions; the panel is a setting of
+HAT Rev [HAT] panel [PANEL] on SPI [ENGINE] CS … DC … RST … BUSY … PWR …`, key N, both HAT revisions; the panel is a setting of
 the part, and has to be chosen).
 
 **A device on pins is numbered (agreed 2026-12-21).** Every pack whose blocks named a pin has a setup block

@@ -57,6 +57,10 @@ const hats = page => page.evaluate(() => {
     });
 });
 
+// Which revisions of the HAT the diagram has.
+const kinds = page => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts
+    .map(p => p.part).filter(id => id.startsWith('waveshare-epaper')));
+
 // A block's fields, wherever in the program it is; null when there is none of its type.
 const fieldsOf = (page, type) => onWorkspace(page, `const b = ws.getBlocksByType(value, false)[0];
     if (!b) return null;
@@ -167,8 +171,40 @@ test.describe('The e-paper pack', () => {
         const pageErrors = await openDevKit(page);
         await openWiring(page);
         await placeHat(page, `${HAT}-rev2-2`);
-        await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({N: '1', PWR: 'None'});
+        await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({N: '1', HAT: `${HAT}-rev2-2`, PWR: 'None'});
         await expect.poll(async () => Boolean((await hats(page))[0].block)).toBe(true);
         expect(pageErrors).toEqual([]);
     });
+
+    test('the revision chosen in the setup block swaps the HAT on the diagram, and one undo brings it back',
+        async ({page}) => {
+            const pageErrors = await openDevKit(page);
+            await addBlocks(page, `<block type="${BEGIN}" x="40" y="40"></block>`);
+            await openWiring(page);
+            await placeHat(page, HAT);
+            // Both menus name a panel with its pixels.
+            await expect(page.locator('option[value=\'5.65" (F)\']')).toHaveText('5.65" (F) 600×448');
+            await page.locator('select:has(option[value=\'5.65" (F)\'])').selectOption('5.65" (F)');
+            await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({HAT, PANEL: '5.65" (F)'});
+            await tab(page, 'first');
+            await onWorkspace(page, 'ws.getBlocksByType(value, false)[0].setFieldValue("6", "PWR");', SETUP);
+            await expect.poll(async () => (await hats(page))[0].pads.PWR).toBe('IO6');
+            expect(await onWorkspace(page, 'return ws.getBlocksByType(value, false)[0].getField("PANEL").getText();',
+                SETUP)).toBe('5.65" (F) 600×448');
+
+            await onWorkspace(page, `const b = ws.getBlocksByType(value, false)[0];
+                ScratchBlocks.Events.setGroup(true);
+                b.setFieldValue("${HAT}-rev2-2", "HAT");
+                ScratchBlocks.Events.setGroup(false);`, SETUP);
+            await expect.poll(async () => (await kinds(page))).toEqual([`${HAT}-rev2-2`]);
+            await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({PANEL: '5.65" (F)', PWR: 'None'});
+            expect((await hats(page))[0]).toMatchObject({panel: '5.65" (F)'});
+            expect((await hats(page))[0].pads.PWR).toBeUndefined();
+
+            await onWorkspace(page, 'ws.undo(false);');
+            await expect.poll(async () => (await kinds(page))).toEqual([HAT]);
+            await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({HAT, PWR: '6'});
+            await expect.poll(async () => (await hats(page))[0].pads.PWR).toBe('IO6');
+            expect(pageErrors).toEqual([]);
+        });
 });

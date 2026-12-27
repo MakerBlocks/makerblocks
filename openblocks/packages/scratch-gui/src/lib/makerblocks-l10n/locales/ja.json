@@ -1614,7 +1614,7 @@
         "DHT [N] humidity (%)": "DHT [N] の湿度（%）",
         "E-paper": "電子ペーパー",
         "Waveshare's e-paper panels on its e-Paper Driver HAT: draw text, lines and shapes, then show the picture, which stays without power. The panel sleeps after each new picture.": "Waveshareのe-Paper Driver HATにつないだ電子ペーパー。文字、線、図形をかいてから画像を表示します。画像は電源がなくても残り、パネルは新しい画像のたびにスリープします。",
-        "set up e-paper [N] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "電子ペーパー[N]を設定 パネル[PANEL] SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
+        "set up e-paper [N] HAT Rev [HAT] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]": "電子ペーパー[N]を設定 HAT Rev [HAT] パネル[PANEL] SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
         "turn the picture of e-paper [N] [WAY]": "電子ペーパー[N]の画像の向きを[WAY]にする",
         "clear e-paper [N] to [COLOR]": "電子ペーパー[N]の画像を[COLOR]で消す",
         "e-paper [N] write [TEXT] at x [X] y [Y] size [SIZE] in [COLOR]": "電子ペーパー[N] x[X] y[Y]に[TEXT]を大きさ[SIZE] [COLOR]で書く",

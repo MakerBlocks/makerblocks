@@ -296,6 +296,40 @@ const busOfPart = part => {
 const partsOf = link => [link.link.part].concat(link.link.alternatives || []);
 
 /**
+ * The part a setup block asks for: the one its `variant` argument names (a revision), else the link's part.
+ * @param {object} link - the link (`linksOf` entry)
+ * @param {object} values - the block's argument values
+ * @returns {string} the part id
+ */
+const partFor = (link, values) => {
+    const chosen = link.link.variant ? values[link.link.variant] : null;
+    return partsOf(link).includes(chosen) ? chosen : link.link.part;
+};
+
+/**
+ * Makes a placed part another revision of it: its place, settings and name's number stay, and so do its wires, but for
+ * those of pins the other one does not have.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} instance - the part's id
+ * @param {string} partId - the part it becomes
+ * @returns {object} the new diagram
+ */
+const swapPart = (diagram, catalogue, instance, partId) => {
+    const to = catalogue[partId];
+    const gone = ref => ref.startsWith(`${instance}:`) && !Object.hasOwn(to.pins, ref.slice(instance.length + 1));
+    return Object.assign({}, diagram, {
+        parts: diagram.parts.map(p => {
+            if (p.id !== instance) return p;
+            const {name: old} = catalogue[p.part];
+            const name = p.name && p.name.startsWith(old) ? to.name + p.name.slice(old.length) : p.name;
+            return Object.assign({}, p, {part: partId}, name ? {name} : {});
+        }),
+        wires: diagram.wires.filter(w => !gone(w.from) && !gone(w.to))
+    });
+};
+
+/**
  * The board pad a part pin is wired to straight, if any.
  * @param {object} diagram - the diagram
  * @param {string} instance - the part's id
@@ -414,13 +448,15 @@ const paramFromText = (param, text) => {
 const applyValues = (diagram, context, instance, link, values, before) => {
     const {catalogue} = context;
     const placed = diagram.parts.find(p => p.id === instance);
-    const part = placed && catalogue[placed.part];
+    const old = placed && catalogue[placed.part];
     const board = diagram.parts.find(p => p.id === BOARD_INSTANCE);
     const boardPart = board && catalogue[board.part];
-    if (!part) return diagram;
+    if (!old) return diagram;
     const changed = name => values[name] !== null && (!before || before[name] !== values[name]);
-    const {params = {}, pins = {}, supply = [], address, bus} = link.link;
-    let next = diagram;
+    const {params = {}, pins = {}, supply = [], address, bus, variant} = link.link;
+    const partId = variant && changed(variant) ? partFor(link, values) : placed.part;
+    const part = catalogue[partId] || old;
+    let next = part === old ? diagram : swapPart(diagram, catalogue, instance, partId);
     Object.entries(params).forEach(([name, id]) => {
         const param = part.params && part.params[id];
         if (!param || !changed(name)) return;
@@ -448,7 +484,8 @@ const applyValues = (diagram, context, instance, link, values, before) => {
         }
     }
     Object.entries(pins).forEach(([name, pin]) => {
-        if (!changed(name) || !boardPart || parsePartReference(values[name])) return;
+        // A pin the part before a change of revision did not have has no wire yet, whatever its argument was.
+        if (!(changed(name) || !old.pins[pin]) || !boardPart || parsePartReference(values[name])) return;
         const pad = values[name] === 'None' && supply.includes(name) ? supplyPad(part, boardPart) :
             padOfValue(boardPart, values[name]);
         if (pad && part.pins[pin]) next = rewire(next, catalogue, instance, pin, pad);
@@ -496,7 +533,8 @@ const valuesOfPart = (diagram, context, placed, link) => {
     const boardPart = board && catalogue[board.part];
     const out = {};
     if (!part) return out;
-    const {params = {}, pins = {}, supply = [], address, bus} = link.link;
+    const {params = {}, pins = {}, supply = [], address, bus, variant} = link.link;
+    if (variant) out[variant] = placed.part;
     Object.entries(params).forEach(([name, id]) => {
         if (part.params && part.params[id]) out[name] = String(paramValue(part.params[id], placed.config));
     });
@@ -633,7 +671,7 @@ const diagramForBlocks = (diagram, context, before, setups) => {
                 setup.link));
             return;
         }
-        const partId = setup.link.link.part;
+        const partId = partFor(setup.link, setup.values);
         if (!catalogue[partId]) return;
         const added = addPart(next, catalogue, partId);
         next = added.diagram;
@@ -746,7 +784,7 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
             context.catalogue[placed.part].params[param];
         if (definition && definition.type === 'number') {
             const taken = new Set(diagram.parts
-                .filter(p => p !== placed && p.part === placed.part)
+                .filter(p => p !== placed && partsOf(link).includes(p.part))
                 .map(p => String(paramValue(definition, p.config))));
             if (taken.has(values[link.link.key])) {
                 const max = typeof definition.max === 'number' ? definition.max : 99;
@@ -760,6 +798,33 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
             }
         }
         out.push(change);
+    });
+    return out;
+};
+
+/**
+ * The arguments that a change of revision in the setup blocks leaves wrong: a pin that may be left out, and that the
+ * new part does not have, is `None`.
+ * @param {object} diagram - the diagram, already changed
+ * @param {object} context - `catalogue`
+ * @param {Map<string, object>} before - the setup blocks' values when last in step, by block id
+ * @param {Array.<object>} setups - the setup blocks now (`readSetups`)
+ * @returns {Array.<object>} `{type: 'set', block, values}`
+ */
+const revisionChanges = (diagram, context, before, setups) => {
+    const out = [];
+    setups.forEach(setup => {
+        const {variant, supply = [], pins = {}} = setup.link.link;
+        const was = before.get(setup.id);
+        if (!variant || (was && was[variant] === setup.values[variant])) return;
+        const placed = diagram.parts.find(p => p.block === setup.id);
+        const part = placed && context.catalogue[placed.part];
+        if (!part) return;
+        const wrong = supply.filter(name => !part.pins[pins[name]] && setup.values[name] !== null &&
+            setup.values[name] !== 'None');
+        if (wrong.length) {
+            out.push({type: 'set', block: setup.id, values: Object.fromEntries(wrong.map(name => [name, 'None']))});
+        }
     });
     return out;
 };
@@ -878,6 +943,7 @@ export {
     linkToParts,
     linksOf,
     partsOf,
+    revisionChanges,
     readArgument,
     readSetups,
     underHat,

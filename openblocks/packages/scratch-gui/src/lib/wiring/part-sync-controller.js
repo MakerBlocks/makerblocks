@@ -12,7 +12,7 @@ import {variantState} from '../boards/variants';
 import {BOARD_INSTANCE, diagramToSave, ensureBoard} from './diagram';
 import {
     BUS_WIRES, UNUSED, blockChangesForDiagram, diagramForBlocks, greyReasons, greyedNote, linkToParts, linksOf,
-    partsOf, readArgument, readSetups, unusedParts, writeArgument
+    partsOf, readArgument, readSetups, revisionChanges, unusedParts, writeArgument
 } from './part-sync';
 import {setBlockNote} from '../makerblocks-block-notes';
 
@@ -238,6 +238,8 @@ class PartSyncController {
 
     onEvent (event) {
         if (event.isUiEvent || this.applying) return;
+        // What follows from the change is undone with it.
+        this.eventGroup = event.group || '';
         if (this.scheduled) return;
         this.scheduled = true;
         // Blockly fires a drag as several events: the change is read once they are all in.
@@ -262,10 +264,12 @@ class PartSyncController {
             diagram = ensureBoard(diagram, state.context.catalogue, board.id, bundledRules());
         }
         const next = diagramForBlocks(diagram, state.context, this.before, setups);
+        const revised = revisionChanges(next, state.context, this.before, setups);
         this.before = new Map(setups.map(s => [s.id, s.values]));
         this.buses = state.buses;
         if (next === this.current()) this.diagram = next;
         else this.publish(next, true);
+        if (revised.length) this.apply(revised, state, this.eventGroup);
         this.regrey(state);
     }
 
@@ -337,10 +341,11 @@ class PartSyncController {
      * Makes the block changes on the workspace, as one undo step of the Code tab.
      * @param {Array.<object>} changes - from `blockChangesForDiagram`
      * @param {object} state - links and context
+     * @param {string} [undoGroup] - the undo step it belongs to; else one of its own
      */
-    apply (changes, state) {
+    apply (changes, state, undoGroup = '') {
         const {ScratchBlocks, workspace} = this;
-        const group = ScratchBlocks.utils.idGenerator.genUid();
+        const group = undoGroup || ScratchBlocks.utils.idGenerator.genUid();
         ScratchBlocks.Events.setGroup(group);
         let diagram = this.diagram;
         try {

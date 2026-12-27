@@ -706,7 +706,7 @@ one the pack has one such part. `params` maps arguments to the part's number par
 address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL, or the SPI bus its SCK and MOSI,
 are wired to, `pins` to its pins. `supply` lists the arguments of `pins` that may be `None`: that pin of the part is
 wired to its supply then. `alternatives` lists other parts the same block sets up (an older revision, which may lack
-a `supply` pin). The editor keeps the block and the part in step, and greys out blocks that name a part no running
+a `supply` pin), and `variant` is the argument that chooses between them (its menu's values are the part ids). The editor keeps the block and the part in step, and greys out blocks that name a part no running
 setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
 
 Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block
@@ -1036,8 +1036,8 @@ sit, `offset` the pitches to skip before the first pad. `direction` is the way a
 `unlabelled: true` leaves the pad names off the drawing. `layoutPart(part)` computes the pad positions.
 
 **`params`.** Values the user sets on a placed part, by camelCase id. `type` is `number` (with optional `min`,
-`max`, `units` such as `{ Ω: 1, kΩ: 1000 }` and `presets`), `choice` (with `options`) or `boolean`; `label`
-and `default` are required. A property of another type is refused, and so is a number's default outside
+`max`, `units` such as `{ Ω: 1, kΩ: 1000 }` and `presets`), `choice` (with `options`, and optional
+`optionNotes`: what stands after an option in the menu, in every language) or `boolean`; `label` and `default` are required. A property of another type is refused, and so is a number's default outside
 `min` and `max`. A pin's `volts`, `tolerates` or `current` may name a number parameter
 (`volts: $voltage`, as the bundled `power-supply` does). The values are saved in the instance's `config` in
 the base unit; `resolvePart(part, config)` gives the part as the checker reads it for one instance.
