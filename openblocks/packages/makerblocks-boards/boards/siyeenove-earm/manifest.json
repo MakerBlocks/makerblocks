@@ -1,0 +1,316 @@
+{
+  "manifestVersion": 1,
+  "id": "siyeenove-earm",
+  "deviceId": "siyeenoveearm",
+  "name": "siyeenove eArm",
+  "vendor": "siyeenove",
+  "status": "wip",
+  "description": "A robot arm to build yourself: four servos, two joysticks, a buzzer and an ESP32-C3 board with Wi-Fi and Bluetooth that runs on a battery.",
+  "mcu": "ESP32-C3",
+  "icon": "icon.svg",
+  "tags": [
+    "microPython"
+  ],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://github.com/siyeenove/E1R0000",
+  "programMode": [
+    "upload"
+  ],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": [
+      "USB\\VID_1A86&PID_7523"
+    ],
+    "probe": {
+      "bannerPrefix": "siyeenove eArm"
+    },
+    "recovery": [
+      "reset-pulse"
+    ],
+    "updateButton": "the left joystick (pushed in)"
+  },
+  "blocks": "blocks.json",
+  "blocksVersion": 1,
+  "python": {
+    "module": "makerblocks",
+    "imports": [
+      "from makerblocks import *"
+    ],
+    "setup": "import random\nimport math\nimport machine\n\n"
+  },
+  "pins": [
+    {
+      "name": "IO18",
+      "id": 18,
+      "gpio": 18,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart"
+      ]
+    },
+    {
+      "name": "IO19",
+      "id": 19,
+      "gpio": 19,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart"
+      ]
+    },
+    {
+      "name": "IO0",
+      "function": "left joystick",
+      "id": 0,
+      "gpio": 0,
+      "capabilities": [
+        "adc"
+      ],
+      "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO1",
+      "function": "left joystick",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": [
+        "adc"
+      ],
+      "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO2",
+      "function": "right joystick",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": [
+        "adc"
+      ],
+      "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO3",
+      "function": "right joystick",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": [
+        "adc"
+      ],
+      "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO4",
+      "function": "servo A",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": [
+        "digital",
+        "pwm"
+      ],
+      "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO5",
+      "function": "servo B",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": [
+        "digital",
+        "pwm"
+      ],
+      "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO6",
+      "function": "servo C",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": [
+        "digital",
+        "pwm"
+      ],
+      "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
+    },
+    {
+      "name": "IO7",
+      "function": "servo D",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": [
+        "digital",
+        "pwm"
+      ],
+      "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
+    }
+  ],
+  "features": [
+    "buttons-2",
+    "servos-4",
+    "joysticks-2",
+    "audio-out",
+    "pins-12",
+    "gpio",
+    "pwm",
+    "adc",
+    "i2c",
+    "uart",
+    "spi",
+    "onewire",
+    "wifi",
+    "wifi-direct",
+    "espnow",
+    "ble",
+    "bootloader-cmd",
+    "fat-vfs"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 18,
+        "scl": 19,
+        "freq": 100000,
+        "name": "servo header (SDA IO18, SCL IO19)"
+      }
+    ],
+    "onewire": {
+      "pins": [
+        18,
+        19
+      ]
+    }
+  },
+  "engines": {
+    "beeper": {
+      "count": 1,
+      "audio": true,
+      "builtin": true,
+      "implicit": [
+        1
+      ]
+    },
+    "i2c": {
+      "count": 1,
+      "implicit": [
+        1
+      ]
+    },
+    "uart": {
+      "count": 1
+    },
+    "pwm": {
+      "count": 2
+    },
+    "buzzer": {
+      "count": 1,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  },
+  "settings": [
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "board",
+      "reads": "wifi",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. New firmware needs the cable, except with the Wireless updates firmware.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "of": "ota-ssid",
+      "secret": true,
+      "label": "Wi-Fi Password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
+        }
+      ]
+    }
+  ]
+}

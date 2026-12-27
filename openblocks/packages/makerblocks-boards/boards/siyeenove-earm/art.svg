@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 290">
+  <rect x="1" y="1" width="438" height="288" rx="14" fill="#0f5a2c" stroke="#c1ccda" stroke-width="2"/>
+  <g fill="none" stroke="#c1ccda" stroke-width="2"><circle cx="22" cy="22" r="8"/><circle cx="418" cy="22" r="8"/><circle cx="22" cy="268" r="8"/><circle cx="418" cy="268" r="8"/></g>
+  <rect x="54" y="2" width="76" height="94" rx="3" fill="#c1ccda"/><text x="92" y="62" font-family="sans-serif" font-size="14" font-weight="bold" fill="#0f141b" text-anchor="middle">ESP32-C3</text>
+  <rect x="2" y="184" width="42" height="50" rx="4" fill="#c1ccda"/><text x="54" y="213" font-family="sans-serif" font-size="12" fill="#ffffff">USB</text>
+  <rect x="152" y="122" width="50" height="50" rx="8" fill="#3b4350"/><text x="177" y="151" font-family="sans-serif" font-size="10" fill="#ffffff" text-anchor="middle">buzzer</text>
+  <rect x="190" y="186" width="68" height="20" rx="3" fill="#e8ecf1"/><g fill="#d7263d"><rect x="197" y="191" width="8" height="10"/><rect x="213" y="191" width="8" height="10"/><rect x="229" y="191" width="8" height="10"/><rect x="245" y="191" width="8" height="10"/></g>
+  <rect x="382" y="176" width="34" height="74" rx="3" fill="#8d96a3"/><rect x="414" y="196" width="24" height="16" rx="2" fill="#0f141b"/><text x="376" y="218" font-family="sans-serif" font-size="12" fill="#ffffff" text-anchor="end">ON</text>
+</svg>

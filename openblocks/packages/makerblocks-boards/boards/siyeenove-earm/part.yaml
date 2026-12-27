@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The control board of the siyeenove eArm as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pins come from
+# manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from above with the USB socket on the left, from the drawing in the maker's guide and the schematic (2024-09-12), read on
+# 2026-12-27. The order of the pads within a row is the schematic's and is not checked on a board.
+#
+# - The servo header has three pads for each servo: ground, 5 V and the signal. The arm's servos take four of the six.
+# - The joysticks' two rows (3.3 V, ground and three signals each) are along the bottom edge. A stick pushed all the way joins its
+#   signal to 3.3 V or to ground, so a pin used as an output there would be shorted.
+# - 5 V comes from the battery through the switch: with the switch off there is none, whatever is plugged into the USB socket.
+# - The serial header (5V, GND, RX, TX) shares its two signals with the USB socket, which is the console: it is left out.
+part: 1
+id: siyeenove-earm
+name: siyeenove eArm
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: false
+outline: { shape: rect, width: 44, height: 29 }
+pinDefaults:
+  # ESP32-C3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: ground, side: top, offset: 18, step: 2, inset: 1, pins: [GND, GND2, GND3, GND4, GND5, GND6] }
+  - { id: power, side: top, offset: 18, step: 2, inset: 3, pins: [5V, 5V2, 5V3, 5V4, 5V5, 5V6] }
+  - { id: signal, side: top, offset: 18, step: 2, inset: 5, pins: [IO4, IO5, IO6, IO7, IO18, IO19] }
+  - { id: joysticks, side: bottom, offset: 15, step: 2, inset: 1, pins: [GND7, 3V3, IO0, IO1] }
+  - { id: joysticks2, side: bottom, offset: 25, step: 2, inset: 1, pins: [GND8, 3V32, IO2, IO3] }
+pins:
+  IO4: { type: io, silk: A }
+  IO5: { type: io, silk: B }
+  IO6: { type: io, silk: C }
+  IO7: { type: io, silk: D }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: io, silk: '19' }
+  IO0: { type: io, silk: '0' }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2', tags: [strapping] }
+  IO3: { type: io, silk: '3' }
+  5V: { type: power-out, volts: 5, current: 2, note: 'From the battery: live only while the switch is on.' }
+  5V2: { type: power-out, volts: 5, silk: 5V }
+  5V3: { type: power-out, volts: 5, silk: 5V }
+  5V4: { type: power-out, volts: 5, silk: 5V }
+  5V5: { type: power-out, volts: 5, silk: 5V }
+  5V6: { type: power-out, volts: 5, silk: 5V }
+  3V3: { type: power-out, volts: 3.3, current: 0.5 }
+  3V32: { type: power-out, volts: 3.3, silk: 3V3 }
+  GND: { type: ground }
+  GND2: { type: ground, silk: GND }
+  GND3: { type: ground, silk: GND }
+  GND4: { type: ground, silk: GND }
+  GND5: { type: ground, silk: GND }
+  GND6: { type: ground, silk: GND }
+  GND7: { type: ground, silk: GND }
+  GND8: { type: ground, silk: GND }
+internal:
+  - [GND, GND2, GND3, GND4, GND5, GND6, GND7, GND8]
+  - [5V, 5V2, 5V3, 5V4, 5V5, 5V6]
+  - [3V3, 3V32]
+controls:
+  RESET: { kind: button, at: [9.6, 23.8], label: RST, note: 'Restarts the board.' }

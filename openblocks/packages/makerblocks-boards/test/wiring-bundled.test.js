@@ -112,6 +112,7 @@ describe('bundled parts', () => {
       'seven-segment-4digit',
       'seven-segment-digit',
       'sht3x',
+      'siyeenove-earm',
       'siyeenove-pybit',
       'slide-potentiometer',
       'slide-switch',
