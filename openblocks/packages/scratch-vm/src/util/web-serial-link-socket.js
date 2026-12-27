@@ -559,8 +559,10 @@ class WebSerialLinkSocket {
             if (options.wifi) {
                 deviceLink().setWifiTarget(Object.assign({}, options.wifi, {code: tidyCode(options.wifi.code || '')}));
             }
-            // the code is for the board that asked for it: no need to pick it from the browser's list again
-            if (bluetooth.code && lastPort && lastPort.getBridgeInfo) port = lastPort;
+            // the code is for the board that asked for it: no need to pick it from the browser's list again. Nor is
+            // there for the board of the last session: the browser does not list the Bluetooth devices it granted
+            const sameDevice = bluetooth.code || (options.reusePort && transport === 'ble');
+            if (sameDevice && lastPort && lastPort.getBridgeInfo) port = lastPort;
             if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
@@ -897,6 +899,8 @@ class WebSerialLinkSocket {
         // A scan is also how the editor recovers after the board reset: re-open the port when it came back.
         await this._ensureSession();
         if (signal.aborted) throw scanCancelled();
+        // An install follows: what is on the board is about to be replaced, and it may not answer at all.
+        if (params.identify === false) return null;
         const {info, name} = await this._classifyBoard(signal);
         if (signal.aborted) throw scanCancelled();
         this._reportBoard(name);

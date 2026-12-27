@@ -986,6 +986,31 @@ test('open({reusePort}) asks after all when the last port is gone', async t => {
     t.end();
 });
 
+test('open({reusePort}) of a Bluetooth board: the same device, though the browser does not list it', async t => {
+    const bluetooth = Object.assign(new FakeSerialPort({}), {getBridgeInfo: () => null});
+    WebSerialLinkSocket.setPortProviderForTests(() => Promise.resolve(bluetooth));
+    const a = bareSocket();
+    a.socket.open({transport: 'ble'});
+    await a.opened;
+    a.socket.close();
+    WebSerialLinkSocket.setPortProviderForTests(null);
+    let asked = 0;
+    WebSerialLinkSocket.setDeviceLinkForTests(Object.assign({}, require('@makerblocks/device-link'), {
+        requestPort: () => {
+            asked++;
+            return Promise.reject(new Error('the chooser'));
+        },
+        reacquirePort: () => Promise.resolve(null)
+    }));
+    const b = bareSocket();
+    b.socket.open({transport: 'ble', reusePort: true});
+    await b.opened;
+    t.equal(asked, 0);
+    b.socket.close();
+    WebSerialLinkSocket.setDeviceLinkForTests(null);
+    t.end();
+});
+
 // ---- a board on stock MicroPython with a flat filesystem (the BBC micro:bit, as measured on a V2) ----
 
 const MICROBIT_LINK = {

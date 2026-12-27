@@ -297,7 +297,8 @@ class CommonPeripheral {
      * @param {Array.<string>} pnpidList - the array of pnp id list
      * @param {bool} listAll - whether to list all connectable devices
      * @param {object} [options] - `{reusePort}`: open the port the last session used (connect flow decision 21);
-     * `{transport}`: `serial`, `usb` or `ble`, as the person chose in the connect dialog
+     * `{transport}`: `serial`, `usb` or `ble`, as the person chose in the connect dialog; `{identify: false}`: only
+     * open the port, for an install on a board that does not answer
      */
     scan (pnpidList, listAll, options) {
         if (this._serialport) {
@@ -309,6 +310,7 @@ class CommonPeripheral {
             },
             firmware: this.firmware,
             link: this.link,
+            identify: !(options && options.identify === false),
             reusePort: Boolean(options && options.reusePort),
             transport: (options && options.transport) || null,
             // the board on the network, for `transport` wifi: `{name, address, code}`
