@@ -34,12 +34,11 @@ import FileManager from '../../containers/file-manager.jsx'; // MakerBlocks: fil
 import {
     openTipsLibrary,
     openDebugModal,
-    openDeviceLibrary,
     openConnectionModal,
     openUploadProgress
 } from '../../reducers/modals';
 import {showAlertWithTimeout} from '../../reducers/alerts';
-import {setRealtimeConnection} from '../../reducers/connection-modal';
+import {setConnectionModalExtensionId, setRealtimeConnection} from '../../reducers/connection-modal';
 import {setCodePanelVisible} from '../../reducers/code';
 import {saveCodePanelVisible} from '../../lib/makerblocks-code-panel';
 import {setStageSize} from '../../reducers/stage-size';
@@ -202,11 +201,7 @@ class MenuBar extends React.Component {
     }
     // ---- OpenBlock / MakerBlocks hardware controls ----
     handleOpenConnectionModal () {
-        if (this.props.deviceId) {
-            this.props.onOpenConnectionModal();
-        } else {
-            this.props.onNoDeviceSelected();
-        }
+        this.props.onOpenConnectionModal();
     }
     handleToggleProgramMode () {
         const toRealtime = !this.props.isRealtimeMode;
@@ -432,13 +427,14 @@ class MenuBar extends React.Component {
                             restoreOptionMessage={this.restoreOptionMessage}
                             depth={1}
                         />
-                        {/* OpenBlock / MakerBlocks: device selector, connection state, code button */}
+                        {/* OpenBlock / MakerBlocks: the board and its connection, code button */}
                         <DeviceMenu
                             deviceName={this.props.deviceName}
                             peripheralName={this.props.peripheralName}
                             isCodePanelVisible={this.props.isCodePanelVisible}
                             isRealtimeMode={this.props.isRealtimeMode}
-                            onOpenDeviceLibrary={this.props.onOpenDeviceLibrary}
+                            isConnecting={this.props.isConnecting}
+                            vm={this.props.vm}
                             onOpenConnectionModal={this.handleOpenConnectionModal}
                             onToggleCodePanel={this.handleToggleCodePanel}
                         />
@@ -735,13 +731,12 @@ MenuBar.propTypes = {
     deviceId: PropTypes.string,
     deviceName: PropTypes.string,
     peripheralName: PropTypes.string,
+    isConnecting: PropTypes.bool,
     isCodePanelVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     stageSizeMode: PropTypes.string,
-    onOpenDeviceLibrary: PropTypes.func,
     onOpenConnectionModal: PropTypes.func,
     onOpenUploadProgress: PropTypes.func,
-    onNoDeviceSelected: PropTypes.func,
     onNoPeripheralIsConnected: PropTypes.func,
     onSetRealtimeConnection: PropTypes.func,
     onSetCodePanelVisible: PropTypes.func,
@@ -838,6 +833,7 @@ const mapStateToProps = (state, ownProps) => {
         deviceId: state.scratchGui.device?.deviceId ?? null,
         deviceName: state.scratchGui.device?.deviceName ?? null,
         peripheralName: state.scratchGui.connectionModal?.peripheralName ?? null,
+        isConnecting: state.scratchGui.connectionModal?.isConnecting ?? false,
         isCodePanelVisible: state.scratchGui.code?.isCodePanelVisible ?? false,
         isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true,
         stageSizeMode: state.scratchGui.stageSize?.stageSize,
@@ -876,10 +872,12 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
     onSeeCommunity: ownProps.onSeeCommunity ?? (() => dispatch(setPlayer(true))),
     onSetTimeTravelMode: mode => dispatch(setTimeTravel(mode)),
     // OpenBlock / MakerBlocks
-    onOpenDeviceLibrary: () => dispatch(openDeviceLibrary()),
-    onOpenConnectionModal: () => dispatch(openConnectionModal()),
+    // the board's panel; a Scratch extension's connection opens the same window from its blocks
+    onOpenConnectionModal: () => {
+        dispatch(setConnectionModalExtensionId(null));
+        dispatch(openConnectionModal());
+    },
     onOpenUploadProgress: () => dispatch(openUploadProgress()),
-    onNoDeviceSelected: () => showAlertWithTimeout(dispatch, 'selectADeviceFirst'),
     onNoPeripheralIsConnected: () => showAlertWithTimeout(dispatch, 'connectAPeripheralFirst'),
     onSetRealtimeConnection: isConnected => dispatch(setRealtimeConnection(isConnected)),
     onSetStageLarge: () => dispatch(setStageSize(STAGE_SIZE_MODES.large))

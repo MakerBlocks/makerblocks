@@ -41,6 +41,7 @@ const openWithMicrobit = async (page, board) => {
     await page.waitForFunction(() => window.__makerblocksTestHooks && window.__makerblocksTestHooks.useFakeSerialPort);
     await page.evaluate(options => window.__makerblocksTestHooks.useFakeSerialPort(options), board);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#bbcmicrobit').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -49,6 +50,7 @@ const openWithMicrobit = async (page, board) => {
 
 const connect = async page => {
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
 };
 

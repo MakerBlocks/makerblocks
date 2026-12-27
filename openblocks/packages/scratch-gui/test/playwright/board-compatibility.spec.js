@@ -16,7 +16,7 @@ test.beforeEach(async ({page}) => {
  * OpenBlock / MakerBlocks connect flow (docs/design-connect-flow.md, TODO 79) over device-link's fake board: what
  * the board answers to `makerblocks_board.info()` / `makerblocks_board.api()` decides the step the connection dialog
  * shows (unknown software, unknown board, switch board, the version dialog), its buttons, the connected step's
- * board information and, after Go to Editor, the banner and the Upload button.
+ * board information and, once connected, the banner and the Upload button.
  *
  * `useFakeSerialPort(options)` takes the FakeBoard options: `boardInfo` (the info() dict; absent = a bare
  * MicroPython with only os.uname()), `boardApi` (the api.json; absent = no api()), `probe` (the bus table).
@@ -82,6 +82,7 @@ const openWithFakeBoard = async (page, fake) => {
         hooks.useFakeSerialPort(boardOptions);
     }, fake);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     const card = page.locator('button#makerblocks').first();
     await expect(card).toBeVisible();
     await card.click();
@@ -97,6 +98,7 @@ const openWithFakeBoard = async (page, fake) => {
  */
 const connectAndExpect = async (page, outcome) => {
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     const step = page.getByTestId('connect-outcome');
     await expect(step).toHaveAttribute('data-outcome', outcome, {timeout: 20000});
     return step;
@@ -189,7 +191,7 @@ test.describe('Offline mode', () => {
     test('picking a board lands in the editor with nothing verified and no connection', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {});
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
-        await expect(page.getByTestId('connection-status')).toContainText('Offline');
+        await expect(page.getByTestId('connection-status')).toHaveAttribute('title', 'SpotPear C3-1.44: Offline');
         await expect(uploadButton(page)).toBeDisabled();
         await expect(uploadButton(page)).toHaveAttribute('title', 'Connect a board to upload');
         await expect(page.getByTestId('console-status')).toContainText('Offline');
@@ -349,17 +351,13 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
     test('up to date: no dialog to answer, it connects and a toast says so (decision 14)', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '__bundled_api__'});
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         const toast = await expectConnected(page, 'up to date');
         await expect(toast).toContainText(await editorImage(page));
         await expect(toast).toHaveAttribute('data-tone', 'ok');
         await expect(uploadButton(page)).toBeEnabled();
         await expect(banner(page)).toHaveCount(0);
-        // the details stay one click away: the connection button opens the connected step
-        await page.getByTestId('connection-status').click();
-        await expect(page.getByTestId('connected-board-info').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
-        await expect(page.getByTestId('connected-board-features')).toContainText('display-128x128');
-        await page.getByRole('button', {name: 'Go to Editor'}).click();
-        // and under Settings > Board settings > Board information
+        // the details are under Settings > Board settings > Board information
         await openFromBoardMenu(page, 'board-info-item');
         await expect(page.getByTestId('board-info').getByTestId('version-board-name')).toHaveText('Spotpear C3-1.44 MiniTV');
         await expect(page.getByTestId('board-info-features')).toContainText('display-128x128');
@@ -540,9 +538,12 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         // next scan waits for it instead of failing with "The port is already open".
         const pageErrors = await openWithFakeBoard(page, {boardInfo: INFO, apiVersion: '__bundled_api__', deaf: true});
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         await expect(page.getByText('Looking for the board and checking it')).toBeVisible();
-        await expect(page.getByTestId('connect-back')).toHaveText('Stay offline');
-        await page.getByTestId('connect-back').click();
+        await page.getByTestId('connect-cancel').click(); // back to the panel (decision 45)
+        await expect(page.getByTestId('connect-panel')).toBeVisible();
+        await expect(page.getByTestId('connect-failure')).toHaveCount(0);
+        await page.getByTestId('connect-cancel').click(); // and out of it
         await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
         await page.waitForFunction(() => window.__makerblocksTestHooks.fakePort.readable === null, null, {timeout: 10000});
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'false');
@@ -550,6 +551,7 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
         expect(await resets()).toBe(0); // nothing pulsed the board behind the closed dialog
         // The second scan runs the ladder (the pulse revives the deaf board): up to date, it connects by itself.
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         await expectConnected(page);
         expect(await resets()).toBe(1);
         expect(pageErrors).toEqual([]);

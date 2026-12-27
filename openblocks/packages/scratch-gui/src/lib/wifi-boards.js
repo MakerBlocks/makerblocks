@@ -52,13 +52,6 @@ const saveBoard = board => {
  */
 const forgetBoard = board => store(savedBoards().filter(entry => !same(entry, board)));
 
-/**
- * @param {string} boardId - a board's manifest id
- * @returns {boolean} whether the editor knows a board of this kind that takes programs over Wi-Fi
- */
-const knownOnWifi = boardId => savedBoards()
-    .some(entry => entry.wifi !== false && (!entry.boardId || entry.boardId === boardId));
-
 const CODES_KEY = 'makerblocks.bluetoothCodes';
 
 /**
@@ -111,7 +104,7 @@ const followBoards = vm => {
 /**
  * React hook: the saved boards of a kind, each with whether it answers now (`online`: true, false, or null while it is
  * asked).
- * @param {?string} boardId - the selected board
+ * @param {?string} boardId - the selected board; null: any
  * @param {function} [look] - device-link's `lookForBoard`, for tests
  * @returns {{boards: Array.<object>, forget: function}} the boards
  */
@@ -140,4 +133,4 @@ const useWifiBoards = (boardId, look = lookForBoard) => {
     };
 };
 
-export {followBoards, forgetBoard, knownOnWifi, saveBoard, savedBluetoothCodes, savedBoards, useWifiBoards};
+export {followBoards, forgetBoard, saveBoard, savedBluetoothCodes, savedBoards, useWifiBoards};

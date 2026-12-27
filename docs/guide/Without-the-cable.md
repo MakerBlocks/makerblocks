@@ -28,7 +28,8 @@ program again afterwards. The editor says so before it installs.
    It tells you what is wrong: the password, a network the board does not find, or a computer that does not reach the
    board. When it works, the board keeps the network and joins it at every start. (You can also click **Save to board**
    without a test.)
-4. From now on: **Connect > Wi-Fi**, choose the board in the list, and upload as usual.
+4. From now on: click the board's name in the menu bar, then **Wi-Fi**, choose the board in the list, and upload as
+   usual.
 
 You can do the same right after installing the firmware: the last screen shows everything about the board (its name on the
 network, its Bluetooth name, its code) and has a **Test Wi-Fi** button, which asks for your network if it knows none.
@@ -51,7 +52,8 @@ Good to know:
 
 ## Over Bluetooth
 
-On the S3 boards this is on already: **Connect > Bluetooth**, then choose `MakerBlocks-...`. Programs take a few seconds,
+On the S3 boards this is on already: click the board's name in the menu bar, then **Bluetooth**, and choose
+`MakerBlocks-...` in the browser's list. Programs take a few seconds,
 new firmware several minutes; Wi-Fi is much faster. You can turn it off in the General settings, and try it there with
 **Test Bluetooth** while the cable stays connected. A computer the board has not met yet is asked for the board's code.
 

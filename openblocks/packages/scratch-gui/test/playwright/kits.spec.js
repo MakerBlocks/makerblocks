@@ -24,6 +24,7 @@ const chooseKit = async page => {
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     // the kit follows its board in the library
     const tiles = await page.locator('button[id^="bbcmicrobit"]').evaluateAll(buttons => buttons.map(b => b.id));
     expect(tiles.slice(0, 2)).toEqual(['bbcmicrobit', 'bbcmicrobit-kit-microbit-pybit']);

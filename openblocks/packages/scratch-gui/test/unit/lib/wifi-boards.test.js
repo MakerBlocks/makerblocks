@@ -1,6 +1,6 @@
 import EventEmitter from 'events';
 
-import {followBoards, forgetBoard, knownOnWifi, saveBoard, savedBluetoothCodes, savedBoards} from '../../../src/lib/wifi-boards';
+import {followBoards, forgetBoard, saveBoard, savedBluetoothCodes, savedBoards} from '../../../src/lib/wifi-boards';
 import {whereIs} from '../../../src/components/connection-modal/wifi-boards.jsx';
 
 beforeEach(() => window.localStorage.clear());
@@ -35,13 +35,10 @@ describe('the boards this browser can reach over Wi-Fi', () => {
         expect(savedBoards()).toEqual([
             {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box', wifi: true}
         ]);
-        expect(knownOnWifi('board of spotpears3box')).toBe(true);
-        expect(knownOnWifi('another board')).toBe(false);
         runtime.emit('BOARD_LINK', Object.assign({}, link, {wifi: false, code: ''}));
         expect(savedBoards()).toEqual([
             {name: 'makerblocks-1a2b', code: '12345678', boardId: 'board of spotpears3box', wifi: false}
         ]);
-        expect(knownOnWifi('board of spotpears3box')).toBe(false);
         stop();
         expect(runtime.listenerCount('BOARD_LINK')).toBe(0);
     });

@@ -1,8 +1,7 @@
 @import "../../css/colors.css";
 @import "../../css/units.css";
 
-.device-button,
-.connection-button {
+.board-button {
     max-width: $menu-bar-item-max-width;
 }
 
@@ -13,16 +12,26 @@
     white-space: nowrap;
 }
 
-.device-icon {
-    height: 20px;
-}
-
-.connected-icon {
-    height: 20px;
-}
-
-.unconnected-icon {
+.board-icon {
     width: 20px;
+    height: 20px;
+}
+
+.board-icon-connecting {
+    animation: board-connecting 1.2s ease-in-out infinite;
+}
+
+@keyframes board-connecting {
+    50% {
+        opacity: 0.35;
+        transform: scale(0.8);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .board-icon-connecting {
+        animation: none;
+    }
 }
 
 .upload-firmware-icon {

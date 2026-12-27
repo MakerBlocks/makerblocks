@@ -42,6 +42,7 @@ const openWith = async (page, type) => {
         return id;
     }, [BOARD, type]);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
     await expect(page.getByTestId('code-panel-button')).toBeVisible({timeout: 15000});
@@ -62,6 +63,7 @@ const closeMenus = async page => {
 
 const connect = async page => {
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     const useAsItIs = page.getByTestId('connect-ok');
     await expect.poll(async () => {
         if (await useAsItIs.isVisible()) await useAsItIs.click();

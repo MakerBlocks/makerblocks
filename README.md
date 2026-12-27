@@ -390,8 +390,8 @@ such a block is in use.
 
 Three ways, all ending in the same validated, browser-cached board:
 
-* **Add a board from a URL** in the device library ("No device selected" → "+ Add board from URL"): paste
-  the `manifest.json` address.
+* **Add a board from a URL** in the device library ("No device selected" → "Select offline board" →
+  "+ Add board from URL"): paste the `manifest.json` address.
 * **Scan a QR code** in the same dialog: the code holds the manifest URL, or an editor link with
   `?boardurl=`. Nothing is added until you press Add.
 * **A link**: `https://<editor>/?boardurl=https://example.org/my-board/manifest.json` adds and

@@ -353,21 +353,6 @@ const alerts = [
         maxDisplaySecs: 5
     },
     {
-        alertId: 'selectADeviceFirst',
-        alertType: AlertTypes.STANDARD,
-        clearList: ['selectADeviceFirst'],
-        closeButton: true,
-        content: (
-            <FormattedMessage
-                defaultMessage="Please select a device first"
-                description="Message indicating that device is not selected"
-                id="gui.alerts.selectADeviceFirst"
-            />
-        ),
-        level: AlertLevels.WARN,
-        maxDisplaySecs: 5
-    },
-    {
         alertId: 'connectAPeripheralFirst',
         alertType: AlertTypes.STANDARD,
         clearList: ['connectAPeripheralFirst'],

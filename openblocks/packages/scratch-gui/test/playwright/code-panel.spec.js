@@ -33,6 +33,7 @@ const selectC3 = async page => {
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(codeButton(page)).toBeVisible({timeout: 15000});
@@ -64,9 +65,11 @@ const connectFakeBoard = async page => {
         hooks.useFakeSerialPort({boardInfo: JSON.parse(text), boardApi: api});
     }, INFO);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 15000});
     await expect(page.getByTestId('connected-toast')).toBeVisible();
 };
@@ -101,6 +104,7 @@ test.describe('code panel', () => {
         await page.reload();
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(codePanel(page)).toBeVisible({timeout: 15000});

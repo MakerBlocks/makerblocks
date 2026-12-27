@@ -56,10 +56,12 @@ const connectTo = async (page, deviceId, board) => {
     await page.waitForFunction(() => window.__makerblocksTestHooks && window.__makerblocksTestHooks.useFakeSerialPort);
     await page.evaluate(options => window.__makerblocksTestHooks.useFakeSerialPort(options), board);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
     return pageErrors;
 };
@@ -222,10 +224,12 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
         await page.evaluate(options => window.__makerblocksTestHooks.useFakeSerialPort(options),
             Object.assign({}, V2, {micropython: false}));
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#bbcmicrobit').first()
             .click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'unknownSoftware',
             {timeout: 30000});
         await expect(page.getByTestId('connect-flash')).toBeVisible();
@@ -266,10 +270,12 @@ test.describe('The MakerBlocks micro:bit firmware', () => {
                 return text;
             }, machine);
             await page.getByText('No device selected').click();
+            await page.getByTestId('choose-offline-board').click();
             await page.locator('button#makerblocks').first()
                 .click();
             await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
             await page.getByTestId('connection-status').click();
+            await page.getByTestId('connect-transport-cable').click();
             await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true',
                 {timeout: 20000});
             await openFirmware(page);

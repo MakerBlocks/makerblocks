@@ -13,14 +13,10 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
-import {HOTSPOT_ADDRESS} from '../../lib/board-link';
-import {copyEditorAddress, needsSecurePage} from '../../lib/makerblocks-browser';
 import {translateText} from '../../lib/makerblocks-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
 import refreshIcon from './icons/refresh.svg';
-import BoardCode from './board-code.jsx';
-import WifiBoards from './wifi-boards.jsx';
 import styles from './connection-modal.css';
 
 /** The glyph of a dialog button: the back arrow, the flash glyph or the refresh arrows, left of the label. */
@@ -97,6 +93,23 @@ const StayOfflineButton = ({onClick, variant = 'secondary', left}) => (
     </ActionButton>
 );
 StayOfflineButton.propTypes = {left: PropTypes.bool, onClick: PropTypes.func, variant: PropTypes.string};
+
+/** "Cancel": out of the panel, or back to it from an attempt to connect. */
+const CancelButton = ({onClick, left}) => (
+    <ActionButton
+        left={left}
+        testId="connect-cancel"
+        variant="secondary"
+        onClick={onClick}
+    >
+        <FormattedMessage
+            defaultMessage="Cancel"
+            description="Button of the connection dialog that closes it, or stops an attempt to connect"
+            id="gui.connection.cancel"
+        />
+    </ActionButton>
+);
+CancelButton.propTypes = {left: PropTypes.bool, onClick: PropTypes.func.isRequired};
 
 const TONE_CLASS = {
     ok: styles.toneOk,
@@ -419,331 +432,6 @@ const SpinnerRow = ({children}) => (
 );
 SpinnerRow.propTypes = {children: PropTypes.node};
 
-/** The ways to reach a board (lib/connect-transport.js CONNECT_BY), as drawn on the transport step's tiles. */
-const TRANSPORT_GLYPHS = {
-    cable: 'M9 2v4M15 2v4M7 6h10v5a5 5 0 0 1-10 0zM12 16v6',
-    bluetooth: 'M7 7l10 10-5 5V2l5 5L7 17',
-    wifi: 'M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.2a5 5 0 0 1 6 0M12 20h.01'
-};
-
-const TransportGlyph = ({kind}) => (
-    <svg
-        aria-hidden="true"
-        fill="none"
-        height="28"
-        stroke="#6B45BF"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2.2"
-        viewBox="0 0 24 24"
-        width="28"
-    >
-        <path d={TRANSPORT_GLYPHS[kind]} />
-    </svg>
-);
-TransportGlyph.propTypes = {kind: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']).isRequired};
-
-const TRANSPORT_WORDS = {
-    cable: {
-        name: (
-            <FormattedMessage
-                defaultMessage="USB cable"
-                description="Tile of the connection dialog: the board is connected with a USB cable"
-                id="gui.connection.transport.cable"
-            />
-        ),
-        text: (
-            <FormattedMessage
-                defaultMessage="Fastest. Also installs and updates the board software."
-                description="Text of the USB cable tile of the connection dialog"
-                id="gui.connection.transport.cableText"
-            />
-        ),
-        connect: (
-            <FormattedMessage
-                defaultMessage="Connect with USB cable"
-                description="Button of the connection dialog that connects to the board through the USB cable"
-                id="gui.connection.transport.connectCable"
-            />
-        )
-    },
-    bluetooth: {
-        name: (
-            <FormattedMessage
-                defaultMessage="Bluetooth"
-                description="Tile of the connection dialog: the board is reached over Bluetooth"
-                id="gui.connection.transport.bluetooth"
-            />
-        ),
-        text: (
-            <FormattedMessage
-                defaultMessage="No cable. Sending a program takes a few seconds."
-                description="Text of the Bluetooth tile of the connection dialog"
-                id="gui.connection.transport.bluetoothText"
-            />
-        ),
-        connect: (
-            <FormattedMessage
-                defaultMessage="Connect with Bluetooth"
-                description="Button of the connection dialog that connects to the board over Bluetooth"
-                id="gui.connection.transport.connectBluetooth"
-            />
-        )
-    },
-    wifi: {
-        name: (
-            <FormattedMessage
-                defaultMessage="Wi-Fi"
-                description="Tile of the connection dialog: the board is reached over the Wi-Fi network"
-                id="gui.connection.transport.wifi"
-            />
-        ),
-        text: (
-            <FormattedMessage
-                defaultMessage="No cable, anywhere on your network."
-                description="Text of the Wi-Fi tile of the connection dialog"
-                id="gui.connection.transport.wifiText"
-            />
-        ),
-        connect: (
-            <FormattedMessage
-                defaultMessage="Connect with Wi-Fi"
-                description="Button of the connection dialog that connects to the board over the network"
-                id="gui.connection.transport.connectWifi"
-            />
-        )
-    }
-};
-
-/** What the Bluetooth tile reaches: the board itself, a bridge, or either. */
-const BLUETOOTH_REACH = {
-    direct: (
-        <FormattedMessage
-            defaultMessage="Straight to the board"
-            description="Chip of the Bluetooth tile: the board has Bluetooth itself"
-            id="gui.connection.transport.reachDirect"
-        />
-    ),
-    bridge: (
-        <FormattedMessage
-            defaultMessage="Through a bridge"
-            description="Chip of the Bluetooth tile: the board is reached through a Bluetooth bridge"
-            id="gui.connection.transport.reachBridge"
-        />
-    ),
-    both: (
-        <FormattedMessage
-            defaultMessage="The board or a bridge"
-            description="Chip of the Bluetooth tile: the board has Bluetooth itself, or a bridge is used"
-            id="gui.connection.transport.reachBoth"
-        />
-    )
-};
-
-/** What to do when a board is reached in no other way: it makes its own Wi-Fi network (its update mode). */
-const RecoveryMode = () => (
-    <FoldOut
-        label={(
-            <FormattedMessage
-                defaultMessage="Emergency recovery mode"
-                description="Fold-out of the connection dialog: reaching a board through its own Wi-Fi network"
-                id="gui.connection.recovery.title"
-            />
-        )}
-        testId="recovery-mode"
-    >
-        <div
-            className={styles.boardStepDetail}
-            data-testid="recovery-mode-text"
-        >
-            <FormattedMessage
-                defaultMessage="If all else fails, the board can make its own Wi-Fi network (its update mode), and you connect straight to it. Your program does not run meanwhile." // eslint-disable-line @stylistic/max-len
-                description="Emergency recovery mode: what it is"
-                id="gui.connection.recovery.intro"
-            />
-            <ol className={styles.transportTips}>
-                <li>
-                    <FormattedMessage
-                        defaultMessage="Let the board start, then hold {button} for 3 seconds, within the first 6 seconds. Or switch the board off and on three times quickly." // eslint-disable-line @stylistic/max-len
-                        description="Emergency recovery mode, step 1"
-                        id="gui.connection.recovery.start"
-                        values={{button: <strong>{'BOOT'}</strong>}}
-                    />
-                </li>
-                <li>
-                    <FormattedMessage
-                        defaultMessage="Wait about 20 seconds: the board first looks for the Wi-Fi network it knows. If it finds none, it makes its own, {network}." // eslint-disable-line @stylistic/max-len
-                        description="Emergency recovery mode, step 2"
-                        id="gui.connection.recovery.wait"
-                        values={{network: <strong>{'MakerBlocks-XXXX'}</strong>}}
-                    />
-                </li>
-                <li>
-                    <FormattedMessage
-                        defaultMessage="Join that network with this computer. Its password is {word} followed by the board's access code. The board's screen shows it and, while the board is connected by USB, the Board settings do too." // eslint-disable-line @stylistic/max-len
-                        description="Emergency recovery mode, step 3; {word} is MAKE"
-                        id="gui.connection.recovery.join"
-                        values={{word: <strong>{'MAKE'}</strong>}}
-                    />
-                </li>
-                <li>
-                    <FormattedMessage
-                        defaultMessage="Choose “Provide my own name…” in the list above, type {address} and connect."
-                        description="Emergency recovery mode, step 4: the last entry of the list of boards, gui.connection.wifi.ownName" // eslint-disable-line @stylistic/max-len
-                        id="gui.connection.recovery.connect"
-                        values={{address: <strong>{HOTSPOT_ADDRESS}</strong>}}
-                    />
-                </li>
-            </ol>
-            <FormattedMessage
-                defaultMessage="The mode ends when the board restarts, or after 5 minutes without an editor."
-                description="Emergency recovery mode: how it ends"
-                id="gui.connection.recovery.end"
-            />
-        </div>
-    </FoldOut>
-);
-
-/**
- * How is the board connected (docs/design-connect-flow.md decisions 35-39): a tile for each way (USB cable, Bluetooth,
- * Wi-Fi), the last answer marked, and "Remember this" to skip the question next time.
- * @param {object} props - `boardName`, `last` and `remember` (lib/connect-transport.js `rememberedChoice`),
- * `ways` (CONNECT_BY values), `bluetoothReach` (direct | bridge | both), `boardId`, `wifiProblem` (why the last try by
- * Wi-Fi failed), `bluetoothProblem` (the Bluetooth board asks for its code: `{reason, name}`),
- * `onChoose(connectBy, remember, wifi, code)` with the board on the network or the Bluetooth board's code, `onCancel`
- * @returns {React.ReactElement} the step
- */
-const TransportStep = props => {
-    const [selected, setSelected] = useState(props.ways.includes(props.last) ? props.last : props.ways[0]);
-    const [wifi, setWifi] = useState(null);
-    const [remember, setRemember] = useState(props.remember);
-    const [code, setCode] = useState('');
-    const bluetoothCode = selected === 'bluetooth' ? code.trim() : '';
-    const handleConnect = useCallback(() => props.onChoose(selected, remember, selected === 'wifi' ? wifi : null,
-        bluetoothCode || null), [props.onChoose, selected, remember, wifi, bluetoothCode]);
-    const handleCode = useCallback(event => setCode(event.target.value), []);
-    const handleRemember = useCallback(event => setRemember(event.target.checked), []);
-    return (
-        <BoardStep
-            footer={(
-                <React.Fragment>
-                    <StayOfflineButton onClick={props.onCancel} />
-                    <ActionButton
-                        disabled={selected === 'wifi' && !wifi}
-                        testId="connect-transport-go"
-                        variant="primary"
-                        onClick={handleConnect}
-                    >
-                        {TRANSPORT_WORDS[selected].connect}
-                    </ActionButton>
-                </React.Fragment>
-            )}
-        >
-            <Verdict
-                glyph="info"
-                outcome="transport"
-                text={selected === 'wifi' || bluetoothCode ? null : (
-                    <FormattedMessage
-                        defaultMessage="The browser will then show a list to pick the board from."
-                        description="Sentence under the heading of the connection dialog's transport step"
-                        id="gui.connection.transport.text"
-                    />
-                )}
-                title={(
-                    <FormattedMessage
-                        defaultMessage="How is the board connected?"
-                        description="Heading of the connection dialog step that asks for the USB cable or Bluetooth"
-                        id="gui.connection.transport.title"
-                    />
-                )}
-                tone="plain"
-            />
-            <div
-                className={styles.transportTiles}
-                role="radiogroup"
-            >
-                {props.ways.map(kind => (
-                    <button
-                        aria-checked={selected === kind}
-                        className={classNames(styles.transportTile,
-                            {[styles.transportTileSelected]: selected === kind})}
-                        data-testid={`connect-transport-${kind}`}
-                        key={kind}
-                        role="radio"
-                        // eslint-disable-next-line react/jsx-no-bind
-                        onClick={() => setSelected(kind)}
-                    >
-                        <TransportGlyph kind={kind} />
-                        <span className={styles.transportTileName}>{TRANSPORT_WORDS[kind].name}</span>
-                        <span className={styles.transportTileText}>{TRANSPORT_WORDS[kind].text}</span>
-                        <span className={styles.transportTileChips}>
-                            {props.last === kind ? (
-                                <span className={classNames(styles.transportChip, styles.transportChipLast)}>
-                                    <FormattedMessage
-                                        defaultMessage="Last used"
-                                        description="Chip of the connection dialog's transport tile used last time"
-                                        id="gui.connection.transport.lastUsed"
-                                    />
-                                </span>
-                            ) : null}
-                            {kind === 'bluetooth' ? (
-                                <span className={styles.transportChip}>{BLUETOOTH_REACH[props.bluetoothReach]}</span>
-                            ) : null}
-                        </span>
-                    </button>
-                ))}
-            </div>
-            {selected === 'bluetooth' && props.bluetoothProblem ? (
-                <BoardCode
-                    kind="bluetooth"
-                    problem={props.bluetoothProblem}
-                    value={code}
-                    onChange={handleCode}
-                    onSubmit={handleConnect}
-                />
-            ) : null}
-            {selected === 'wifi' ? (
-                <React.Fragment>
-                    <WifiBoards
-                        boardId={props.boardId}
-                        last={props.wifiLast}
-                        problem={props.wifiProblem}
-                        onSelect={setWifi}
-                        onSubmit={handleConnect}
-                    />
-                    <RecoveryMode />
-                </React.Fragment>
-            ) : <label className={styles.transportRemember}>
-                <input
-                    checked={remember}
-                    data-testid="connect-transport-remember"
-                    type="checkbox"
-                    onChange={handleRemember}
-                />
-                <FormattedMessage
-                    defaultMessage="Remember this for the {board}"
-                    description="Check box of the connection dialog: next time connect the same way without asking"
-                    id="gui.connection.transport.remember"
-                    values={{board: props.boardName}}
-                />
-            </label>}
-        </BoardStep>
-    );
-};
-TransportStep.propTypes = {
-    bluetoothProblem: PropTypes.shape({name: PropTypes.string, reason: PropTypes.string}),
-    bluetoothReach: PropTypes.oneOf(['direct', 'bridge', 'both']).isRequired,
-    boardId: PropTypes.string,
-    boardName: PropTypes.node,
-    last: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
-    onCancel: PropTypes.func.isRequired,
-    onChoose: PropTypes.func.isRequired,
-    remember: PropTypes.bool,
-    ways: PropTypes.arrayOf(PropTypes.string).isRequired,
-    wifiLast: PropTypes.object,
-    wifiProblem: PropTypes.string
-};
-
 const IDENTIFYING_TEXT = (
     <FormattedMessage
         defaultMessage="Looking for the board and checking it…"
@@ -806,70 +494,22 @@ const BluetoothHints = () => (
     </React.Fragment>
 );
 
-const USE_CABLE_LABEL = (
-    <FormattedMessage
-        defaultMessage="Use the USB cable instead"
-        description="Button of the connection dialog that connects through the USB cable instead of Bluetooth"
-        id="gui.connection.bluetooth.useCable"
-    />
-);
-const ANOTHER_WAY_LABEL = (
-    <FormattedMessage
-        defaultMessage="Connect another way"
-        description="Button of the connection dialog that asks again how the board is connected"
-        id="gui.connection.transport.anotherWay"
-    />
-);
 /**
- * @param {?string} connectBy - how the dialog is connecting (CONNECT_BY)
- * @param {Array.<string>} [ways] - the ways there are: with the cable as the only other one, it is named
- * @returns {React.ReactElement} "Connect another way", or "Use the USB cable instead"
- */
-const otherWayLabel = (connectBy, ways) => (connectBy === 'bluetooth' && !(ways && ways.length > 2) ?
-    USE_CABLE_LABEL : ANOTHER_WAY_LABEL);
-
-/** Back to the other route, or to the question when there are several (`handleOtherWay`). */
-const OtherWayButton = ({connectBy, onClick, ways}) => (
-    <ActionButton
-        testId="connect-other-way"
-        variant="secondary"
-        onClick={onClick}
-    >
-        {otherWayLabel(connectBy, ways)}
-    </ActionButton>
-);
-OtherWayButton.propTypes = {
-    connectBy: PropTypes.string,
-    onClick: PropTypes.func.isRequired,
-    ways: PropTypes.arrayOf(PropTypes.string)
-};
-
-/**
- * Looking for the board on the port and identifying it. Over Bluetooth: what to pick in the browser's list, the
- * cable as a link under the tips and *Show the list again*; by cable, when Bluetooth was offered, *Connect another
- * way*.
- * @param {object} props - `connectBy`, `switchingTo`, `onCancel`, `onOtherWay`, `onRetry`
+ * Looking for the board and identifying it. Over Bluetooth: what to pick in the browser's list, and *Show the list
+ * again*. Cancel stops the attempt and goes back to the panel (decision 45).
+ * @param {object} props - `connectBy`, `switchingTo`, `onBack`, `onRetry`
  * @returns {React.ReactElement} the step
  */
 const IdentifyStep = props => {
     const bluetooth = props.connectBy === 'bluetooth' && !props.switchingTo;
-    const anotherWay = !bluetooth && Boolean(props.onOtherWay);
     return (
         <BoardStep
             footer={(
                 <React.Fragment>
-                    <StayOfflineButton
-                        left={bluetooth || anotherWay}
-                        variant={bluetooth || anotherWay ? 'quiet' : 'secondary'}
-                        onClick={props.onCancel}
+                    <CancelButton
+                        left={bluetooth}
+                        onClick={props.onBack}
                     />
-                    {anotherWay ? (
-                        <OtherWayButton
-                            connectBy={props.connectBy}
-                            ways={props.ways}
-                            onClick={props.onOtherWay}
-                        />
-                    ) : null}
                     {bluetooth ? (
                         <ActionButton
                             testId="connect-list-again"
@@ -887,15 +527,6 @@ const IdentifyStep = props => {
             )}
         >
             {bluetooth ? <BluetoothHints /> : null}
-            {bluetooth && props.onOtherWay ? (
-                <button
-                    className={styles.linkButton}
-                    data-testid="connect-other-way"
-                    onClick={props.onOtherWay}
-                >
-                    {otherWayLabel(props.connectBy, props.ways)}
-                </button>
-            ) : null}
             <SpinnerRow>
                 {props.switchingTo ? (
                     <FormattedMessage
@@ -911,11 +542,9 @@ const IdentifyStep = props => {
 };
 IdentifyStep.propTypes = {
     connectBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
-    onCancel: PropTypes.func.isRequired,
-    onOtherWay: PropTypes.func,
+    onBack: PropTypes.func.isRequired,
     onRetry: PropTypes.func,
-    switchingTo: PropTypes.string,
-    ways: PropTypes.arrayOf(PropTypes.string)
+    switchingTo: PropTypes.string
 };
 
 /**
@@ -959,53 +588,6 @@ const CableNote = () => (
         />
     </p>
 );
-
-/**
- * How the board is reached, for the connected step: "USB cable", or Bluetooth straight to the board or through a
- * bridge, with the device's name.
- * @param {object} props - `connection` (device-link `describeConnection`)
- * @returns {?React.ReactElement} the line, or null when the verdict did not say
- */
-const ConnectionLine = ({connection}) => {
-    if (!connection) return null;
-    const {bluetooth} = connection;
-    let route;
-    if (!bluetooth) {
-        route = TRANSPORT_WORDS.cable.name;
-    } else if (bluetooth.via === 'bridge') {
-        route = (
-            <FormattedMessage
-                defaultMessage="Bluetooth, through a bridge"
-                description="How the board is reached: over Bluetooth through a bridge"
-                id="gui.connection.viaBridge"
-            />
-        );
-    } else {
-        route = (
-            <FormattedMessage
-                defaultMessage="Bluetooth, straight to the board"
-                description="How the board is reached: over Bluetooth, the board's own"
-                id="gui.connection.viaDirect"
-            />
-        );
-    }
-    return (
-        <div
-            className={styles.boardStepDetail}
-            data-testid="connected-via"
-            data-via={bluetooth ? bluetooth.via : 'cable'}
-        >
-            {route}
-            {bluetooth && bluetooth.name ? ` · ${bluetooth.name}` : null}
-        </div>
-    );
-};
-ConnectionLine.propTypes = {
-    connection: PropTypes.shape({
-        transport: PropTypes.string,
-        bluetooth: PropTypes.shape({via: PropTypes.string, name: PropTypes.string})
-    })
-};
 
 const UNKNOWN_SOFTWARE_TITLE = (
     <FormattedMessage
@@ -2113,13 +1695,33 @@ const FLASH_REFUSED_TEXT = {
 /**
  * The flasher refused the board before writing anything: its chip is not the one the firmware is built for or an
  * older revision of it, or its flash memory is smaller than the firmware needs (device-link `ChipMismatchError`,
- * `ChipRevisionError`, `FlashSizeError`). Installing again cannot help, so the step offers only the way out.
+ * `ChipRevisionError`, `FlashSizeError`). Installing the same again cannot help: another board type may.
  * @param {object} props - `kind` chip | chipRevision | flashSize, `board` and `firmware` (chip names or sizes: what
- * the board has and what the firmware needs), `boardName` (the board chosen in the editor), `onCancel`
+ * the board has and what the firmware needs), `boardName` (the board chosen in the editor), `onCancel`,
+ * `onChooseHardware`
  * @returns {React.ReactElement} the step
  */
 const FlashRefusedStep = props => (
-    <BoardStep footer={<StayOfflineButton onClick={props.onCancel} />}>
+    <BoardStep
+        footer={(
+            <React.Fragment>
+                <StayOfflineButton onClick={props.onCancel} />
+                {props.onChooseHardware ? (
+                    <ActionButton
+                        testId="connect-choose-hardware"
+                        variant="primary"
+                        onClick={props.onChooseHardware}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Choose another board type"
+                            description="Button of the connection dialog when the firmware is not for the board on the cable" // eslint-disable-line @stylistic/max-len
+                            id="gui.connection.flashRefused.chooseHardware"
+                        />
+                    </ActionButton>
+                ) : null}
+            </React.Fragment>
+        )}
+    >
         <Verdict
             glyph="bang"
             outcome={FLASH_REFUSED_OUTCOME[props.kind]}
@@ -2160,7 +1762,8 @@ FlashRefusedStep.propTypes = {
     boardName: PropTypes.string,
     firmware: PropTypes.string.isRequired,
     kind: PropTypes.oneOf(['chip', 'chipRevision', 'flashSize']).isRequired,
-    onCancel: PropTypes.func.isRequired
+    onCancel: PropTypes.func.isRequired,
+    onChooseHardware: PropTypes.func
 };
 
 /**
@@ -2606,156 +2209,12 @@ FilesReadyStep.propTypes = {
     version: PropTypes.string
 };
 
-/**
- * The browser could reach boards, but not from this address (lib/makerblocks-browser.js `needsSecurePage`): say that,
- * instead of naming the browser the person already uses.
- * @param {object} props - `onCancel`
- * @returns {React.ReactElement} the step
- */
-const InsecurePageStep = ({onCancel}) => (
-    <BoardStep
-        footer={(
-            <ActionButton
-                testId="connect-back"
-                variant="primary"
-                onClick={onCancel}
-            >
-                <FormattedMessage
-                    defaultMessage="Keep working without a board"
-                    description="Button that closes the connection dialog in a browser that cannot reach boards"
-                    id="gui.connection.noBrowser.keepWorking"
-                />
-            </ActionButton>
-        )}
-    >
-        <Verdict
-            glyph="info"
-            outcome="insecurePage"
-            text={(
-                <FormattedMessage
-                    defaultMessage="Your browser is fine. It lets a page use USB, Bluetooth and boards on Wi-Fi only when the page's address starts with https, or is localhost on the same computer. This page is at {address}." // eslint-disable-line @stylistic/max-len
-                    description="Connection dialog: why boards cannot be reached from a page without https"
-                    id="gui.connection.insecurePage.text"
-                    values={{address: <strong>{window.location.origin}</strong>}}
-                />
-            )}
-            title={(
-                <FormattedMessage
-                    defaultMessage="Boards need a secure address"
-                    description="Title of the connection dialog when the editor was opened from a page without https"
-                    id="gui.connection.insecurePage.title"
-                />
-            )}
-            tone="info"
-        />
-        <p className={styles.boardStepDetail}>
-            <FormattedMessage
-                defaultMessage="Open the editor at {site}, or ask whoever runs this page for an https address."
-                description="Connection dialog: what to do when the editor was opened from a page without https"
-                id="gui.connection.insecurePage.what"
-                values={{site: <a href="https://makerblocks.github.io/">{'https://makerblocks.github.io/'}</a>}}
-            />
-        </p>
-    </BoardStep>
-);
-InsecurePageStep.propTypes = {onCancel: PropTypes.func.isRequired};
-
-/**
- * This browser has none of Web Serial, WebUSB or Web Bluetooth (TODO 24, lib/makerblocks-browser.js): say so instead
- * of a connect attempt that fails. Projects can still be built and saved.
- */
-const NoBrowserStep = props => {
-    const [copied, setCopied] = useState(false);
-    const handleCopy = useCallback(() => {
-        copyEditorAddress().then(setCopied);
-    }, []);
-    if (props.insecure) return <InsecurePageStep onCancel={props.onCancel} />;
-    return (
-        <Box className={styles.body}>
-            <Box className={classNames(styles.activityArea, styles.boardStep)}>
-                <div
-                    className={styles.boardStepTitle}
-                    data-testid="connect-outcome"
-                    data-outcome="noBrowser"
-                >
-                    <FormattedMessage
-                        defaultMessage="This browser cannot reach boards"
-                        description="Title of the connection dialog in a browser without Web Serial, WebUSB or Web Bluetooth" // eslint-disable-line @stylistic/max-len
-                        id="gui.connection.noBrowser.title"
-                    />
-                </div>
-                <div className={styles.boardStepText}>
-                    <FormattedMessage
-                        defaultMessage="MakerBlocks talks to boards over USB with Web Serial, which Firefox and Safari do not have." // eslint-disable-line @stylistic/max-len
-                        description="Why a browser without Web Serial cannot reach a board"
-                        id="gui.connection.noBrowser.text"
-                    />
-                </div>
-                <div className={styles.boardStepText}>
-                    <FormattedMessage
-                        defaultMessage="Open this page in {desktop} on a computer, or in {android}."
-                        description="Which browsers can reach a board"
-                        id="gui.connection.noBrowser.which"
-                        values={{
-                            desktop: <strong>{'Chrome, Edge or Opera'}</strong>,
-                            android: <strong>{'Chrome on Android'}</strong>
-                        }}
-                    />
-                </div>
-                <div className={styles.boardStepDetail}>
-                    <FormattedMessage
-                        defaultMessage="You can still build, save and open projects here; connecting, uploading and flashing need one of those browsers." // eslint-disable-line @stylistic/max-len
-                        description="What still works in a browser without Web Serial"
-                        id="gui.connection.noBrowser.detail"
-                    />
-                </div>
-            </Box>
-            <Box className={styles.bottomArea}>
-                <div className={classNames(styles.bottomAreaItem, styles.buttonRow)}>
-                    <button
-                        className={styles.connectionButton}
-                        data-testid="copy-editor-address"
-                        onClick={handleCopy}
-                    >
-                        {copied ? (
-                            <FormattedMessage
-                                defaultMessage="Address copied"
-                                description="The copy-address button after the editor's address was copied"
-                                id="gui.connection.noBrowser.copied"
-                            />
-                        ) : (
-                            <FormattedMessage
-                                defaultMessage="Copy the editor's address"
-                                description="Button that copies the editor's address to open it in another browser"
-                                id="gui.connection.noBrowser.copy"
-                            />
-                        )}
-                    </button>
-                    <button
-                        className={styles.connectionButton}
-                        data-testid="connect-back"
-                        onClick={props.onCancel}
-                    >
-                        <FormattedMessage
-                            defaultMessage="Keep working without a board"
-                            description="Button that closes the connection dialog in a browser that cannot reach boards"
-                            id="gui.connection.noBrowser.keepWorking"
-                        />
-                    </button>
-                </div>
-            </Box>
-        </Box>
-    );
-};
-NoBrowserStep.propTypes = {insecure: PropTypes.bool, onCancel: PropTypes.func.isRequired};
-NoBrowserStep.defaultProps = {insecure: needsSecurePage()};
-
 export {
     ActionButton,
     BackToEditorButton,
     BoardStep,
     CableNote,
-    ConnectionLine,
+    CancelButton,
     FlashStages,
     STAGE_LABELS as FLASH_STAGE_LABELS,
     FoldOut,
@@ -2765,17 +2224,14 @@ export {
     FlashingStep,
     FlashRefusedStep,
     HexInstallFailedStep,
-    NoBrowserStep,
     NotBackStep,
     ReconnectingStep,
     IdentifyStep,
     SwitchBoardStep,
-    TransportStep,
     UnknownBoardStep,
     UnknownSoftwareStep,
     InBootloaderStep,
     VersionStep,
     VersionTable,
-    VERSION_TITLES,
-    otherWayLabel
+    VERSION_TITLES
 };

@@ -1,14 +1,13 @@
 /**
  * OpenBlock / MakerBlocks: the "Connected" toast under the menu bar (docs/design-connect-flow.md decisions 14, 20).
  * The connection dialog closes once it connected a board and announces it (lib/makerblocks-toast.js); this shows it
- * for a few seconds. Board details opens the connection dialog, which shows the connected board's information.
+ * for a few seconds. Board details opens the Board information window.
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
-import {connect} from 'react-redux';
 
-import {openConnectionModal} from '../../reducers/modals';
+import {openBoardInfo} from '../../lib/board-info';
 import {CONNECTED_TOAST_EVENT, CONNECTED_TOAST_MS} from '../../lib/makerblocks-toast';
 import styles from './connected-toast.css';
 
@@ -105,8 +104,6 @@ const ConnectedToastBase = ({onOpenDetails}) => {
 };
 ConnectedToastBase.propTypes = {onOpenDetails: PropTypes.func.isRequired};
 
-const ConnectedToast = connect(null, dispatch => ({
-    onOpenDetails: () => dispatch(openConnectionModal())
-}))(ConnectedToastBase);
+const ConnectedToast = () => <ConnectedToastBase onOpenDetails={openBoardInfo} />;
 
 export {ConnectedToast as default, ConnectedToastBase};

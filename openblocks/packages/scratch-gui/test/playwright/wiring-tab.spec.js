@@ -39,6 +39,7 @@ const openWiringOnC3 = async page => {
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -165,6 +166,7 @@ test.describe('The Wiring tab', () => {
         const switchTo = async (opener, deviceId) => {
             await page.getByText(opener).first()
                 .click();
+            await page.getByTestId('choose-offline-board').click();
             await page.locator(`button#${deviceId}`).first()
                 .click();
             await expect(summary).toBeVisible({timeout: 15000});

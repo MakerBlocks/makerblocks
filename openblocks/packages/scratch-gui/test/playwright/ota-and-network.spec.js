@@ -51,6 +51,7 @@ const openWith = async (page, deviceId) => {
     });
     await page.goto('index.html');
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -124,7 +125,6 @@ const shot = async (page, name) => {
 test('connecting by Wi-Fi: the code is asked for afterwards; a wrong one and no board at all are told apart', async ({page}) => {
     const pageErrors = await openWith(page, BOX);
     await page.getByTestId('connection-status').click();
-    await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'transport');
     await page.getByTestId('connect-transport-wifi').click();
     // nothing is known yet: the list has its last entry only
     await expect(page.getByTestId('wifi-board')).toHaveText('Provide my own name…');
@@ -424,9 +424,8 @@ test('a Bluetooth board that asks for its code gets the one typed in', async ({p
         };
     });
     await page.getByTestId('connection-status').click();
-    await page.getByTestId('connect-transport-bluetooth').click();
     await expect(page.getByTestId('bluetooth-code')).toHaveCount(0);
-    await page.getByTestId('connect-transport-go').click();
+    await page.getByTestId('connect-transport-bluetooth').click();
     await expect(page.getByTestId('bluetooth-code-problem')).toContainText('MakerBlocks-BOX128-1A2B needs its access code.');
     if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/bluetooth-code.png`});
     await page.getByTestId('bluetooth-code').fill('AAAAAA');
@@ -439,32 +438,16 @@ test('a Bluetooth board that asks for its code gets the one typed in', async ({p
         .toEqual([['ble', null], ['ble', 'AAAAAA'], ['ble', 'K7MR4X']]);
 });
 
-test('a board without Bluetooth programming goes straight to the cable until it was seen on Wi-Fi', async ({page}) => {
+test('a board met with Wi-Fi off is in the list, with what to turn on', async ({page}) => {
     await openWith(page, C3);
-    const outcome = page.getByTestId('connect-outcome');
-    // no port is chosen (there is none here)
-    await page.getByTestId('connection-status').click();
-    await page.getByTestId('connect-other-way').click({timeout: 20000});
-    await expect(page.getByTestId('connect-transport-wifi')).toBeVisible();
-    await expect(page.getByTestId('connect-transport-bluetooth')).toHaveCount(0);
-    await page.locator('.ReactModal__Content').getByRole('button', {name: 'Close'})
-        .click();
-
     // after a firmware install the board says its name; Wi-Fi is still off on it
-    const sayName = wifi => page.evaluate(
-        ([deviceId, on]) => window.__makerblocksTestHooks.vm.runtime.emit('BOARD_LINK', {
-            deviceId, name: 'makerblocks-1a2b', address: '', code: 'K7MR4X', wifi: on
-        }), [C3, wifi]);
-    await sayName(false);
+    await page.evaluate(deviceId => window.__makerblocksTestHooks.vm.runtime.emit('BOARD_LINK', {
+        deviceId, name: 'makerblocks-1a2b', address: '', code: 'K7MR4X', wifi: false
+    }), C3);
     await page.getByTestId('connection-status').click();
-    await page.getByTestId('connect-other-way').click({timeout: 20000});
+    await expect(page.getByTestId('connect-transport-bluetooth')).toBeDisabled();
+    await expect(page.getByTestId('connect-transport-bluetooth')).toContainText('needs a Bluetooth bridge');
     await page.getByTestId('connect-transport-wifi').click();
     await expect(page.getByTestId('wifi-board')).toHaveValue('makerblocks-1a2b');
     await expect(page.getByTestId('wifi-off')).toContainText('makerblocks-1a2b');
-    await page.locator('.ReactModal__Content').getByRole('button', {name: 'Close'})
-        .click();
-
-    await sayName(true);
-    await page.getByTestId('connection-status').click();
-    await expect(outcome).toHaveAttribute('data-outcome', 'transport');
 });

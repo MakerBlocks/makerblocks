@@ -38,10 +38,12 @@ const openUnknownSoftware = async page => {
     await page.waitForFunction(() => window.__makerblocksTestHooks && window.__makerblocksTestHooks.useFakeSerialPort);
     await page.evaluate(() => window.__makerblocksTestHooks.useFakeSerialPort({}));
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'unknownSoftware',
         {timeout: 20000});
     return pageErrors;
