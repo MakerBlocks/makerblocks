@@ -33,6 +33,7 @@ const ESP_BOARDS = {
     'spotpear-s3-lcd-128-box': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'waveshare-esp32-p4-wifi6-dev-kit': {arch: 'rv32imc', chip: 'esp32p4', backend: 'riscv'},
     'siyeenove-earm': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},
+    'lilygo-t-watch-2020-v3': {arch: 'xtensawin', chip: 'esp32', backend: 'xtensa'},
     'lilygo-t-watch-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'waveshare-s3-touch-lcd-169': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'yd-esp32-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'}

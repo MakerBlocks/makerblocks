@@ -10,6 +10,7 @@ import { generate, xml } from './helpers.js'
 const BOARDS = [
   ['waveshare-s3-touch-lcd-169', 'WAVESHARES3LCD169'],
   ['lilygo-t-watch-s3', 'LILYGOTWATCHS3'],
+  ['lilygo-t-watch-2020-v3', 'LILYGOTWATCH2020V3'],
 ]
 
 const GOLDEN = {
@@ -83,9 +84,15 @@ describe.each(BOARDS)('Motion sensor and Clock on the %s', (id, firmware) => {
   })
 })
 
-describe('The T-Watch S3: the blocks of its own parts', () => {
-  const { deviceId, categories } = defineBoardHeadless('lilygo-t-watch-s3')
-  const api = firmwareApi('LILYGOTWATCHS3')
+const WATCHES = [
+  ['lilygo-t-watch-s3', 'LILYGOTWATCHS3', 'vibrate(200, 100)\n'],
+  // its motor has no strength
+  ['lilygo-t-watch-2020-v3', 'LILYGOTWATCH2020V3', 'vibrate(200)\n'],
+]
+
+describe.each(WATCHES)('%s: the blocks of its own parts', (id, firmware, vibrate) => {
+  const { deviceId, categories } = defineBoardHeadless(id)
+  const api = firmwareApi(firmware)
   const entries = categories.flatMap((category) => category.blocks).filter((entry) => entry !== '---')
   const python = (opcode) => {
     const entry = entries.find(({ json }) => json.type === `${deviceId}_${opcode}`)
@@ -94,13 +101,13 @@ describe('The T-Watch S3: the blocks of its own parts', () => {
         ? entry.xml
         : `<block type="${deviceId}_console_consolePrint"><value name="TEXT">${entry.xml}</value></block>`
     return generate(
-      boardGenerator('lilygo-t-watch-s3'),
+      boardGenerator(id),
       xml(`<block type="event_when${deviceId}begin" x="0" y="0"><next>${inner}</next></block>`),
     )
   }
 
   test.each([
-    ['board_vibrate', 'vibrate(200, 100)\n'],
+    ['board_vibrate', vibrate],
     ['audio_playWav', "play_wav('/assets/hello.wav')\n"],
     ['power_isCharging', 'is_charging()'],
     ['touch_gesture', 'ft6336.gesture_name(touch_get()[3])'],

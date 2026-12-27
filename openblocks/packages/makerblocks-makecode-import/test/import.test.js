@@ -43,6 +43,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         'yd-esp32-s3',
         'waveshare-s3-touch-lcd-169',
         'lilygo-t-watch-s3',
+        'lilygo-t-watch-2020-v3',
         'siyeenove-earm',
       ],
       driver: 'mc_pybit.py',

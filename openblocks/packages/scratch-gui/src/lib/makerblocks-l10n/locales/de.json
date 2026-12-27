@@ -1462,6 +1462,7 @@
         "A joystick is plugged in here: do not use the pin for anything else while it is": "Hier ist ein Joystick eingesteckt: Benutze den Pin so lange für nichts anderes",
         "One of the arm's servos is plugged in here: do not use the pin for anything else while it is": "Hier ist ein Servo des Arms eingesteckt: Benutze den Pin so lange für nichts anderes",
         "From the battery: live only while the switch is on.": "Vom Akku: nur unter Spannung, solange der Schalter an ist.",
+        "vibrate for [MS] ms": "vibriere [MS] ms",
         "A thumb-sized ESP32-C3 board with Wi-Fi and Bluetooth, a blue LED and 13 pins, and no screen.": "Ein daumengroßes ESP32-C3-Board mit WLAN und Bluetooth, einer blauen LED und 13 Pins, ohne Bildschirm.",
         "Strapping pin: keep it from being held low while the board starts": "Strapping-Pin: Er darf beim Start des Boards nicht auf Low gehalten werden",
         "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts": "Die LED auf dem Board (leuchtet, wenn der Pin Low ist); ein Strapping-Pin: Er darf beim Start des Boards nicht auf Low gehalten werden",
