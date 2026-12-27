@@ -918,6 +918,47 @@ test('uploadFirmware that cannot download an image reports kind "download" and t
 });
 
 /**
+ * Install over USB on a board that says at first that it has no `makerblocks_board` module, as one does that is
+ * asked while it is still starting.
+ * @param {number} notYet - how many times the board answers so
+ * @returns {Promise<{states: Array<string>, asked: number}>} every verdict reported, and how often it was asked
+ */
+const installOnStartingBoard = async notYet => {
+    let asked = 0;
+    WebSerialLinkSocket.setDeviceLinkForTests(deviceLinkWithFlash(port => {
+        Object.defineProperty(port.board, 'boardInfo', {get: () => (++asked > notYet ? INFO : null)});
+        return Promise.resolve();
+    }));
+    const rig = createSocket({boardInfo: INFO, boardApi: API('1.0.0')});
+    try {
+        await rig.opened;
+        await rig.request('uploadFirmware', {firmware: FALLBACK_FIRMWARE});
+        await rig.waitFor('uploadSuccess');
+        return {
+            states: rig.notifications.filter(({method}) => method === 'boardCompatibility')
+                .map(({params}) => params.state),
+            asked
+        };
+    } finally {
+        WebSerialLinkSocket.setDeviceLinkForTests(null);
+        rig.socket.close();
+    }
+};
+
+test('after an install over USB, a board asked while it is still starting is asked again', async t => {
+    const {states} = await installOnStartingBoard(2);
+    t.same(states, ['compatible'], 'only the verdict on the started board is reported');
+    t.end();
+});
+
+test('after an install over USB, firmware that has no board API still gets its verdict', async t => {
+    const {states, asked} = await installOnStartingBoard(Infinity);
+    t.same(states, ['unknown-build']);
+    t.ok(asked > 1 && asked < 10, `asked a few times, not for ever: ${asked}`);
+    t.end();
+});
+
+/**
  * A bare socket with its handlers wired, as io/serialport.js wires them.
  * @returns {{socket: WebSerialLinkSocket, opened: Promise, errors: Array<Error>}} the socket and what it reports
  */

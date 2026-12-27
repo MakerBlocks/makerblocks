@@ -86,6 +86,12 @@ const POST_FLASH_REACQUIRE_TIMEOUT_MS = 15000;
 /** How often a board restarted by its DAPLink interface is asked for its REPL, and the pause between two tries. */
 const DAPLINK_BOOT_ATTEMPTS = 4;
 const DAPLINK_BOOT_PAUSE_MS = 500;
+/**
+ * How often a board that was just flashed over USB is asked again while it says it has no board API, and the pause
+ * between two tries: one that is asked while it is still starting says so too.
+ */
+const FLASHED_BOOT_ATTEMPTS = 4;
+const FLASHED_BOOT_PAUSE_MS = 500;
 // How long a board needs after a reset before its REPL answers, and how many times to try.
 
 /**
@@ -1755,7 +1761,7 @@ class WebSerialLinkSocket {
      * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
      */
     async _flashWithEsptool (firmware, files = null) {
-        const {flash, requestPort} = deviceLink();
+        const {flash, realClock, requestPort, sleep} = deviceLink();
         await (this._openPromise ? this._openPromise.catch(() => {}) : Promise.resolve());
         if (this._session) {
             // The board may have reset since the last operation; flash the port it has now.
@@ -1789,7 +1795,12 @@ class WebSerialLinkSocket {
         if (back) {
             // The image on the board changed: probe it again so the banner reflects what runs now.
             try {
-                const {name} = await this._classifyBoard();
+                let {name} = await this._classifyBoard();
+                for (let attempt = 1; attempt < FLASHED_BOOT_ATTEMPTS &&
+                    this._compatibility.state === 'unknown-build'; attempt++) {
+                    await sleep(realClock, FLASHED_BOOT_PAUSE_MS);
+                    ({name} = await this._classifyBoard());
+                }
                 this._uploadStdout(`[link] ${this._compatibility.reason}\n`);
                 // the board's name changed with its software: report it with the verdict
                 this._reportBoard(name);
