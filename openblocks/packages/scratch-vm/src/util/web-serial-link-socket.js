@@ -1668,7 +1668,7 @@ class WebSerialLinkSocket {
      * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
      */
     async _flashThroughDaplink (firmware, files = null) {
-        const {flashHex, requestDaplinkDevice, sleep} = deviceLink();
+        const {flashHex, realClock, requestDaplinkDevice, sleep} = deviceLink();
         this._notify('setUploadAbortEnabled', false);
         // The browser's list of USB devices needs the click that started the install: ask before the download.
         this._uploadStdout('Looking for the board\'s USB interface...\n');
@@ -1703,7 +1703,7 @@ class WebSerialLinkSocket {
                 return;
             }
             // still starting: MicroPython makes its filesystem on the first start
-            await sleep(DAPLINK_BOOT_PAUSE_MS);
+            await sleep(realClock, DAPLINK_BOOT_PAUSE_MS);
         }
     }
 

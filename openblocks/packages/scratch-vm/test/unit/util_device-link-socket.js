@@ -1500,6 +1500,37 @@ test('a micro:bit without MicroPython: the install writes the .hex for that boar
     t.end();
 });
 
+test('a micro:bit that does not answer yet after an install is asked again', async t => {
+    // it makes its filesystem on the first start: MicroPython answers only after the first question went unheard
+    const rig = await microbitWithoutMicropython({onFlashed: () => {}}, true);
+    const from = rig.notifications.length;
+    // the port is closed after a board stayed silent; a browser finds it again
+    WebSerialLinkSocket.setPortReacquirerForTests(() => Promise.resolve(rig.port));
+    WebSerialLinkSocket.setReplOptionsForTests({timeoutMs: 150, identifyTimeoutMs: 150});
+    WebSerialLinkSocket.setRecoveryOptionsForTests({
+        silenceMs: 40, totalMs: 1000, sleep: ms => new Promise(resolve => setTimeout(resolve, Math.min(ms, 5)))
+    });
+    const started = setInterval(() => {
+        if (!rig.notifications.slice(from).some(message => message.method === 'uploadStdout' &&
+            /no MicroPython REPL/.test(message.params.message))) return;
+        clearInterval(started);
+        rig.port.board.installMicropython();
+    }, 2);
+    try {
+        const {done, verdict} = await installOn(rig);
+        t.equal(done.method, 'uploadSuccess', JSON.stringify(done.params));
+        t.match(verdict && verdict.params, {state: 'compatible', boardId: 'bbc-microbit'});
+    } finally {
+        clearInterval(started);
+        WebSerialLinkSocket.setPortReacquirerForTests(null);
+        WebSerialLinkSocket.setReplOptionsForTests({});
+        WebSerialLinkSocket.setRecoveryOptionsForTests({});
+        WebSerialLinkSocket.setDaplinkForTests(null);
+        rig.socket.close();
+    }
+    t.end();
+});
+
 test('a V1 gets the V1 image', async t => {
     const rig = await microbitWithoutMicropython({serialNumber: '9901000012345678'});
     const {done} = await installOn(rig);
