@@ -203,6 +203,10 @@ function fakeEsptool(
       calls.push({ name: 'after', args: [mode] })
       return Promise.resolve()
     }
+    writeReg(addr: number, value: number, mask?: number): Promise<void> {
+      calls.push({ name: 'writeReg', args: [addr, value, mask] })
+      return Promise.resolve()
+    }
     flashBegin(size: number, offset: number): Promise<number> {
       calls.push({ name: 'flashBegin', args: [size, offset] })
       return Promise.resolve(0)
@@ -280,6 +284,7 @@ describe('image integrity (docs/design-repo-migration.md decision 7)', () => {
 describe('chip guard', () => {
   test('chipMatches compares the family esptool reports with the manifest chip', () => {
     expect(chipMatches('ESP32-C3', 'esp32c3')).toBe(true)
+    expect(chipMatches('unknown ESP32-C6 (revision 0)', 'esp32c6')).toBe(true)
     expect(chipMatches('ESP32-S3 (QFN56)', 'esp32s3')).toBe(true)
     expect(chipMatches('ESP32-C3', 'esp32s3')).toBe(false)
     expect(chipMatches('ESP32', 'esp32')).toBe(true)
@@ -306,6 +311,43 @@ describe('chip guard', () => {
     const { esptool, calls } = fakeEsptool()
     await flash(port, { ...manifest, chip: 'esp32c3' }, { esptool, fetchImage, clock })
     expect(calls.map((c) => c.name)).toContain('writeFlash')
+  })
+})
+
+describe("the ESP32-C6's download flag", () => {
+  const clear = { name: 'writeReg', args: [0x600b1034, 0, 0x40000000] }
+  const names = (calls: Call[]): string[] => calls.map((c) => c.name)
+
+  test('is cleared before the reset, with and without an EN line', async () => {
+    const usb = await createRig()
+    const c6 = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    await flash(usb.port, { ...manifest, chip: 'esp32c6' }, { esptool: c6.esptool, fetchImage, clock: usb.clock })
+    expect(names(c6.calls).slice(-5)).toEqual(['writeFlash', 'writeReg', 'setRTS', 'after', 'disconnect'])
+    expect(c6.calls).toContainEqual(clear)
+
+    const radio = await createRig({
+      bridgeInfo: { mode: 'v1', info: { featureFlags: { hasEn: false, hasBoot: false } } },
+    })
+    const viaRadio = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    await flash(radio.port, manifest, { esptool: viaRadio.esptool, fetchImage, clock: radio.clock })
+    expect(names(viaRadio.calls).slice(-4)).toEqual(['writeReg', 'flashBegin', 'flashFinish', 'disconnect'])
+  })
+
+  test('is cleared too when the firmware is refused, and is no business of the other chips', async () => {
+    const wrong = await createRig()
+    const c6 = fakeEsptool(false, 0x184020, 'ESP32-C6 (revision 0)')
+    const refused = flash(
+      wrong.port,
+      { ...manifest, chip: 'esp32c3' },
+      { esptool: c6.esptool, fetchImage, clock: wrong.clock },
+    )
+    await expect(refused).rejects.toBeInstanceOf(ChipMismatchError)
+    expect(c6.calls).toContainEqual(clear)
+
+    const { port, clock } = await createRig()
+    const c3 = fakeEsptool()
+    await flash(port, manifest, { esptool: c3.esptool, fetchImage, clock })
+    expect(names(c3.calls)).not.toContain('writeReg')
   })
 })
 
