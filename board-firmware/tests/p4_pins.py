@@ -7,13 +7,13 @@ import makerblocks_board
 
 print(makerblocks_board.BOARD, len(mb.PIN_MAP), "pins", sorted(mb.PIN_MAP))
 print("not on this board", [n for n in ("set_led", "radio_on", "radio_send") if hasattr(mb, n)])
-for n in (37, 38, 13):
+for n in (37, 38, 13, 24, 25, 54):
     try:
         mb.set_pin(n, 1)
     except RuntimeError as e:
         print("pin", n, "refused")
-mb.set_pin(54, 1)
-print("IO54", machine.Pin.levels[54])
+mb.set_pin(48, 1)
+print("IO48", machine.Pin.levels[48])
 machine.ADC.values[20] = 65535
 print("analog 20", mb.read_analog(20))
 try:

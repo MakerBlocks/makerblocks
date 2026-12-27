@@ -171,6 +171,25 @@ describe('bundled parts', () => {
         expect(part.pins[pin.name], `${board.id} ${pin.name}`).toBeDefined()
     }
   })
+  test('the ESP32-P4 board: header pads the board keeps for itself are drawn, said why, and offered to no block', () => {
+    const { manifest } = loadBundledBoards().find((b) => b.id === 'waveshare-esp32-p4-wifi6-dev-kit')
+    const part = parts['waveshare-esp32-p4-wifi6-dev-kit']
+    const kept = ['IO24', 'IO25', 'IO54', 'TXD', 'RXD']
+    for (const id of kept) {
+      expect(part.pins[id].type, id).toBe('nc')
+      expect(part.pins[id].note, id).toBeTruthy()
+      expect(
+        manifest.pins.map((pin) => pin.name),
+        id,
+      ).not.toContain(id)
+    }
+    const count = manifest.pins.length
+    expect(manifest.features).toContain(`pins-${count}`)
+    expect(manifest.description).toContain(`${count} pins`)
+    const gpios = manifest.pins.map((pin) => pin.gpio)
+    for (const pin of manifest.buses.onewire.pins) expect(gpios).toContain(pin)
+    for (const id of ['IO32', 'IO33', 'IO36', 'IO45']) expect(part.pins[id].note, id).toBeTruthy()
+  })
   test('roles, tags and packs that parts name exist, and every part can be drawn', () => {
     const packs = loadBundledPacks().map((p) => p.id)
     for (const part of Object.values(parts)) {

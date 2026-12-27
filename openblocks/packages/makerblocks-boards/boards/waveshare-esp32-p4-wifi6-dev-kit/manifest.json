@@ -5,7 +5,7 @@
   "name": "Waveshare ESP32-P4-WIFI6-DEV-KIT",
   "vendor": "Waveshare",
   "status": "wip",
-  "description": "A fast ESP32-P4 board (v3 chips) with connectors for a touch display and a Raspberry Pi camera, a speaker, a microphone, a microSD slot and 26 pins.",
+  "description": "A fast ESP32-P4 board (v3 chips) with connectors for a touch display and a Raspberry Pi camera, a speaker, a microphone, a microSD slot and 23 pins.",
   "mcu": "ESP32-P4",
   "icon": "icon.svg",
   "tags": [
@@ -212,34 +212,6 @@
       ]
     },
     {
-      "name": "IO24",
-      "function": "USB D-",
-      "id": 24,
-      "gpio": 24,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
-      "note": "One of the chip's own USB lines"
-    },
-    {
-      "name": "IO25",
-      "function": "USB D+",
-      "id": 25,
-      "gpio": 25,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
-      "note": "One of the chip's own USB lines"
-    },
-    {
       "name": "IO26",
       "id": 26,
       "gpio": 26,
@@ -273,7 +245,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Also on the I3C socket, with a 2.2 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO33",
@@ -285,7 +258,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Also on the I3C socket, with a 2.2 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO36",
@@ -297,7 +271,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Has a 10 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO45",
@@ -309,7 +284,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Switches the power of the SD card too: high turns the card off"
     },
     {
       "name": "IO46",
@@ -361,24 +337,11 @@
         "spi"
       ],
       "note": "Switches the speaker amplifier too: high is on"
-    },
-    {
-      "name": "IO54",
-      "id": 54,
-      "gpio": 54,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
     }
   ],
   "features": [
     "buttons-1",
-    "pins-26",
+    "pins-23",
     "gpio",
     "pwm",
     "adc",
@@ -441,8 +404,7 @@
         45,
         46,
         47,
-        48,
-        54
+        48
       ]
     }
   },

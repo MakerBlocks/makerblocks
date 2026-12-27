@@ -86,8 +86,11 @@ but its firmware has not been tried on a board yet, so the editor does not insta
 - Connect the USB socket marked USB TO UART.
 - DISPLAY connector: Waveshare's 7-DSI-TOUCH-A or 10.1-DSI-TOUCH-A touch display. The touch blocks give every finger.
 - CAMERA connector: a Raspberry Pi Camera Module 1, 2 or 3. The picture is an image, which the Images blocks take.
-- Twenty-six pins on the 40-pin header (digital, PWM; IO20 to IO23, IO53 and IO54 read analog). IO7 and IO8 are the
-  board's I2C bus, shared with the display, the camera and the audio chip; IO53 switches the speaker amplifier too.
+- Twenty-three pins on the 40-pin header (digital, PWM; IO20 to IO23 and IO53 read analog). IO7 and IO8 are the
+  board's I2C bus, shared with the display, the camera and the audio chip; IO53 switches the speaker amplifier too, and
+  IO45 the SD card's power (high turns the card off). IO32, IO33 and IO36 have a resistor to 3.3 V on the board, so they
+  read high when nothing is connected. IO24, IO25 (the second USB-C socket) and IO54 (the reset line of the Wi-Fi chip)
+  are the board's own.
 - Files on the microSD card start with `/sd/`, for example `/sd/photo.bmp`.
 - AI vision blocks find faces, hands with their gesture (one to five fingers, thumb up, thumb down, ok, call me) and QR
   codes in an image. They run on the board itself: no picture leaves it.
