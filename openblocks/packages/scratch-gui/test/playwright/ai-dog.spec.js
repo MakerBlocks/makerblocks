@@ -19,6 +19,7 @@ test('the AI Dog: its blocks make the Python, and the board settings ask for the
     page.on('dialog', dialog => dialog.accept());
     await page.goto('index.html');
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await expect(page.locator('[data-board-wip="spotpears3aidog"]')).toBeVisible();
     await page.locator('button#spotpears3aidog').click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -54,6 +55,7 @@ test('the AI Dog: its blocks make the Python, and the board settings ask for the
 
     // which screen (found by itself unless chosen), which way up, which fan
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await expect(page.getByTestId('board-setting-dog-screen').getByRole('radio')).toHaveCount(3);
     await expect(page.getByTestId('board-setting-dog-screen').getByLabel('Automatic')).toBeChecked();

@@ -54,6 +54,7 @@ test.describe('hardware panel layout', () => {
         await page.goto('index.html');
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         // dismiss the connection modal that opens on selection
@@ -112,6 +113,7 @@ test.describe('hardware panel layout', () => {
         await page.reload();
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         if (await closeButton.count()) await closeButton.click();
@@ -125,6 +127,7 @@ test.describe('hardware panel layout', () => {
         await page.goto('index.html');
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(page.getByTestId('hardware-panel')).toBeVisible({timeout: 15000});

@@ -41,7 +41,7 @@ hardware enters through one button.
    again." The ROM cannot name the board (both S3 boards read as an S3 with 8 MB PSRAM), so there
    is no board chooser.
 6. **Connected step.** Board information (name, version, API, transport, features) and Go to
-   Editor; the same information later from a header popover.
+   Editor; the same information later from *Settings > Board settings > Board information*.
 7. **Not done.** No port-to-board memory (Chrome's Web Serial exposes only the shared USB ids);
    the silent re-scan after a reset (upload, flash, `machine.reset()`) stays as it is and never
    opens the dialog; the micro:bit update phase is replaced, not extended.
@@ -205,7 +205,7 @@ Bluetooth polyfill) and picked one by the browser's capabilities; the person cou
     the primary button. The click is the user gesture the browser's port list needs.
 36. **The step appears only when the answer matters**: the browser has a cable route (Web Serial or WebUSB) and
     Web Bluetooth, and the board can be reached over Bluetooth: its manifest has `ble-direct` (the AMOLED, the
-    BOX), or the person turned on *Settings > Bluetooth bridge > I use a Bluetooth bridge*, which offers Bluetooth
+    BOX), or the person turned on *Settings > Board settings > Bluetooth bridge > I use a Bluetooth bridge*, which offers Bluetooth
     for every board. Elsewhere the dialog goes straight to identifying, as before, and device-link decides.
 37. **The answer is remembered per board** in the browser (`makerblocks.connect.<board id>.last` and `.remember`):
     with *Remember this for the <board>* ticked, the next connect skips the question. The way back is always on
@@ -221,3 +221,36 @@ Bluetooth polyfill) and picked one by the browser's capabilities; the person cou
     needs the USB cable. Through a bridge the update stays offered (the bridge drives the reset lines, device-link
     `chooseFlashStrategy`). The connected step names the route: "USB cable", "Bluetooth, straight to the board ·
     MakerBlocks-AMOLED-1C07" or "Bluetooth, through a bridge · …".
+
+Decisions 35 to 37 are replaced by the next section.
+
+## One button and one panel (discussed and approved 2026-12-27, branch `feat/board-button`)
+
+The menu bar had two buttons beside each other, the board and its connection, and the connection dialog began in a
+different way each time: a question, the browser's list at once, or the connected step.
+
+40. **One button** for the board and its connection. Nothing chosen: a chip and "No device selected". A board that is not
+    connected: a pulled plug and its name; while it connects the same, moving; connected: the USB, Bluetooth or Wi-Fi
+    sign and its name. Bars for the Wi-Fi strength are an extra for later. A click always opens the panel; nothing
+    connects by itself any more, and *Remember this* is gone.
+41. **The panel**: the title says "No Selected Board", or the board and how it stands ("SpotPear C3-1.44: Connected by
+    USB"). Four cards of one size: *Select offline board* (the device library), *Bluetooth*, *Wi-Fi*, *USB cable*. A
+    click on a card connects (Wi-Fi first asks which board). A card that cannot be used is grey and says why; the others
+    are marked *Connected*, *Failed* or *Last used*. Choosing another way while connected changes over to it.
+42. **Without a board every way works too.** The VM's board detector (`devices/board-detector.js`) stands for no board:
+    its scan identifies what answers, the editor selects that board and goes on on the same port, without a second
+    question from the browser. The micro:bit has no board id of ours; it is known by the banner of its MicroPython. The
+    project stays as it is, since no board's blocks can be in it yet.
+43. **A failure comes back to the panel**, with the reason under the cards: another program has the port, the Bluetooth
+    link broke off, no answer, no MakerBlocks firmware, waiting in BOOT mode, or the browser's own words. Closing the
+    browser's list is no failure. A board that is found but is another one, or needs an update, keeps its own step.
+44. **Reflash board**: by USB, when the board did not answer, runs other software or waits in BOOT mode, the reason has
+    this button. It asks which board it is, by pictures (only the boards this editor has firmware for), then "Is this
+    exactly your board?" with what is lost, and installs on the same port. The flasher still refuses another chip or too
+    little flash memory before writing (decision 5); there *Choose another board type* leads back to the pictures. The
+    micro:bit first shows its own install step, because its USB interface needs a click of its own.
+45. **Disconnect and Cancel** are at the foot of the panel. *Disconnect* is grey while nothing is connected; it keeps the
+    board and the project, and the panel stays open. *Cancel* closes the panel and changes nothing; during an attempt it
+    stops the attempt and returns to the panel.
+46. **What the connected step showed** is in *Settings > Board settings > Board information*, where the toast's *Board
+    details* leads too. A connection that is lost later only changes the button and shows a short message.

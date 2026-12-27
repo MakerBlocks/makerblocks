@@ -7,6 +7,16 @@ The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini and the T-Dongle S
 for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
+**Settings > Board settings** has everything else about the board you chose:
+
+- **General settings:** the board's own settings, such as Wi-Fi and the code for programming without the cable.
+- **Board information:** what the connected board says about itself, and where to find it without the cable.
+- **Firmware:** the version on the board and the editor's. Update the board, reflash it when it misbehaves, or choose
+  another type of firmware if the board has more than one. A dot on Settings shows that there is an update.
+- **Pack drivers:** whether the drivers of block packs go to the board compiled or as Python.
+- **Bluetooth bridge:** whether you reach boards through one.
+- **Program mode:** programs are uploaded to the board. None of the boards has another mode yet.
+
 ## C3 MiniTV (SpotPear C3-1.44)
 
 The keychain with a square 1.44" screen.
@@ -50,7 +60,7 @@ device library labels it "Work in progress", and there is no firmware for it in 
 
 - ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos and a tail servo, a microphone, a speaker, a battery.
 - A touch button, the BOOT button, four colour lights and a status LED.
-- Dogs differ. The dog finds out which screen it has (1.3 or 0.96 inch); choose the screen in the Board settings if the
+- Dogs differ. The dog finds out which screen it has (1.3 or 0.96 inch); choose the screen in the General settings if the
   picture looks wrong, and its direction and the optional fan there too.
 - No user pins.
 - Wi-Fi, Bluetooth, ESP-NOW.
@@ -104,7 +114,7 @@ but its firmware has not been tried on a board yet, so the editor does not insta
   16 MB of flash, the BOOT button, a reset button, a microSD slot, a speaker connector, a headphone jack and a
   microphone.
 - Wi-Fi (2.4 GHz) and Bluetooth, on a second chip of the board (an ESP32-C6). There is no ESP-NOW. Programming over
-  Bluetooth is off until you switch it on in the Board settings. Programming this board without the cable has not been
+  Bluetooth is off until you switch it on in the General settings. Programming this board without the cable has not been
   tried yet.
 - Connect the USB socket marked USB TO UART.
 - DISPLAY connector: Waveshare's 7-DSI-TOUCH-A or 10.1-DSI-TOUCH-A touch display. The touch blocks give every finger.

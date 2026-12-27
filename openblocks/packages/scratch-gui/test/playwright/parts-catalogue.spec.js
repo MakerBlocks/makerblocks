@@ -81,6 +81,7 @@ const openWiringOnC3 = async (page, listing, locale = 'en') => {
     }
     await page.goto(locale === 'en' ? 'index.html' : `index.html?locale=${locale}`);
     await page.getByText(TEXTS[locale].noDevice).click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});

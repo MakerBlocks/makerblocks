@@ -93,6 +93,7 @@ test.describe('a board from a URL with its own packs', () => {
         await page.goto('index.html');
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#addBoardFromUrl').click();
         // the QR button is offered next to the field; no camera in headless Chromium, so the dialog says so
         await expect(page.locator('button#addBoardScan')).toBeVisible();
@@ -115,6 +116,7 @@ test.describe('a board from a URL with its own packs', () => {
         await page.reload();
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         const card = page.locator('button#testboardy');
         await expect(card).toBeVisible();
         const packRegistered = () => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.packs.has('vendor-servo'));

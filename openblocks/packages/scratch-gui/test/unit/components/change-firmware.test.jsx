@@ -3,10 +3,9 @@ import {act, fireEvent} from '@testing-library/react';
 import EventEmitter from 'events';
 import {loadBundledBoards} from '@makerblocks/boards';
 
+import {openChangeFirmware} from '../../../src/lib/boards/firmware-types';
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
-import {
-    ChangeFirmwareBase, ChangeFirmwareButtonBase
-} from '../../../src/components/change-firmware/change-firmware.jsx';
+import {ChangeFirmwareBase, ChangeFirmwareButton} from '../../../src/components/change-firmware/change-firmware.jsx';
 
 jest.mock('../../../src/containers/modal.jsx', () => ({
     __esModule: true,
@@ -49,8 +48,7 @@ const open = (vm, connected = true) => {
     const onOpenUploadProgress = jest.fn();
     const props = {deviceId: DEVICE, peripheralName: connected ? 'SuperMini' : null, vm};
     const view = renderWithIntl(<React.Fragment>
-        <ChangeFirmwareButtonBase
-            compact
+        <ChangeFirmwareButton
             {...props}
         />
         <ChangeFirmwareBase
@@ -60,15 +58,15 @@ const open = (vm, connected = true) => {
         />
     </React.Fragment>);
     act(() => {
-        fireEvent.click(view.getByTestId('firmware-type-button'));
+        fireEvent.click(view.getByTestId('change-firmware-button'));
     });
     return Object.assign(view, {onOpenUploadProgress, note: () => document.querySelector('[data-note]').dataset.note});
 };
 
-describe('Change firmware version', () => {
+describe('the Firmware window, of a board with firmware types', () => {
     test('no button for a board with one firmware', () => {
         const vm = fakeVm({id: 'c3', deviceId: 'c3', written: {variants: []}, variant: null}, null);
-        const {container} = renderWithIntl(<ChangeFirmwareButtonBase
+        const {container} = renderWithIntl(<ChangeFirmwareButton
             deviceId={DEVICE}
             vm={vm}
         />);
@@ -78,9 +76,9 @@ describe('Change firmware version', () => {
     test('over USB the other type is installed, after the warning that the files go', () => {
         const vm = fakeVm(board(), {firmwareType: 'standard', connection: {transport: 'serial'}});
         const {getByTestId, note, onOpenUploadProgress, queryByTestId} = open(vm);
-        expect(getByTestId('firmware-type-button').textContent).toBe('Firmware: Standard');
-        expect(note()).toBe('running');
-        expect(getByTestId('change-firmware-install').disabled).toBe(true);
+        expect(queryByTestId('change-firmware-install')).toBeNull();
+        expect(note()).toBe('keeps-files');
+        expect(getByTestId('firmware-reinstall').textContent).toBe('Reflash');
         fireEvent.click(getByTestId('change-firmware-wireless'));
         expect(note()).toBe('erases');
         fireEvent.click(getByTestId('change-firmware-install'));
@@ -119,5 +117,145 @@ describe('Change firmware version', () => {
         fireEvent.click(getByTestId('change-firmware-wireless'));
         expect(note()).toBe('unreleased');
         expect(getByTestId('change-firmware-install').disabled).toBe(true);
+    });
+});
+
+describe('the Firmware window, of a board with one firmware', () => {
+    const c3 = () => {
+        const {id, manifest} = loadBundledBoards().find(entry => entry.id === 'spotpear-c3-minitv-144');
+        return {id, deviceId: DEVICE, written: manifest, manifest, baseUrl: null};
+    };
+    const show = (entry, compatibility, connected = true) => {
+        const vm = fakeVm(entry, compatibility && Object.assign({
+            state: 'compatible', boardId: entry.id, features: entry.manifest.features
+        }, compatibility));
+        const onOpenUploadProgress = jest.fn();
+        const onSetRealtimeConnection = jest.fn();
+        const view = renderWithIntl(<ChangeFirmwareBase
+            deviceId={DEVICE}
+            peripheralName={connected ? 'a board' : null}
+            vm={vm}
+            onOpenUploadProgress={onOpenUploadProgress}
+            onSetRealtimeConnection={onSetRealtimeConnection}
+        />);
+        act(() => openChangeFirmware());
+        const note = () => (view.container.querySelector('[data-note]') || {dataset: {}}).dataset.note;
+        return Object.assign(view, {vm, onOpenUploadProgress, onSetRealtimeConnection, note});
+    };
+
+    test('without a connected board there is nothing to show', () => {
+        expect(show(c3(), null, false).queryByTestId('change-firmware')).toBeNull();
+    });
+
+    test('up to date: Reflash writes the board\'s own firmware again and keeps the files', () => {
+        const {firmware} = c3().manifest;
+        const {getByTestId, note, onOpenUploadProgress, onSetRealtimeConnection, vm} =
+            show(c3(), {firmwareVersion: firmware.version, expectedVersion: firmware.version});
+        expect(getByTestId('firmware-verdict').textContent).toBe('Your board is up to date');
+        expect(note()).toBe('keeps-files');
+        expect(getByTestId('firmware-reinstall').textContent).toBe('Reflash');
+        fireEvent.click(getByTestId('firmware-reinstall'));
+        expect(vm.uploadFirmwareToPeripheral).toHaveBeenCalledWith(DEVICE, null, null);
+        expect(onSetRealtimeConnection).toHaveBeenCalledWith(false);
+        expect(onOpenUploadProgress).toHaveBeenCalledWith(expect.objectContaining({
+            version: firmware.version, erases: false
+        }));
+    });
+
+    test.each([
+        ['older', {state: 'older'}, 'Update recommended', 'Update board'],
+        ['too old', {state: 'incompatible'}, 'This board needs an update', 'Update board'],
+        ['newer', {boardNewer: true}, 'Your board is newer than this editor', 'Install older']
+    ])('a board with %s firmware', (_, compatibility, verdict, button) => {
+        const {getByTestId} = show(c3(), compatibility);
+        expect(getByTestId('firmware-verdict').textContent).toBe(verdict);
+        expect(getByTestId('firmware-reinstall').textContent).toBe(button);
+    });
+
+    test('firmware that moves the files says that they go', () => {
+        const features = c3().manifest.features.filter(feature => feature !== 'ota');
+        expect(show(c3(), {features}).note()).toBe('reinstall-erases');
+    });
+
+    test('over Wi-Fi: installed there by a board that can take it, else with the cable', () => {
+        const connection = {transport: 'wifi', wifi: {host: 'makerblocks-1a2b.local'}};
+        const able = show(c3(), {connection, modules: {makerblocks_net: true}});
+        expect(able.getByTestId('firmware-reinstall').disabled).toBe(false);
+        able.unmount();
+        const unable = show(c3(), {connection, modules: {}});
+        expect(unable.getByTestId('connect-needs-cable')).toBeTruthy();
+        expect(unable.getByTestId('firmware-reinstall').disabled).toBe(true);
+    });
+
+    test('a board without a released firmware has nothing to install', () => {
+        const entry = c3();
+        entry.manifest = Object.assign({}, entry.manifest, {firmware: null});
+        const {getByTestId, note} = show(entry, {});
+        expect(note()).toBe('unreleased');
+        expect(getByTestId('firmware-reinstall').disabled).toBe(true);
+    });
+
+    test('a micro:bit V2 on the official firmware is offered the MakerBlocks micro:bit firmware', () => {
+        const alternative = {
+            id: 'makerblocks',
+            name: 'MakerBlocks micro:bit firmware',
+            version: 'abi1',
+            abi: 1,
+            release: 'fw-bbc-microbit-abi1',
+            requires: ['v2'],
+            images: [{name: 'v2', url: 'firmware/abi1/makerblocks.hex', usbBoardIds: ['9903']}]
+        };
+        const entry = {
+            id: 'bbc-microbit',
+            baseUrl: 'static/boards/bbc-microbit/',
+            manifest: {
+                id: 'bbc-microbit',
+                name: 'BBC micro:bit',
+                connection: {transport: 'serial'},
+                firmware: {
+                    version: '1.1.1_2.1.2',
+                    flasher: 'daplink',
+                    release: 'fw-bbc-microbit-1.1.1_2.1.2',
+                    images: [{name: 'v2', url: 'firmware/1.1.1_2.1.2/v2.hex', usbBoardIds: ['9903']}],
+                    alternatives: [alternative]
+                }
+            }
+        };
+        entry.written = entry.manifest;
+        const microbit = machine => show(entry, {
+            reason: `${machine}, MicroPython 2.1.2.`, machine, features: []
+        });
+        const {getByTestId, container, onOpenUploadProgress, onSetRealtimeConnection, unmount, vm} =
+            microbit('micro:bit with nRF52833');
+        expect(getByTestId('firmware-reinstall').textContent).toBe('Reflash');
+        expect(container.querySelector('[data-note]').textContent).toContain('erases every file on the micro:bit');
+        const section = container.querySelector('[data-makerblocks-firmware]');
+        expect(section.getAttribute('data-makerblocks-firmware')).toBe('offer');
+        expect(section.textContent).toContain('also loads MakeCode extensions with C++. For the micro:bit V2 only.');
+        expect(getByTestId('install-makerblocks-firmware-erases').textContent)
+            .toBe('Installing erases every file on the micro:bit: the program and any files saved on it.');
+        fireEvent.click(getByTestId('install-makerblocks-firmware'));
+        const [deviceId, files, descriptor] = vm.uploadFirmwareToPeripheral.mock.calls[0];
+        expect([deviceId, files]).toEqual([DEVICE, null]);
+        expect(descriptor.images.map(image => image.url)).toEqual(['static/boards/bbc-microbit/firmware/abi1/makerblocks.hex']);
+        expect(onSetRealtimeConnection).toHaveBeenCalledWith(false);
+        // the upload window opens in its firmware mode, for this firmware, and says the board's files go
+        expect(onOpenUploadProgress).toHaveBeenCalledWith({
+            kind: 'makerblocksMicrobit',
+            version: 'abi1',
+            erases: true,
+            descriptor
+        });
+        unmount();
+
+        const installed = microbit('micro:bit with nRF52833 (MakerBlocks ABI 1)');
+        expect(installed.container.querySelector('[data-makerblocks-firmware]').textContent)
+            .toContain('runs the MakerBlocks micro:bit firmware (MakerBlocks ABI 1)');
+        expect(installed.queryByTestId('install-makerblocks-firmware')).toBeNull();
+        expect(installed.queryByTestId('install-makerblocks-firmware-erases')).toBeNull();
+        installed.unmount();
+
+        const v1 = microbit('micro:bit with nRF51822');
+        expect(v1.container.querySelector('[data-makerblocks-firmware]')).toBeNull();
     });
 });

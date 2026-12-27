@@ -360,6 +360,15 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / MakerBlocks: what to scan with while no board is selected (devices/board-detector.js): the verdict
+     * then says which board answered.
+     * @returns {string} the id for `scanForPeripheral` and `disconnectPeripheral`
+     */
+    boardDetector () {
+        return require('./devices/board-detector').boardDetector(this.runtime);
+    }
+
+    /**
      * Connect to the extension's specified peripheral.
      * @param {string} extensionId - the id of the extension or device.
      * @param {number} peripheralId - the id of the peripheral.

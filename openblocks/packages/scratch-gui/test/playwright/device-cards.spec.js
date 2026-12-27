@@ -9,6 +9,7 @@ test('the board cards of the device library are the same size', async ({page}) =
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     const ids = ['makerblocks', 'spotpears3amoled', 'spotpears3box'];
     const sizes = {};
     for (const id of ids) {

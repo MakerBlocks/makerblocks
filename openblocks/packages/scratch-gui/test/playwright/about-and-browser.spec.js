@@ -52,6 +52,7 @@ test.describe('A browser without Web Serial, WebUSB or Web Bluetooth', () => {
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         expect(await page.evaluate(() => 'serial' in navigator)).toBe(false);
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -61,10 +62,16 @@ test.describe('A browser without Web Serial, WebUSB or Web Bluetooth', () => {
         await expect(page.getByTestId('upload-button')).toHaveAttribute('title', 'Upload needs Chrome, Edge or Opera');
 
         await page.getByTestId('connection-status').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'noBrowser');
-        await expect(page.getByText('This browser cannot reach boards')).toBeVisible();
-        await page.getByText('Keep working without a board').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveCount(0);
+        const note = page.getByTestId('connect-no-browser');
+        await expect(note).toHaveAttribute('data-outcome', 'noBrowser');
+        for (const way of ['cable', 'bluetooth', 'wifi']) {
+            await expect(page.getByTestId(`connect-transport-${way}`)).toBeDisabled();
+        }
+        // a board can still be chosen
+        await expect(page.getByTestId('choose-offline-board')).toBeEnabled();
+        await expect(note.getByText('This browser cannot reach boards')).toBeVisible();
+        await page.getByTestId('connect-cancel').click();
+        await expect(note).toHaveCount(0);
         expect(pageErrors).toEqual([]);
     });
 
@@ -80,14 +87,16 @@ test.describe('A browser without Web Serial, WebUSB or Web Bluetooth', () => {
         });
         await page.goto('index.html');
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(page.getByTestId('browser-reminder')).toHaveText('Boards need an https address');
         await page.getByTestId('connection-status').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'insecurePage');
+        const note = page.getByTestId('connect-no-browser');
+        await expect(note).toHaveAttribute('data-outcome', 'insecurePage');
         await expect(page.getByText('Your browser is fine.')).toBeVisible();
-        await expect(page.getByText('This browser cannot reach boards')).toHaveCount(0);
-        await page.getByText('Keep working without a board').click();
-        await expect(page.getByTestId('connect-outcome')).toHaveCount(0);
+        await expect(note.getByText('This browser cannot reach boards')).toHaveCount(0);
+        await page.getByTestId('connect-cancel').click();
+        await expect(note).toHaveCount(0);
     });
 });

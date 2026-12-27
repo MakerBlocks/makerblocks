@@ -69,6 +69,71 @@ const versionVerdict = compatibility => {
     return null;
 };
 
+/**
+ * Which board answered while none was selected (decision 42).
+ * @param {?object} compatibility - the VM's verdict for the board detector
+ * @param {Array.<object>} boards - the VM's board registry entries (`id`, `manifest`)
+ * @returns {?object} the entry, or null: it did not say, or this editor does not know it
+ */
+const detectedBoard = (compatibility, boards) => {
+    if (!compatibility) return null;
+    const known = compatibility.boardId && boards.find(({id}) => id === compatibility.boardId);
+    if (known) return known;
+    // a board on its maker's own MicroPython (the micro:bit) has only its banner to say what it is
+    return boards.find(({manifest}) => {
+        const probe = manifest.connection.probe;
+        return Boolean(probe && probe.identity === 'uname' && probe.bannerPrefix &&
+            String(compatibility.machine || '').startsWith(probe.bannerPrefix));
+    }) || null;
+};
+
+/**
+ * Why no board was connected, for the card that failed (decision 43). The keys are those of the panel's sentences.
+ * @type {object}
+ */
+const CAUSES = Object.freeze({
+    /** the Bluetooth link would not stay up */
+    brokeOff: 'brokeOff',
+    /** another program or tab has the port */
+    busy: 'busy',
+    /** nothing answered */
+    silent: 'silent',
+    /** something else than MakerBlocks firmware answered */
+    noFirmware: 'noFirmware',
+    /** the chip waits in its ROM's download mode */
+    bootloader: 'bootloader',
+    /** the browser's or the flasher's own words */
+    other: 'other'
+});
+
+/** What browsers say when their list of ports or devices was closed without a choice. */
+const NOTHING_CHOSEN = /cancelled the requestDevice\(\) chooser|No (port|device) selected by the user/i;
+/** web-serial-ble's words for a link that would not stay up. */
+const BROKE_OFF = /Bluetooth connection to the board broke off/;
+/** Chrome's words for a port it cannot have. */
+const BUSY = /Access denied|Failed to open serial port|port is already open/i;
+
+/**
+ * @param {?string} message - an error's message
+ * @returns {?string} one of CAUSES, or null: nothing failed, the person closed the browser's list
+ */
+const causeOfError = message => {
+    if (NOTHING_CHOSEN.test(message || '')) return null;
+    if (BROKE_OFF.test(message || '')) return CAUSES.brokeOff;
+    return BUSY.test(message || '') ? CAUSES.busy : CAUSES.other;
+};
+
+/**
+ * @param {string} outcome - an OUTCOMES value for a board that could not be told
+ * @param {object} compatibility - its verdict
+ * @returns {string} one of CAUSES
+ */
+const causeOfVerdict = (outcome, compatibility) => {
+    if (outcome === OUTCOMES.error) return CAUSES.other;
+    if (outcome === OUTCOMES.inBootloader) return CAUSES.bootloader;
+    return compatibility.state === 'no-firmware' ? CAUSES.silent : CAUSES.noFirmware;
+};
+
 /** The flash's four stages (decision 19), each recognised from the flasher's log lines. */
 const FLASH_STAGES = [
     /Downloading firmware/i,
@@ -121,4 +186,15 @@ const flashPercentOf = line => {
     return match ? Math.min(100, parseInt(match[1], 10)) : null;
 };
 
-export {OUTCOMES, flashPercentOf, flashStageOf, outcomeFor, versionColumns, versionVerdict};
+export {
+    CAUSES,
+    OUTCOMES,
+    causeOfError,
+    causeOfVerdict,
+    detectedBoard,
+    flashPercentOf,
+    flashStageOf,
+    outcomeFor,
+    versionColumns,
+    versionVerdict
+};

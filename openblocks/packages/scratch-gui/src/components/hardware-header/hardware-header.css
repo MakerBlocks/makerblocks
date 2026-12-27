@@ -113,65 +113,9 @@
     to { transform: rotate(360deg); }
 }
 
-/* OpenBlock / MakerBlocks: the board information button and its popover */
 /* The V1 | V2 switch of a board with versions sits after the other buttons. */
 .variant-switch {
     margin-left: 0.25rem;
-}
-
-.board-info {
-    position: relative;
-    display: flex;
-}
-
-.board-info-button {
-    font-weight: 700;
-    font-family: serif;
-    font-style: italic;
-}
-
-.board-info-popover {
-    position: absolute;
-    top: calc(2rem + 4px);
-    left: 0;
-    z-index: 20;
-    min-width: 22rem;
-    padding: 0.75rem;
-    background: $ui-white;
-    border: 1px solid $ui-black-transparent;
-    border-radius: $form-radius;
-    box-shadow: 0 0 0.5rem hsla(0, 0%, 0%, 0.25);
-    font-size: 0.8rem;
-    text-align: left;
-}
-
-.board-info-title {
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-}
-
-.board-info-line {
-    margin-top: 0.5rem;
-    color: hsla(225, 15%, 40%, 1);
-}
-
-/* OpenBlock / MakerBlocks: said before the button that installs a firmware */
-.board-info-warning {
-    margin-top: 0.5rem;
-    color: hsla(30, 100%, 35%, 1);
-}
-
-/* OpenBlock / MakerBlocks: installs the MakerBlocks micro:bit firmware from the board information */
-.board-info-action {
-    display: block;
-    margin-top: 0.5rem;
-    padding: 0.35rem 0.75rem;
-    border: none;
-    border-radius: 0.25rem;
-    background: $motion-primary;
-    color: $ui-white;
-    font-weight: 600;
-    cursor: pointer;
 }
 
 /* OpenBlock / MakerBlocks: the reminder in a browser that cannot reach boards (TODO 24). */
