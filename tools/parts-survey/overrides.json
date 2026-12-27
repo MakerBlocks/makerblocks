@@ -407,6 +407,18 @@
       "title": "Trimmer potentiometer",
       "pinLevel": true
     },
+    "waveshare-epaper-driver-hat": {
+      "title": "Driver board for bare e-paper panels",
+      "bus": [
+        "spi"
+      ]
+    },
+    "waveshare-epaper-driver-hat-rev2-2": {
+      "title": "Driver board for bare e-paper panels (older version)",
+      "bus": [
+        "spi"
+      ]
+    },
     "vibration-motor": {
       "title": "Coin vibration motor"
     },

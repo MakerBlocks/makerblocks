@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <rect x="1" y="1" width="198" height="98" rx="8" fill="#1d4f91" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+  <circle cx="11" cy="11" r="5" fill="#f4f6fa" stroke="#c1ccda" stroke-width="2"/>
+  <circle cx="189" cy="11" r="5" fill="#f4f6fa" stroke="#c1ccda" stroke-width="2"/>
+  <circle cx="11" cy="89" r="5" fill="#f4f6fa" stroke="#c1ccda" stroke-width="2"/>
+  <circle cx="189" cy="89" r="5" fill="#f4f6fa" stroke="#c1ccda" stroke-width="2"/>
+  <rect x="74" y="2" width="52" height="11" rx="1" fill="#efe6d2"/>
+  <rect x="77" y="13" width="46" height="6" rx="1" fill="#20252e"/>
+  <path d="M79.0 19v3 M80.8 19v3 M82.7 19v3 M84.5 19v3 M86.3 19v3 M88.2 19v3 M90.0 19v3 M91.8 19v3 M93.6 19v3 M95.5 19v3 M97.3 19v3 M99.1 19v3 M101.0 19v3 M102.8 19v3 M104.6 19v3 M106.5 19v3 M108.3 19v3 M110.1 19v3 M111.9 19v3 M113.8 19v3 M115.6 19v3 M117.4 19v3 M119.3 19v3 M121.1 19v3" stroke="#c1ccda" stroke-width="0.8"/>
+  <text x="44" y="9" font-family="sans-serif" font-size="5.5" fill="#fff" text-anchor="middle">Display Config</text>
+  <rect x="33" y="12" width="22" height="9" rx="1" fill="#20252e"/>
+  <rect x="40" y="13.5" width="8" height="6" rx="1" fill="#c1ccda"/>
+  <text x="28.5" y="19" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#fff" text-anchor="middle">A</text>
+  <text x="59.5" y="19" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#fff" text-anchor="middle">B</text>
+  <text x="156" y="9" font-family="sans-serif" font-size="5.5" fill="#fff" text-anchor="middle">Interface Config</text>
+  <rect x="145" y="12" width="22" height="9" rx="1" fill="#20252e"/>
+  <rect x="152" y="13.5" width="8" height="6" rx="1" fill="#c1ccda"/>
+  <text x="140.5" y="19" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#fff" text-anchor="middle">1</text>
+  <text x="171.5" y="19" font-family="sans-serif" font-size="6.5" font-weight="bold" fill="#fff" text-anchor="middle">0</text>
+  <text x="100" y="41" font-family="sans-serif" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">e-Paper Driver HAT</text>
+  <text x="100" y="51" font-family="sans-serif" font-size="6.5" fill="#fff" text-anchor="middle">Rev2.3</text>
+</svg>

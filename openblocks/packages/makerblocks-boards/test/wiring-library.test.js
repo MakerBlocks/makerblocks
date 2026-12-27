@@ -6,6 +6,7 @@ import {
   localizeIndex,
   localizePart,
   parseYaml,
+  partCautions,
   partFromSource,
   validateArt,
   validateCatalogueIndex,
@@ -216,6 +217,39 @@ i18n:
     )
   })
 
+  test("a part's cautions: checked, shown for the settings they are for, in the language of the app", () => {
+    const WITH = PART.replace(
+      'headers:',
+      `cautions:
+  volts: { text: Never 5 V. }
+  slow: { text: Gets hot., when: { param: mode, is: [slow] } }
+  loud: { text: Mind your ears., when: { param: horn, is: [true] } }
+headers:`,
+    )
+      .replace(
+        'params:\n',
+        `params:
+  mode: { type: choice, label: Mode, default: fast, options: [fast, slow] }
+  horn: { type: boolean, label: Horn, default: false }
+`,
+      )
+      .replace('params: { speed: Drehzahl } }', 'params: { speed: Drehzahl }, cautions: { volts: Niemals 5 V. } }')
+    const motor = partFromSource({ yaml: WITH }, 'acme-motor')
+    const texts = (config) => partCautions(motor, config).map((caution) => caution.text)
+    expect(texts()).toEqual(['Never 5 V.'])
+    expect(texts({ mode: 'slow', horn: true })).toEqual(['Never 5 V.', 'Gets hot.', 'Mind your ears.'])
+    expect(partCautions(localizePart(motor, 'de'), { mode: 'slow' }).map((caution) => caution.text)).toEqual([
+      'Niemals 5 V.',
+      'Gets hot.',
+    ])
+    const wrong = WITH.replace('is: [slow]', 'is: [sideways]')
+      .replace('param: horn', 'param: speed')
+      .replace('cautions: { volts', 'cautions: { amps')
+    expect(() => partFromSource({ yaml: wrong }, 'acme-motor')).toThrow(
+      /cautions\.slow\.when\.is\[0\]: "mode" has no such value[\s\S]*cautions\.loud\.when\.param: "speed" names no choice or boolean[\s\S]*cautions\.amps: the part has no such caution/,
+    )
+  })
+
   const TRANSLATED = `${INDEX}
 i18n:
   ja:
@@ -250,6 +284,9 @@ i18n:
         if (bundled.description && !texts?.description) missing.push(`${id} ${language} description`)
         for (const param of Object.keys(bundled.params ?? {})) {
           if (!texts?.params?.[param]) missing.push(`${id} ${language} params.${param}`)
+        }
+        for (const caution of Object.keys(bundled.cautions ?? {})) {
+          if (!texts?.cautions?.[caution]) missing.push(`${id} ${language} cautions.${caution}`)
         }
       }
     }

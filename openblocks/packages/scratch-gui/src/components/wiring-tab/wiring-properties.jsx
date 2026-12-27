@@ -12,6 +12,7 @@ import {BOARD_USE_TAG, bestUnit, formatParam, paramValue} from '@makerblocks/boa
 
 import {WIRE_COLORS} from '../../lib/wiring/diagram';
 import {translateText} from '../../lib/makerblocks-l10n';
+import PartCautions from './part-cautions.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -388,6 +389,12 @@ const WiringProperties = props => {
                         onChange={value => onConfigure(instance.id, param.id, value)}
                     />
                 )) : null}
+                {part ? (
+                    <PartCautions
+                        config={instance.config}
+                        part={part}
+                    />
+                ) : null}
                 {part && part.layoutVerified === false ? (
                     <p className={styles.note}>{intl.formatMessage(messages.layoutUnverified)}</p>
                 ) : null}

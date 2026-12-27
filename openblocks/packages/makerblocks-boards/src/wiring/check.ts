@@ -159,6 +159,7 @@ const SENTENCES = {
   danglingWire: 'A wire ends on a pin that no longer exists. Remove the wire or connect it again.',
   plugMismatch: '{a.part} does not fit into {b.part}: the connector and the socket do not match.',
   notWired: '{part} is not wired yet.',
+  readNotes: '{part} is easy to connect wrongly. Select it and read its notes under Details.',
   unattached: '{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.',
   unknownPin: 'A wire needs a pin at both ends.',
   samePin: 'A wire needs two different pins.',
@@ -492,6 +493,17 @@ function checkWhole(diagram: Diagram, ctx: Context): Verdict[] {
         values: { part: instance.name },
       })
       continue
+    }
+    if (Object.keys(pins[0].part.cautions ?? {}).length) {
+      out.push({
+        code: 'READ-NOTES',
+        level: 'info',
+        message: fill(SENTENCES.readNotes, { part: instance.name }),
+        template: SENTENCES.readNotes,
+        pins: [],
+        parts: [instance.id],
+        values: { part: instance.name },
+      })
     }
     for (const p of pins) {
       const members = membersOf(nets, netOf(p))

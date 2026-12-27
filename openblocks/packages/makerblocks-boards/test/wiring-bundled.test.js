@@ -13,6 +13,7 @@ import {
   loadBundledPacks,
   loadBundledParts,
   loadBundledRuleSets,
+  partCautions,
 } from '../src/index.ts'
 
 const parts = loadBundledParts()
@@ -127,6 +128,8 @@ describe('bundled parts', () => {
       'vibration-motor',
       'vl53l0x',
       'water-level-sensor',
+      'waveshare-epaper-driver-hat',
+      'waveshare-epaper-driver-hat-rev2-2',
       'waveshare-esp32-p4-wifi6-dev-kit',
       'zener-diode',
     ])
@@ -623,6 +626,53 @@ describe('displays and modules', () => {
       [...onI2c('rtc', 'ds3231', '3V3'), ...onI2c('old', 'ds1307', '5V')],
     )
     expect(found(two)).toContain('I2C-ADDRESS-CLASH')
+  })
+
+  test('the e-Paper Driver HAT: every signal is wired, PWR may go to the supply, and 5 V is found out', () => {
+    // [the HAT's part, its extra wire, the supply]
+    const hat = (part, supply, extra = []) =>
+      circuit(
+        [['hat', part]],
+        [
+          [`board:${supply}`, 'hat:VCC'],
+          ['hat:GND', 'board:GND'],
+          ['hat:DIN', 'board:IO2'],
+          ['hat:CLK', 'board:IO3'],
+          ['hat:CS', 'board:IO4'],
+          ['hat:DC', 'board:IO5'],
+          ['hat:RST', 'board:IO20'],
+          ['hat:BUSY', 'board:IO21'],
+          ...extra,
+        ],
+        'waveshare-esp32-p4-wifi6-dev-kit',
+      )
+    const errors = (d) => found(d).filter((code) => code !== 'READ-NOTES')
+    const now = 'waveshare-epaper-driver-hat'
+    expect(errors(hat(now, '3V3', [['hat:PWR', 'board:3V3']]))).toEqual([])
+    expect(errors(hat(now, '3V3'))).toEqual(['MUST-CONNECT'])
+    expect(errors(hat(now, '5V', [['hat:PWR', 'board:3V3']]))).toEqual(['PULLUP-VOLTAGE'])
+    expect(errors(hat(`${now}-rev2-2`, '3V3'))).toEqual([])
+    expect(errors(hat(`${now}-rev2-2`, '5V'))).toEqual(['PULLUP-VOLTAGE'])
+    expect(found(hat(now, '3V3', [['hat:PWR', 'board:3V3']]))).toEqual(['READ-NOTES'])
+    // Not a word before the first wire but that it has none.
+    expect(found(circuit([['hat', now]], []))).toEqual(['NOT-WIRED'])
+  })
+
+  test("the e-Paper Driver HAT's notes follow the panel chosen, and every panel has its switch position", () => {
+    const hat = parts['waveshare-epaper-driver-hat']
+    const old = parts['waveshare-epaper-driver-hat-rev2-2']
+    const ids = (part, panel) => partCautions(part, panel ? { panel } : undefined).map((caution) => caution.id)
+    const common = ['ribbon', 'fits', 'wires', 'sleep']
+    expect(ids(hat)).toEqual(['supply', 'socket', 'power-pin', 'interface', 'choose-panel', ...common])
+    expect(ids(old)).toEqual(['supply', 'socket', 'reset-pin', 'interface', 'choose-panel', ...common])
+    const switches = (panel) => ids(hat, panel).filter((id) => id.startsWith('switch') || id === 'choose-panel')
+    expect(switches('7.5"')).toEqual(['switch-b'])
+    expect(switches('2.13"')).toEqual(['switch-a'])
+    // Waveshare's wiki and its older manual disagree about this one.
+    expect(switches('4.2"')).toEqual(['switch-a', 'switch-doubt'])
+    for (const panel of hat.params.panel.options.slice(1)) {
+      expect(switches(panel).filter((id) => id === 'switch-a' || id === 'switch-b')).toHaveLength(1)
+    }
   })
 
   test('5 V boards pull their lines up to 5 V: HT16K33, DS1307, TM1637; the TM1637 on 3.3 V does not', () => {

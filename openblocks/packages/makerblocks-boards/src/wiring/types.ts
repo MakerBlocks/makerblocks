@@ -197,12 +197,25 @@ export interface PartParam {
   options?: string[]
 }
 
+/**
+ * Something to know before the part is connected that no check can see: a switch to set, which way round a ribbon
+ * goes in. Shown with the placed part and in the parts library.
+ */
+export interface PartCaution {
+  id: string
+  text: string
+  /** Only for these values of a `choice` or `boolean` parameter (the panel chosen decides a switch); else always. */
+  when?: { param: string; is: (string | boolean)[] }
+}
+
 /** A part's texts in one language; what is not given stays as the part states it. */
 export interface PartTexts {
   name?: string
   description?: string
   /** Parameter id -> its label. */
   params?: Record<string, string>
+  /** Caution id -> its text. */
+  cautions?: Record<string, string>
 }
 
 /** Something on a part that is not wired: a key, a lamp. Drawn and named, so the board is recognised. */
@@ -267,6 +280,8 @@ export interface PartDefinition {
   pins: Record<string, PartPin>
   /** Values set per placed part, by id. */
   params?: Record<string, PartParam>
+  /** What to know before connecting the part, by id, in the order to read it (see `partCautions`). */
+  cautions?: Record<string, PartCaution>
   /** Keys and lamps on the part, by id. */
   controls?: Record<string, PartControl>
   /** Groups of pin ids joined inside the part (several GND pads, a breadboard rail). */

@@ -31,6 +31,7 @@ import {
   type DiagramWire,
   type Level,
   type MatrixRule,
+  type PartCaution,
   type PartControl,
   type PartDefinition,
   type PartHeader,
@@ -104,6 +105,7 @@ const PART_KEYS = [
   'headers',
   'pins',
   'params',
+  'cautions',
   'controls',
   'internal',
   'profiles',
@@ -465,18 +467,73 @@ function checkControl(c: Checker, path: string, id: string, raw: unknown): PartC
   return control
 }
 
+/**
+ * Reads one entry of `cautions`.
+ * @param c - collects the problems
+ * @param path - where the entry is, for messages
+ * @param id - its id
+ * @param raw - the parsed value
+ * @param params - the part's parameters, which a condition names
+ * @returns the caution, or null when it cannot be used
+ */
+function checkCaution(
+  c: Checker,
+  path: string,
+  id: string,
+  raw: unknown,
+  params: Record<string, PartParam>,
+): PartCaution | null {
+  const k = c.object(path, raw)
+  if (!k) return null
+  if (!KEBAB_ID.test(id)) c.fail(path, 'expected a kebab-case id')
+  c.onlyKeys(path, k, ['text', 'when'])
+  const text = c.string(`${path}.text`, k.text)
+  if (text === null) return null
+  const caution: PartCaution = { id, text }
+  const when = c.object(`${path}.when`, k.when, false)
+  if (!when) return caution
+  c.onlyKeys(`${path}.when`, when, ['param', 'is'])
+  const name = c.string(`${path}.when.param`, when.param)
+  const is = c.array(`${path}.when.is`, when.is, true, true)
+  if (name === null || !is) return null
+  const param = Object.hasOwn(params, name) ? params[name] : undefined
+  if (!param || param.type === 'number') {
+    c.fail(`${path}.when.param`, `"${name}" names no choice or boolean in params`)
+    return null
+  }
+  const values: (string | boolean)[] = []
+  is.forEach((value, i) => {
+    const known =
+      param.type === 'boolean'
+        ? typeof value === 'boolean'
+        : typeof value === 'string' && (param.options ?? []).includes(value)
+    if (known) values.push(value as string | boolean)
+    else c.fail(`${path}.when.is[${i}]`, `"${name}" has no such value`)
+  })
+  caution.when = { param: name, is: values }
+  return caution
+}
+
 const LOCALE = /^[a-z]{2,3}(?:-[a-z0-9]+)*$/
-const TEXT_KEYS = ['name', 'description', 'params']
+const TEXT_KEYS = ['name', 'description', 'params', 'cautions']
 
 /**
- * Reads the `i18n` block of a part: per locale, the name, the description and the labels of its parameters.
+ * Reads the `i18n` block of a part: per locale, the name, the description, the labels of its parameters and its
+ * cautions.
  * @param c - the checker
  * @param path - where the block is, for messages
  * @param raw - the parsed value
  * @param paramIds - the part's parameter ids
+ * @param cautionIds - the ids of the part's cautions
  * @returns the texts by locale, or null when there are none
  */
-function partTexts(c: Checker, path: string, raw: unknown, paramIds: string[]): Record<string, PartTexts> | null {
+function partTexts(
+  c: Checker,
+  path: string,
+  raw: unknown,
+  paramIds: string[],
+  cautionIds: string[],
+): Record<string, PartTexts> | null {
   const block = c.object(path, raw, false)
   if (!block) return null
   const out: Record<string, PartTexts> = {}
@@ -496,6 +553,12 @@ function partTexts(c: Checker, path: string, raw: unknown, paramIds: string[]): 
       if (!paramIds.includes(id)) c.fail(`${at}.params.${id}`, 'the part has no such parameter')
       const text = c.string(`${at}.params.${id}`, label)
       if (text !== null) (texts.params ??= {})[id] = text
+    }
+    const cautions = c.object(`${at}.cautions`, t.cautions, false)
+    for (const [id, value2] of Object.entries(cautions ?? {})) {
+      if (!cautionIds.includes(id)) c.fail(`${at}.cautions.${id}`, 'the part has no such caution')
+      const text = c.string(`${at}.cautions.${id}`, value2)
+      if (text !== null) (texts.cautions ??= {})[id] = text
     }
     out[locale] = texts
   }
@@ -809,7 +872,13 @@ export function validatePart(input: unknown): ValidationResult<PartDefinition> {
     if (!part.pack) c.fail('part.expands', 'a part that adds pins names the pack that works them ("pack")')
     if (unit !== null && pinIds) part.expands = { unit, pins: pinIds }
   }
-  const i18n = partTexts(c, 'part.i18n', p.i18n, Object.keys(part.params ?? {}))
+  const cautions: Record<string, PartCaution> = {}
+  for (const [id, raw] of Object.entries(c.object('part.cautions', p.cautions, false) ?? {})) {
+    const caution = checkCaution(c, `part.cautions.${id}`, id, raw, params)
+    if (caution) cautions[id] = caution
+  }
+  if (Object.keys(cautions).length) part.cautions = cautions
+  const i18n = partTexts(c, 'part.i18n', p.i18n, Object.keys(part.params ?? {}), Object.keys(cautions))
   if (i18n) part.i18n = i18n
   return c.result(part)
 }

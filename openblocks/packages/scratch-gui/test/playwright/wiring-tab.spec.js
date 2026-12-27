@@ -91,6 +91,33 @@ const wire = async (page, from, to) => {
 };
 
 test.describe('The Wiring tab', () => {
+    test('a part that is easy to connect wrongly shows its notes, for the panel chosen', async ({page}) => {
+        const HAT = 'waveshare-epaper-driver-hat-1';
+        const caution = id => page.locator(`[data-caution="${id}"]`);
+        const pageErrors = await openWiringOnC3(page);
+        await addPart(page, 'waveshare-epaper-driver-hat', HAT);
+        await expect(caution('supply')).toBeVisible();
+        await expect(caution('choose-panel')).toHaveCount(1);
+        await expect(caution('switch-b')).toHaveCount(0);
+        await page.locator('select:has(option[value=\'7.5"\'])').selectOption('7.5"');
+        await expect(caution('switch-b')).toHaveCount(1);
+        await expect(caution('choose-panel')).toHaveCount(0);
+
+        // On 5 V the HAT answers at 5 V: more than a pin of the board takes.
+        await wire(page, `${HAT}:VCC`, 'board:5V');
+        await wire(page, `${HAT}:GND`, 'board:GND');
+        await wire(page, `${HAT}:BUSY`, 'board:IO1');
+        await expect(page.locator('[data-verdict="PULLUP-VOLTAGE"]')).toHaveCount(1);
+
+        // A wire is selected now; the problems list leads back to the notes.
+        await page.locator('[data-wire]').first()
+            .click({force: true});
+        await expect(caution('supply')).toHaveCount(0);
+        await page.locator('[data-verdict="READ-NOTES"]').click();
+        await expect(caution('supply')).toBeVisible();
+        expect(pageErrors).toEqual([]);
+    });
+
     test('a part from the list; a pending wire marks the pads that fit; a refused wire is not drawn', async ({page}) => {
         const pageErrors = await openWiringOnC3(page);
         expect(await boardPart(page)).toBe(null); // nothing saved until the person edits the diagram

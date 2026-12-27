@@ -228,6 +228,43 @@
         "$ref": "#/$defs/param"
       }
     },
+    "cautions": {
+      "type": "object",
+      "description": "What to know before connecting the part that no check can see (a switch to set, which way round a ribbon goes in), by kebab-case id, in the order to read it. Shown with a placed part and in the parts library.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One to three sentences, in English. Other languages go in \"i18n\"."
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["param", "is"],
+            "description": "Only for some values of a parameter (the panel chosen decides a switch). Always shown when absent.",
+            "properties": {
+              "param": {
+                "$ref": "#/$defs/paramId",
+                "description": "The id of a choice or boolean parameter of \"params\"."
+              },
+              "is": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] },
+                "description": "The values the caution is for: options of the choice, or true or false."
+              }
+            }
+          }
+        }
+      }
+    },
     "controls": {
       "type": "object",
       "description": "What is on the part but cannot be wired (keys, lamps), by id. Drawn and named, so the board is recognised.",
@@ -1046,6 +1083,17 @@
           "description": "Parameter id to its label in this language. Every id must be a parameter of \"params\".",
           "propertyNames": {
             "$ref": "#/$defs/paramId"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cautions": {
+          "type": "object",
+          "description": "Caution id to its text in this language. Every id must be one of \"cautions\".",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
           },
           "additionalProperties": {
             "type": "string",

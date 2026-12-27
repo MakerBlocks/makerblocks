@@ -532,6 +532,31 @@ $wiring-pane-width: 15rem;
     background: $ui-alert-orange;
 }
 
+/* What to know before connecting the part: the look of a note, as a list. */
+.cautions {
+    margin: $space 0;
+    padding: 0.5rem;
+    border-left: 3px solid $control-primary;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+}
+
+.cautions-title {
+    margin: 0 0 0.35rem;
+    font-size: inherit;
+    font-weight: bold;
+}
+
+.caution-list {
+    margin: 0;
+    padding: 0;
+    padding-inline-start: 1.1rem;
+}
+
+.caution-list li + li {
+    margin-top: 0.35rem;
+}
+
 .field {
     display: block;
     margin-bottom: $space;

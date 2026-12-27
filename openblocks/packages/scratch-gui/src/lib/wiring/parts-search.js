@@ -113,12 +113,12 @@ const makecodeImport = (result, target = null) => makecodeImports(result, target
  *   that the listing does not cover is taken to work on it
  * @param {Function} [options.categoryName] - the name a category is shown with, also searched
  * @returns {Array<object>} the results: `{key, id, name, title, description, category, kind, chips, bus,
- *   i2cAddresses, keywords, status, boards, reason, sources, routes, pinLevel, part, origin, from, url, inListing,
- *   listingTexts, haystack}`; `routes` the listing's ways to use the part (null when the listing has none);
+ *   i2cAddresses, keywords, status, boards, reason, sources, routes, pinLevel, part, definition, origin, from, url,
+ *   inListing, listingTexts, haystack}`; `routes` the listing's ways to use the part (null when the listing has none);
  *   `pinLevel` true when the part needs no driver (the pin blocks drive it);
  *   `listingTexts` names the fields that are the listing's English text (`title`, `description`);
- *   `part` is the id to put on the parts list (null when it cannot be), `origin` where the part came from
- *   (`bundled`, `added`, `project`, null for a listing entry only)
+ *   `part` is the id to put on the parts list and `definition` its description (null when it cannot be), `origin`
+ *   where the part came from (`bundled`, `added`, `project`, null for a listing entry only)
  */
 const buildPartsIndex = ({catalogue, collections, listing, target = null, categoryName = id => id}) => {
     const entries = listing ? list(listing.entries) : [];
@@ -146,6 +146,7 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
             routes: null,
             pinLevel: false,
             part: null,
+            definition: null,
             origin: null,
             from: null,
             url: null,
@@ -191,6 +192,7 @@ const buildPartsIndex = ({catalogue, collections, listing, target = null, catego
                 name: part.name,
                 category: part.category || (entry && entry.category) || 'other',
                 part: id,
+                definition: part,
                 origin: collection.kind,
                 from: collection.kind === 'added' ? collection.name : null,
                 url: collection.kind === 'added' ? collection.url : null,

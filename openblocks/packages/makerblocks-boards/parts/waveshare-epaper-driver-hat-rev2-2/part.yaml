@@ -1,0 +1,231 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Waveshare's e-Paper Driver HAT, Rev 2.2: the version before waveshare-epaper-driver-hat (Rev 2.3), whose comment has
+# the sources and the facts both share. Read from the schematic "e-Paper Driver HAT V2.2" on 2026-12-27; what differs:
+#
+# - P2, the socket on the front, is a PH2.0 with eight pins, without PWR: 1 VCC, 2 GND, 3 DIN, 4 CLK, 5 CS, 6 DC,
+#   7 RST, 8 BUSY. Seen from the front with the panel's connector at the top, BUSY is on the left.
+# - RST does PWR's work: high turns VCC on and enables the regulator, so a long reset pulse turns the HAT off (the
+#   wiki's answer to "Why is the BUSY pin always busy?").
+part: 1
+id: waveshare-epaper-driver-hat-rev2-2
+name: 'Waveshare e-Paper Driver HAT (Rev 2.2)'
+kind: module
+category: displays
+description: "Drives Waveshare's bare e-paper panels over SPI: DIN to MOSI, CLK to SCK, VCC to 3.3 V; CS, DC, RST, BUSY to any pins. Read its notes before you wire it. Needs its driver."
+art: art.svg
+onboard: [supply-level, regulator, level-shifter]
+outline: { shape: rect, width: 20, height: 10 }
+headers:
+  - { id: P2, side: bottom, offset: 6, pins: [BUSY, RST, DC, CS, CLK, DIN, GND, VCC] }
+pins:
+  BUSY: { type: out, role: digital.out, note: 'Says when the panel is busy, at the voltage of VCC.' }
+  RST: { type: in, role: digital.in, note: 'Low resets the panel, and turns the HAT off when it lasts.' }
+  DC: { type: in, role: digital.in, note: 'High for data, low for commands.' }
+  CS: { type: in, role: spi.cs }
+  CLK: { type: in, role: spi.sck }
+  DIN: { type: in, role: spi.mosi }
+  GND: { type: ground }
+  VCC:
+    {
+      type: power-in,
+      needs: [3.0, 5.5],
+      note: "The same voltage as the board's pins: 3.3 V on an ESP32 or a micro:bit.",
+    }
+params:
+  panel:
+    type: choice
+    label: Panel
+    default: '–'
+    options:
+      [
+        '–',
+        '1.54"',
+        '1.54" (B)',
+        '2.13"',
+        '2.13" (B)',
+        '2.13" (D)',
+        '2.66"',
+        '2.66" (B)',
+        '2.7"',
+        '2.7" (B)',
+        '2.9"',
+        '2.9" (B)',
+        '2.9" (D)',
+        '3.7"',
+        '4.01" (F)',
+        '4.2"',
+        '4.2" (B)',
+        '4.2" (C)',
+        '5.65" (F)',
+        '5.83"',
+        '5.83" (B)',
+        '7.5"',
+        '7.5" (B)',
+        '13.3"',
+        '13.3" (B)',
+      ]
+cautions:
+  supply:
+    text: "Give VCC the same voltage as your board's pins: 3.3 V on an ESP32 board or a micro:bit, never 5 V. The signals follow VCC, so with 5 V the BUSY pin would put 5 V on your board."
+  socket:
+    text: 'Wire the small socket on the front, with its cable. The 40-pin socket on the back is for a Raspberry Pi: its signals skip the voltage converter, and its 3.3 V pins lead nowhere.'
+  reset-pin:
+    text: "RST also switches the HAT's power, so keep it high. Make a reset pulse only a few milliseconds long, or the HAT turns off."
+  interface:
+    text: 'Set the switch Interface Config to 0 (4-line SPI): that is the setting that uses the DC wire.'
+  choose-panel:
+    text: 'Choose your panel above. It decides where the switch Display Config goes.'
+    when: { param: panel, is: ['–'] }
+  switch-a:
+    text: 'Set the switch Display Config to A (3R) for this panel.'
+    when:
+      param: panel
+      is:
+        [
+          '1.54"',
+          '1.54" (B)',
+          '2.13"',
+          '2.13" (B)',
+          '2.66"',
+          '2.66" (B)',
+          '2.9"',
+          '2.9" (B)',
+          '3.7"',
+          '4.2"',
+          '4.2" (B)',
+          '13.3"',
+          '13.3" (B)',
+        ]
+  switch-b:
+    text: 'Set the switch Display Config to B (0.47R) for this panel.'
+    when:
+      param: panel
+      is:
+        [
+          '2.13" (D)',
+          '2.7"',
+          '2.7" (B)',
+          '2.9" (D)',
+          '4.01" (F)',
+          '4.2" (C)',
+          '5.65" (F)',
+          '5.83"',
+          '5.83" (B)',
+          '7.5"',
+          '7.5" (B)',
+        ]
+  switch-doubt:
+    text: "Waveshare's older manual says B for this panel. If the picture is faint or wrong, try B."
+    when: { param: panel, is: ['1.54" (B)', '2.13" (B)', '2.9" (B)', '4.2"', '4.2" (B)'] }
+  ribbon:
+    text: "Take the power away before you touch the panel's ribbon. Lift the black latch, push the ribbon in with its bare contacts facing you (a blue strip faces the HAT), and close the latch."
+  fits:
+    text: 'Only panels with a 24-contact ribbon fit. Waveshare''s 1.02", 1.64", 2.36", 3", 4.37" and 7.3" panels have another ribbon.'
+  wires:
+    text: 'Keep the wires under 20 cm. Longer ones lose data, and the picture shifts.'
+  sleep:
+    text: 'Let the program put the panel to sleep, or switch it off, after each new picture. Its high voltage can damage it when it stays on.'
+# The part in other languages. Machine-drafted on 2026-12-27 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Waveshare e-Paper Driver HAT (Rev 2.2)'
+    description: 'Steuert die losen E-Paper-Displays von Waveshare über SPI: DIN an MOSI, CLK an SCK, VCC an 3,3 V; CS, DC, RST, BUSY an beliebige Pins. Lies die Hinweise, bevor du verdrahtest. Braucht seinen Treiber.'
+    params: { panel: 'Display' }
+    cautions:
+      supply: 'Gib VCC die gleiche Spannung wie den Pins deines Boards: 3,3 V bei ESP32-Boards und micro:bit, niemals 5 V. Die Signale richten sich nach VCC: Bei 5 V legt der Pin BUSY 5 V an dein Board.'
+      socket: 'Benutze die kleine Buchse auf der Vorderseite mit ihrem Kabel. Die 40-polige Buchse hinten ist für den Raspberry Pi: Ihre Signale umgehen den Pegelwandler, und ihre 3,3-V-Pins sind nirgends angeschlossen.'
+      reset-pin: 'RST schaltet auch den Strom des HATs, halte ihn also auf High. Ein Reset-Impuls darf nur wenige Millisekunden dauern, sonst geht das HAT aus.'
+      interface: 'Stelle den Schalter Interface Config auf 0 (4-line SPI): Nur diese Stellung benutzt das Kabel DC.'
+      choose-panel: 'Wähle oben dein Display. Davon hängt ab, wohin der Schalter Display Config gehört.'
+      switch-a: 'Stelle den Schalter Display Config für dieses Display auf A (3R).'
+      switch-b: 'Stelle den Schalter Display Config für dieses Display auf B (0.47R).'
+      switch-doubt: 'Im älteren Handbuch von Waveshare steht für dieses Display B. Ist das Bild blass oder falsch, probiere B.'
+      ribbon: 'Trenne den Strom, bevor du das Flachkabel des Displays anfasst. Klappe den schwarzen Riegel hoch, schiebe das Kabel mit den blanken Kontakten zu dir hinein (ein blauer Streifen zeigt zum HAT) und schließe den Riegel.'
+      fits: 'Es passen nur Displays mit 24-poligem Flachkabel. Die Waveshare-Displays mit 1,02", 1,64", 2,36", 3", 4,37" und 7,3" haben ein anderes Kabel.'
+      wires: 'Halte die Kabel kürzer als 20 cm. Bei längeren gehen Daten verloren, und das Bild verschiebt sich.'
+      sleep: 'Lass das Programm das Display nach jedem neuen Bild schlafen legen oder ausschalten. Bleibt die hohe Spannung an, kann sie das Display beschädigen.'
+  es:
+    name: 'Waveshare e-Paper Driver HAT (Rev 2.2)'
+    description: 'Controla las pantallas de papel electrónico sueltas de Waveshare por SPI: DIN a MOSI, CLK a SCK, VCC a 3.3 V; CS, DC, RST, BUSY a cualquier pin. Lee sus notas antes de conectarlo. Necesita su driver.'
+    params: { panel: 'Pantalla' }
+    cautions:
+      supply: 'Da a VCC el mismo voltaje que los pines de tu placa: 3.3 V en una placa ESP32 o una micro:bit, nunca 5 V. Las señales siguen a VCC: con 5 V, el pin BUSY pondría 5 V en tu placa.'
+      socket: 'Usa el conector pequeño de la parte delantera, con su cable. El conector de 40 pines de detrás es para una Raspberry Pi: sus señales se saltan el conversor de voltaje y sus pines de 3.3 V no llevan a ninguna parte.'
+      reset-pin: 'RST también controla la alimentación del HAT, así que mantenlo en alto. El pulso de reinicio debe durar solo unos milisegundos o el HAT se apaga.'
+      interface: 'Pon el interruptor Interface Config en 0 (4-line SPI): es la posición que usa el cable DC.'
+      choose-panel: 'Elige tu pantalla arriba. De ella depende la posición del interruptor Display Config.'
+      switch-a: 'Pon el interruptor Display Config en A (3R) para esta pantalla.'
+      switch-b: 'Pon el interruptor Display Config en B (0.47R) para esta pantalla.'
+      switch-doubt: 'El manual antiguo de Waveshare indica B para esta pantalla. Si la imagen sale pálida o mal, prueba con B.'
+      ribbon: 'Quita la alimentación antes de tocar el cable plano de la pantalla. Levanta el cierre negro, mete el cable con los contactos desnudos hacia ti (la tira azul mira al HAT) y baja el cierre.'
+      fits: 'Solo encajan pantallas con cable plano de 24 contactos. Las de 1.02", 1.64", 2.36", 3", 4.37" y 7.3" de Waveshare tienen otro cable.'
+      wires: 'Usa cables de menos de 20 cm. Con cables más largos se pierden datos y la imagen se desplaza.'
+      sleep: 'Haz que el programa duerma o apague la pantalla después de cada imagen nueva. Si su alto voltaje sigue activo, puede dañarla.'
+  ja:
+    name: 'Waveshare 電子ペーパードライバーHAT（Rev 2.2）'
+    description: 'Waveshareの電子ペーパーパネル（単体）をSPIで動かします。DINはMOSI、CLKはSCK、VCCは3.3 Vへ。CS、DC、RST、BUSYは好きなピンへ。配線の前に注意を読んでください。ドライバーが必要です。'
+    params: { panel: 'パネル' }
+    cautions:
+      supply: 'VCCにはボードのピンと同じ電圧をつなぎます。ESP32ボードとmicro:bitでは3.3 Vで、5 Vは絶対に使いません。信号の電圧はVCCと同じになるので、5 VにするとBUSYピンからボードに5 Vがかかります。'
+      socket: '表側の小さなソケットに付属のケーブルでつなぎます。裏側の40ピンソケットはRaspberry Pi用です。信号が電圧変換を通らず、3.3 Vのピンはどこにもつながっていません。'
+      reset-pin: 'RSTはHATの電源も切りかえるので、HIGHのままにします。リセットのパルスは数ミリ秒だけにします。長いとHATの電源が切れます。'
+      interface: 'スイッチ「Interface Config」を0（4-line SPI）にします。DCの線を使うのはこの位置です。'
+      choose-panel: '上でパネルを選んでください。スイッチ「Display Config」の位置はパネルで決まります。'
+      switch-a: 'このパネルでは、スイッチ「Display Config」をA（3R）にします。'
+      switch-b: 'このパネルでは、スイッチ「Display Config」をB（0.47R）にします。'
+      switch-doubt: 'Waveshareの古い説明書では、このパネルはBです。表示がうすい、またはおかしいときはBを試してください。'
+      ribbon: 'パネルのフラットケーブルにさわる前に電源を外します。黒いロックを起こし、金属の接点が見える向き（青い面はHAT側）で差しこんで、ロックを閉じます。'
+      fits: '使えるのは24接点のフラットケーブルのパネルだけです。Waveshareの1.02"、1.64"、2.36"、3"、4.37"、7.3"のパネルはケーブルがちがいます。'
+      wires: '配線は20 cm未満にします。長いとデータが失われ、表示がずれます。'
+      sleep: '新しい画像を表示するたびに、プログラムでパネルをスリープさせるか電源を切ります。高い電圧がかかったままだと、パネルがこわれることがあります。'
+  ko:
+    name: 'Waveshare 전자종이 드라이버 HAT (Rev 2.2)'
+    description: 'Waveshare의 전자종이 패널(낱개)을 SPI로 구동해요. DIN은 MOSI, CLK는 SCK, VCC는 3.3 V에, CS, DC, RST, BUSY는 아무 핀에나 연결해요. 배선하기 전에 주의 사항을 읽어요. 드라이버가 필요해요.'
+    params: { panel: '패널' }
+    cautions:
+      supply: 'VCC에는 보드 핀과 같은 전압을 연결해요. ESP32 보드와 micro:bit는 3.3 V이고, 5 V는 절대 안 돼요. 신호 전압은 VCC를 따라가서, 5 V를 주면 BUSY 핀이 보드에 5 V를 보내요.'
+      socket: '앞면의 작은 소켓에 전용 케이블을 연결해요. 뒷면의 40핀 소켓은 Raspberry Pi용이에요. 그 신호는 전압 변환기를 거치지 않고, 3.3 V 핀은 아무 데도 연결되어 있지 않아요.'
+      reset-pin: 'RST는 HAT의 전원도 켜고 꺼요. 그래서 HIGH로 유지해요. 리셋 펄스는 몇 밀리초만 주세요. 길면 HAT이 꺼져요.'
+      interface: 'Interface Config 스위치를 0(4-line SPI)에 놓아요. DC 선을 쓰는 위치예요.'
+      choose-panel: '위에서 패널을 골라요. 패널에 따라 Display Config 스위치의 위치가 정해져요.'
+      switch-a: '이 패널에는 Display Config 스위치를 A(3R)에 놓아요.'
+      switch-b: '이 패널에는 Display Config 스위치를 B(0.47R)에 놓아요.'
+      switch-doubt: 'Waveshare의 예전 설명서에는 이 패널이 B로 되어 있어요. 화면이 흐리거나 이상하면 B로 바꿔 봐요.'
+      ribbon: '패널의 리본 케이블을 만지기 전에 전원을 빼요. 검은 잠금쇠를 올리고, 금속 접점이 보이는 쪽으로(파란 면은 HAT 쪽) 케이블을 밀어 넣은 다음 잠금쇠를 닫아요.'
+      fits: '접점이 24개인 리본 케이블의 패널만 맞아요. Waveshare의 1.02", 1.64", 2.36", 3", 4.37", 7.3" 패널은 케이블이 달라요.'
+      wires: '선은 20 cm보다 짧게 해요. 길면 데이터가 사라지고 화면이 밀려요.'
+      sleep: '새 그림을 보여 준 뒤에는 프로그램으로 패널을 재우거나 전원을 꺼요. 높은 전압이 계속 걸려 있으면 패널이 망가질 수 있어요.'
+  zh-cn:
+    name: 'Waveshare 电子纸驱动 HAT（Rev 2.2）'
+    description: '通过 SPI 驱动 Waveshare 的电子纸裸屏：DIN 接 MOSI，CLK 接 SCK，VCC 接 3.3 V；CS、DC、RST、BUSY 接任意引脚。接线前请先读注意事项。需要驱动程序。'
+    params: { panel: '屏幕' }
+    cautions:
+      supply: 'VCC 的电压要和开发板引脚的电压相同：ESP32 开发板和 micro:bit 都是 3.3 V，绝不能接 5 V。信号电压跟随 VCC，接 5 V 时 BUSY 引脚会把 5 V 送到开发板上。'
+      socket: '请用正面的小插座和配套的线。背面的 40 针插座是给树莓派用的：它的信号不经过电平转换，它的 3.3 V 引脚也没有接到任何地方。'
+      reset-pin: 'RST 同时控制 HAT 的电源，所以要保持高电平。复位脉冲只能有几毫秒，太长 HAT 就会断电。'
+      interface: '把开关 Interface Config 拨到 0（4-line SPI）：这个位置才使用 DC 线。'
+      choose-panel: '请在上面选择你的屏幕。开关 Display Config 的位置由屏幕决定。'
+      switch-a: '这块屏幕要把开关 Display Config 拨到 A（3R）。'
+      switch-b: '这块屏幕要把开关 Display Config 拨到 B（0.47R）。'
+      switch-doubt: 'Waveshare 的旧版手册对这块屏幕写的是 B。如果画面很淡或不对，请试试 B。'
+      ribbon: '碰屏幕的排线之前先断电。掀起黑色卡扣，让排线裸露的触点朝向你（蓝色条朝向 HAT）插入，再合上卡扣。'
+      fits: '只适合 24 触点排线的屏幕。Waveshare 的 1.02"、1.64"、2.36"、3"、4.37" 和 7.3" 屏幕用的是别的排线。'
+      wires: '接线不要超过 20 cm。太长会丢失数据，画面会错位。'
+      sleep: '每次显示新画面后，让程序使屏幕休眠或断电。高电压一直开着可能损坏屏幕。'
+  zh-tw:
+    name: 'Waveshare 電子紙驅動 HAT（Rev 2.2）'
+    description: '透過 SPI 驅動 Waveshare 的電子紙裸屏：DIN 接 MOSI，CLK 接 SCK，VCC 接 3.3 V；CS、DC、RST、BUSY 接任意腳位。接線前請先讀注意事項。需要驅動程式。'
+    params: { panel: '螢幕' }
+    cautions:
+      supply: 'VCC 的電壓要和開發板腳位的電壓相同：ESP32 開發板和 micro:bit 都是 3.3 V，絕不能接 5 V。訊號電壓跟隨 VCC，接 5 V 時 BUSY 腳位會把 5 V 送到開發板上。'
+      socket: '請用正面的小插座和附的線。背面的 40 針插座是給樹莓派用的：它的訊號不經過電位轉換，它的 3.3 V 腳位也沒有接到任何地方。'
+      reset-pin: 'RST 同時控制 HAT 的電源，所以要保持高電位。重置脈衝只能有幾毫秒，太長 HAT 就會斷電。'
+      interface: '把開關 Interface Config 撥到 0（4-line SPI）：這個位置才使用 DC 線。'
+      choose-panel: '請在上面選擇你的螢幕。開關 Display Config 的位置由螢幕決定。'
+      switch-a: '這塊螢幕要把開關 Display Config 撥到 A（3R）。'
+      switch-b: '這塊螢幕要把開關 Display Config 撥到 B（0.47R）。'
+      switch-doubt: 'Waveshare 的舊版手冊對這塊螢幕寫的是 B。如果畫面很淡或不對，請試試 B。'
+      ribbon: '碰螢幕的排線之前先斷電。掀起黑色卡扣，讓排線裸露的接點朝向你（藍色條朝向 HAT）插入，再合上卡扣。'
+      fits: '只適合 24 接點排線的螢幕。Waveshare 的 1.02"、1.64"、2.36"、3"、4.37" 和 7.3" 螢幕用的是別的排線。'
+      wires: '接線不要超過 20 cm。太長會遺失資料，畫面會錯位。'
+      sleep: '每次顯示新畫面後，讓程式使螢幕休眠或斷電。高電壓一直開著可能損壞螢幕。'

@@ -46,7 +46,7 @@ export {
 } from './library'
 export { BOARD_INSTANCE, type BoardFit, fitBoardWires } from './fit'
 export { buildNets, splitRef, type NetPin, type Nets } from './nets'
-export { addressSettings, bestUnit, formatParam, i2cAddress, paramValue, resolvePart } from './params'
+export { addressSettings, bestUnit, formatParam, i2cAddress, paramValue, partCautions, resolvePart } from './params'
 export {
   codeWiring,
   computeWiredPinPlan,
@@ -114,6 +114,7 @@ export {
   type OutlineShape,
   type ParamFact,
   type ParamType,
+  type PartCaution,
   type PartControl,
   type PartSource,
   type PartDefinition,

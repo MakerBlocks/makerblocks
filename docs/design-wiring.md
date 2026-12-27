@@ -493,3 +493,27 @@ only; a part on an I2C bus with no enable block and no board bus of that number 
     Expander 1 P0 (-) instead". Nothing is said when the + side also reaches a pin that drives.
     The same day, the I2C address clash check began counting a module once per bus: a module
     that passes the bus on (two SDA pins) had been reported as clashing with itself.
+
+## Cautions (2026-12-27)
+
+A part can be easy to connect wrongly in ways no check sees: a switch that depends on the panel, a ribbon with a right
+way round, a second socket that must not be used. `cautions` in `part.yaml` lists these as sentences by id, in the order
+to read them, each optionally `when` a `choice` or `boolean` parameter has one of some values:
+
+```yaml
+cautions:
+  supply: { text: "Give VCC the same voltage as your board's pins." }
+  switch-b: { text: 'Set the switch to B for this panel.', when: { param: panel, is: ['7.5"'] } }
+```
+
+- **Where they are shown:** in the details pane of a placed part, for the settings it has, and in the part's details in
+  the parts library, for the settings a new one starts with. `partCautions(part, config)` picks them.
+- **While wiring:** from the part's first wire on, the problems list has one line (`READ-NOTES`, level info) that selects
+  the part, so its notes are found again after another part or a wire was selected. It never blocks an upload.
+- **A fact the checker can use stays a fact.** What a check can say goes into the pins (`needs`, `role`,
+  `onboard: [supply-level]`), not into a caution: only a check speaks up at the wrong wire.
+- **Languages:** `i18n.<locale>.cautions`, by id; every bundled part carries all six.
+
+The first parts with cautions are `waveshare-epaper-driver-hat` (Rev 2.3) and `waveshare-epaper-driver-hat-rev2-2`: two
+parts, as their sockets differ (PWR is a ninth pin on Rev 2.3; on Rev 2.2 RST switches the power). Where Waveshare's wiki
+and its older manual give different switch positions for a panel, the wiki's is used and a further caution says so.
