@@ -90,6 +90,10 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
     expect(run('nrf-gpio', 'esp32c3')).toEqual([...gpio, 'gpio(17)', 'raise: no pin P17'])
   })
 
+  test('maps NRF_P0 to the ESP32-C6 GPIO registers, elsewhere with the same layout', () => {
+    expect(run('nrf-gpio', 'esp32c6')).toEqual(run('nrf-gpio', 'esp32c3'))
+  })
+
   test('maps NRF_P0 to the ESP32-S3 GPIO registers, GPIO 32 and up in the second ones', () => {
     expect(run('nrf-gpio', 'esp32s3')).toEqual([
       ...gpio,

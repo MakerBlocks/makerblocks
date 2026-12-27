@@ -2,7 +2,7 @@
 // (README.MakeCode.md 5.10): the nRF register layer (nrf.h), mbed's and the DAL's names, CODAL's font and long double,
 // compiled by clang.wasm against the ABI 1 header bundles and linked against the firmware's function table, as the
 // editor does. Gated: NATIVE_BUILD_ESP_ABI1_HEADERS is a folder with makerblocks-esp32c3-abi1.headers.tar.gz,
-// makerblocks-esp32p4-abi1001.headers.tar.gz and makerblocks-esp32s3-abi1.headers.tar.gz (board-firmware's `make headers-<BOARD>`), and NATIVE_BUILD_RISCV_CLANG_WASM and
+// makerblocks-esp32c6-abi1.headers.tar.gz, makerblocks-esp32p4-abi1001.headers.tar.gz and makerblocks-esp32s3-abi1.headers.tar.gz (board-firmware's `make headers-<BOARD>`), and NATIVE_BUILD_RISCV_CLANG_WASM and
 // NATIVE_BUILD_XTENSA_CLANG_WASM the two compilers. A chip whose files are missing is skipped.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,7 +17,7 @@ const {
   NATIVE_BUILD_RISCV_CLANG_WASM: riscvWasm,
   NATIVE_BUILD_XTENSA_CLANG_WASM: xtensaWasm,
 } = process.env
-const CHIPS = { esp32c3: riscvWasm, esp32p4: riscvWasm, esp32s3: xtensaWasm }
+const CHIPS = { esp32c3: riscvWasm, esp32c6: riscvWasm, esp32p4: riscvWasm, esp32s3: xtensaWasm }
 // The firmware's ABI number: the ESP32-P4's is 1000 above the table's (floats in FPU registers).
 const abiOf = (chip: string) => (chip === 'esp32p4' ? 1001 : 1)
 const headersOf = (chip: string) => join(headersDir ?? '', `makerblocks-${chip}-abi${abiOf(chip)}.headers.tar.gz`)
