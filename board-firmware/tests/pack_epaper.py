@@ -133,17 +133,17 @@ class Uc(Panel):
             self.ram = {}
 
     def busy(self):
-        # low while it works; the 7-colour panels stay low once switched off
-        return int(Clock.now >= self.done) if self.powered() and self.on != "off" else 0
+        # low while it works, or without power
+        return int(Clock.now >= self.done) if self.powered() else 0
 
     def command(self, code):
-        assert self.busy() or (code == 0x07 and self.on == "off"), "command %02x while busy" % code
+        assert self.busy(), "command %02x while busy" % code
         if code == 0x04:
             self.on = True
-            self.done = Clock.now + 80
+            self.done = Clock.now + 96
         elif code == 0x02:
-            self.on = "off" if self.seven else False
-            self.done = Clock.now + 30
+            self.on = False
+            self.done = Clock.now + 60  # as measured on a 5.65" (F), 96 ms for the start too
         elif code == 0x12:
             assert self.on, "refresh without power"
             self.log.append(self.regs[0x00][0])
@@ -157,7 +157,7 @@ class Uc(Panel):
         if code in (0x10, 0x13):
             self.ram[code].extend(data)
         elif code == 0x07:
-            assert self.on in (False, "off")
+            assert not self.on
             self.asleep = True
         else:
             self.regs[code] = data
@@ -199,7 +199,6 @@ def make(name, pwr=None, rotation=0):
     panel = None
     e = epaper.EPaper(name, Spi(), "CS", DC, RST, BUSY, pwr, rotation)
     panel = (Ssd if head[1] == "ssd" else Uc)(int(head[2]), int(head[3]), pwr is not None)
-    panel.seven = head[4] == "seven"
     return e, head
 
 
@@ -283,7 +282,6 @@ print("after turning:", e.last)
 print("two controllers")
 e, _ = make("4.2BV2")
 panel = Uc(400, 300)
-panel.seven = False
 e.pixel(0, 0, epaper.YELLOW)
 e.show()
 print(e._controller, hex(panel.frame[0]), hex(panel.second[0]))

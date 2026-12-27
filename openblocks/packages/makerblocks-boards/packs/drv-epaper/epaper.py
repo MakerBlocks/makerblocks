@@ -43,6 +43,7 @@ RED = 4
 YELLOW = 5
 ORANGE = 6
 
+_SILENT = "does not answer: check PWR, the other wires"
 _REFRESH_MS = 60000  # the slowest panels take about 35 s, longer in the cold
 
 
@@ -379,16 +380,15 @@ class EPaper:
             if wait:
                 self._ready()
 
-    def _ready(self, timeout=5000, idle=None):
+    def _ready(self, timeout=5000, trouble="stays busy: check the BUSY wire"):
         """Waits until the panel is not busy. BUSY is high while an SSD controller works, low while a UC one does."""
-        if idle is None:
-            idle = 0 if self._controller == "ssd" else 1
+        idle = 0 if self._controller == "ssd" else 1
         # A UC controller takes a while to say that it is busy.
         time.sleep_ms(100 if self._controller != "ssd" else 10)
         until = time.ticks_add(time.ticks_ms(), timeout)
         while self._busy() != idle:
             if time.ticks_diff(until, time.ticks_ms()) < 0:
-                raise OSError("the e-paper stays busy: check the BUSY wire and the chosen panel")
+                raise OSError("the e-paper %s and the chosen panel" % trouble)
             time.sleep_ms(10)
 
     def _update(self, code):
@@ -398,7 +398,7 @@ class EPaper:
         until = time.ticks_add(time.ticks_ms(), 1000)
         while self._busy() == idle:
             if time.ticks_diff(until, time.ticks_ms()) < 0:
-                raise OSError("the e-paper does not answer: check PWR, the other wires and the chosen panel")
+                raise OSError("the e-paper %s and the chosen panel" % _SILENT)
         self._ready(_REFRESH_MS)
 
     def _refresh(self, mode, shown):
@@ -417,7 +417,8 @@ class EPaper:
             other = _panel(_key(self.panel) + "U")
             self._controller, self._flags = other[1], other[5]
             self._start, self._full, self._fast, self._partial = other[6:10]
-        self._ready()
+        # A HAT without power holds BUSY low, which is busy for a UC controller.
+        self._ready(trouble=_SILENT if self._controller != "ssd" else "stays busy: check the BUSY wire")
         steps = {"full": self._full, "fast": self._fast, "partial": self._partial}[mode]
         before, _, after = steps.partition(";")
         if self._controller == "ssd":
@@ -475,7 +476,8 @@ class EPaper:
         self._update(0x12)
         if self.colours == 7:
             self._command(0x02)
-            self._ready(idle=0)
+            # BUSY is low for 60 ms on a 5.65" (F); Waveshare's code expects it to end low. The picture is there.
+            time.sleep_ms(500)
         else:
             self._run("50F7 02!")
         self._command(0x07, b"\xa5")

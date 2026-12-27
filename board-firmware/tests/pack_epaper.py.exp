@@ -58,7 +58,7 @@ wrong wires
 2.9V2 0 the e-paper does not answer: check PWR, the other wires and the chosen panel 0
 2.9V2 1 the e-paper stays busy: check the BUSY wire and the chosen panel 0
 7.5V2 1 the e-paper does not answer: check PWR, the other wires and the chosen panel 0
-7.5V2 0 the e-paper stays busy: check the BUSY wire and the chosen panel 0
+7.5V2 0 the e-paper does not answer: check PWR, the other wires and the chosen panel 0
 choose the panel in the 'set up e-paper' block
 no e-paper panel 9.9 V1
 choose the panel in the 'set up e-paper' block
