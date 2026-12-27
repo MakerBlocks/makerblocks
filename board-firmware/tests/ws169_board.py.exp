@@ -15,7 +15,7 @@ RuntimeError: pin 17 has no touch sensor; touch pins: [2, 3]
 RuntimeError: SCL is a wire of the board's own I2C bus
 pin 17 1 analog 2358
 i2c #2 SoftI2C Pin(17) uart 43
-sound buzzer #1 Pin(42)
+sound beeper #1 Pin(42)
 battery 3900 60
 buttons [0, 0, 0, 0]
 clicks [1, 0, 0, 1] again [0, 0] ['PWR']

@@ -158,6 +158,15 @@ describe('nativeTarget', () => {
             chip: 'esp32s3',
             backend: 'xtensa'
         }],
+        [{id: 'waveshare-s3-touch-lcd-169'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'waveshare-s3-touch-lcd-169',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
         [{id: 'yd-esp32-s3'}, {abi: 1}, {
             state: 'ready',
             abi: 1,

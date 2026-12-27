@@ -4,8 +4,8 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 # Boards
 
 The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards, the
-ESP32-S3 development boards and the T-Dongle S3) run the MakerBlocks firmware, a MicroPython made for them; the editor
-installs and updates it from the connect dialog.
+ESP32-S3 development boards, the T-Dongle S3 and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
+for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 **Settings > Board settings** has everything else about the board you chose:
@@ -192,6 +192,28 @@ All about the DevKitC-1 goes for it too, with these differences.
   library.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
+
+## Waveshare ESP32-S3-Touch-LCD-1.69
+
+A small touch screen with round corners and a board on its back, in the shape of a watch.
+
+- ESP32-S3 (16 MB flash, 8 MB PSRAM), a 1.69" 240 × 280 touch screen, a buzzer, a motion sensor, a clock chip, a socket for a
+  lithium battery (it charges from USB) and one for the clock's own small battery.
+- Three buttons: **RST** restarts the board, **BOOT** and **PWR** are for your program ("when button PWR click"). On the battery, PWR
+  switches the board on; hold it for 3 seconds to switch it off. On USB power the board always runs.
+- Eight pins on the row of holes along the edge: IO2, IO3, IO17, IO18, TX (IO43) and RX (IO44) (digital, PWM; IO2 and IO3 read
+  analog and feel a touch), and SDA and SCL, which are for I2C only. IO3 decides how the board starts: connect nothing there that
+  holds it high or low while it resets.
+- SDA and SCL are the board's own I2C bus. Other I2C modules can share it as I2C #1 when their address is not 0x15, 0x51 or 0x6B.
+- **Hold it upright, the row of holes at the bottom:** then "tilted to the left" and the other directions are as you see them.
+- The clock runs on while the board is off, as long as a battery is connected. Set it with a block, or from the internet when the
+  board is on your Wi-Fi.
+- The first version of the board had its buzzer and power lines on pins the memory needs: with this firmware its buzzer stays
+  silent, its PWR button does nothing, and on the battery it runs only while you hold PWR.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the board without the cable.
+- Nobody has run this firmware on the board yet.
+- Blocks: Pins, Engines, Display, Sprites, Animation, Touch (taps and gestures), Sound (the buzzer), Motion sensor, Clock, Power
+  (battery), Board, Network, Messages, JSON, QR code, Pictures, Images, Timers, Console.
 
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 

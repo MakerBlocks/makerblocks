@@ -57,6 +57,7 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | ESP32-C3 0.42" OLED | `oled` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, bench (2026-12-27) |
 | ESP32-C6-DevKitC-1, nanoESP32-C6 | `c6` | ESP32-C6, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the socket marked USB or ESP32C6), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a nanoESP32-C6) |
 | ESP32-S3-DevKitC-1, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3 | `s3` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the chip's own USB socket), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a Freenove board, N16R8) |
+| Waveshare ESP32-S3-Touch-LCD-1.69 | `ws169` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | never run yet |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
 
 The two ESP32 kinds look alike on USB: `run.sh ports` lists the ports (without opening them), and
@@ -95,6 +96,7 @@ board-firmware/hw-tests/run.sh --port /dev/ttyACM0 p4 all         # the ESP32-P4
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 oled all       # the ESP32-C3 0.42" OLED
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 c6 all         # an ESP32-C6 board
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 s3 all         # an ESP32-S3 development board
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 ws169 all      # the Waveshare ESP32-S3-Touch-LCD-1.69
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 supermini all  # the ESP32-C3 SuperMini (no display: no bench.py)
 board-firmware/hw-tests/run.sh c3 clean                     # remove /hwtest left by an interrupted run
 ```

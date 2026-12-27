@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The Waveshare ESP32-S3-Touch-LCD-1.69 as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pins come
+# from manifest.json (pins of the same name); this file adds the electrical facts, the row of holes and the keys.
+#
+# Seen from the screen's side, held upright like a watch: the holes are along the bottom edge (their names are on the back), the
+# USB-C socket is on the left and the three buttons on the right, from Waveshare's pinout picture and the schematic V2.1 (read on
+# 2026-12-27).
+#
+# - SDA and SCL are the board's own I2C bus: the touch panel (0x15), the clock (0x51) and the motion sensor (0x6B), with 2.2 kOhm
+#   to 3.3 V on the board. Other I2C parts share it when their address is another one.
+# - 5V is the USB socket's power: with a battery only, there is nothing on it.
+part: 1
+id: waveshare-s3-touch-lcd-169
+name: Waveshare ESP32-S3-Touch-LCD-1.69
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 24, height: 28 }
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - {
+      id: holes,
+      side: bottom,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins: [5V, GND, 3V3, RX, TX, SDA, SCL, IO2, IO3, IO17, IO18],
+    }
+pins:
+  IO2: { type: io, silk: '2' }
+  IO3: { type: io, silk: '3', tags: [strapping] }
+  IO17: { type: io, silk: '17' }
+  IO18: { type: io, silk: '18' }
+  SDA: { type: io, volts: 3.3 }
+  SCL: { type: io, volts: 3.3 }
+  TX: { type: io, tags: [console] }
+  RX: { type: io, tags: [console] }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  3V3: { type: power-out, volts: 3.3 }
+  GND: { type: ground, silk: G }
+controls:
+  PWR:
+    {
+      kind: button,
+      at: [22.6, 6.4],
+      gpio: 40,
+      note: 'Switches the board on. Held for 3 seconds, it switches it off.',
+    }
+  BOOT: { kind: button, at: [22.6, 12.4], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [22.6, 18.4], label: RST, note: 'Restarts the board.' }

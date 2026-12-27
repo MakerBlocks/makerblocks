@@ -362,11 +362,11 @@ _touch_low = {}  # gpio -> [machine.TouchPad, lowest reading so far]
 
 # The first I2C controller is the board's bus and also I2C #1; #1 on other pins gets the second, more are software. UART1 and
 # UART2, the SPI controller the screen leaves free (SPI3), an I2S controller for the PDM sound output, and seven LEDC channels
-# next to the backlight's. The buzzer on the board is the sound output until a program adds another.
+# next to the backlight's. The buzzer on the board (beeper) is the sound output until a program adds another.
 makerblocks_engines.configure(pin_names=PIN_NAMES, pin_map=PIN_MAP, hw={"i2c": (1,), "uart": (1, 2), "spi": (2,), "pdm": (0,)},
                            defaults={"i2c": {1: {"sda": "SDA", "scl": "SCL", "freq": I2C_FREQ}},
                                      "uart": {1: {"tx": "TX", "rx": "RX"}}},
-                           builtin_outputs={"buzzer": lambda: makerblocks_engines.Buzzer(BUZZER_PIN)}, pwm_channels=6,
+                           builtin_outputs={"beeper": lambda: makerblocks_engines.Buzzer(BUZZER_PIN)}, pwm_channels=6,
                            own_i2c=(I2C_SDA, I2C_SCL, _board_i2c))
 
 
