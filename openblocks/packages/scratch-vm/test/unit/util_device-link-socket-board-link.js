@@ -256,3 +256,28 @@ test('the program starts again once after looking; a board with one radio restar
     await call(small, 'resumeProgram');
     t.equal(small.ran.pop(), 'restart the chip');
 });
+
+test('a refused install reaches the editor with what the board has and what the firmware needs', t => {
+    class FakeRuntime extends EventEmitter {
+        static get PERIPHERAL_UPLOAD_ERROR () {
+            return 'PERIPHERAL_UPLOAD_ERROR';
+        }
+    }
+    const runtime = new FakeRuntime();
+    const socket = {open: () => {}};
+    ['setOnOpen', 'setOnClose', 'setOnError', 'setHandleMessage', 'sendMessage'].forEach(name => {
+        socket[name] = () => {};
+    });
+    runtime.getScratchLinkSocket = () => socket;
+    const port = new SerialPort(runtime, 'spotpears3box', {});
+    const refused = {
+        message: 'wrong chip', kind: 'chip', url: null, touched: false, board: 'ESP32-C3', firmware: 'ESP32-S3'
+    };
+    let heard = null;
+    runtime.on('PERIPHERAL_UPLOAD_ERROR', data => {
+        heard = data;
+    });
+    port.didReceiveCall('uploadError', refused);
+    t.same(heard, refused);
+    t.end();
+});
