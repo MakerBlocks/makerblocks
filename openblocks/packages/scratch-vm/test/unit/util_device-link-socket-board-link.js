@@ -6,6 +6,7 @@ const test = require('tap').test;
 const EventEmitter = require('events');
 const deviceLink = require('@makerblocks/device-link');
 const VirtualMachine = require('../../src/virtual-machine');
+const CommonPeripheral = require('../../src/devices/common/common-peripheral');
 const SerialPort = require('../../src/io/serialport');
 const WebSerialLinkSocket = require('../../src/util/web-serial-link-socket');
 
@@ -47,6 +48,26 @@ test('the serial port passes the codes on, and what the board asks for', t => {
     runtime.on('BLUETOOTH_CODE_NEEDED', problem => heard.push(problem));
     port.didReceiveCall('bluetoothCode', {reason: 'wrong', name: 'MakerBlocks-BOX128-1A2B'});
     t.same(heard, [{reason: 'wrong', name: 'MakerBlocks-BOX128-1A2B'}]);
+    t.end();
+});
+
+test('a scan hands the Bluetooth codes to the link, the saved ones and the one just typed', t => {
+    const opened = [];
+    const runtime = Object.assign(new EventEmitter(), {
+        registerPeripheralExtension: () => {},
+        setRealtimeBaudrate: () => {},
+        getScratchLinkSocket: () => {
+            const socket = {open: options => opened.push(options)};
+            ['setOnOpen', 'setOnClose', 'setOnError', 'setHandleMessage', 'sendMessage'].forEach(name => {
+                socket[name] = () => {};
+            });
+            return socket;
+        }
+    });
+    const peripheral = new CommonPeripheral(runtime, 'spotpears3box', 'spotpears3box', [], {baudRate: 115200}, {});
+    const bluetooth = {codes: {'MakerBlocks-BOX128-1A2B': 'K7MR4X'}, code: 'P3WT9A'};
+    peripheral.scan([], false, {transport: 'ble', bluetooth});
+    t.same(opened[0].bluetooth, bluetooth);
     t.end();
 });
 

@@ -312,7 +312,9 @@ class CommonPeripheral {
             reusePort: Boolean(options && options.reusePort),
             transport: (options && options.transport) || null,
             // the board on the network, for `transport` wifi: `{name, address, code}`
-            wifi: (options && options.wifi) || null
+            wifi: (options && options.wifi) || null,
+            // the codes of the boards this browser met, for `transport` ble: `{codes, code}`
+            bluetooth: (options && options.bluetooth) || null
         }, this._onConnect, this.reset);
     }
 
