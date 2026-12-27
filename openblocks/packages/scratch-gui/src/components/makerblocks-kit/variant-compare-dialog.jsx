@@ -69,7 +69,7 @@ const VariantCompareDialog = ({
                                         src={variant.art}
                                     />
                                 )}
-                                <span className={styles.cardName}>{`${boardName} ${variant.name}`}</span>
+                                <span className={styles.cardName}>{`${boardName} ${say(variant.name)}`}</span>
                                 {variant.looks && <span className={styles.looks}>{say(variant.looks)}</span>}
                             </React.Fragment>
                         );
@@ -131,7 +131,7 @@ const VariantCompareDialog = ({
                                         />
                                     )}
                                 </th>
-                                {comparison.variants.map(variant => <th key={variant.id}>{variant.name}</th>)}
+                                {comparison.variants.map(variant => <th key={variant.id}>{say(variant.name)}</th>)}
                             </tr>
                         </thead>
                         <tbody>

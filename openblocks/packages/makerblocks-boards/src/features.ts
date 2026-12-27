@@ -32,7 +32,7 @@ export const FEATURES: readonly string[] = Object.freeze([
 ])
 
 /** Bare words the firmware's `makerblocks_board.info()["features"]` reports that are not capabilities. */
-export const BOARD_INFO_FEATURES: readonly string[] = Object.freeze(['led', 'espnow', 'ota', 'assets'])
+export const BOARD_INFO_FEATURES: readonly string[] = Object.freeze(['led', 'espnow', 'ota', 'assets', 'psram'])
 
 /**
  * An informational descriptor: a name with a hyphenated qualifier (`display-466x466`, `buttons-2`, `timers-5`,

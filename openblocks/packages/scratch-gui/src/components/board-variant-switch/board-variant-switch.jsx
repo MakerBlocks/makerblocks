@@ -75,11 +75,12 @@ const BoardVariantSwitchBase = ({className, deviceId, vm}) => {
                     className={classNames(styles.variantButton, entry.id === variant ? styles.variantButtonOn : null)}
                     data-variant={entry.id}
                     key={entry.id}
-                    title={entry.description ? translateText(entry.description, intl.locale) : entry.name}
+                    title={entry.description ? translateText(entry.description, intl.locale) :
+                        translateText(entry.name, intl.locale)}
                     type="button"
                     onClick={handleChoose}
                 >
-                    {entry.name}
+                    {translateText(entry.name, intl.locale)}
                 </button>
             ))}
             <button
