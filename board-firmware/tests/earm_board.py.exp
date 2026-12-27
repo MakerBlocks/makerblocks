@@ -1,0 +1,23 @@
+siyeenove-earm 275f29f5c6 1.12.0 ['buttons-2', 'servos-4', 'joysticks-2', 'audio-out', 'pins-12', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'bootloader-cmd', 'fat-vfs']
+nothing driven at the start 0 [] [90, 90, 90, 90]
+first move: straight there {1: 500} Pin(4) 50
+over 200 ms [(1, 18), (1, 36), (1, 54), (1, 72), (1, 90), (1, 108), (1, 126), (1, 144), (1, 162), (1, 180)] 180 {1: 2400}
+all at once [(4, 180), (1, 90), (2, 120), (3, 60)] {4: 2400, 1: 1450, 2: 1766, 3: 1133}
+gripper 40000 let go [1, 2, 3] 0 still said to be at 180
+relax [1, 3] []
+ValueError: joint must be 1 (base), 2 (rear arm), 3 (forearm) or 4 (gripper), got 0
+ValueError: joint must be 1 (base), 2 (rear arm), 3 (forearm) or 4 (gripper), got 5
+at rest [0, 0, 0, 100]
+the pushed one, let go 0
+0 100; 800000 50; 1500000 0; 1900000 -30; 2100000 -50; 3100000 -100; 
+steer {4: 180, 1: 87, 2: 120, 3: 60} [1, 4]
+to the end {4: 180, 1: 0, 2: 120, 3: 60}
+buttons [0, 0, 0]
+left pressed [1, 0] 0 released 1 0
+right, with a callback [1] 0
+tone beeper #1 Pin(9) 440 49151 off None 0
+PIN_MAP [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 19] adc (0, 1, 2, 3, 4)
+pin 18 1
+RuntimeError: pin 9: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 19]
+RuntimeError: pin 20: this board has pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 18, 19]
+i2c Pin(18) Pin(19)

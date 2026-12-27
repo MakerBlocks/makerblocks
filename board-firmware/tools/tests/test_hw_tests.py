@@ -508,7 +508,8 @@ def test_parse_size():
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("ota_0", 0x400000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
             "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "LILYGOTDONGLES3": ("ota_0", 0x400000), "MAKERGOC3SUPERMINI": ("factory", 0x300000),
-            "ESP32C3OLED042": ("factory", 0x300000), "ESP32C6DEVKIT": ("ota_0", 0x300000), "ESP32S3DEVKIT": ("ota_0", 0x300000),
+            "ESP32C3OLED042": ("factory", 0x300000), "SIYEENOVEEARM": ("factory", 0x300000),
+            "ESP32C6DEVKIT": ("ota_0", 0x300000), "ESP32S3DEVKIT": ("ota_0", 0x300000),
             "WAVESHARES3LCD169": ("ota_0", 0x400000),
             "LILYGOTWATCHS3": ("ota_0", 0x400000), "WAVESHAREP4WIFI6": ("factory", 0x800000)}
     for board, slot in want.items():

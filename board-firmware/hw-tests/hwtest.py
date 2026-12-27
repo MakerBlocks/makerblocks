@@ -175,6 +175,18 @@ BOARDS = {
         "sen55_i2c": None,
         "split": None,
     },
+    "earm": {
+        "name": "siyeenove eArm",
+        "kind": "esp32",
+        "match": "siyeenove eArm",
+        "board_id": "siyeenove-earm",
+        "arch": "rv32imc",
+        "display": None,
+        "pin": 18,  # a free pad of the servo header: nothing may be connected. No probe touches the arm's servos.
+        "absent_pin": 9,  # the buzzer
+        "sen55_i2c": None,
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",
