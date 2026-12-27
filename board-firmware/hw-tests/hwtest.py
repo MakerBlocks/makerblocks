@@ -138,6 +138,19 @@ BOARDS = {
         "psram": False,
         "split": None,
     },
+    "s3": {
+        "name": "ESP32-S3 (DevKitC-1, Freenove WROOM Lite)",
+        "kind": "esp32",
+        "match": "ESP32-S3-DevKitC-1",
+        "board_id": "esp32-s3-devkitc-1",
+        "arch": "xtensawin",
+        "display": None,
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 19,  # a data line of the USB socket: no pin of the header's for a program
+        "sen55_i2c": None,  # a default I2C (IO8/IO9)
+        "psram": True,  # not on an N8 module: natmod's check of a full heap is left out there too
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",
