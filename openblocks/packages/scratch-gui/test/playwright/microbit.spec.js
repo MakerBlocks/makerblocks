@@ -50,6 +50,7 @@ const openWithMicrobit = async (page, board) => {
     await page.waitForFunction(() => window.__makerblocksTestHooks && window.__makerblocksTestHooks.useFakeSerialPort);
     await page.evaluate(options => window.__makerblocksTestHooks.useFakeSerialPort(options), board);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#bbcmicrobit').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -82,10 +83,11 @@ test.describe('BBC micro:bit', () => {
         await expect(page.getByTestId('upload-button')).toBeDisabled();
 
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         // known by its banner: nothing to compare and nothing to ask, it connects by itself
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
         await expect(page.locator('.ReactModal__Content')).toHaveCount(0);
-        await expect(page.getByTestId('connection-status')).toContainText('micro:bit with nRF51822');
+        await expect(page.getByTestId('connection-status')).toHaveText('BBC micro:bit');
         await expect(page.getByTestId('board-banner')).toHaveCount(0);
 
         // the board said it is a V1: its pinout is in force and remembered
@@ -111,6 +113,7 @@ test.describe('BBC micro:bit', () => {
     test('a V2 on the port keeps the V2 pinout and every block', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, V2);
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
         await expect(chosenVersion(page)).toHaveText('V2');
         expect(await badgeOf(page, 'bbcmicrobit_sensor_soundLevel')).toBe('ok');
@@ -120,6 +123,7 @@ test.describe('BBC micro:bit', () => {
     test('no MicroPython on the board: Install writes the V2 file through the USB interface, then it connects', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         const step = page.getByTestId('connect-outcome');
         await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
         await expect(step).toHaveText('This board does not run MicroPython');
@@ -144,7 +148,7 @@ test.describe('BBC micro:bit', () => {
         await page.getByTestId('connect-flash').click();
         // installed: the board answers as a micro:bit V2 and the editor connects by itself (decision 20)
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 30000});
-        await expect(page.getByTestId('connection-status')).toContainText('micro:bit with nRF52833');
+        await expect(page.getByTestId('connection-status')).toHaveText('BBC micro:bit');
         await expect(chosenVersion(page)).toHaveText('V2');
         const written = await page.evaluate(() => ({
             fetched: window.__fetched,
@@ -162,6 +166,7 @@ test.describe('BBC micro:bit', () => {
     test('the USB interface does not answer: the board is untouched and the file to copy by hand is offered', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         const step = page.getByTestId('connect-outcome');
         await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
         const universal = await page.evaluate(() => {
@@ -189,6 +194,7 @@ test.describe('BBC micro:bit', () => {
     test('the file cannot be downloaded: the same way out, and the board is untouched', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, Object.assign({}, V2, {micropython: false}));
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         const step = page.getByTestId('connect-outcome');
         await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 30000});
         // from file:// the browser cannot fetch the image: the real download path fails before the board is touched
@@ -204,6 +210,7 @@ test.describe('BBC micro:bit', () => {
     test('another MicroPython board on the port is not a micro:bit: no upload, nothing to install', async ({page}) => {
         const pageErrors = await openWithMicrobit(page, {machine: 'ESP32C3 module with ESP32C3'});
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         const step = page.getByTestId('connect-outcome');
         await expect(step).toHaveAttribute('data-outcome', 'unknownSoftware', {timeout: 20000});
         await expect(page.locator('.ReactModal__Content'))

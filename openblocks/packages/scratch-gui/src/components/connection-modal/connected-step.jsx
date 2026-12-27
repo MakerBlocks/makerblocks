@@ -7,7 +7,6 @@ import Dots from './dots.jsx';
 import bluetoothIcon from './icons/bluetooth-white.svg';
 import usbIcon from './icons/usb-white.svg';
 import styles from './connection-modal.css';
-import {ConnectionLine, VersionTable} from './board-steps.jsx';
 import classNames from 'classnames';
 
 const ConnectedStep = props => (
@@ -21,9 +20,7 @@ const ConnectedStep = props => (
                     />
                     <img
                         className={styles.bluetoothConnectedIcon}
-                        // OpenBlock / MakerBlocks: a board reached over Bluetooth shows the Bluetooth glyph
-                        src={(props.connection ? props.connection.bluetooth : !props.isSerialport) ?
-                            bluetoothIcon : usbIcon}
+                        src={props.isSerialport ? usbIcon : bluetoothIcon}
                     />
                 </div>
             </Box>
@@ -36,24 +33,6 @@ const ConnectedStep = props => (
                     id="gui.connection.connected"
                 />
             </Box>
-            <ConnectionLine connection={props.connection} />
-            {/* OpenBlock / MakerBlocks: what the board said (docs/design-connect-flow.md decision 6) */}
-            {props.columns ? (
-                <Box
-                    className={classNames(styles.bottomAreaItem, styles.boardStep)}
-                    data-testid="connected-board-info"
-                >
-                    <VersionTable columns={props.columns} />
-                    {props.features && props.features.length ? (
-                        <div
-                            className={styles.boardStepDetail}
-                            data-testid="connected-board-features"
-                        >
-                            {props.features.join(', ')}
-                        </div>
-                    ) : null}
-                </Box>
-            ) : null}
             <Dots
                 success
                 className={styles.bottomAreaItem}
@@ -86,9 +65,6 @@ const ConnectedStep = props => (
 );
 
 ConnectedStep.propTypes = {
-    columns: PropTypes.object,
-    connection: PropTypes.object,
-    features: PropTypes.arrayOf(PropTypes.string),
     isSerialport: PropTypes.bool,
     connectionIconURL: PropTypes.string.isRequired,
     onCancel: PropTypes.func,

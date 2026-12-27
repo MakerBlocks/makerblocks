@@ -93,6 +93,7 @@ const dismissModals = async page => {
 
 const selectC3 = async page => {
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     const card = page.locator('button#makerblocks').first();
     await expect(card).toBeVisible();
     await card.click();

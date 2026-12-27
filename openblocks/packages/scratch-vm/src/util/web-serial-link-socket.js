@@ -86,6 +86,12 @@ const POST_FLASH_REACQUIRE_TIMEOUT_MS = 15000;
 /** How often a board restarted by its DAPLink interface is asked for its REPL, and the pause between two tries. */
 const DAPLINK_BOOT_ATTEMPTS = 4;
 const DAPLINK_BOOT_PAUSE_MS = 500;
+/**
+ * How often a board that was just flashed over USB is asked again while it says it has no board API, and the pause
+ * between two tries: one that is asked while it is still starting says so too.
+ */
+const FLASHED_BOOT_ATTEMPTS = 4;
+const FLASHED_BOOT_PAUSE_MS = 500;
 // How long a board needs after a reset before its REPL answers, and how many times to try.
 
 /**
@@ -559,8 +565,10 @@ class WebSerialLinkSocket {
             if (options.wifi) {
                 deviceLink().setWifiTarget(Object.assign({}, options.wifi, {code: tidyCode(options.wifi.code || '')}));
             }
-            // the code is for the board that asked for it: no need to pick it from the browser's list again
-            if (bluetooth.code && lastPort && lastPort.getBridgeInfo) port = lastPort;
+            // the code is for the board that asked for it: no need to pick it from the browser's list again. Nor is
+            // there for the board of the last session: the browser does not list the Bluetooth devices it granted
+            const sameDevice = bluetooth.code || (options.reusePort && transport === 'ble');
+            if (sameDevice && lastPort && lastPort.getBridgeInfo) port = lastPort;
             if (!port) port = await requestPort({}, transport);
         }
         // Closed while the chooser was up (the dialog went away): leave the port alone and report nothing.
@@ -897,6 +905,8 @@ class WebSerialLinkSocket {
         // A scan is also how the editor recovers after the board reset: re-open the port when it came back.
         await this._ensureSession();
         if (signal.aborted) throw scanCancelled();
+        // An install follows: what is on the board is about to be replaced, and it may not answer at all.
+        if (params.identify === false) return null;
         const {info, name} = await this._classifyBoard(signal);
         if (signal.aborted) throw scanCancelled();
         this._reportBoard(name);
@@ -1414,7 +1424,7 @@ class WebSerialLinkSocket {
             `a MakerBlocks firmware with the ESP32 runtime for MakeCode C++ (MakerBlocks ESP ABI ${wrong[0].abi})` :
             `the MakerBlocks micro:bit firmware (V2, MakerBlocks ABI ${wrong[0].abi})`;
         const how = wrong[0].esp ? 'Update the board\'s firmware' :
-            'Install that firmware from the board information (i) button';
+            'Install that firmware under Settings > Board settings > Firmware';
         throw new Error(`${names} need${wrong.length === 1 ? 's' : ''} ${need}, but this board says "${
             machine || 'nothing'}". ${how}, or remove the blocks that use C++.`);
     }
@@ -1536,7 +1546,7 @@ class WebSerialLinkSocket {
         }
         if (compileModule && (!compileTarget(this._mpyFormat || null) || driver.notLoaded)) {
             throw driverError(`${needs}, and its firmware does not load compiled modules: install the MakerBlocks ` +
-                'micro:bit firmware from the board information (i) button.');
+                'micro:bit firmware under Settings > Board settings > Firmware.');
         }
         throw driverError(`${needs}: turn compiled pack drivers back on in the settings.`);
     }
@@ -1664,7 +1674,7 @@ class WebSerialLinkSocket {
      * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
      */
     async _flashThroughDaplink (firmware, files = null) {
-        const {flashHex, requestDaplinkDevice, sleep} = deviceLink();
+        const {flashHex, realClock, requestDaplinkDevice, sleep} = deviceLink();
         this._notify('setUploadAbortEnabled', false);
         // The browser's list of USB devices needs the click that started the install: ask before the download.
         this._uploadStdout('Looking for the board\'s USB interface...\n');
@@ -1699,7 +1709,7 @@ class WebSerialLinkSocket {
                 return;
             }
             // still starting: MicroPython makes its filesystem on the first start
-            await sleep(DAPLINK_BOOT_PAUSE_MS);
+            await sleep(realClock, DAPLINK_BOOT_PAUSE_MS);
         }
     }
 
@@ -1751,7 +1761,7 @@ class WebSerialLinkSocket {
      * @param {?Object.<string, Uint8Array>} [files] - images the user chose instead of downloading them.
      */
     async _flashWithEsptool (firmware, files = null) {
-        const {flash, requestPort} = deviceLink();
+        const {flash, realClock, requestPort, sleep} = deviceLink();
         await (this._openPromise ? this._openPromise.catch(() => {}) : Promise.resolve());
         if (this._session) {
             // The board may have reset since the last operation; flash the port it has now.
@@ -1785,7 +1795,12 @@ class WebSerialLinkSocket {
         if (back) {
             // The image on the board changed: probe it again so the banner reflects what runs now.
             try {
-                const {name} = await this._classifyBoard();
+                let {name} = await this._classifyBoard();
+                for (let attempt = 1; attempt < FLASHED_BOOT_ATTEMPTS &&
+                    this._compatibility.state === 'unknown-build'; attempt++) {
+                    await sleep(realClock, FLASHED_BOOT_PAUSE_MS);
+                    ({name} = await this._classifyBoard());
+                }
                 this._uploadStdout(`[link] ${this._compatibility.reason}\n`);
                 // the board's name changed with its software: report it with the verdict
                 this._reportBoard(name);

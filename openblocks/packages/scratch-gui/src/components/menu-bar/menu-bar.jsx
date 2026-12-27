@@ -34,12 +34,11 @@ import FileManager from '../../containers/file-manager.jsx'; // MakerBlocks: fil
 import {
     openTipsLibrary,
     openDebugModal,
-    openDeviceLibrary,
     openConnectionModal,
     openUploadProgress
 } from '../../reducers/modals';
 import {showAlertWithTimeout} from '../../reducers/alerts';
-import {setRealtimeConnection} from '../../reducers/connection-modal';
+import {setConnectionModalExtensionId, setRealtimeConnection} from '../../reducers/connection-modal';
 import {setCodePanelVisible} from '../../reducers/code';
 import {saveCodePanelVisible} from '../../lib/makerblocks-code-panel';
 import {setStageSize} from '../../reducers/stage-size';
@@ -83,6 +82,7 @@ import debugIcon from '../debug-modal/icons/icon--debug.svg';
 import {makerblocksLogo as scratchLogo, makerblocksLogoAndroid as scratchLogoAndroid} from '../makerblocks-branding';
 import MakerBlocksAbout from '../makerblocks-about/makerblocks-about.jsx'; // OpenBlock / MakerBlocks: the About box
 import BoardSettings from '../board-settings/board-settings.jsx'; // OpenBlock / MakerBlocks: the board's settings
+import BoardInfo from '../board-info/board-info.jsx'; // OpenBlock / MakerBlocks
 import ChangeFirmware from '../change-firmware/change-firmware.jsx'; // OpenBlock / MakerBlocks: firmware types
 import BoardSwitchSummary from '../makerblocks-board-switch/board-switch-summary.jsx'; // OpenBlock / MakerBlocks
 import KitVariantQuestion from '../../containers/kit-variant-question.jsx'; // OpenBlock / MakerBlocks: kits
@@ -201,11 +201,7 @@ class MenuBar extends React.Component {
     }
     // ---- OpenBlock / MakerBlocks hardware controls ----
     handleOpenConnectionModal () {
-        if (this.props.deviceId) {
-            this.props.onOpenConnectionModal();
-        } else {
-            this.props.onNoDeviceSelected();
-        }
+        this.props.onOpenConnectionModal();
     }
     handleToggleProgramMode () {
         const toRealtime = !this.props.isRealtimeMode;
@@ -394,7 +390,8 @@ class MenuBar extends React.Component {
                         </button>
                         <MakerBlocksAbout vm={this.props.vm} />{/* OpenBlock / MakerBlocks: opened from Settings */}
                         <BoardSettings vm={this.props.vm} />{/* OpenBlock / MakerBlocks: opened from Settings */}
-                        <ChangeFirmware />{/* OpenBlock / MakerBlocks: opened from the hardware header */}
+                        <ChangeFirmware />{/* OpenBlock / MakerBlocks: opened from Settings */}
+                        <BoardInfo />{/* OpenBlock / MakerBlocks: opened from Settings */}
                         {/* OpenBlock / MakerBlocks: what a change of board did to the project */}
                         <BoardSwitchSummary vm={this.props.vm} />
                         <KitVariantQuestion vm={this.props.vm} />
@@ -408,6 +405,7 @@ class MenuBar extends React.Component {
                             hasActiveMembership={this.props.hasActiveMembership}
                             isRtl={this.props.isRtl}
                             depth={1}
+                            onToggleProgramMode={this.handleToggleProgramMode}
                         />)}
                         {(this.props.canManageFiles) && (<FileMenu
                             onStartSelectingFileUpload={this.props.onStartSelectingFileUpload}
@@ -429,17 +427,16 @@ class MenuBar extends React.Component {
                             restoreOptionMessage={this.restoreOptionMessage}
                             depth={1}
                         />
-                        {/* OpenBlock / MakerBlocks: device selector, connection state, mode switch */}
+                        {/* OpenBlock / MakerBlocks: the board and its connection, code button */}
                         <DeviceMenu
                             deviceName={this.props.deviceName}
                             peripheralName={this.props.peripheralName}
                             isCodePanelVisible={this.props.isCodePanelVisible}
                             isRealtimeMode={this.props.isRealtimeMode}
-                            isSupportSwitchMode={this.props.isSupportSwitchMode}
-                            onOpenDeviceLibrary={this.props.onOpenDeviceLibrary}
+                            isConnecting={this.props.isConnecting}
+                            vm={this.props.vm}
                             onOpenConnectionModal={this.handleOpenConnectionModal}
                             onToggleCodePanel={this.handleToggleCodePanel}
-                            onToggleProgramMode={this.handleToggleProgramMode}
                         />
                         <FileManager />{/* MakerBlocks: modal for files and assets on the board */}
                         {this.props.isTotallyNormal && (<ModeMenu
@@ -734,14 +731,12 @@ MenuBar.propTypes = {
     deviceId: PropTypes.string,
     deviceName: PropTypes.string,
     peripheralName: PropTypes.string,
+    isConnecting: PropTypes.bool,
     isCodePanelVisible: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
-    isSupportSwitchMode: PropTypes.bool,
     stageSizeMode: PropTypes.string,
-    onOpenDeviceLibrary: PropTypes.func,
     onOpenConnectionModal: PropTypes.func,
     onOpenUploadProgress: PropTypes.func,
-    onNoDeviceSelected: PropTypes.func,
     onNoPeripheralIsConnected: PropTypes.func,
     onSetRealtimeConnection: PropTypes.func,
     onSetCodePanelVisible: PropTypes.func,
@@ -838,9 +833,9 @@ const mapStateToProps = (state, ownProps) => {
         deviceId: state.scratchGui.device?.deviceId ?? null,
         deviceName: state.scratchGui.device?.deviceName ?? null,
         peripheralName: state.scratchGui.connectionModal?.peripheralName ?? null,
+        isConnecting: state.scratchGui.connectionModal?.isConnecting ?? false,
         isCodePanelVisible: state.scratchGui.code?.isCodePanelVisible ?? false,
         isRealtimeMode: state.scratchGui.programMode?.isRealtimeMode ?? true,
-        isSupportSwitchMode: state.scratchGui.programMode?.isSupportSwitchMode ?? false,
         stageSizeMode: state.scratchGui.stageSize?.stageSize,
 
         userOwnsProject: ownProps.userOwnsProject ?? (
@@ -877,10 +872,12 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
     onSeeCommunity: ownProps.onSeeCommunity ?? (() => dispatch(setPlayer(true))),
     onSetTimeTravelMode: mode => dispatch(setTimeTravel(mode)),
     // OpenBlock / MakerBlocks
-    onOpenDeviceLibrary: () => dispatch(openDeviceLibrary()),
-    onOpenConnectionModal: () => dispatch(openConnectionModal()),
+    // the board's panel; a Scratch extension's connection opens the same window from its blocks
+    onOpenConnectionModal: () => {
+        dispatch(setConnectionModalExtensionId(null));
+        dispatch(openConnectionModal());
+    },
     onOpenUploadProgress: () => dispatch(openUploadProgress()),
-    onNoDeviceSelected: () => showAlertWithTimeout(dispatch, 'selectADeviceFirst'),
     onNoPeripheralIsConnected: () => showAlertWithTimeout(dispatch, 'connectAPeripheralFirst'),
     onSetRealtimeConnection: isConnected => dispatch(setRealtimeConnection(isConnected)),
     onSetStageLarge: () => dispatch(setStageSize(STAGE_SIZE_MODES.large))

@@ -26,6 +26,7 @@ const closeConnectionDialog = async page => {
 const chooseInLibrary = async (page, opener, cardId) => {
     await page.getByText(opener).first()
         .click();
+    await page.getByTestId('choose-offline-board').click();
     const card = page.locator(`button[id="${cardId}"]`).first();
     await expect(card).toBeVisible();
     await card.click();

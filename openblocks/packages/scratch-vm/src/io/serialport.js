@@ -400,12 +400,8 @@ class Serialport extends JSONRPC {
                 this._runtime.constructor.PERIPHERAL_SET_UPLOAD_ABORT_ENABLED, params);
             break;
         case 'uploadError':
-            this._runtime.emit(
-                this._runtime.constructor.PERIPHERAL_UPLOAD_ERROR, {
-                    message: params.message,
-                    kind: params.kind, // OpenBlock / MakerBlocks: download / integrity / other (the flash fallback)
-                    url: params.url
-                });
+            // OpenBlock / MakerBlocks: with what the dialog says about it (`flashFailure`, devices/firmware-files.js)
+            this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_ERROR, Object.assign({}, params));
             break;
         case 'uploadWarning': // OpenBlock / MakerBlocks: a pack driver that could not be compiled went as Python
             this._runtime.emit(this._runtime.constructor.PERIPHERAL_UPLOAD_WARNING, params);

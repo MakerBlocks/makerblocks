@@ -2,12 +2,15 @@ const SET_ID = 'scratch-gui/connection-modal/setId';
 const SET_NAME = 'scratch-gui/connection-modal/setName';
 const CLEAR_NAME = 'scratch-gui/connection-modal/clearName';
 const SET_REALTIME_CONNECTION = 'scratch-gui/connection-modal/setRealtimeConnection';
+const SET_CONNECTING = 'scratch-gui/connection-modal/setConnecting';
 const SET_LIST_ALL = 'scratch-gui/connection-modal/setListAll';
 
 const initialState = {
     extensionId: null,
     // OpenBlock/MakerBlocks: hardware device connection state
     peripheralName: null,
+    // a board is being looked for, for the menu bar's icon
+    isConnecting: false,
     realtimeConnection: false,
     isListAll: false
 };
@@ -30,6 +33,10 @@ const reducer = function (state, action) {
     case SET_REALTIME_CONNECTION:
         return Object.assign({}, state, {
             realtimeConnection: action.isConnected
+        });
+    case SET_CONNECTING:
+        return Object.assign({}, state, {
+            isConnecting: action.isConnecting
         });
     case SET_LIST_ALL:
         return Object.assign({}, state, {
@@ -67,6 +74,13 @@ const setRealtimeConnection = function (isConnected) {
     };
 };
 
+const setConnecting = function (isConnecting) {
+    return {
+        type: SET_CONNECTING,
+        isConnecting: isConnecting
+    };
+};
+
 const setListAll = function (isListAll) {
     return {
         type: SET_LIST_ALL,
@@ -81,5 +95,6 @@ export {
     setConnectionModalPeripheralName,
     clearConnectionModalPeripheralName,
     setRealtimeConnection,
+    setConnecting,
     setListAll
 };

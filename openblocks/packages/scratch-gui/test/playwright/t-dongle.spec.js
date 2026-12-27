@@ -18,6 +18,7 @@ test('the T-Dongle S3: its versions, its LED and its screen', async ({page}) => 
     page.on('dialog', dialog => dialog.accept());
     await page.goto('index.html');
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#lilygotdongles3').scrollIntoViewIfNeeded();
     await page.screenshot({path: test.info().outputPath('t-dongle-library.png')});
     await page.locator('button#lilygotdongles3').click();

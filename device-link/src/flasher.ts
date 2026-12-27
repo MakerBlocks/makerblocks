@@ -33,11 +33,18 @@ export interface FlashManifest {
   images: FlashImage[]
 }
 
-/** The descriptor shape the VM devices carry today (`FIRMWARE` in devices/makerblocks/makerblocks.js). */
+/** An image of the flat descriptor: its name is the key. */
+export type FlatFirmwareImage = Omit<FlashImage, 'name'>
+
+/**
+ * The flat descriptor the VM devices carry (`@makerblocks/boards` `toFirmwareDescriptor`): each image under its name,
+ * any name (`bootloader`, `partitionTable`, `app`, and `otaData` on a board with two slots), beside the parameters.
+ */
 export interface LegacyFirmwareDescriptor {
-  bootloader?: { addr: number; url: string; size?: number; sha256?: string }
-  partitionTable?: { addr: number; url: string; size?: number; sha256?: string }
-  app?: { addr: number; url: string; size?: number; sha256?: string }
+  bootloader?: FlatFirmwareImage
+  partitionTable?: FlatFirmwareImage
+  otaData?: FlatFirmwareImage
+  app?: FlatFirmwareImage
   flashSize?: string
   flashMode?: string
   flashFreq?: string
@@ -48,10 +55,18 @@ export interface LegacyFirmwareDescriptor {
 
 export type FirmwareDescriptor = FlashManifest | LegacyFirmwareDescriptor
 
+const isFlatImage = (value: unknown): value is FlatFirmwareImage => {
+  const image = value as Partial<FlatFirmwareImage> | null | undefined
+  return (
+    typeof image === 'object' && image !== null && typeof image.addr === 'number' && typeof image.url === 'string'
+  )
+}
+
 /**
  * Accept either manifest shape.
- * @param descriptor A manifest with `images`, or the legacy `{bootloader, partitionTable, app}` descriptor.
- * @returns A manifest with `images`.
+ * @param descriptor A manifest with `images`, or the flat descriptor with each image under its name.
+ * @returns A manifest with `images`: all of them. A board with two slots starts the firmware its `otaData` names, so
+ * without that image it would go on with the old one.
  */
 export function normalizeManifest(descriptor: FirmwareDescriptor): FlashManifest {
   if ('images' in descriptor && Array.isArray(descriptor.images)) {
@@ -59,9 +74,8 @@ export function normalizeManifest(descriptor: FirmwareDescriptor): FlashManifest
   }
   const legacy = descriptor as LegacyFirmwareDescriptor
   const images: FlashImage[] = []
-  for (const name of ['bootloader', 'partitionTable', 'app'] as const) {
-    const image = legacy[name]
-    if (image) images.push({ ...image, name })
+  for (const [name, image] of Object.entries(descriptor)) {
+    if (isFlatImage(image)) images.push({ ...image, name })
   }
   return {
     version: legacy.version,

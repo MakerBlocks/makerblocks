@@ -44,6 +44,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
         await page.goto('index.html');
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -89,6 +90,7 @@ test.describe('I/O expander (PCF8574, PCA8574)', () => {
         page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
         await page.goto('index.html');
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});

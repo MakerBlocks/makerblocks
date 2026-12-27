@@ -15,6 +15,10 @@
 
 .preference-submenu .menu {
     overflow: visible;
+    /* OpenBlock / MakerBlocks: as wide as its longest option, which does not wrap */
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
     box-shadow: none;
 }
 

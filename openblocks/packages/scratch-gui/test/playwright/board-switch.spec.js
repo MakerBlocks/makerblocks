@@ -46,6 +46,7 @@ const workspaceTypes = page => page.evaluate(() => window.__makerblocksTestHooks
 const chooseBoard = async (page, opener, deviceId) => {
     await page.getByText(opener).first()
         .click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator(`button#${deviceId}`).first()
         .click();
 };
