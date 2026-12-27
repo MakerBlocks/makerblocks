@@ -20,6 +20,7 @@ const MICROBIT = 'bbc-microbit';
  * the firmware description a module is built with (`makerblocks-<chip>-abi<n>`).
  */
 const ESP_BOARDS = {
+    'esp32-c3-oled-042': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},
     'lilygo-t-dongle-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'makergo-esp32c3-supermini': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},
     'spotpear-c3-minitv-144': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},

@@ -31,6 +31,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
       id: 'makecode-pxt-pybit',
       boards: [
         'bbc-microbit',
+        'esp32-c3-oled-042',
         'lilygo-t-dongle-s3',
         'spotpear-c3-minitv-144',
         'spotpear-s3-amoled-143',
