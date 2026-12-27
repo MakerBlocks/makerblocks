@@ -2,8 +2,9 @@ name = "makerblocks"
 
 # The block API of the Waveshare ESP32-P4-WIFI6-DEV-KIT (ESP32-P4 v3.x, 40-pin header, BOOT button on GPIO35). The
 # sections that do not depend on the board are the other boards' word for word (API version, timers, pins, files,
-# engines). There is no LED to set and no radio: the on-board ESP32-C6 is not used. The pins come from the board's
-# schematic and pinout and from Waveshare's esp32_p4_platform board support package.
+# engines). There is no LED to set and no radio between boards (ESP-NOW): Wi-Fi and Bluetooth are on the on-board
+# ESP32-C6, whose link has none. The pins come from the board's schematic and pinout and from Waveshare's
+# esp32_p4_platform board support package.
 
 # Global imports for most makerblocks blocks
 # System/General imports

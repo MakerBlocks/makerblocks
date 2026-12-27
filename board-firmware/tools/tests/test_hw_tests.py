@@ -452,6 +452,27 @@ def test_sound_led_is_skipped_on_the_other_boards(capsys):
     assert "sound_led.py" not in dev.calls
 
 
+def test_radio_skips_a_quiet_place_and_fails_a_silent_chip(capsys):
+    class P4(FakeBoard):
+        def hard_reset(self, settle):
+            self.calls.append("hard_reset")
+
+        def run_script(self, name, args=None, timeout=120, prelude=None):
+            if name != "radio.py":
+                return super().run_script(name, args, timeout, prelude)
+            return 0, ("RESULT chip (False, 'the ESP32-C6 does not answer')\nRESULT wifi_scan (None, '0 networks')\n"
+                       "RESULT own_network (True, 'WPA2')\nDONE\n")
+
+    dev = P4(machine="Waveshare ESP32-P4-WIFI6-DEV-KIT (version x) with ESP32P4 (MakerBlocks ESP ABI 1001)")
+    assert session("p4", dev, no_reset=True).run(["radio"]) == 1
+    out = capsys.readouterr().out
+    assert "hard_reset" in dev.calls
+    assert "FAIL radio.chip: the ESP32-C6 does not answer" in out
+    assert "SKIP radio.wifi_scan: 0 networks" in out and "PASS radio.own_network: WPA2" in out
+    session("c3", FakeBoard(), no_reset=True).run(["radio"])
+    assert "SKIP radio: the C3 MiniTV has its radio on the chip itself" in capsys.readouterr().out
+
+
 def test_media_skips_what_is_not_connected(capsys):
     class P4(FakeBoard):
         def hard_reset(self, settle):

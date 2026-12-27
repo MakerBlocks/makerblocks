@@ -21,7 +21,10 @@ _joined = None  # the network a program joined last with join()
 # Set by makerblocks_update.boot(). A board with one radio at a time (the C3) has too little memory for Wi-Fi and
 # Bluetooth: started second, Bluetooth stops the chip, even when Wi-Fi was switched off before.
 _one_radio = False
-_radio = None  # there: "wifi" or "bluetooth", whichever was started since the last reset
+_radio = None  # "wifi" or "bluetooth", whichever was started last since the last reset
+# Also by makerblocks_update.boot(). The radio is a chip of its own that takes 2 s to wake (the P4 board's ESP32-C6):
+# it sleeps until the program or wifi.ini asks for it.
+_radio_sleeps = False
 _program = False  # whether the program started Wi-Fi, not only programming without the cable
 _bluetooth = ""  # the board's part of its Bluetooth name, "" on a board that is not programmed over Bluetooth
 # The code's characters: none that is easily taken for another (0 O Q, 1 I L, 2 Z, 5 S, 6 G, 8 B, U V)
@@ -38,6 +41,8 @@ def _take_wifi(program=True):
     global _radio, _program
     if _one_radio and _radio == "bluetooth":
         raise RuntimeError(_ONE)
+    if _radio_sleeps:
+        network.WLAN(network.STA_IF)  # wakes it; when it does not answer this raises, and Wi-Fi counts as off
     _radio = "wifi"
     _program = _program or program
 
@@ -227,7 +232,7 @@ def _current():
 
 def leave():
     """Leave the network; the board goes back to the one for over-the-air programming, if it has one."""
-    if _one_radio and _radio != "wifi":
+    if (_one_radio or _radio_sleeps) and _radio != "wifi":
         return
     sta = network.WLAN(network.STA_IF)
     if sta.active():
@@ -239,8 +244,8 @@ def leave():
 
 
 def connected():
-    if _one_radio and _radio != "wifi":
-        return False  # only looking would already take the memory Bluetooth needs
+    if (_one_radio or _radio_sleeps) and _radio != "wifi":
+        return False  # only looking would already take the memory Bluetooth needs, or wake the radio
     sta = network.WLAN(network.STA_IF)
     return sta.active() and sta.isconnected()
 
@@ -287,5 +292,6 @@ def info():
     """What the editor shows and remembers to find the board again, as a JSON text: also the names it will have once
     Wi-Fi or Bluetooth programming is switched on, since a board may have no screen that tells them."""
     return json.dumps({"name": name(), "code": code(), "address": address(), "wifi": is_on("ota_wifi"),
-                       "bluetooth": is_on("ota_bluetooth", not _one_radio), "bluetoothName": bluetooth_name(),
+                       "bluetooth": is_on("ota_bluetooth", not (_one_radio or _radio_sleeps)),
+                       "bluetoothName": bluetooth_name(),
                        "ssid": config().get("ssid", ""), "hotspot": hotspot_login()})

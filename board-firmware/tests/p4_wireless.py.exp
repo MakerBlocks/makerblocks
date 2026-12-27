@@ -1,0 +1,11 @@
+as it comes None False [] update mode False
+only looking False '' None []
+says Wi-Fi False Bluetooth False MakerBlocks-P4-0508 makerblocks-0508
+Bluetooth on MakerBlocks-P4-0508 True True
+and Wi-Fi beside it True makerblocks-0508
+off again None
+['wifi', 'wifi-direct', 'ble', 'ble-direct']
+no ota.py
+  the chip is asked
+silent chip: Wifi Unknown Error 0xffffffff
+connected False ''
