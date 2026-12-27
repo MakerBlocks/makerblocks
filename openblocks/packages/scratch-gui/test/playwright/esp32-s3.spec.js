@@ -1,5 +1,5 @@
-// OpenBlock / MakerBlocks: the ESP32-S3 development boards in the editor. They run one firmware and have the same blocks;
-// each has a card and a wiring part of its own.
+// OpenBlock / MakerBlocks: the ESP32-S3 development boards in the editor. They have the same blocks; each has
+// a card and a wiring part of its own. The one with an N8R2 module has a firmware of its own and three pins more.
 const {test, expect} = require('@playwright/test');
 
 test.beforeEach(async ({page}) => {
@@ -12,10 +12,11 @@ test.beforeEach(async ({page}) => {
     });
 });
 
-for (const [deviceId, name] of [
+for (const [deviceId, name, digital = 29] of [
     ['esp32s3devkitc1', 'ESP32-S3-DevKitC-1'],
     ['freenoveesp32s3lite', 'Freenove ESP32-S3 WROOM Lite'],
-    ['ydesp32s3', 'YD-ESP32-S3 (N16R8)']
+    ['ydesp32s3', 'YD-ESP32-S3 (N16R8)'],
+    ['esp32s3n8r2', 'ESP32-S3 N8R2', 32]
 ]) {
     test(`the ${name}: its card, its categories and its pins`, async ({page}) => {
         const pageErrors = [];
@@ -54,7 +55,7 @@ for (const [deviceId, name] of [
             const can = what => manifest.pins.filter(pin => pin.capabilities.includes(what)).length;
             return {digital: can('digital'), adc: can('adc'), touch: can('touch')};
         }, deviceId);
-        expect(pins).toEqual({digital: 29, adc: 10, touch: 14});
+        expect(pins).toEqual({digital, adc: 10, touch: 14});
         await page.locator(`#${deviceId}_pin.blocklyToolboxCategory`).click();
         await page.waitForTimeout(500);
         await page.screenshot({path: test.info().outputPath(`${deviceId}.png`)});

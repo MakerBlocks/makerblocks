@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The ESP32-S3-DevKitC-1 and the boards made like it, with an N8R2 module, as a wiring part. GPIO numbers, firmware pin ids and
+# capabilities of the IO pins come from manifest.json (pins of the same name); this file adds the electrical facts and the keys.
+#
+# Seen from the module's side with the USB sockets at the bottom: two rows of twenty-two pins in the DevKitC-1's order. This
+# module's memory leaves IO35, IO36 and IO37 free.
+#
+# The drawing is not to scale: the pins are two pitches apart so their names fit.
+part: 1
+id: esp32-s3-n8r2
+name: ESP32-S3 N8R2
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 46 }
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          3V3,
+          3V32,
+          RST,
+          IO4,
+          IO5,
+          IO6,
+          IO7,
+          IO15,
+          IO16,
+          IO17,
+          IO18,
+          IO8,
+          IO3,
+          IO46,
+          IO9,
+          IO10,
+          IO11,
+          IO12,
+          IO13,
+          IO14,
+          5V,
+          GND,
+        ],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          GND2,
+          TX,
+          RX,
+          IO1,
+          IO2,
+          IO42,
+          IO41,
+          IO40,
+          IO39,
+          IO38,
+          IO37,
+          IO36,
+          IO35,
+          IO0,
+          IO45,
+          IO48,
+          IO47,
+          IO21,
+          IO20,
+          IO19,
+          GND3,
+          GND4,
+        ],
+    }
+pins:
+  IO0: { type: io, silk: '0', tags: [strapping] }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2' }
+  IO3: { type: io, silk: '3', tags: [strapping] }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8' }
+  IO9: { type: io, silk: '9' }
+  IO10: { type: io, silk: '10' }
+  IO11: { type: io, silk: '11' }
+  IO12: { type: io, silk: '12' }
+  IO13: { type: io, silk: '13' }
+  IO14: { type: io, silk: '14' }
+  IO15: { type: io, silk: '15' }
+  IO16: { type: io, silk: '16' }
+  IO17: { type: io, silk: '17' }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: nc, silk: '19', note: 'A data line of one of the USB sockets.' }
+  IO20: { type: nc, silk: '20', note: 'A data line of one of the USB sockets.' }
+  IO21: { type: io, silk: '21' }
+  IO35: { type: io, silk: '35' }
+  IO36: { type: io, silk: '36' }
+  IO37: { type: io, silk: '37' }
+  IO38: { type: io, silk: '38' }
+  IO39: { type: io, silk: '39' }
+  IO40: { type: io, silk: '40' }
+  IO41: { type: io, silk: '41' }
+  IO42: { type: io, silk: '42' }
+  IO45: { type: io, silk: '45', tags: [strapping] }
+  IO46: { type: io, silk: '46', tags: [strapping] }
+  IO47: { type: io, silk: '47' }
+  IO48: { type: io, silk: '48' }
+  TX: { type: nc, note: 'The console (GPIO43), used by the serial chip of the other USB socket.' }
+  RX: { type: nc, note: 'The console (GPIO44), used by the serial chip of the other USB socket.' }
+  RST: { type: in, mustConnect: false, note: 'Low restarts the board; pulled up on the board.' }
+  3V3: { type: power-out, volts: 3.3 }
+  3V32: { type: power-out, volts: 3.3, label: 3V3 }
+  5V:
+    {
+      type: power-out,
+      volts: 5,
+      note: 'USB power. On a board with two pads marked IN-OUT it gives nothing until they are joined with solder.',
+    }
+  GND: { type: ground, silk: G }
+  GND2: { type: ground, label: GND, silk: G }
+  GND3: { type: ground, label: GND, silk: G }
+  GND4: { type: ground, label: GND, silk: G }
+internal:
+  - [3V3, 3V32]
+  - [GND, GND2, GND3, GND4]
+controls:
+  BOOT: { kind: button, at: [3.6, 40.6], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  RESET: { kind: button, at: [8.4, 40.6], note: 'Restarts the board.' }
+  LED: { kind: led, at: [6, 15.6], gpio: 48, note: 'The RGB LED.' }

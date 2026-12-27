@@ -7,6 +7,7 @@ import {
   hasIncludes,
   loadBundledBlockSets,
   loadBundledBoards,
+  loadBundledParts,
   svgDataUrl,
   toLinkDescriptor,
 } from '../src/index.ts'
@@ -124,6 +125,32 @@ describe('loadBundledBoards', () => {
 })
 
 const bundled = (id) => loadBundledBoards().find((b) => b.id === id)
+
+describe('the ESP32-S3 boards with an N8R2 module, with a firmware of their own', () => {
+  const [devkit, r2] = ['esp32-s3-devkitc-1', 'esp32-s3-n8r2'].map(bundled)
+
+  test('the same functions and blocks as the ESP32-S3-DevKitC-1', () => {
+    expect({ ...r2.api, board: devkit.api.board }).toEqual(devkit.api)
+    expect(r2.api.board).toBe('esp32-s3-n8r2')
+    expect(toLinkDescriptor(r2.manifest).firmwareBoard).toBeUndefined()
+    const opcodes = (board) =>
+      board.blocks.categories.flatMap((c) => c.blocks.map((b) => (typeof b === 'string' ? b : b.opcode)))
+    expect(opcodes(r2)).toEqual(opcodes(devkit).map((o) => o.replace('esp32s3devkitc1', 'esp32s3n8r2')))
+  })
+
+  test('the three pins that the other boards need for their memory, and the memory', () => {
+    const extra = [35, 36, 37]
+    const ids = ({ manifest }) => manifest.pins.map((p) => p.id)
+    expect(ids(r2).filter((id) => !extra.includes(id))).toEqual(ids(devkit))
+    expect(ids(r2)).toEqual(expect.arrayContaining(extra))
+    const parts = loadBundledParts()
+    for (const gpio of extra) {
+      expect(parts['esp32-s3-devkitc-1'].pins[`IO${gpio}`].type).toBe('nc')
+      expect(parts['esp32-s3-n8r2'].pins[`IO${gpio}`].type).toBe('io')
+    }
+    expect(r2.manifest.features).toEqual(expect.arrayContaining(['pins-32', 'psram']))
+  })
+})
 
 describe('the ESP32-S3 development boards, with one firmware', () => {
   const [devkit, freenove, yd] = ['esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite', 'yd-esp32-s3'].map(bundled)

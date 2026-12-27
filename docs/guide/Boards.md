@@ -141,8 +141,9 @@ Espressif's own board for the ESP32-S3, without a screen. It has the same firmwa
 
 - ESP32-S3 with at least 8 MB of flash, an RGB LED, the BOOT button (IO0), a reset button. Many versions have 8 MB of extra
   memory (PSRAM); programs use it by themselves. The firmware uses 8 MB of the flash, also where there is more.
-- The versions N8, N8R2, N8R8 and N16R8 work. The one with the **WROOM-2** module (N32R16V) does not: it needs another
-  firmware.
+- **Look at the text on the module's metal cover.** If it says **N8R2**, choose the [ESP32-S3 N8R2](#esp32-s3-n8r2) in the device
+  library: its firmware uses that module's extra memory. The versions N8, N8R8 and N16R8 belong here. The one with the
+  **WROOM-2** module (N32R16V) does not work: it needs another firmware.
 - **The RGB LED is on IO48 on version 1.0 of the board and on IO38 on version 1.1.** Choose yours under Settings > Board
   settings > General settings.
 - Twenty-nine pins: IO0 to IO18, IO21, IO38 to IO42 and IO45 to IO48 (digital, PWM). IO1 to IO10 read analog, IO1 to IO14 feel a
@@ -188,8 +189,28 @@ All about the DevKitC-1 goes for it too, with these differences.
   serial chip (CH343). Either works.
 - Shops sell a board with a CP2102 serial chip and the buttons next to the sockets under the same name. That one is a copy of
   the DevKitC-1 v1.1: choose the ESP32-S3-DevKitC-1 and set its LED to IO38.
+- Many of these boards come with another module than the shop says. If the text on its metal cover ends in **N8R2**, choose the
+  [ESP32-S3 N8R2](#esp32-s3-n8r2) instead.
 - The firmware cannot tell the boards apart. If the editor calls yours a DevKitC-1, choose the YD-ESP32-S3 in the device
   library.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## ESP32-S3 N8R2
+
+The ESP32-S3-DevKitC-1, the YD-ESP32-S3 and the many boards like them, when the text on the module's metal cover says **N8R2**
+(letters may stand before it, as in P2N8R2). The number after the R is the extra memory: 2 MB here, 8 MB on a module that says R8.
+The two kinds of memory need different firmware, and shops do not always send the kind they show. All about the ESP32-S3-DevKitC-1
+goes for this one too, with these differences.
+
+- 2 MB of extra memory (PSRAM), which programs use by themselves.
+- Thirty-two pins: IO35, IO36 and IO37 are free as well.
+- The RGB LED is on IO48 on most boards, and on IO38 on the ESP32-S3-DevKitC-1 version 1.1: choose it under Settings > Board
+  settings > General settings. If neither lights it, look for two pads marked **RGB** and join them with a drop of solder.
+- The 5V pin gives USB's 5 V, except on boards with two pads marked **IN-OUT**: there it only takes power in until the pads are
+  joined with solder.
+- With the other ESP32-S3 firmware the board works too, but without its extra memory and those three pins. A board whose module
+  says R8 does not find its memory with this one: choose the board by its own name instead.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
 

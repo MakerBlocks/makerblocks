@@ -1,0 +1,14 @@
+esp32-s3-n8r2 51c793e3bd 1.29.0
+features ['buttons-1', 'led', 'pins-32', 'pwm', 'adc', 'touch', 'i2c', 'uart', 'spi', 'i2s', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'fat-vfs']
+pins as many as said True
+api esp32-s3-n8r2
+pins [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 48]
+set_pin 35 levels 1 0
+set_pin 36 levels 1 0
+set_pin 37 levels 1 0
+set_pin 19 refused
+set_pin 20 refused
+set_pin 26 refused
+set_pin 43 refused
+set_pin 44 refused
+spi #1 SPI 1 Pin(36) Pin(35) Pin(37)

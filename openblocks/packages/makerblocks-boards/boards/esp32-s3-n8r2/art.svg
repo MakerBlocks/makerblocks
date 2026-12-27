@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 460">
+  <rect x="33" y="8" width="54" height="86" rx="2" fill="#10141b" stroke="#c1ccda" stroke-width="1"/>
+  <path d="M40 34V16H48V28H56V16H64V28H72V16H80V34" fill="none" stroke="#ffce65" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="36" y="40" width="48" height="52" rx="2" fill="#c1ccda"/>
+  <text x="60" y="65" font-family="sans-serif" font-size="9" fill="#122338" text-anchor="middle">ESP32</text>
+  <text x="60" y="77" font-family="sans-serif" font-size="9" fill="#122338" text-anchor="middle">S3</text>
+  <text x="60" y="122" font-family="sans-serif" font-size="7" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">N8R2</text>
+  <rect x="33" y="423" width="24" height="36" rx="3" fill="#c1ccda" stroke="#122338" stroke-width="1.5"/>
+  <rect x="63" y="423" width="24" height="36" rx="3" fill="#c1ccda" stroke="#122338" stroke-width="1.5"/>
+  <text x="45" y="444" font-family="sans-serif" font-size="7" fill="#122338" text-anchor="middle">USB</text>
+  <text x="75" y="444" font-family="sans-serif" font-size="7" fill="#122338" text-anchor="middle">USB</text>
+</svg>

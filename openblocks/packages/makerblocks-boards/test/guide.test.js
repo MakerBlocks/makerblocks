@@ -55,6 +55,7 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'esp32-c6-devkitc-1': '## ESP32-C6-DevKitC-1',
       'nanoesp32-c6': '## nanoESP32-C6',
       'esp32-s3-devkitc-1': '## ESP32-S3-DevKitC-1',
+      'esp32-s3-n8r2': '## ESP32-S3 N8R2',
       'freenove-esp32-s3-wroom-lite': '## Freenove ESP32-S3 WROOM Lite',
       'yd-esp32-s3': '## YD-ESP32-S3',
       'waveshare-s3-touch-lcd-169': '## Waveshare ESP32-S3-Touch-LCD-1.69',
