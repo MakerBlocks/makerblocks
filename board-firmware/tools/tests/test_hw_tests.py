@@ -508,7 +508,8 @@ def test_parse_size():
 def test_app_slot_of_each_board():
     want = {"SPOTPEARC3": ("ota_0", 0x400000), "SPOTPEARS3LCD128BOX": ("ota_0", 0x400000),
             "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "LILYGOTDONGLES3": ("ota_0", 0x400000), "MAKERGOC3SUPERMINI": ("factory", 0x300000),
-            "ESP32C3OLED042": ("factory", 0x300000), "WAVESHAREP4WIFI6": ("factory", 0x800000)}
+            "ESP32C3OLED042": ("factory", 0x300000), "ESP32C6DEVKIT": ("ota_0", 0x300000),
+            "WAVESHAREP4WIFI6": ("factory", 0x800000)}
     for board, slot in want.items():
         with open(os.path.join(sizes.BOARDS_DIR, board, "partitions.csv")) as f:
             assert sizes.app_slot(sizes.parse_partitions(f.read())) == slot
@@ -536,7 +537,8 @@ def test_clean_checks_the_board_first():
 
 
 def test_native_module_with_a_full_heap_only_without_psram():
-    assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == ["c3", "dongle", "supermini", "oled"]
+    assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == [
+        "c3", "dongle", "supermini", "oled", "c6"]
 
 
 @pytest.mark.parametrize("answer, failed", [("loaded", 0), ("MemoryError: memory allocation failed, allocating 10324 bytes", 1)])

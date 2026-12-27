@@ -55,6 +55,7 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | S3 AMOLED 1.43 | `amoled` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | no (not connected) |
 | LilyGO T-Dongle S3 | `dongle` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, sd, bench (2026-12-27) |
 | ESP32-C3 0.42" OLED | `oled` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, bench (2026-12-27) |
+| ESP32-C6-DevKitC-1, nanoESP32-C6 | `c6` | ESP32-C6, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (the socket marked USB or ESP32C6), or the serial chip of the other socket | info, abi, natmod, pixels, bench (2026-12-27, a nanoESP32-C6) |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
 
 The two ESP32 kinds look alike on USB: `run.sh ports` lists the ports (without opening them), and
@@ -91,6 +92,7 @@ board-firmware/hw-tests/run.sh --log-dir ~/hw-logs -v c3 natmod  # keep every ou
 board-firmware/hw-tests/run.sh microbit info                # the micro:bit is found by its USB name
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 p4 all         # the ESP32-P4 board (through its USB TO UART socket)
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 oled all       # the ESP32-C3 0.42" OLED
+board-firmware/hw-tests/run.sh --port /dev/ttyACM0 c6 all         # an ESP32-C6 board
 board-firmware/hw-tests/run.sh --port /dev/ttyACM0 supermini all  # the ESP32-C3 SuperMini (no display: no bench.py)
 board-firmware/hw-tests/run.sh c3 clean                     # remove /hwtest left by an interrupted run
 ```

@@ -1,0 +1,10 @@
+# ESP32-C6-DevKitC-1 and nanoESP32-C6 (8 MB flash): two 3 MB app slots, so that new firmware goes over the air and a
+# broken one is replaced by the one before, and 1984 KB for the user's files.
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,   0x4000,
+otadata,  data, ota,     0xd000,   0x2000,
+phy_init, data, phy,     0xf000,   0x1000,
+ota_0,    app,  ota_0,   0x10000,  0x300000,
+ota_1,    app,  ota_1,   0x310000, 0x300000,
+vfs,      data, fat,     0x610000, 0x1F0000,

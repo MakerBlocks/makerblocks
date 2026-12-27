@@ -83,6 +83,7 @@ STAGE_SUBDIR_MAKERGOC3SUPERMINI  := makergo-esp32c3-supermini
 STAGE_SUBDIR_WAVESHAREP4WIFI6    := waveshare-esp32-p4-wifi6-dev-kit
 STAGE_SUBDIR_LILYGOTDONGLES3     := lilygo-t-dongle-s3
 STAGE_SUBDIR_ESP32C3OLED042      := esp32-c3-oled-042
+STAGE_SUBDIR_ESP32C6DEVKIT       := esp32-c6-devkitc-1
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
 # they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
@@ -287,6 +288,7 @@ HEADERS_SPOTPEARS3AIDOG     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_LILYGOTDONGLES3     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_MAKERGOC3SUPERMINI  := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 HEADERS_ESP32C3OLED042      := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
+HEADERS_ESP32C6DEVKIT       := rv32imc esp32c6 riscv riscv32-esp-elf ESP32-C6
 # The P4 passes floats in FPU registers: builtins of its own, and an ABI number 1000 above the table's (make-esp.ts).
 HEADERS_WAVESHAREP4WIFI6    := rv32imafc esp32p4 riscv riscv32-esp-elf ESP32-P4
 HEADERS_ABI_WAVESHAREP4WIFI6 := 1001
@@ -328,7 +330,7 @@ stage-%: wip-check-% api-% headers-%
 	  [ -f $$f ] || { echo "missing $$f: run make build-$* first"; exit 1; }; done; \
 	sub=$(STAGE_SUBDIR_$(call board_of,$*)); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \
 	shared=""; for m in $(BOARDS_DIR)/*/manifest.json; do \
-	  grep -q "\.\./$$sub/firmware/" $$m && shared="$$shared --shared-by $$m"; done; \
+	  grep -q -e "\.\./$$sub/firmware/" -e "\"board\": \"$$sub\"" $$m && shared="$$shared --shared-by $$m"; done; \
 	python3 $(ROOT)/tools/stage.py --board $* --build-dir $$b --dest $(BOARDS_DIR)/$$sub/firmware $$shared \
 	  --url-prefix firmware --version $(VERSION) --manifest $(BOARDS_DIR)/$$sub/manifest.json \
 	  $(if $(call variant_of,$*),--type $(call lower,$(call variant_of,$*))) \
