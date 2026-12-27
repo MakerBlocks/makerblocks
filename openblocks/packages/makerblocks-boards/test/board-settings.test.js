@@ -423,6 +423,16 @@ describe('settings the board keeps: programming without the cable', () => {
   const saved = (sources) => settingsToSave(resolve(sources), Object.keys(sources.chosen))
   const said = (list) => list.map(({ python }) => python.split('\n').slice(1).join('\n'))
 
+  test('the ESP32-P4 board: Bluetooth programming starts switched off, as in its firmware, and neither text promises firmware updates', () => {
+    const { manifest } = getBundledBoard('waveshare-esp32-p4-wifi6-dev-kit')
+    const byId = Object.fromEntries(manifest.settings.map((setting) => [setting.id, setting]))
+    expect(Object.keys(byId)).toEqual(['ota-wifi', 'ota-ssid', 'ota-password', 'ota-bluetooth', 'ota-code'])
+    expect(byId['ota-bluetooth'].default).toBe('off')
+    expect(manifest.features).toEqual(expect.arrayContaining(['wifi', 'wifi-direct', 'ble', 'ble-direct']))
+    for (const absent of ['espnow', 'ota']) expect(manifest.features).not.toContain(absent)
+    for (const id of ['ota-wifi', 'ota-bluetooth'])
+      expect(byId[id].description).toContain('New firmware needs the cable.')
+  })
   test('what the connected board has is in force, whatever a project says', () => {
     expect(inForce()).toEqual({ 'ota-wifi': 'off', 'ota-bluetooth': 'on', 'ota-code': 'on' })
     const project = { 'ota-wifi': { value: 'on', source: 'user' }, 'ota-ssid': { value: 'Evil', source: 'user' } }

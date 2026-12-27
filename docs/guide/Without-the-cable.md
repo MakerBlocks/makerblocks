@@ -1,7 +1,7 @@
 # Programming without the cable
 
-Most boards can take programs over Wi-Fi, and the ESP32-S3 boards over Bluetooth too. The cable is needed once, to set
-it up.
+Most boards can take programs over Wi-Fi, and the ESP32-S3 and ESP32-P4 boards over Bluetooth too. The cable is needed
+once, to set it up.
 
 | Board | Programs over Wi-Fi | Programs over Bluetooth | New firmware without the cable |
 |---|---|---|---|
@@ -9,7 +9,8 @@ it up.
 | ESP32-C3 SuperMini with the *Wireless updates* firmware | yes | no | yes, over Wi-Fi |
 | C3-1.44 MiniTV | yes | no | yes, over Wi-Fi |
 | ESP32-C3 SuperMini with the *Standard* firmware | yes | no | no |
-| ESP32-P4 WIFI6, BBC micro:bit | no | no | no |
+| ESP32-P4 WIFI6 | yes | yes, once it is switched on | no |
+| BBC micro:bit | no | no | no |
 
 The board needs firmware with API 1.10 or newer. Install it once over USB. On the C3-1.44 MiniTV this first install erases
 the files on the board, your program included, because they move to a much larger place (8 MB instead of 1 MB). Upload your
@@ -50,7 +51,8 @@ Good to know:
 
 ## Over Bluetooth
 
-On the S3 boards this is on already: **Connect > Bluetooth**, then choose `MakerBlocks-...`. Programs take a few seconds,
+On the S3 boards this is on already; on the ESP32-P4 board set **Programming over Bluetooth** to **On** in the Board
+settings first. **Connect > Bluetooth**, then choose `MakerBlocks-...`. Programs take a few seconds,
 new firmware several minutes; Wi-Fi is much faster. You can turn it off in the Board settings, and try it there with
 **Test Bluetooth** while the cable stays connected. A computer the board has not met yet is asked for the board's code.
 
@@ -90,7 +92,7 @@ code is 8 digits, for Wi-Fi only.
 ## Update mode (emergency recovery mode)
 
 When a program keeps the board from answering, start it in update mode. The program does not run, and the board waits for
-the editor over Wi-Fi and, on the S3 boards, Bluetooth.
+the editor over Wi-Fi and, on the S3 and P4 boards, Bluetooth.
 
 - **Let the board start, then hold BOOT for 3 seconds**, within the first 6 seconds. (Holding BOOT *while* the board
   starts is something else: the chip's own USB recovery.)

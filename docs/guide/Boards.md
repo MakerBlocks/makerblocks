@@ -82,7 +82,10 @@ but its firmware has not been tried on a board yet, so the editor does not insta
 
 - ESP32-P4, chip version 3 only for now (a board with a version 1 chip is refused with a message), 32 MB of PSRAM,
   16 MB of flash, the BOOT button, a reset button, a microSD slot, a speaker connector, a headphone jack and a
-  microphone. The Wi-Fi chip on the board (ESP32-C6) is not used, so there is no Wi-Fi or Bluetooth.
+  microphone.
+- Wi-Fi (2.4 GHz) and Bluetooth, on a second chip of the board (an ESP32-C6). There is no ESP-NOW. Programming over
+  Bluetooth is off until you switch it on in the Board settings. Programming this board without the cable has not been
+  tried yet.
 - Connect the USB socket marked USB TO UART.
 - DISPLAY connector: Waveshare's 7-DSI-TOUCH-A or 10.1-DSI-TOUCH-A touch display. The touch blocks give every finger.
 - CAMERA connector: a Raspberry Pi Camera Module 1, 2 or 3. The picture is an image, which the Images blocks take.
@@ -95,7 +98,7 @@ but its firmware has not been tried on a board yet, so the editor does not insta
 - AI vision blocks find faces, hands with their gesture (one to five fingers, thumb up, thumb down, ok, call me) and QR
   codes in an image. They run on the board itself: no picture leaves it.
 - Blocks: Pins, Engines, Display, Touch, Camera, Images, AI vision, Sprites, Animation, Sound, Sound files, Microphone, SD card,
-  Sensor (the BOOT button), JSON, QR code, Timers, Console.
+  Sensor (the BOOT button), Network, Messages, JSON, QR code, Pictures, Timers, Console.
 
 ## BBC micro:bit (V1 and V2)
 
