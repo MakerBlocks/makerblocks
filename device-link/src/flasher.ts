@@ -161,8 +161,11 @@ export interface EsptoolLike {
 
 export interface EspLoaderLike {
   main(mode?: string): Promise<string>
-  /** The connected chip, once `main()` is done; its revision as major * 100 + minor on the ESP32-P4. */
-  chip?: { getChipRevision?(loader: EspLoaderLike): Promise<number> }
+  /**
+   * The connected chip, once `main()` is done: its family (`ESP32-S3`), whatever package `main()` names
+   * (`ESP32-S3-PICO-1`), and its revision, as major * 100 + minor on the ESP32-P4.
+   */
+  chip?: { CHIP_NAME?: string; getChipRevision?(loader: EspLoaderLike): Promise<number> }
   /** The flash chip's JEDEC ID (RDID): manufacturer in bits 0–7, type in 8–15, size ID in 16–23. */
   readFlashId(): Promise<number>
   readFlash?(addr: number, size: number): Promise<Uint8Array>
@@ -521,7 +524,7 @@ export function chipMatches(chip: string, expected: string | undefined): boolean
  * The ESP32-C6 keeps the flag `machine.bootloader()` sets (LP_AON_SYS_CFG_REG, LP_AON_FORCE_DOWNLOAD_BOOT) through every
  * reset but a power-on: cleared here, or the board would wait for a flasher again instead of starting its firmware.
  * @param loader the connected loader
- * @param chip what `main()` said the chip is
+ * @param chip the chip's family, or what `main()` said the chip is
  */
 async function leaveDownloadMode(loader: EspLoaderLike, chip: string): Promise<void> {
   if (!chipMatches(chip, 'esp32c6')) return
@@ -566,8 +569,9 @@ export async function flash(
   }
   const loader = new ESPLoader({ transport, baudrate: options.baudRate ?? 921600, terminal, debugLogging: false })
   let chip = ''
+  const family = (): string => loader.chip?.CHIP_NAME ?? chip
   const hardReset = async (): Promise<void> => {
-    await leaveDownloadMode(loader, chip)
+    await leaveDownloadMode(loader, family())
     // esptool-js only drives RTS low here; assert it first so EN actually pulses.
     await transport.setRTS(true)
     await loader.after('hard_reset')
@@ -584,7 +588,7 @@ export async function flash(
     }
     log(`Connected to ${chip}`)
     const expectedChip = manifest.chip
-    if (expectedChip && !chipMatches(chip, expectedChip)) {
+    if (expectedChip && !chipMatches(family(), expectedChip)) {
       // Nothing is written: the board is sent back to whatever it runs, then the caller hears why.
       log(`Refusing to flash: the manifest is built for ${expectedChip}.`)
       await hardReset()
@@ -647,7 +651,7 @@ export async function flash(
       await hardReset()
     } else {
       // No EN line: FLASH_END with reboot makes the stub do a software system reset.
-      await leaveDownloadMode(loader, chip)
+      await leaveDownloadMode(loader, family())
       await loader.flashBegin(0, 0)
       await loader.flashFinish(true)
     }
