@@ -58,6 +58,7 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'freenove-esp32-s3-wroom-lite': '## Freenove ESP32-S3 WROOM Lite',
       'yd-esp32-s3': '## YD-ESP32-S3',
       'waveshare-s3-touch-lcd-169': '## Waveshare ESP32-S3-Touch-LCD-1.69',
+      'lilygo-t-watch-s3': '## T-Watch S3 (LilyGO T-Watch S3)',
       'waveshare-esp32-p4-wifi6-dev-kit': '## ESP32-P4 WIFI6 DEV KIT',
       'bbc-microbit': '## BBC micro:bit',
     }

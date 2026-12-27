@@ -24,6 +24,7 @@ export const ESP32_BOARDS = [
   'spotpear-s3-lcd-128-box',
   'yd-esp32-s3',
   'waveshare-s3-touch-lcd-169',
+  'lilygo-t-watch-s3',
 ]
 
 /**

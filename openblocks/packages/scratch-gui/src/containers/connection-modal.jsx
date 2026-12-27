@@ -755,6 +755,7 @@ class ConnectionModal extends React.Component {
                     needsCable={cableNeeded}
                     ways={waysToConnect(manifest)}
                     reach={bluetoothReach(manifest)}
+                    updateButton={manifest ? manifest.connection.updateButton : null}
                     boardId={manifest ? manifest.id : null}
                     connectedBy={connectedBy}
                     boardFlow={this.state.boardFlow}

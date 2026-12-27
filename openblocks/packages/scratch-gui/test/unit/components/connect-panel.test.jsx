@@ -3,7 +3,7 @@
  * 40-46).
  */
 import React from 'react';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {IntlProvider, createIntl} from 'react-intl';
 import ConnectPanel from '../../../src/components/connection-modal/connect-panel.jsx';
 import {ChooseHardwareStep, ConfirmHardwareStep} from '../../../src/components/connection-modal/reflash-steps.jsx';
@@ -48,6 +48,18 @@ describe('ConnectPanel', () => {
         fireEvent.click(card('wifi'));
         expect(calls.onConnect).not.toHaveBeenCalled();
         expect(screen.getByTestId('connect-transport-go')).toBeTruthy();
+    });
+
+    test('the recovery mode names the button to hold: BOOT, or what the board has instead', () => {
+        panel();
+        fireEvent.click(card('wifi'));
+        fireEvent.click(screen.getByText('Emergency recovery mode'));
+        expect(screen.getByTestId('recovery-mode-text').textContent).toContain('hold BOOT for 3 seconds');
+        cleanup();
+        panel({updateButton: 'the crown'});
+        fireEvent.click(card('wifi'));
+        fireEvent.click(screen.getByText('Emergency recovery mode'));
+        expect(screen.getByTestId('recovery-mode-text').textContent).toContain('hold the crown for 3 seconds');
     });
 
     test('a way that cannot be used is grey and says why', () => {

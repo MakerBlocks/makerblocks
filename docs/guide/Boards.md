@@ -4,7 +4,7 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 # Boards
 
 The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards, the
-ESP32-S3 development boards, the T-Dongle S3 and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
+ESP32-S3 development boards, the T-Dongle S3, the T-Watch S3 and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
 for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
@@ -214,6 +214,28 @@ A small touch screen with round corners and a board on its back, in the shape of
 - Nobody has run this firmware on the board yet.
 - Blocks: Pins, Engines, Display, Sprites, Animation, Touch (taps and gestures), Sound (the buzzer), Motion sensor, Clock, Power
   (battery), Board, Network, Messages, JSON, QR code, Pictures, Images, Timers, Console.
+
+## T-Watch S3 (LilyGO T-Watch S3)
+
+A watch you can program.
+
+- ESP32-S3 (16 MB flash, 8 MB PSRAM), a 1.54" 240 × 240 touch screen, a speaker, a vibration motor, a motion sensor, a clock chip
+  and a battery that charges from its Micro-USB socket. There are no pins to connect anything to.
+- One button, the **crown**: "when button click", "long press" and "double click" are for your program. A press switches the
+  watch on; held for 6 seconds it switches the watch off.
+- Where these pages say to hold BOOT for the update mode, hold the crown.
+- To install the MakerBlocks firmware on a watch that the editor cannot reach, the watch has to wait in its start-up mode. Its
+  BOOT button is inside, under the battery: hold the crown until the USB port goes away, hold BOOT, press the crown for a
+  second, release BOOT, and connect again.
+- "Tilted to the left" and the other directions are as you see them with the crown on the right.
+- The clock runs on while the watch is off. Set it with a block, or from the internet when the watch is on your Wi-Fi.
+- The battery is charged to 4.2 V, a little less full than with LilyGO's own software, which is easier on it.
+- The microphone, the infrared LED and the LoRa radio have no blocks yet. Never let a program of your own send with the LoRa radio
+  while its antenna is not connected.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the watch without the cable.
+- Nobody has run this firmware on the watch yet.
+- Blocks: Display, Sprites, Animation, Touch (taps and gestures), Sound, Sound files, Motion sensor, Clock, Power (battery), Board
+  (vibration, the crown), Network, Messages, JSON, QR code, Pictures, Images, Timers, Console.
 
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 

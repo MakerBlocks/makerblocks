@@ -129,6 +129,7 @@ const ConnectionModalComponent = props => {
                     last={props.lastWay}
                     noBrowser={props.noBrowser}
                     reach={props.reach}
+                    updateButton={props.updateButton}
                     ways={props.ways}
                     wifiLast={props.wifiLast}
                     wifiProblem={props.wifiProblem}
@@ -305,6 +306,7 @@ ConnectionModalComponent.propTypes = {
     canFlash: PropTypes.bool,
     connectBy: PropTypes.oneOf(['cable', 'bluetooth', 'wifi']),
     needsCable: PropTypes.bool,
+    updateButton: PropTypes.string,
     ways: PropTypes.arrayOf(PropTypes.shape({kind: PropTypes.string, missing: PropTypes.string})),
     reach: PropTypes.oneOf(['direct', 'bridge', 'both']),
     boardId: PropTypes.string,
