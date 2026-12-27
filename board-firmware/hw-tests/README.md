@@ -53,6 +53,7 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | C3 MiniTV 1.44 | `c3` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (USB-Serial-JTAG) | info, abi, natmod, bench |
 | S3 LCD 1.28 BOX | `box` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, bench |
 | S3 AMOLED 1.43 | `amoled` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | no (not connected) |
+| LilyGO T-Dongle S3 | `dongle` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, pixels, sd, bench (2026-12-27) |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
 
 The two ESP32 kinds look alike on USB: `run.sh ports` lists the ports (without opening them), and

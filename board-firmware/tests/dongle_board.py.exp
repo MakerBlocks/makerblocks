@@ -1,0 +1,17 @@
+lilygo-t-dongle-s3 275f29f5c6 1.12.0 1.12.0
+features ['display-160x80', 'buttons-1', 'led', 'sd', 'pins-2', 'gpio', 'pwm', 'i2c', 'uart', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
+psram on the S3 and the one without a screen False
+on the S3 Plus True
+api lilygo-t-dongle-s3 not listed []
+pins [(1, 43), (2, 44)] analog ()
+levels 1 0
+RuntimeError: pin 3: this board has pins [1, 2]
+RuntimeError: pin 1 (GPIO43) has no ADC on this board; analog pins: []
+RuntimeError: no touch pads on this board
+i2c #1 Pin(43) Pin(44)
+engines [('i2c', 1, {'SDA': 'IO43', 'SCL': 'IO44'})]
+uart #1 43 44
+card True {'data': (14, 17, 21, 18), 'slot': 1, 'cmd': 16, 'sck': 12, 'width': 4}
+button A of an extension (0,) click 0 long 0
+after a click 1 0 released 1
+board lilygo-t-dongle-s3 True

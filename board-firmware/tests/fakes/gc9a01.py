@@ -8,13 +8,16 @@ instances = []
 
 class Display:
     def __init__(self, sclk=4, mosi=2, cs=5, dc=47, rst=38, freq=40000000, host=2, queue=2, x_gap=0, y_gap=0,
-                 chunk=16384, madctl=MADCTL_DEFAULT, invert=True):
+                 chunk=16384, madctl=MADCTL_DEFAULT, invert=True, width=WIDTH, height=HEIGHT, init=None):
         self.pins = (sclk, mosi, cs, dc, rst)
         self.freq = freq
         self.x_gap = x_gap
         self.y_gap = y_gap
         self._madctl = madctl
         self._invert = invert
+        self.width = width
+        self.height = height
+        self.init_table = init
         self.log = []
         self.buffers = []
         instances.append(self)
@@ -39,6 +42,8 @@ class Display:
         self.log.append(("set_window", x0 + self.x_gap, y0 + self.y_gap, x1 + self.x_gap, y1 + self.y_gap))
 
     def flush(self, x0, y0, x1, y1, buf, swap=False, wait=True):
+        if x0 < 0 or y0 < 0 or x1 < x0 or y1 < y0 or x1 >= self.width or y1 >= self.height:
+            raise ValueError("window out of range")
         need = (x1 - x0 + 1) * (y1 - y0 + 1) * 2
         if len(buf) < need:
             raise ValueError("buffer too small for window")
@@ -65,7 +70,7 @@ class Display:
         return True
 
     def size(self):
-        return (WIDTH, HEIGHT)
+        return (self.width, self.height)
 
     def write_cmd(self, cmd, data=None):
         self.log.append(("cmd", cmd, None if data is None else bytes(data)))
