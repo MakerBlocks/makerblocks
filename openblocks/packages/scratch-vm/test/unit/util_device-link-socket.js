@@ -470,6 +470,23 @@ test('connect policy: a board that keeps printing but is not MicroPython is "no 
     t.end();
 });
 
+test('closing during the scan of a board that takes no bytes lets the port go', async t => {
+    // a chip without firmware restarts over and over: it keeps printing, and what is written to it stays pending
+    const rig = createSocket({
+        micropython: false, chatter: 'E (41) boot: No bootable app partitions\r\n', chatterMs: 20, undrained: true
+    });
+    await rig.opened;
+    rig.request('discover', {firmware: FIRMWARE}).catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const closed = await Promise.race([
+        rig.socket.close().then(() => true),
+        new Promise(resolve => setTimeout(resolve, 2000, false))
+    ]);
+    t.ok(closed, 'the close finished, so the next socket (an install) gets the port');
+    t.equal(rig.port.state, 'closed');
+    t.end();
+});
+
 /**
  * Recovery on a real clock is 1.5 s of silence per attempt and 1.2 s after a pulse; tests shrink both.
  * @param {function(): Promise} body - the test body.

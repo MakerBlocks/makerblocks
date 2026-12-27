@@ -312,7 +312,7 @@ export interface RecoveryOptions {
   /** Aborts an in-flight operation before a strategy runs, so nothing writes into a rebooting board. */
   abort?: () => void
   /**
-   * Cancels the whole thing (decision 14): the running attempt is cut short (its pending reads fail with the
+   * Cancels the whole thing (decision 14): the running attempt is cut short (its pending reads and writes fail with the
    * signal's reason), no further strategy runs, and `withRecovery` rejects with that reason. The session is
    * left as it is for the caller to close.
    */
@@ -389,8 +389,8 @@ export async function withRecovery<T>(
     if (signal?.aborted) throw abortReason()
     const before = ctx.session().bytesReceived
     const watchdog = silenceWatchdog(ctx, before, options.silenceMs ?? SILENCE_MS, clock)
-    // A cancellation fails the attempt's pending reads at once, the way the silence watchdog does.
-    const onAbort = (): void => ctx.session().cancelReads(abortReason())
+    // A cancellation fails the attempt's pending reads and writes at once, the way the silence watchdog does.
+    const onAbort = (): void => ctx.session().cancelPending(abortReason())
     signal?.addEventListener('abort', onAbort, { once: true })
     try {
       const result = await run(attempt).finally(() => {
@@ -519,7 +519,7 @@ function silenceWatchdog(
     const session = ctx.session()
     if (!session.isOpen) return
     if (session.bytesReceived === before) {
-      session.cancelReads(new TimeoutError(`the board sent nothing for ${silenceMs} ms`, new Uint8Array()))
+      session.cancelPending(new TimeoutError(`the board sent nothing for ${silenceMs} ms`, new Uint8Array()))
       return
     }
     // Bytes arrived: the board is alive, leave the operation to its own deadline.

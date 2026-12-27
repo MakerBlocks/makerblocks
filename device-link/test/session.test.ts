@@ -23,6 +23,25 @@ describe('SerialSession', () => {
     expect(got).toBe('print(1)\r\n1\r\n>>> ')
   })
 
+  test('a write the device never takes fails when the wait is cancelled, and when the port is released', async () => {
+    const { session, port } = await createRig({ undrained: true })
+    const cancelled = session.write('\x03').then(
+      () => 'written',
+      (e: Error) => e.message,
+    )
+    await settle()
+    session.cancelPending(new Error('cancelled'))
+    expect(await cancelled).toBe('cancelled')
+    expect(session.isOpen).toBe(true)
+    const released = session.write('\x03').then(
+      () => 'written',
+      (e: Error) => e.message,
+    )
+    await session.release()
+    expect(await released).toBe('Serial port closed')
+    expect(port.state).toBe('closed')
+  })
+
   test('readUntil times out on the virtual clock without waiting for real time', async () => {
     const { session, clock } = await createRig()
     const started = clock.now()
