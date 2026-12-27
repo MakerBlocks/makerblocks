@@ -89,7 +89,6 @@ def board_setup():
     init_display()
     clear_screen(0x0000ff)
     button_setup_event_handler()
-    set_led(0)
 
 
 ##############################################################################

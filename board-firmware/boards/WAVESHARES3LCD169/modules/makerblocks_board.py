@@ -7,7 +7,7 @@ import json
 
 BOARD = "waveshare-s3-touch-lcd-169"
 FEATURES = [
-    "display-240x280", "touch", "buttons-2", "audio-out", "battery", "motion", "clock", "psram", "pins-8", "gpio", "pwm", "adc",
+    "display-240x280", "touch", "buttons-2", "audio-out", "battery", "motion-qmi8658", "clock-pcf85063", "psram", "pins-8", "gpio", "pwm", "adc",
     "i2c", "uart", "spi", "onewire",
     "wifi", "wifi-direct", "espnow", "ble", "ble-direct", "ota", "bootloader-cmd", "littlefs-vfs", "assets",
 ]

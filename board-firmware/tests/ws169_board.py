@@ -30,6 +30,8 @@ panel = gc9a01.instances[-1]
 bl = machine.PWM.instances[-1]
 print("panel", panel.pins, panel.size(), "gaps", panel.x_gap, panel.y_gap, "log", panel.log[0], panel.log[1], panel.log[-1])
 print("backlight", bl.pin, bl.duty_u16(), sp.set_brightness(50), bl.duty_u16())
+sp.board_setup()
+print('board_setup', sp._surface().fb.pixel(120, 140) == sp._surface()._c565(0x0000ff))
 c = sp._surface()
 c.fill(0)
 for size in ((128, 128), (240, 280)):

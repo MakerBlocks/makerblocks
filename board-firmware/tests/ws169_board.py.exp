@@ -1,7 +1,8 @@
-waveshare-s3-touch-lcd-169 275f29f5c6 1.12.0 ['display-240x280', 'touch', 'buttons-2', 'audio-out', 'battery', 'motion', 'clock', 'psram', 'pins-8', 'gpio', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
+waveshare-s3-touch-lcd-169 275f29f5c6 1.12.0 ['display-240x280', 'touch', 'buttons-2', 'audio-out', 'battery', 'motion-qmi8658', 'clock-pcf85063', 'psram', 'pins-8', 'gpio', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'littlefs-vfs', 'assets']
 api waveshare-s3-touch-lcd-169 not listed []
 panel (6, 7, 5, 4, 8) (240, 280) gaps 0 20 log ('init', 0, True) ('flush', 0, 0, 239, 23, 11520, False) ('flush', 0, 264, 239, 279, 7680, False)
 backlight Pin(15) 65535 50 32767
+board_setup True
 grid (128, 128) rows 26 253
 grid (240, 280) rows 26 253
 i2c #1 is the board's True Pin(11) Pin(10) touch never sleeps 1
