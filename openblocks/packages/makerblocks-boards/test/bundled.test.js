@@ -121,10 +121,43 @@ describe('loadBundledBoards', () => {
   })
 })
 
+const bundled = (id) => loadBundledBoards().find((b) => b.id === id)
+
+describe('the two ESP32-S3 development boards, with one firmware', () => {
+  const [devkit, freenove] = ['esp32-s3-devkitc-1', 'freenove-esp32-s3-wroom-lite'].map(bundled)
+
+  test('the Freenove board has the API of the board its manifest names, and says so to the serial link', () => {
+    expect(freenove.api).toBe(devkit.api)
+    expect(toLinkDescriptor(freenove.manifest)).toMatchObject({
+      board: 'freenove-esp32-s3-wroom-lite',
+      firmwareBoard: 'esp32-s3-devkitc-1',
+    })
+  })
+
+  test('the analog block offers the pins that can measure; the rest of the Pins category is the shared one', () => {
+    for (const board of [devkit, freenove]) {
+      const pin = board.blocks.categories.find((c) => c.id === 'pin')
+      const shared = commonBlocks().categories.find((c) => c.id === 'pin')
+      const opcodes = (category) => category.blocks.map((b) => (typeof b === 'string' ? b : b.opcode))
+      expect(opcodes(pin)).toEqual(opcodes(shared))
+      const { PIN } = pin.blocks.find((b) => b.opcode === 'readAnalogPin').arguments
+      expect(pin.menus[PIN.menu].source).toBe('pins:adc')
+      const first = board.manifest.pins.find((p) => String(p.id) === PIN.default)
+      expect(first.capabilities).toContain('adc')
+    }
+  })
+
+  test('the same pins; the LED of the DevKitC-1 only is on a pin to choose', () => {
+    const pins = ({ manifest }) => manifest.pins.map(({ id, gpio, capabilities }) => ({ id, gpio, capabilities }))
+    expect(pins(freenove)).toEqual(pins(devkit))
+    expect(freenove.manifest.features).toEqual(devkit.manifest.features)
+    const settings = ({ manifest }) => manifest.settings.map((s) => s.id)
+    expect(settings(devkit)).toEqual(['led-pin', ...settings(freenove)])
+  })
+})
+
 describe('two boards with one firmware', () => {
-  const [devkit, nano] = ['esp32-c6-devkitc-1', 'nanoesp32-c6'].map((id) =>
-    loadBundledBoards().find((b) => b.id === id),
-  )
+  const [devkit, nano] = ['esp32-c6-devkitc-1', 'nanoesp32-c6'].map(bundled)
 
   test('the nanoESP32-C6 has the API of the board its manifest names, and says so to the serial link', () => {
     expect(nano.api).toBe(devkit.api)

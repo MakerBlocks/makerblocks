@@ -1,7 +1,7 @@
 # MakerBlocks
 
 A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from SpotPear, the
-ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6-DevKitC-1 and nanoESP32-C6, the LilyGO T-Dongle S3, the BBC micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
+ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6-DevKitC-1 and nanoESP32-C6, the ESP32-S3-DevKitC-1 and Freenove ESP32-S3 WROOM Lite, the LilyGO T-Dongle S3, the BBC micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
 (`docs/HISTORY.md`) and is meant for a wider range of boards.
 
 - The editor: https://makerblocks.github.io/ (changes with each release)

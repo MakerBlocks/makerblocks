@@ -52,6 +52,8 @@ namespace gadget {
     expect(Object.keys(result.pack.targets)).toEqual([
       'esp32-c3-oled-042',
       'esp32-c6-devkitc-1',
+      'esp32-s3-devkitc-1',
+      'freenove-esp32-s3-wroom-lite',
       'lilygo-t-dongle-s3',
       'nanoesp32-c6',
       'spotpear-c3-minitv-144',

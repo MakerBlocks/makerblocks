@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Freenove's ESP32-S3 WROOM Lite (FNK0099, red or black) as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO
+# pins come from manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from the module's side with the USB-C sockets at the bottom: two rows of twenty pins, in the order of Freenove's pinout.
+#
+# The drawing is not to scale: the pins are two pitches apart so their names fit.
+part: 1
+id: freenove-esp32-s3-wroom-lite
+name: Freenove ESP32-S3 WROOM Lite
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 42 }
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [3V3, RST, IO4, IO5, IO6, IO7, IO15, IO16, IO17, IO18, IO8, IO3, IO46, IO9, IO10, IO11, IO12, IO13, IO14, 5V],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          TX,
+          RX,
+          IO1,
+          IO2,
+          IO42,
+          IO41,
+          IO40,
+          IO39,
+          IO38,
+          IO37,
+          IO36,
+          IO35,
+          IO0,
+          IO45,
+          IO48,
+          IO47,
+          IO21,
+          IO20,
+          IO19,
+          GND,
+        ],
+    }
+pins:
+  IO0: { type: io, silk: '0', tags: [strapping] }
+  IO1: { type: io, silk: '1' }
+  IO2: { type: io, silk: '2' }
+  IO3: { type: io, silk: '3', tags: [strapping] }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: io, silk: '6' }
+  IO7: { type: io, silk: '7' }
+  IO8: { type: io, silk: '8' }
+  IO9: { type: io, silk: '9' }
+  IO10: { type: io, silk: '10' }
+  IO11: { type: io, silk: '11' }
+  IO12: { type: io, silk: '12' }
+  IO13: { type: io, silk: '13' }
+  IO14: { type: io, silk: '14' }
+  IO15: { type: io, silk: '15' }
+  IO16: { type: io, silk: '16' }
+  IO17: { type: io, silk: '17' }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: nc, silk: '19', note: 'A data line of one of the USB sockets.' }
+  IO20: { type: nc, silk: '20', note: 'A data line of one of the USB sockets.' }
+  IO21: { type: io, silk: '21' }
+  IO35: { type: nc, silk: '35', note: 'Used by the memory inside the module.' }
+  IO36: { type: nc, silk: '36', note: 'Used by the memory inside the module.' }
+  IO37: { type: nc, silk: '37', note: 'Used by the memory inside the module.' }
+  IO38: { type: io, silk: '38' }
+  IO39: { type: io, silk: '39' }
+  IO40: { type: io, silk: '40' }
+  IO41: { type: io, silk: '41' }
+  IO42: { type: io, silk: '42' }
+  IO45: { type: io, silk: '45', tags: [strapping] }
+  IO46: { type: io, silk: '46', tags: [strapping] }
+  IO47: { type: io, silk: '47' }
+  IO48: { type: io, silk: '48' }
+  TX: { type: nc, note: 'The console (GPIO43), used by the serial chip of the other USB socket.' }
+  RX: { type: nc, note: 'The console (GPIO44), used by the serial chip of the other USB socket.' }
+  RST: { type: in, silk: EN, mustConnect: false, note: 'Low restarts the board; pulled up on the board.' }
+  3V3: { type: power-out, volts: 3.3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  GND: { type: ground }
+controls:
+  RESET: { kind: button, at: [3.6, 36.6], note: 'Restarts the board.' }
+  BOOT: { kind: button, at: [8.4, 36.6], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  LED: { kind: led, at: [7.6, 33.4], gpio: 48, note: 'The RGB LED.' }

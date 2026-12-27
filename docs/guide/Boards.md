@@ -3,8 +3,9 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 
 # Boards
 
-The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards and the
-T-Dongle S3) run the MakerBlocks firmware, a MicroPython made for them; the editor installs and updates it from the connect dialog.
+The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards, the
+ESP32-S3 development boards and the T-Dongle S3) run the MakerBlocks firmware, a MicroPython made for them; the editor
+installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 **Settings > Board settings** has everything else about the board you chose:
@@ -130,6 +131,44 @@ Much the same board as the ESP32-C6-DevKitC-1, by MuseLab: all of the above goes
   the board, and choose this board in the editor so that the wiring drawing is right.
 - Its USB-C sockets are marked **ESP32C6** (the chip itself) and **CH343** (the serial chip).
 - The firmware cannot tell the two boards apart. If the editor calls yours a DevKitC-1, choose the nanoESP32-C6 in the
+  device library.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## ESP32-S3-DevKitC-1 (Espressif)
+
+Espressif's own board for the ESP32-S3, without a screen. It has the same firmware as the Freenove board below.
+
+- ESP32-S3 with at least 8 MB of flash, an RGB LED, the BOOT button (IO0), a reset button. Many versions have 8 MB of extra
+  memory (PSRAM); programs use it by themselves. The firmware uses 8 MB of the flash, also where there is more.
+- The versions N8, N8R2, N8R8 and N16R8 work. The one with the **WROOM-2** module (N32R16V) does not: it needs another
+  firmware.
+- **The RGB LED is on IO48 on version 1.0 of the board and on IO38 on version 1.1.** Choose yours under Settings > Board
+  settings > General settings.
+- Twenty-nine pins: IO0 to IO18, IO21, IO38 to IO42 and IO45 to IO48 (digital, PWM). IO1 to IO10 read analog, IO1 to IO14 feel a
+  touch. IO0, IO3, IO45 and IO46 decide how the board starts: connect nothing there that holds them high or low while it
+  resets.
+- The pins marked TX and RX are the console, 19 and 20 belong to the USB socket, and 35, 36 and 37 to the extra memory:
+  programs cannot use them.
+- Two micro-USB sockets, and both work with the editor: **USB** goes to the chip itself, **UART** through a serial chip.
+- Two I2C buses, on any pins; more I2C buses work in software, more slowly.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the board without the cable.
+- A new board runs Espressif's demo: choose the board in the device library and connect; the editor sees other
+  software and offers to install the MakerBlocks firmware. If it cannot reach the board, hold BOOT, press and release
+  RESET, release BOOT, and connect again.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## Freenove ESP32-S3 WROOM Lite (FNK0099)
+
+Freenove's version of the ESP32-S3-DevKitC-1: all of the above goes for it too, with these differences. The red board has
+16 MB of flash, the black one 8 MB; both have the extra memory.
+
+- The RGB LED is always on IO48, so there is nothing to choose. A blue LED lights when IO2 is high.
+- The rows of pins have the same order but are shorter: one 3V3 and one GND. The reset pin is marked **EN**, its button
+  **EN/RST**.
+- Its sockets are USB-C, one to the chip itself and one through a serial chip. Either works.
+- The firmware cannot tell the two boards apart. If the editor calls yours a DevKitC-1, choose the Freenove board in the
   device library.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
