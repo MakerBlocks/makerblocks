@@ -694,13 +694,16 @@ describe('displays and modules', () => {
     expect(ids(hat)).toEqual(['supply', 'socket', 'power-pin', 'interface', 'choose-panel', ...common])
     expect(ids(old)).toEqual(['supply', 'socket', 'reset-pin', 'interface', 'choose-panel', ...common])
     const switches = (panel) => ids(hat, panel).filter((id) => id.startsWith('switch') || id === 'choose-panel')
-    expect(switches('7.5"')).toEqual(['switch-b'])
-    expect(switches('2.13"')).toEqual(['switch-a'])
+    expect(switches('7.5" V2')).toEqual(['switch-b'])
+    expect(switches('2.13" V4')).toEqual(['switch-a'])
     // Waveshare's wiki and its older manual disagree about this one.
-    expect(switches('4.2"')).toEqual(['switch-a', 'switch-doubt'])
+    expect(switches('4.2" V2')).toEqual(['switch-a', 'switch-doubt'])
     for (const panel of hat.params.panel.options.slice(1)) {
       expect(switches(panel).filter((id) => id === 'switch-a' || id === 'switch-b')).toHaveLength(1)
+      // The version has to be right for the driver too: a panel sold in several says where it is written.
+      expect(ids(hat, panel).includes('version')).toBe(/ V\d$/.test(panel))
     }
+    expect(old.params).toEqual(hat.params)
   })
 
   test('5 V boards pull their lines up to 5 V: HT16K33, DS1307, TM1637; the TM1637 on 3.3 V does not', () => {

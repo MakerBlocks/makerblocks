@@ -4,7 +4,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { getBundledPack, getBundledBoard, loadBundledPacks, toDeviceInfo, validateBlocks } from '../src/index.ts'
+import {
+  bundledPartsFor,
+  getBundledBoard,
+  getBundledPack,
+  loadBundledPacks,
+  toDeviceInfo,
+  validateBlocks,
+} from '../src/index.ts'
 import { HERE } from './helpers.js'
 
 const PACKS_DIR = path.resolve(HERE, '../packs')
@@ -54,6 +61,33 @@ describe('loadBundledPacks', () => {
     const [category] = toDeviceInfo(c3.manifest, pack.blocks)
     expect(category.id).toBe('pixels')
     expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
+  })
+
+  test('the e-paper pack: the setup block, the HAT and the driver know the same panels; the block fits both HATs', () => {
+    const pack = getBundledPack('drv-epaper')
+    const [category] = pack.blocks.categories
+    const menu = category.menus.panels.items.map((item) => item.value)
+    const devkit = getBundledBoard('esp32-s3-devkitc-1')
+    const parts = bundledPartsFor(devkit.manifest)
+    const [link] = pack.blocks.parts
+    expect(link).toMatchObject({ bus: 'SPI', supply: ['PWR'], alternatives: ['waveshare-epaper-driver-hat-rev2-2'] })
+    for (const id of [link.part, ...link.alternatives]) {
+      expect(parts[id].pack).toBe('drv-epaper')
+      expect(parts[id].params.panel.options).toEqual(menu)
+      expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
+    }
+    // `2.9" (B) V4` is `#panel 2.9BV4` in the driver; a line that ends in U is a panel's second controller.
+    const lines = [...pack.driver.matchAll(/^#panel ([0-9.A-Z]+) (?:ssd|uc) \d+ \d+ (?:bw|red|seven) /gm)].map(
+      (m) => m[1],
+    )
+    const names = menu.slice(1).map((name) => name.replace(/[^0-9.A-Z]/g, ''))
+    expect(lines.filter((name) => !name.endsWith('U')).sort()).toEqual(names.sort())
+    // Every board of the pack has pins for it: two of the bus, four or five more.
+    for (const id of pack.pack.boards) {
+      const { manifest } = getBundledBoard(id)
+      expect(manifest.features).toEqual(expect.arrayContaining(['gpio', 'spi']))
+      expect(manifest.pins.filter((pin) => pin.capabilities.includes('spi')).length).toBeGreaterThanOrEqual(7)
+    }
   })
 
   test('getBundledPack rejects unknown ids', () => {

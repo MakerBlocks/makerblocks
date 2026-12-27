@@ -100,7 +100,7 @@ test.describe('The Wiring tab', () => {
         await expect(caution('supply')).toBeVisible();
         await expect(caution('choose-panel')).toHaveCount(1);
         await expect(caution('switch-b')).toHaveCount(0);
-        await page.locator('select:has(option[value=\'7.5"\'])').selectOption('7.5"');
+        await page.locator('select:has(option[value=\'7.5" V2\'])').selectOption('7.5" V2');
         await expect(caution('switch-b')).toHaveCount(1);
         await expect(caution('choose-panel')).toHaveCount(0);
 

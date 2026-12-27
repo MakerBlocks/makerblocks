@@ -35224,7 +35224,7 @@
       "id": "waveshare-epaper-driver-hat",
       "name": "Waveshare e-Paper Driver HAT (Rev 2.3)",
       "title": "Driver board for bare e-paper panels",
-      "description": "Drives Waveshare's bare e-paper panels over SPI: DIN to MOSI, CLK to SCK, VCC to 3.3 V; CS, DC, RST, BUSY, PWR to any pins. Read its notes before you wire it. Needs its driver.",
+      "description": "Drives Waveshare's bare e-paper panels over SPI: DIN to MOSI, CLK to SCK, VCC to 3.3 V; CS, DC, RST, BUSY, PWR to any pins. Read its notes before you wire it.",
       "descriptionFrom": {
         "source": 0,
         "field": "part.yaml",
@@ -35270,7 +35270,7 @@
       "id": "waveshare-epaper-driver-hat-rev2-2",
       "name": "Waveshare e-Paper Driver HAT (Rev 2.2)",
       "title": "Driver board for bare e-paper panels (older version)",
-      "description": "Drives Waveshare's bare e-paper panels over SPI: DIN to MOSI, CLK to SCK, VCC to 3.3 V; CS, DC, RST, BUSY to any pins. Read its notes before you wire it. Needs its driver.",
+      "description": "Drives Waveshare's bare e-paper panels over SPI: DIN to MOSI, CLK to SCK, VCC to 3.3 V; CS, DC, RST, BUSY to any pins. Read its notes before you wire it.",
       "descriptionFrom": {
         "source": 0,
         "field": "part.yaml",

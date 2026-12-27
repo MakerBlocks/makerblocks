@@ -1,0 +1,750 @@
+{
+  "categories": [
+    {
+      "id": "epaper",
+      "name": "E-paper",
+      "color1": "#5B6B7B",
+      "color2": "#4A5866",
+      "color3": "#3A4550",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up e-paper [N] panel [PANEL] on SPI [SPI] CS [CS] DC [DC] RST [RST] BUSY [BUSY] PWR [PWR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "PANEL": {
+              "type": "string",
+              "menu": "panels",
+              "default": "–"
+            },
+            "SPI": {
+              "type": "string",
+              "menu": "spi",
+              "default": "1"
+            },
+            "CS": {
+              "type": "string",
+              "menu": "pins",
+              "default": "7"
+            },
+            "DC": {
+              "type": "string",
+              "menu": "pins",
+              "default": "4"
+            },
+            "RST": {
+              "type": "string",
+              "menu": "pins",
+              "default": "3"
+            },
+            "BUSY": {
+              "type": "string",
+              "menu": "pins",
+              "default": "1"
+            },
+            "PWR": {
+              "type": "string",
+              "menu": "powerPins",
+              "default": "None"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N",
+              "code": "epaper.EPaper(${PANEL:item}, spi(${SPI:field}), ${CS:field}, ${DC:field}, ${RST:field}, ${BUSY:field}, ${PWR:field})"
+            }
+          }
+        },
+        {
+          "opcode": "turn",
+          "blockType": "command",
+          "text": "turn the picture of e-paper [N] [WAY]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "WAY": {
+              "type": "string",
+              "menu": "ways",
+              "default": "90"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.turn(${WAY:field})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "clear",
+          "blockType": "command",
+          "text": "clear e-paper [N] to [COLOR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "COLOR": {
+              "type": "string",
+              "menu": "colors",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.clear(${COLOR:field})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "text",
+          "blockType": "command",
+          "text": "e-paper [N] write [TEXT] at x [X] y [Y] size [SIZE] in [COLOR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "Hello"
+            },
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "10"
+            },
+            "SIZE": {
+              "type": "string",
+              "menu": "sizes",
+              "default": "24"
+            },
+            "COLOR": {
+              "type": "string",
+              "menu": "colors",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.text(${TEXT=''}, ${X=0}, ${Y=0}, ${SIZE:field}, ${COLOR:field})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "line",
+          "blockType": "command",
+          "text": "e-paper [N] line from x [X1] y [Y1] to x [X2] y [Y2] thickness [THICK] in [COLOR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "X1": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y1": {
+              "type": "number",
+              "default": "40"
+            },
+            "X2": {
+              "type": "number",
+              "default": "110"
+            },
+            "Y2": {
+              "type": "number",
+              "default": "40"
+            },
+            "THICK": {
+              "type": "number",
+              "default": "2"
+            },
+            "COLOR": {
+              "type": "string",
+              "menu": "colors",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.line(${X1=0}, ${Y1=0}, ${X2=0}, ${Y2=0}, ${COLOR:field}, ${THICK=1})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "rect",
+          "blockType": "command",
+          "text": "e-paper [N] [FILLED] rectangle at x [X] y [Y] width [W] height [H] in [COLOR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "FILLED": {
+              "type": "string",
+              "menu": "filled",
+              "default": "True"
+            },
+            "X": {
+              "type": "number",
+              "default": "10"
+            },
+            "Y": {
+              "type": "number",
+              "default": "50"
+            },
+            "W": {
+              "type": "number",
+              "default": "40"
+            },
+            "H": {
+              "type": "number",
+              "default": "30"
+            },
+            "COLOR": {
+              "type": "string",
+              "menu": "colors",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.rect(${X=0}, ${Y=0}, ${W=0}, ${H=0}, ${COLOR:field}, ${FILLED:field})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "circle",
+          "blockType": "command",
+          "text": "e-paper [N] [FILLED] circle at x [X] y [Y] radius [R] in [COLOR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "FILLED": {
+              "type": "string",
+              "menu": "filled",
+              "default": "True"
+            },
+            "X": {
+              "type": "number",
+              "default": "80"
+            },
+            "Y": {
+              "type": "number",
+              "default": "65"
+            },
+            "R": {
+              "type": "number",
+              "default": "15"
+            },
+            "COLOR": {
+              "type": "string",
+              "menu": "colors",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.circle(${X=0}, ${Y=0}, ${R=0}, ${COLOR:field}, ${FILLED:field})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "show",
+          "blockType": "command",
+          "text": "show the picture on e-paper [N], refresh [MODE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "MODE": {
+              "type": "string",
+              "menu": "modes",
+              "default": "auto"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.show(${MODE:item})\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "wipe",
+          "blockType": "command",
+          "text": "make e-paper [N] white to put it away",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.wipe()\n",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "width",
+          "blockType": "reporter",
+          "text": "e-paper [N] width",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.width",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "height",
+          "blockType": "reporter",
+          "text": "e-paper [N] height",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.height",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "textWidth",
+          "blockType": "reporter",
+          "text": "width of [TEXT] on e-paper [N] in size [SIZE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "Hello"
+            },
+            "SIZE": {
+              "type": "string",
+              "menu": "sizes",
+              "default": "24"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.text_width(${TEXT=''}, ${SIZE:field})",
+            "imports": ["import epaper"],
+            "instance": {
+              "name": "epaper",
+              "key": "N"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "panels": {
+          "items": [
+            {
+              "text": "–",
+              "value": "–",
+              "python": "\"\""
+            },
+            {
+              "text": "1.54\" V2",
+              "value": "1.54\" V2",
+              "python": "'1.54\" V2'"
+            },
+            {
+              "text": "1.54\" (B) V2",
+              "value": "1.54\" (B) V2",
+              "python": "'1.54\" (B) V2'"
+            },
+            {
+              "text": "2.13\" V4",
+              "value": "2.13\" V4",
+              "python": "'2.13\" V4'"
+            },
+            {
+              "text": "2.13\" V3",
+              "value": "2.13\" V3",
+              "python": "'2.13\" V3'"
+            },
+            {
+              "text": "2.13\" V2",
+              "value": "2.13\" V2",
+              "python": "'2.13\" V2'"
+            },
+            {
+              "text": "2.13\" (B) V4",
+              "value": "2.13\" (B) V4",
+              "python": "'2.13\" (B) V4'"
+            },
+            {
+              "text": "2.13\" (B) V3",
+              "value": "2.13\" (B) V3",
+              "python": "'2.13\" (B) V3'"
+            },
+            {
+              "text": "2.13\" (D)",
+              "value": "2.13\" (D)",
+              "python": "'2.13\" (D)'"
+            },
+            {
+              "text": "2.66\"",
+              "value": "2.66\"",
+              "python": "'2.66\"'"
+            },
+            {
+              "text": "2.66\" (B)",
+              "value": "2.66\" (B)",
+              "python": "'2.66\" (B)'"
+            },
+            {
+              "text": "2.7\" V2",
+              "value": "2.7\" V2",
+              "python": "'2.7\" V2'"
+            },
+            {
+              "text": "2.7\" (B) V2",
+              "value": "2.7\" (B) V2",
+              "python": "'2.7\" (B) V2'"
+            },
+            {
+              "text": "2.9\" V3",
+              "value": "2.9\" V3",
+              "python": "'2.9\" V3'"
+            },
+            {
+              "text": "2.9\" V2",
+              "value": "2.9\" V2",
+              "python": "'2.9\" V2'"
+            },
+            {
+              "text": "2.9\" V1",
+              "value": "2.9\" V1",
+              "python": "'2.9\" V1'"
+            },
+            {
+              "text": "2.9\" (B) V4",
+              "value": "2.9\" (B) V4",
+              "python": "'2.9\" (B) V4'"
+            },
+            {
+              "text": "2.9\" (B) V3",
+              "value": "2.9\" (B) V3",
+              "python": "'2.9\" (B) V3'"
+            },
+            {
+              "text": "2.9\" (D)",
+              "value": "2.9\" (D)",
+              "python": "'2.9\" (D)'"
+            },
+            {
+              "text": "3.7\"",
+              "value": "3.7\"",
+              "python": "'3.7\"'"
+            },
+            {
+              "text": "4.01\" (F)",
+              "value": "4.01\" (F)",
+              "python": "'4.01\" (F)'"
+            },
+            {
+              "text": "4.2\" V2",
+              "value": "4.2\" V2",
+              "python": "'4.2\" V2'"
+            },
+            {
+              "text": "4.2\" V1",
+              "value": "4.2\" V1",
+              "python": "'4.2\" V1'"
+            },
+            {
+              "text": "4.2\" (B) V2",
+              "value": "4.2\" (B) V2",
+              "python": "'4.2\" (B) V2'"
+            },
+            {
+              "text": "4.2\" (C)",
+              "value": "4.2\" (C)",
+              "python": "'4.2\" (C)'"
+            },
+            {
+              "text": "5.65\" (F)",
+              "value": "5.65\" (F)",
+              "python": "'5.65\" (F)'"
+            },
+            {
+              "text": "5.83\" V2",
+              "value": "5.83\" V2",
+              "python": "'5.83\" V2'"
+            },
+            {
+              "text": "5.83\" (B) V2",
+              "value": "5.83\" (B) V2",
+              "python": "'5.83\" (B) V2'"
+            },
+            {
+              "text": "7.5\" V2",
+              "value": "7.5\" V2",
+              "python": "'7.5\" V2'"
+            },
+            {
+              "text": "7.5\" (B) V2",
+              "value": "7.5\" (B) V2",
+              "python": "'7.5\" (B) V2'"
+            },
+            {
+              "text": "13.3\" (K)",
+              "value": "13.3\" (K)",
+              "python": "'13.3\" (K)'"
+            },
+            {
+              "text": "13.3\" (B)",
+              "value": "13.3\" (B)",
+              "python": "'13.3\" (B)'"
+            }
+          ]
+        },
+        "spi": {
+          "source": "engines:spi:enabled"
+        },
+        "pins": {
+          "source": "pins:digital"
+        },
+        "powerPins": {
+          "source": "pins:digital",
+          "items": [
+            {
+              "text": "no pin",
+              "value": "None"
+            }
+          ]
+        },
+        "ways": {
+          "items": [
+            {
+              "text": "wide",
+              "value": "0"
+            },
+            {
+              "text": "tall",
+              "value": "90"
+            },
+            {
+              "text": "wide, upside down",
+              "value": "180"
+            },
+            {
+              "text": "tall, upside down",
+              "value": "270"
+            }
+          ]
+        },
+        "colors": {
+          "items": [
+            {
+              "text": "black",
+              "value": "0"
+            },
+            {
+              "text": "white",
+              "value": "1"
+            },
+            {
+              "text": "red",
+              "value": "4"
+            },
+            {
+              "text": "yellow",
+              "value": "5"
+            },
+            {
+              "text": "green",
+              "value": "2"
+            },
+            {
+              "text": "blue",
+              "value": "3"
+            },
+            {
+              "text": "orange",
+              "value": "6"
+            }
+          ]
+        },
+        "sizes": {
+          "items": [
+            {
+              "text": "16",
+              "value": "16"
+            },
+            {
+              "text": "24",
+              "value": "24"
+            },
+            {
+              "text": "32",
+              "value": "32"
+            },
+            {
+              "text": "48",
+              "value": "48"
+            },
+            {
+              "text": "72",
+              "value": "72"
+            },
+            {
+              "text": "96",
+              "value": "96"
+            }
+          ]
+        },
+        "filled": {
+          "items": [
+            {
+              "text": "filled",
+              "value": "True"
+            },
+            {
+              "text": "outlined",
+              "value": "False"
+            }
+          ]
+        },
+        "modes": {
+          "items": [
+            {
+              "text": "automatic",
+              "value": "auto",
+              "python": "\"auto\""
+            },
+            {
+              "text": "full",
+              "value": "full",
+              "python": "\"full\""
+            },
+            {
+              "text": "fast",
+              "value": "fast",
+              "python": "\"fast\""
+            },
+            {
+              "text": "partial",
+              "value": "partial",
+              "python": "\"partial\""
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "epaper",
+      "setup": "setup",
+      "part": "waveshare-epaper-driver-hat",
+      "alternatives": ["waveshare-epaper-driver-hat-rev2-2"],
+      "key": "N",
+      "params": {
+        "N": "number",
+        "PANEL": "panel"
+      },
+      "bus": "SPI",
+      "pins": {
+        "CS": "CS",
+        "DC": "DC",
+        "RST": "RST",
+        "BUSY": "BUSY",
+        "PWR": "PWR"
+      },
+      "supply": ["PWR"]
+    }
+  ]
+}

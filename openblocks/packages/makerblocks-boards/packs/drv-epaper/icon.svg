@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>E-paper</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="132" y="150" width="36" height="36" fill="#c98f2d"/>
+  <g stroke="#a5711c" stroke-width="2"><path d="M139 152v34M146 152v34M153 152v34M160 152v34"/></g>
+  <rect x="36" y="18" width="228" height="134" rx="6" fill="#fff" stroke="#c4cad4" stroke-width="3"/>
+  <rect x="50" y="32" width="200" height="106" fill="#ecebe4"/>
+  <g fill="none" stroke="#2b2f3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M68 54v32M68 70h20M88 54v32M104 76h18c0-14-18-14-18 0 0 12 13 13 17 7M136 54v32M150 54v32"/>
+    <circle cx="174" cy="76" r="9"/>
+  </g>
+  <path d="M68 104h110" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M68 121h74" stroke="#2b2f3a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="220" cy="106" r="17" fill="#2b2f3a"/>
+</svg>

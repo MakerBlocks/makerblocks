@@ -349,3 +349,107 @@ describe('the other packs with a setup block', () => {
         expect(valuesOfPart(next, context(), placed, dht)).toEqual({MODEL: 'DHT11', N: '2', PIN: '2'});
     });
 });
+
+describe('an SPI part: the e-Paper Driver HAT', () => {
+    const s3 = getBundledBoard('esp32-s3-devkitc-1');
+    const pack = getBundledPack('drv-epaper');
+    const [hat] = linksOf([{id: pack.id, blocks: pack.blocks}], s3.manifest.deviceId);
+    const HAT = 'waveshare-epaper-driver-hat';
+    const parts = bundledPartsFor(s3.manifest);
+    const empty = {version: 1, parts: [{id: 'board', part: s3.id, name: 'S3', x: 0, y: 0}], wires: []};
+    const on = (enabledSpi = {}, more = {}) => Object.assign({
+        catalogue: parts, manifest: s3.manifest, enabledI2c: {}, enabledSpi, graveyard: new Map()
+    }, more);
+    const VALUES = {N: '1', PANEL: '2.9" V2', SPI: '1', CS: '7', DC: '4', RST: '3', BUSY: '1', PWR: 'None'};
+    const block = (values = {}, id = 'e1') => ({
+        id, link: hat, active: true, values: Object.assign({}, VALUES, values)
+    });
+    const SPI1 = {1: {sck: '12', mosi: '11'}};
+    const wired = (diagram, id) => Object.fromEntries(diagram.wires
+        .map(w => [w.from, w.to].sort((a, b) => a.startsWith('board:') - b.startsWith('board:')))
+        .filter(([part]) => part.startsWith(`${id}:`))
+        .map(([part, pad]) => [part.split(':')[1], pad.split(':')[1]]));
+    const idOf = (diagram, blockId = 'e1') => diagram.parts.find(p => p.block === blockId).id;
+
+    test('a new setup block places the HAT, wired to the SPI bus, its pins and the supply, PWR too', () => {
+        const next = diagramForBlocks(empty, on(SPI1), new Map(), [block()]);
+        const placed = next.parts.find(p => p.block === 'e1');
+        expect(placed).toMatchObject({part: HAT, config: {number: 1, panel: '2.9" V2'}});
+        const pads = wired(next, placed.id);
+        expect(pads).toEqual({
+            CLK: 'IO12',
+            DIN: 'IO11',
+            CS: 'IO7',
+            DC: 'IO4',
+            RST: 'IO3',
+            BUSY: 'IO1',
+            PWR: pads.VCC,
+            VCC: pads.VCC,
+            GND: pads.GND
+        });
+        expect(parts[s3.id].pins[pads.VCC].volts).toBe(3.3);
+        expect(valuesOfPart(next, on(SPI1), placed, hat)).toEqual(VALUES);
+    });
+
+    test('PWR moves between a pin and the supply with the block, and the block with the wire', () => {
+        const placed = diagramForBlocks(empty, on(SPI1), new Map(), [block()]);
+        const id = idOf(placed);
+        const moved = diagramForBlocks(placed, on(SPI1), new Map([['e1', VALUES]]), [block({PWR: '6'})]);
+        expect(wired(moved, id).PWR).toBe('IO6');
+        expect(blockChangesForDiagram(placed, moved, on(SPI1), [hat], [block()]))
+            .toEqual([{type: 'set', block: 'e1', values: {PWR: '6'}}]);
+        expect(blockChangesForDiagram(moved, placed, on(SPI1), [hat], [block({PWR: '6'})]))
+            .toEqual([{type: 'set', block: 'e1', values: {PWR: 'None'}}]);
+    });
+
+    test('the enable block added or changed later: the wires follow it, those of another bus do not', () => {
+        const placed = diagramForBlocks(empty, on(), new Map(), [block()]);
+        const id = idOf(placed);
+        expect(wired(placed, id).CLK).toBeUndefined();
+        const before = new Map([['e1', VALUES]]);
+        const later = diagramForBlocks(placed, on(SPI1, {movedBuses: {i2c: [], spi: ['1']}}), before, [block()]);
+        expect(wired(later, id)).toMatchObject({CLK: 'IO12', DIN: 'IO11'});
+        const other = on(Object.assign({2: {sck: '5', mosi: '6'}}, SPI1), {movedBuses: {i2c: [], spi: ['2']}});
+        expect(diagramForBlocks(later, other, before, [block()])).toBe(later);
+    });
+
+    test("wires to other pins change the bus's enable block, or ask for one; a wire to a pin without SPI does not", () => {
+        const placed = diagramForBlocks(empty, on(SPI1), new Map(), [block()]);
+        const id = idOf(placed);
+        const rewire = (diagram, pin, pad) => Object.assign({}, diagram, {
+            wires: diagram.wires.filter(w => w.from !== `${id}:${pin}` && w.to !== `${id}:${pin}`)
+                .concat({id: `new-${pin}`, from: `board:${pad}`, to: `${id}:${pin}`})
+        });
+        const changed = rewire(placed, 'CLK', 'IO13');
+        const enable = {type: 'enable', protocol: 'spi', number: '1', pins: {sck: '13', mosi: '11'}};
+        expect(blockChangesForDiagram(placed, changed, on(SPI1), [hat], [block()])).toEqual([enable]);
+        // no enable block yet: the same change, which makes one
+        const loose = diagramForBlocks(empty, on(), new Map(), [block()]);
+        const half = rewire(loose, 'CLK', 'IO13');
+        expect(blockChangesForDiagram(loose, half, on(), [hat], [block()])).toEqual([]);
+        expect(blockChangesForDiagram(half, rewire(half, 'DIN', 'IO11'), on(), [hat], [block()])).toEqual([enable]);
+        // the wires of a bus that is there: the block takes its number
+        const two = on(Object.assign({2: {sck: '13', mosi: '11'}}, SPI1));
+        expect(blockChangesForDiagram(placed, changed, two, [hat], [block()]))
+            .toEqual([{type: 'set', block: 'e1', values: {SPI: '2'}}]);
+        // a second HAT on the same bus keeps it: this one gets a bus of its own
+        const second = block({N: '2'}, 'e2');
+        expect(blockChangesForDiagram(placed, changed, on(SPI1), [hat], [block(), second])).toEqual([
+            Object.assign({}, enable, {number: '2'}), {type: 'set', block: 'e1', values: {SPI: '2'}}
+        ]);
+        expect(blockChangesForDiagram(placed, rewire(placed, 'CLK', '3V3'), on(SPI1), [hat], [block()])).toEqual([]);
+        expect(blockChangesForDiagram(placed, rewire(placed, 'CLK', 'IO11'), on(SPI1), [hat], [block()])).toEqual([]);
+    });
+
+    test('the older HAT, which has no PWR, gets the same setup block when it is placed', () => {
+        const old = `${HAT}-rev2-2`;
+        const next = Object.assign({}, empty, {
+            parts: empty.parts.concat({id: 'hat-1', part: old, name: 'HAT', x: 40, y: 0, config: {panel: '4.2" V2'}})
+        });
+        expect(blockChangesForDiagram(empty, next, on(), [hat], [])).toEqual([{
+            type: 'create', instance: 'hat-1', link: hat, values: {N: '1', PANEL: '4.2" V2', PWR: 'None'}
+        }]);
+        expect(linkToParts(next, on(), [block()], [block()]).parts[1].block).toBe('e1');
+        expect(unusedParts(next, [hat], [])).toEqual(new Set(['hat-1']));
+    });
+});

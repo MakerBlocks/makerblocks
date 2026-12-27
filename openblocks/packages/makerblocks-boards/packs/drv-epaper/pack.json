@@ -1,0 +1,30 @@
+{
+  "packVersion": 2,
+  "id": "drv-epaper",
+  "name": "E-paper",
+  "description": "Waveshare's e-paper panels on its e-Paper Driver HAT: draw text, lines and shapes, then show the picture, which stays without power. The panel sleeps after each new picture.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "waveshare-esp32-p4-wifi6-dev-kit"
+  ],
+  "requires": {
+    "features": ["gpio", "spi"]
+  },
+  "peripherals": [
+    {
+      "id": "epaper",
+      "name": "Waveshare e-Paper Driver HAT",
+      "bus": "spi"
+    }
+  ],
+  "driver": "epaper.py",
+  "blocks": "blocks.json"
+}
