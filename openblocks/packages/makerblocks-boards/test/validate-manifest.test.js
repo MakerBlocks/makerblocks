@@ -95,6 +95,13 @@ const BAD_CASES = [
     'manifest.connection.probe.bannerPrefix',
     'expected a string',
   ],
+  [
+    'probe board not an id',
+    'connection.probe.board',
+    'ESP32 C6',
+    'manifest.connection.probe.board',
+    'expected a board id',
+  ],
   ['firmware not an object', 'firmware', [], 'manifest.firmware', 'expected an object'],
   ['unknown firmware key', 'firmware.md5', 'x', 'manifest.firmware.md5', 'unknown property'],
   ['missing firmware version', 'firmware.version', undefined, 'manifest.firmware.version', 'required'],

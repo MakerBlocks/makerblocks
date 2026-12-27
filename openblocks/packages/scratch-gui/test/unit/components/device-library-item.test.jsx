@@ -42,7 +42,8 @@ describe('a work-in-progress board on its device library card (manifest status "
         const boards = loadBundledBoards();
         const wip = boards.filter(board => catalogueEntry(board).wip).map(board => board.id);
         expect(wip).toEqual([
-            'esp32-c3-oled-042', 'lilygo-t-dongle-s3', 'spotpear-s3-ai-dog', 'waveshare-esp32-p4-wifi6-dev-kit'
+            'esp32-c3-oled-042', 'esp32-c6-devkitc-1', 'lilygo-t-dongle-s3', 'nanoesp32-c6', 'spotpear-s3-ai-dog',
+            'waveshare-esp32-p4-wifi6-dev-kit'
         ]);
         const dog = boards.find(board => board.id === 'spotpear-s3-ai-dog');
         expect(dog.manifest.firmware).toBeUndefined();

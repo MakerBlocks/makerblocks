@@ -308,6 +308,8 @@ export interface LinkDescriptor {
   filesystem: 'flat' | null
   /** Firmware modules the connect probe looks for: those the board's settings need (`settingModules`). */
   modules?: string[]
+  /** The board id the firmware answers with when it is another board's (`connection.probe.board`). */
+  firmwareBoard?: string
   /** The board's firmware types (`variantKind: "firmware"`): the board says which it runs, the editor compares with it. */
   types?: FirmwareType[]
 }
@@ -316,14 +318,15 @@ export interface LinkDescriptor {
  * The manifest's `connection.probe.identity` and `connection.filesystem` for the serial link.
  * @param manifest - the board's manifest, as written
  * @returns the descriptor, or `null` for a board that answers `makerblocks_board.info()`, has a filesystem with folders,
- *   no settings that need a firmware module and one firmware type
+ *   no settings that need a firmware module, one firmware type and a firmware of its own
  */
 export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null {
   const identity = manifest.connection.probe?.identity ?? null
   const filesystem = manifest.connection.filesystem ?? null
   const modules = settingModules(manifest)
   const types = firmwareTypesOf(manifest)
-  if (identity === null && filesystem === null && !modules.length && !types.length) return null
+  const firmwareBoard = manifest.connection.probe?.board
+  if (identity === null && filesystem === null && !modules.length && !types.length && !firmwareBoard) return null
   return {
     board: manifest.id,
     name: manifest.name,
@@ -331,6 +334,7 @@ export function toLinkDescriptor(manifest: BoardManifest): LinkDescriptor | null
     bannerPrefix: manifest.connection.probe?.bannerPrefix ?? null,
     filesystem,
     ...(modules.length ? { modules } : {}),
+    ...(firmwareBoard ? { firmwareBoard } : {}),
     ...(types.length ? { types } : {}),
   }
 }

@@ -244,6 +244,22 @@ test('a SpotPear board on the port keeps its own verdict while a banner board is
     t.end();
 });
 
+test('of two boards with one firmware, the board on the port is the selected one', t => {
+    // both answer with the id of the board the firmware is named after
+    const answer = info({board: 'esp32-c6-devkitc-1', machine: 'ESP32-C6-DevKitC-1 / nanoESP32-C6 (version abc)'});
+    const nano = {board: 'nanoesp32-c6', name: 'nanoESP32-C6', firmwareBoard: 'esp32-c6-devkitc-1'};
+    t.match(classifyBoard({info: answer, api: api('1.2.0')}, null, nano), {
+        state: 'compatible',
+        boardId: 'nanoesp32-c6'
+    });
+    t.match(classifyBoard({info: answer, api: api('1.2.0')}, null, {board: 'esp32-c6-devkitc-1'}), {
+        boardId: 'esp32-c6-devkitc-1'
+    });
+    // any other board keeps its own id
+    t.match(classifyBoard({info: info(), api: api('1.2.0')}, null, nano), {boardId: 'spotpear-c3-minitv-144'});
+    t.end();
+});
+
 test('a board with firmware types is compared with the editor\'s image of the type it runs', t => {
     const link = {board: 'makergo-esp32c3-supermini',
         types: [

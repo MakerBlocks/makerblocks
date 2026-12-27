@@ -8,6 +8,7 @@ import {
   loadBundledBlockSets,
   loadBundledBoards,
   svgDataUrl,
+  toLinkDescriptor,
 } from '../src/index.ts'
 import { BOARDS_DIR, c3Blocks, c3BlocksSource, c3Manifest, commonBlocks } from './helpers.js'
 
@@ -117,6 +118,31 @@ describe('loadBundledBoards', () => {
 
   test('getBundledBoard rejects unknown ids', () => {
     expect(() => getBundledBoard('nope')).toThrow(/no bundled board "nope"/)
+  })
+})
+
+describe('two boards with one firmware', () => {
+  const [devkit, nano] = ['esp32-c6-devkitc-1', 'nanoesp32-c6'].map((id) =>
+    loadBundledBoards().find((b) => b.id === id),
+  )
+
+  test('the nanoESP32-C6 has the API of the board its manifest names, and says so to the serial link', () => {
+    expect(nano.api).toBe(devkit.api)
+    expect(toLinkDescriptor(nano.manifest)).toMatchObject({
+      board: 'nanoesp32-c6',
+      firmwareBoard: 'esp32-c6-devkitc-1',
+      bannerPrefix: devkit.manifest.connection.probe.bannerPrefix,
+    })
+    expect(toLinkDescriptor(devkit.manifest)).not.toHaveProperty('firmwareBoard')
+  })
+
+  test('they have the same pins, blocks and settings', () => {
+    expect(nano.manifest.pins).toEqual(devkit.manifest.pins)
+    expect(nano.manifest.features).toEqual(devkit.manifest.features)
+    expect(nano.manifest.settings).toEqual(devkit.manifest.settings)
+    const opcodes = (board) =>
+      board.blocks.categories.flatMap((c) => c.blocks.map((b) => (typeof b === 'string' ? b : b.opcode)))
+    expect(opcodes(nano)).toEqual(opcodes(devkit))
   })
 })
 

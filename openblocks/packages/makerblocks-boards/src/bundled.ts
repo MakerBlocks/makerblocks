@@ -67,6 +67,18 @@ export function loadBundledBoards(): BundledBoard[] {
     }
     boards.push({ id: manifest.id, manifest, blocks, icon, connectionIcon, api, upgrades })
   }
+  // A board that runs another one's firmware has that one's API.
+  for (const board of boards) {
+    const other = board.manifest.connection.probe?.board
+    if (other === undefined) continue
+    const owner = boards.find(({ id }) => id === other)
+    if (!owner || owner === board) {
+      throw new Error(
+        `boards/${board.id}/manifest.json: "connection.probe.board" names no other bundled board ("${other}")`,
+      )
+    }
+    board.api ??= owner.api
+  }
   cache = boards
   return boards
 }

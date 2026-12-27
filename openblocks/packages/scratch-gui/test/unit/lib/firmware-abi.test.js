@@ -121,6 +121,25 @@ describe('nativeTarget', () => {
             chip: 'esp32p4',
             backend: 'riscv'
         }],
+        // two boards with one firmware: the same headers for both
+        [{id: 'esp32-c6-devkitc-1'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'esp32-c6-devkitc-1',
+            arch: 'rv32imc',
+            chip: 'esp32c6',
+            backend: 'riscv'
+        }],
+        [{id: 'nanoesp32-c6'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'nanoesp32-c6',
+            arch: 'rv32imc',
+            chip: 'esp32c6',
+            backend: 'riscv'
+        }],
         [{id: 'spotpear-s3-amoled-143'}, null, {state: 'esp-unknown', abi: null}],
         [{id: 'some-other-board'}, {abi: 1}, {state: 'not-microbit', abi: null}],
         [null, null, {state: 'not-microbit', abi: null}]

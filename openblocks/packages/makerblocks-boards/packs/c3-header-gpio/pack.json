@@ -5,7 +5,14 @@
   "description": "Extra pin blocks: toggle, pulse, read with a pull-up (a button to GND), measure a pulse.",
   "version": "1.1.0",
   "icon": "icon.svg",
-  "boards": ["spotpear-c3-minitv-144", "makergo-esp32c3-supermini", "esp32-c3-oled-042", "spotpear-s3-lcd-128-box"],
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "spotpear-s3-lcd-128-box"
+  ],
   "requires": {
     "api": ">=1.5",
     "features": ["gpio"]

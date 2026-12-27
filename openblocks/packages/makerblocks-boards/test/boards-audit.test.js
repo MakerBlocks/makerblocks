@@ -25,8 +25,8 @@ import {
 import { BOARDS_DIR } from './helpers.js'
 
 const boards = loadBundledBoards()
-/** Demo boards that run another board's firmware: audited against that board's api.json. */
-const SHARED_FIRMWARE = { 'example-blink': 'spotpear-c3-minitv-144' }
+/** Boards that run another board's firmware: audited against that board's api.json. */
+const SHARED_FIRMWARE = { 'example-blink': 'spotpear-c3-minitv-144', 'nanoesp32-c6': 'esp32-c6-devkitc-1' }
 /** Boards whose api.json describes a MicroPython that is not MakerBlocks', written by hand. */
 const WRITTEN_BY_HAND = ['bbc-microbit']
 const apiOf = (board) =>
@@ -43,7 +43,10 @@ describe('bundled boards against their api.json', () => {
     const own = (board.manifest.firmware?.apiVersion !== undefined || wip) && !SHARED_FIRMWARE[board.id]
     test(`${board.id}: ${byHand ? 'has an api.json written by hand' : wip ? 'is a work in progress with an api.json' : own ? 'has an api.json' : SHARED_FIRMWARE[board.id] ? `runs the ${SHARED_FIRMWARE[board.id]} firmware` : 'has no firmware API'}`, () => {
       expect(fs.existsSync(apiFile)).toBe(own || byHand)
-      expect(board.api === null).toBe(!own && !byHand)
+      // a board whose manifest names the board it shares the firmware with (connection.probe.board) has that one's API
+      const named = board.manifest.connection.probe?.board
+      if (named) expect(named).toBe(SHARED_FIRMWARE[board.id])
+      expect(board.api === null).toBe(!own && !byHand && !named)
       // The manifest describes the released images; api.json describes the source, which gets new functions first and
       // reaches users with the next release (the editor greys what the connected board's own API lacks). So api.json
       // may be ahead of the release within the same major version, never behind it.
