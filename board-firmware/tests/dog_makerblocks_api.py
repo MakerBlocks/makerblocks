@@ -90,9 +90,14 @@ print("samples", list(mic.read(6)))
 i2s = machine.I2S.instances[-1]
 print("i2s", i2s.id, i2s.sck, i2s.ws, i2s.sd, "rx", i2s.mode == machine.I2S.RX, i2s.bits, "speaker still on", speaker.alive)
 machine.I2S.rx_pattern = struct.pack("<2i", 800 << 12, -800 << 12)
+mic.stop()
 print("loudness", sp.mic_level(), "recorded", sp.record_wav("rec.wav", 100))
 with open("rec.wav", "rb") as f:
     print("wav", sp.wav_info(f))
+# a zero line far off, as it is right after the start, is not loudness
+machine.I2S.rx_pattern = struct.pack("<2i", -8000 << 12, -9600 << 12)
+mic.stop()
+print("off the zero line", sp.mic_level(), list(mic.read(2)))
 sp.audio_off()
 print("off", i2s.alive, speaker.alive)
 

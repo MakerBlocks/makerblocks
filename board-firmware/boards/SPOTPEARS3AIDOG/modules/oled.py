@@ -27,7 +27,7 @@ I2C_FREQ = 400_000
 ADDR = 0x3C
 WIDTH = 128
 HEIGHT = 64
-TURNED = {"sh1106": False, "ssd1306": True}  # the 0.96 inch module sits the other way up in the dog
+TURNED = {"sh1106": True, "ssd1306": True}  # SH1106: seen on a dog; SSD1306: TO VERIFY
 SH1106_COLUMN_OFFSET = 2  # the SH1106 has 132 columns, the glass shows 2..129
 CONTRAST = 0xCF  # TO VERIFY on the real dog
 

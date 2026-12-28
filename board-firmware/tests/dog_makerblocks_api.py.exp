@@ -21,10 +21,11 @@ ValueError light must be 1 to 4, or 0 for all, got 5
 RuntimeError no fan is chosen: pick the dog's board version under Fan in the Board settings | pins driven 0
 fan 50 Pin(9) 25000 100
 fan of PCB 1.0 and 1.1 on 19
-samples [1000, -1000, 32767, -32768, 1000, -1000]
+samples [2038, 23, 32767, -32768, 2038, 23]
 i2s 1 Pin(5) Pin(4) Pin(6) rx True 32 speaker still on True
 loudness 10 recorded 3200
 wav (1, 16000, 16, 44, 3200)
+off the zero line 10 [803, -803]
 off False False
 touch button 0
 pin Pin(10) active high 1

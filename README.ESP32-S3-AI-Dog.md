@@ -1,8 +1,8 @@
 # ESP32-S3 AI Dog — pins, chips, open questions (WORK IN PROGRESS)
 
-> **Work in progress.** Nothing of ours has run on the real dog: the firmware builds and passes its host tests, the
-> editor board loads and generates Python, and that is all. The wiring below is that of a firmware that works on a real
-> dog (see Sources); what is still a guess is marked *TO VERIFY*.
+> **Work in progress.** Our firmware runs on one real dog since 2026-12-28: screen, speaker, microphone, battery reading,
+> Wi-Fi and Bluetooth are checked there, and its legs have posed and walked in the air, which its owner found right. The wiring below is that of a firmware that
+> works on a real dog (see Sources); what is still a guess is marked *TO VERIFY*.
 
 The MakerBlocks **ESP32-S3 AI Dog**: a small four-legged robot with an OLED face, a speaker and a battery, sold with
 the XiaoZhi voice-assistant firmware. This file is the wiring reference for the editor board
@@ -17,17 +17,17 @@ the XiaoZhi voice-assistant firmware. This file is the wiring reference for the 
 
 | Part | What it is | Known / to verify |
 |---|---|---|
-| MCU | ESP32-S3 with **16 MB flash and octal PSRAM** (N16R8), native USB (USB-Serial-JTAG `303a:1001`) | the memory from the owner's firmware; *TO VERIFY*: that USB is native |
-| Display | a **128×64 monochrome OLED** on I2C, SDA IO41, SCL IO42, address 0x3C, 400 kHz: either a **1.3 inch SH1106** or a **0.96 inch SSD1306**, the second mounted the other way up | known; `oled.py` finds out which, *TO VERIFY* with both screens; the board setting *Screen* overrules it |
+| MCU | ESP32-S3 with **16 MB flash and octal PSRAM** (N16R8), native USB (USB-Serial-JTAG `303a:1001`) | read from a dog: revision 0.2, flash chip JEDEC `1c7018`, which does not take the QIO mode: DIO, as in the dog's own firmware |
+| Display | a **128×64 monochrome OLED** on I2C, SDA IO41, SCL IO42, address 0x3C, 400 kHz: either a **1.3 inch SH1106** or a **0.96 inch SSD1306** | known; `oled.py` finds out which: the SH1106 is checked (status byte 0x28 or 0x08; its picture needs segment remap A0 and COM scan C0 to stand upright), *TO VERIFY* with an SSD1306; the board setting *Screen* overrules it |
 | Legs | **four servos** at 4.2 V (straight from the battery), 50 Hz PWM, 500–2500 µs for 0–180°: front left IO17, front right IO13, back left IO18, back right IO14, the right-hand ones mirrored | known; *TO VERIFY*: how the poses look, a leg's free range |
 | Tail | a fifth servo on IO12; nothing tells whether it is fitted | known |
-| Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK, left slot | known; *TO VERIFY*: the loudness |
-| Microphone | an **I2S microphone** on its own port: BCLK IO5, LRCLK IO4, data IO6, 32-bit left slots | known; *TO VERIFY*: the loudness scale |
-| Lights | **four WS2812** on IO8 (the lamp), one on IO48 (the status LED) | known |
+| Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK, left slot | checked: the microphone hears its tones. A small speaker: 500 Hz comes out mostly as its overtones, 300 Hz hardly |
+| Microphone | an **I2S microphone** on its own port: BCLK IO5, LRCLK IO4, data IO6, 32-bit left slots | checked. After a pause its zero line first swings over the whole range, so the driver drops the first 250 ms; the speaker above volume 10 is more than it can take |
+| Lights | **WS2812** on IO8 (the lamp, a chain of up to four; the dog's own firmware has a setting for how many), one on IO48 (the status LED) | both checked. The status LED sits inside the body: easy to miss |
 | Fan | optional: PWM on IO9 (PCB 1.2) or IO19 (PCB 1.0 and 1.1, also USB D-) | known; the board setting *Fan*; *TO VERIFY*: whether USB survives on PCB 1.0/1.1 |
-| Battery | Li-ion cell, 3.0–4.2 V; VBAT through a 100 kΩ / 100 kΩ divider with 100 nF to IO2 (ADC1 channel 1), so the pin sees VBAT/2 | known from the pin list; *TO VERIFY*: the reading against a multimeter |
+| Battery | Li-ion cell, 3.0–4.2 V; VBAT through a 100 kΩ / 100 kΩ divider with 100 nF to IO2 (ADC1 channel 1), so the pin sees VBAT/2 | reads 3.80 V on a dog on USB, 3.72 V while it plays loudly; *TO VERIFY*: against a multimeter |
 | Charging | the owner's firmware makes IO1 an input with a pull-up but never reads it | *TO VERIFY*: whether a charge-status line is there |
-| Buttons | **BOOT** on GPIO0 (active low, strapping pin); a **touch button** on IO10 (high while touched) | known |
+| Buttons | **BOOT** on GPIO0 (active low, strapping pin); a **touch button** on IO10 (high while touched) | known; the dog seen has no touch button |
 | USB | Type-C: power, charging, firmware, REPL | |
 
 ## 2. GPIO map
@@ -90,7 +90,7 @@ lights, `led.py` the status LED, `fan.py` the fan on the pin of the board settin
 and the block stops with a message), `touch_button()` tells touches, taps, long presses and double taps.
 
 **Microphone: `mic.py`.** I2S1, so it runs beside the speaker; 32-bit samples become 16-bit ones, 16 times amplified
-and clipped. Loudness and recording work as on the BOX, but in mono.
+and clipped, with what is slower than about 20 Hz taken out: the zero line starts far off, which would read as noise. Loudness and recording work as on the BOX, but in mono.
 
 **Sound: NS4168 through `machine.I2S`.** Mono 16-bit at 16 kHz on I2S0 (BCLK 15, WS 16, SD 7), no MCLK. Tones,
 notes, sound files (WAV and IMA ADPCM) and the volume work as on the BOX ("speaker #1"); the volume scales the
@@ -120,8 +120,8 @@ free in the 4 MB OTA slot; partition table as the BOX (two 4 MB OTA slots, 2 MB 
 
 ## 5. Open questions
 
-1. **Servos**: what range does a leg have before it hits the body, how do the poses look, and do the servos brown out
-   the ESP32 when all of them start at once on a low battery?
+1. **Servos**: what range does a leg have before it hits the body, and how does it walk on the floor? (Held up, poses
+   and gait look right; all four legs moving took the battery from 3.78 to 3.70 V, with no restart.)
 2. **Power and charging**: a power switch, a charge-status line (IO1?), an NS4168 shutdown line?
 3. **USB**: native, and does it survive the fan on PCB 1.0 and 1.1?
 4. **Loudness** of the speaker and the microphone, and the battery reading against a multimeter.
