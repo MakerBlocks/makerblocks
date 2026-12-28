@@ -23,6 +23,8 @@ import pieceName from '../components/simulation-tab/piece-names';
 import SimulationTabComponent from '../components/simulation-tab/simulation-tab.jsx';
 import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
+import {translateText} from '../lib/makerblocks-l10n';
+import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
 import simulationFiles from '../lib/simulation/simulation-files';
 import useSimulation from '../lib/simulation/use-simulation';
 import {ensureBoard, layoutOf} from '../lib/wiring/diagram';
@@ -100,12 +102,19 @@ const SimulationTab = props => {
     }, [assembly, source, vm]);
     const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
     const [missing, setMissing] = useState(NONE);
+    const [refused, setRefused] = useState(null);
     const {view, speed, now, run, stop, pause, setSpeed, set} = useSimulation();
     const handleRun = useCallback(() => {
+        // What stops an upload stops a run: a block whose part has no wire to the board has no pin to use.
+        const problems = pinPlanReasons().map(text => translateText(text, intl.locale));
+        setRefused(problems.length ? {circuit, code, problems} : null);
+        if (problems.length) return;
         const drivers = simulationFiles(vm.programDrivers(code));
         setMissing(drivers.missing);
         run({circuit, program: code, files: drivers.files});
-    }, [circuit, code, run, vm]);
+    }, [circuit, code, intl.locale, run, vm]);
+    // The problems hold until the wiring or the program changes.
+    const problems = refused && refused.circuit === circuit && refused.code === code ? refused.problems : NONE;
     return (
         <SimulationTabComponent
             boardName={manifest ? manifest.name : null}
@@ -114,6 +123,7 @@ const SimulationTab = props => {
             isRealtimeMode={isRealtimeMode}
             missing={missing}
             now={now}
+            problems={problems}
             speed={speed}
             supported={SUPPORTED}
             view={view}

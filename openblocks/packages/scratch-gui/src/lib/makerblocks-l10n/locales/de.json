@@ -345,6 +345,7 @@
         "gui.simulation.angle": "{angle}°",
         "gui.simulation.build": "Bauen",
         "gui.simulation.buildHint": "Ziehe Bauteile und Komponenten. Wo ein grüner Ring erscheint, rasten sie ein.",
+        "gui.simulation.cannotRun": "Das Programm kann noch nicht laufen:",
         "gui.simulation.chooseBoard": "Board wählen",
         "gui.simulation.closeCard": "{name} schließen",
         "gui.simulation.console": "Was das Programm ausgibt",

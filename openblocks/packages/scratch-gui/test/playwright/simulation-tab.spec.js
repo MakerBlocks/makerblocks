@@ -190,6 +190,43 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         expect(errors).toEqual([]);
     });
 
+    test('a servo without its signal wire: Run says so, and runs once it is wired', async ({page}) => {
+        const errors = await openWithBoard(page);
+        const wire = withSignal => page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), {
+            version: 1,
+            parts: DIAGRAM.parts.filter(({id}) => id === 'board' || id === 'servo-1'),
+            wires: DIAGRAM.wires.filter(({from}) => from.startsWith('servo-1:') &&
+                (withSignal || from !== 'servo-1:SIG'))
+        });
+        await wire(false);
+        // a servo in the diagram brings its blocks
+        await page.waitForFunction(() =>
+            window.__makerblocksTestHooks.ScratchBlocks.Blocks.esp32s3devkitc1_servo_setup);
+        await page.evaluate(() => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const pin = '<shadow type="esp32s3devkitc1_servo_menu_pins"><field name="pins">@servo-1:SIG</field></shadow>';
+            const angle = '<shadow type="math_number"><field name="NUM">30</field></shadow>';
+            const xml = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+                '<block type="event_whenesp32s3devkitc1begin" x="40" y="40"><next>' +
+                `<block type="esp32s3devkitc1_servo_setup"><value name="PIN">${pin}</value><next>` +
+                `<block type="esp32s3devkitc1_servo_angle"><value name="ANGLE">${angle}</value></block>` +
+                '</next></block></next></block></xml>';
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ScratchBlocks.getMainWorkspace());
+        });
+        await expect(page.locator('.cm-content').first()).toContainText('None');
+        await openTab(page, 'simulation');
+        await page.getByTestId('simulation-run').click();
+        const problems = page.getByTestId('simulation-problems');
+        await expect(problems).toContainText('Servo 1 is not wired to a pin of the board');
+        await expect(page.getByTestId('simulation-stop')).toHaveCount(0);
+        await wire(true);
+        await expect(problems).toHaveCount(0);
+        await page.getByTestId('simulation-run').click();
+        await expect(device(page, 'servo-1').getByTestId('simulation-readout')).toContainText('30', {timeout: 20000});
+        await expect(problems).toHaveCount(0);
+        expect(errors).toEqual([]);
+    });
+
     test('in 3D: a button is pressed and a knob is turned on the parts', async ({page}) => {
         test.setTimeout(90000);
         await page.addInitScript(useThe3dView);

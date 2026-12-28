@@ -345,6 +345,7 @@
         "gui.simulation.angle": "{angle}°",
         "gui.simulation.build": "搭建",
         "gui.simulation.buildHint": "拖动零件和元件，出现绿色圆环的地方会自动吸附。",
+        "gui.simulation.cannotRun": "程序还不能运行：",
         "gui.simulation.chooseBoard": "选择开发板",
         "gui.simulation.closeCard": "关闭 {name}",
         "gui.simulation.console": "程序的输出",

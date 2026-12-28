@@ -34,6 +34,7 @@ const show = props => {
         isIn3d={false}
         missing={[]}
         now={now}
+        problems={[]}
         speed={1}
         supported={['DevKit', 'Other']}
         view={view}
@@ -50,6 +51,13 @@ describe('the Simulation tab', () => {
         expect(container.textContent).toContain('DevKit, Other');
         fireEvent.click(getByRole('button'));
         expect(handlers.onChooseBoard).toHaveBeenCalledTimes(1);
+    });
+
+    test('a program that cannot run: every reason is said', () => {
+        expect(show().queryByRole('alert')).toBe(null);
+        const {getByRole} = show({problems: ['Servo 1 SIG is not wired', 'Two blocks use IO5']});
+        expect(getByRole('alert').textContent).toBe(
+            'The program cannot run yet:Servo 1 SIG is not wiredTwo blocks use IO5');
     });
 
     test('the button on the board is held by a pointer or a key', () => {

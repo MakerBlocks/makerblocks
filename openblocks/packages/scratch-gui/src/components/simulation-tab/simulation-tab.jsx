@@ -214,8 +214,24 @@ DeviceCard.propTypes = {
 };
 
 /** What the simulation leaves out, and what is wrong with the circuit. */
-const Notes = ({floating, isRealtimeMode, missing, notSimulated}) => (
+const Notes = ({floating, isRealtimeMode, missing, notSimulated, problems}) => (
     <>
+        {problems.length ? (
+            <div
+                className={styles.problems}
+                data-testid="simulation-problems"
+                role="alert"
+            >
+                <FormattedMessage
+                    defaultMessage="The program cannot run yet:"
+                    description="Heading on the Simulation tab above the reasons why Run did not start the program"
+                    id="gui.simulation.cannotRun"
+                />
+                <ul>
+                    {problems.map(text => <li key={text}>{text}</li>)}
+                </ul>
+            </div>
+        ) : null}
         {isRealtimeMode ? (
             <p className={styles.note}>
                 <FormattedMessage
@@ -261,7 +277,8 @@ Notes.propTypes = {
     floating: PropTypes.arrayOf(PropTypes.number).isRequired,
     isRealtimeMode: PropTypes.bool,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
-    notSimulated: PropTypes.arrayOf(PropTypes.string).isRequired
+    notSimulated: PropTypes.arrayOf(PropTypes.string).isRequired,
+    problems: PropTypes.arrayOf(PropTypes.string).isRequired
 };
 
 const Status = ({view}) => {
@@ -390,7 +407,7 @@ OpenCard.propTypes = {
 
 const SimulationTab = props => {
     const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onChooseBoard, onIn3d, onPause, onRedo,
-        onRun, onSet, onSpeed, onStop, onUndo, speed, supported, view, world} = props;
+        onRun, onSet, onSpeed, onStop, onUndo, problems, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -606,6 +623,7 @@ const SimulationTab = props => {
                     isRealtimeMode={isRealtimeMode}
                     missing={missing}
                     notSimulated={circuit.notSimulated}
+                    problems={problems}
                 />
                 <Console
                     error={view.error}
@@ -641,6 +659,8 @@ SimulationTab.propTypes = {
     onSpeed: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
+    /** Why Run did not start the program */
+    problems: PropTypes.arrayOf(PropTypes.string).isRequired,
     speed: PropTypes.number.isRequired,
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,

@@ -345,6 +345,7 @@
         "gui.simulation.angle": "{angle}°",
         "gui.simulation.build": "組み立てる",
         "gui.simulation.buildHint": "ブロックや部品をドラッグしてください。緑の輪が出るところでくっつきます。",
+        "gui.simulation.cannotRun": "プログラムはまだ実行できません：",
         "gui.simulation.chooseBoard": "ボードを選ぶ",
         "gui.simulation.closeCard": "{name} を閉じる",
         "gui.simulation.console": "プログラムの出力",

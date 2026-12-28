@@ -345,6 +345,7 @@
         "gui.simulation.angle": "{angle}°",
         "gui.simulation.build": "Construir",
         "gui.simulation.buildHint": "Arrastra piezas y componentes. Encajan donde aparece un anillo verde.",
+        "gui.simulation.cannotRun": "El programa todavía no puede ejecutarse:",
         "gui.simulation.chooseBoard": "Elige una placa",
         "gui.simulation.closeCard": "Cerrar {name}",
         "gui.simulation.console": "Lo que escribe el programa",

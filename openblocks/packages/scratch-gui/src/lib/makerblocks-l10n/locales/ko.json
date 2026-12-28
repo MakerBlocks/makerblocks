@@ -345,6 +345,7 @@
         "gui.simulation.angle": "{angle}°",
         "gui.simulation.build": "만들기",
         "gui.simulation.buildHint": "조각과 부품을 끌어 보세요. 초록색 고리가 보이는 곳에 딱 붙어요.",
+        "gui.simulation.cannotRun": "아직 프로그램을 실행할 수 없어요:",
         "gui.simulation.chooseBoard": "보드 고르기",
         "gui.simulation.closeCard": "{name} 닫기",
         "gui.simulation.console": "프로그램이 출력한 내용",
