@@ -3,7 +3,7 @@
 # Register sequence transcribed from esp_codec_dev 1.5.4 (device/es8311/es8311.c: es8311_open,
 # es8311_set_fs, es8311_start, es8311_suspend, es8311_set_vol, es8311_set_mute) for the board's
 # configuration: I2S slave, MCLK from the ESP32 (256 x fs), no clock inversion, analog mic input,
-# internal DAC reference on. The codec LDO (power.codec_power) must be on before init().
+# the microphone on both sides. The codec LDO (power.codec_power) must be on before init().
 #
 # Hardware access only through the machine.I2C object passed in (readfrom_mem / writeto_mem) and an
 # optional pa(bool) callable for the amplifier enable, so the driver runs against fakes.
@@ -130,7 +130,7 @@ class ES8311:
 
     # ---- bring-up ------------------------------------------------------------------------------
     def open(self):
-        """es8311_open: slave mode, MCLK from pad, no inversion, DAC reference on, PA enabled."""
+        """es8311_open: slave mode, MCLK from pad, no inversion, PA enabled."""
         w = self._w
         w(REG44_GPIO, 0x08)  # I2C noise immunity, written twice on purpose (first write may fail)
         w(REG44_GPIO, 0x08)
@@ -151,7 +151,7 @@ class ES8311:
         w(REG13_SYS, 0x10)
         w(REG1B_ADC, 0x0A)
         w(REG1C_ADC, 0x6A)
-        w(REG44_GPIO, 0x58)  # internal reference (ADCL + DACR)
+        w(REG44_GPIO, 0x08)  # the microphone on both sides (0x58, ADCL + DACR: the right one carries what is played)
         self._pa_set(True)
 
     def set_fs(self, rate=16000, bits=16):
