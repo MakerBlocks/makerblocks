@@ -259,13 +259,15 @@ test.describe('The Wiring tab', () => {
         await expect(page.locator('[data-strip]')).toHaveCount(1);
 
         // a resistor from the parts list: its legs are 6 holes apart
-        const [from, to] = [await middle(hole('c5')), await middle(hole('c11'))];
         await page.locator('[data-catalogue-part="resistor"]').scrollIntoViewIfNeeded();
         const card = await middle(page.locator('[data-catalogue-part="resistor"]'));
+        const [from, to] = [await middle(hole('c5')), await middle(hole('c11'))];
         await page.mouse.move(card.x, card.y);
         await page.mouse.down();
         await page.mouse.move(card.x + 30, card.y + 5, {steps: 4});
         await page.mouse.move((from.x + to.x) / 2, from.y, {steps: 6});
+        // the browser tells the page of a drag one move late
+        await page.mouse.move(((from.x + to.x) / 2) + 1, from.y);
         await expect(page.getByTestId('wiring-new-part')).toHaveCount(1);
         await expect(strip('a5')).toHaveCount(1);
         await expect(strip('a11')).toHaveCount(1);
