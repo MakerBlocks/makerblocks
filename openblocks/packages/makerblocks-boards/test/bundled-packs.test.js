@@ -63,6 +63,17 @@ describe('loadBundledPacks', () => {
     expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
   })
 
+  test('the OLED pack: a board without LVGL has no blocks that switch the drawing blocks to the OLED', () => {
+    const { blocks } = getBundledPack('drv-ssd1306')
+    const shown = (id) =>
+      toDeviceInfo(getBundledBoard(id).manifest, blocks)[0]
+        .blocks.filter((block) => !block.hideFromPalette)
+        .map((block) => block.opcode ?? block)
+    const drawing = ['clear', 'text', 'line', 'rect', '---', 'brightness', 'invertColours']
+    expect(shown('spotpear-c3-minitv-144')).toEqual(['setup', '---', 'useOled', 'useBoard', '---', ...drawing])
+    expect(shown('esp32-s3-devkitc-1')).toEqual(['setup', '---', ...drawing])
+  })
+
   test('the e-paper pack: the setup block, the HAT and the driver know the same panels; the block fits both HATs', () => {
     const pack = getBundledPack('drv-epaper')
     const [category] = pack.blocks.categories
@@ -94,6 +105,21 @@ describe('loadBundledPacks', () => {
       expect(manifest.features).toEqual(expect.arrayContaining(['gpio', 'spi']))
       expect(manifest.pins.filter((pin) => pin.capabilities.includes('spi')).length).toBeGreaterThanOrEqual(7)
     }
+  })
+
+  test('the microphone pack: its part, L/R to ground, and only blocks of its driver', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-inmp441')
+    const [link] = blocks.parts
+    const parts = bundledPartsFor(getBundledBoard('esp32-s3-devkitc-1').manifest)
+    const part = parts[link.part]
+    expect(part.pack).toBe(pack.id)
+    for (const pin of [...Object.values(link.pins), ...link.ground]) expect(Object.keys(part.pins)).toContain(pin)
+    for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
+      const [, name] = /^i2s_mic\.(\w+)\(/.exec(block.python.code)
+      expect(driver).toContain(`def ${name}(`)
+    }
+    // the sound output has the first I2S controller, so a board needs a second one
+    for (const id of pack.boards) expect(getBundledBoard(id).manifest.mcu).toBe('ESP32-S3')
   })
 
   test('getBundledPack rejects unknown ids', () => {

@@ -41,6 +41,16 @@ const messages = defineMessages({
         id: 'gui.simulation.device.battery',
         defaultMessage: 'Battery',
         description: 'The battery of a simulated board'
+    },
+    'board/speaker': {
+        id: 'gui.simulation.device.speaker',
+        defaultMessage: 'Speaker',
+        description: 'The loudspeaker built into a simulated board'
+    },
+    'board/microphone': {
+        id: 'gui.simulation.device.microphone',
+        defaultMessage: 'Microphone',
+        description: 'The microphone built into a simulated board'
     }
 });
 

@@ -1,0 +1,10 @@
+# The round INMP441 microphone board of 14 mm, the opening of the microphone up.
+module: 1
+size: [14, 3, 14]
+shape:
+  - { cylinder: [14, 1.6], at: [0, 0.8, 0], color: '#2b2f5e' }
+  - { box: [4.7, 1, 3.8], at: [0, 2.1, 0], color: '#c1ccda' }
+  - { cylinder: [0.8, 0.1], at: [0, 2.65, 0], color: '#14161c' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: microphone, pins: { SCK: SCK, WS: WS, SD: SD, LR: LR, V+: VDD, GND: GND } }

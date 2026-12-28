@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Microphone</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <circle cx="110" cy="88" r="58" fill="#2b2f5e"/>
+  <g fill="#c9a227"><circle cx="68" cy="68" r="6"/><circle cx="68" cy="88" r="6"/><circle cx="68" cy="108" r="6"/><circle cx="152" cy="68" r="6"/><circle cx="152" cy="88" r="6"/><circle cx="152" cy="108" r="6"/></g>
+  <circle cx="110" cy="88" r="21" fill="#c1ccda"/>
+  <circle cx="110" cy="88" r="7" fill="#14161c"/>
+  <path d="M190 88h10l8-26 12 58 12-78 12 78 10-40 6 8h14" fill="none" stroke="#5cb1d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">INMP441</text>
+</svg>

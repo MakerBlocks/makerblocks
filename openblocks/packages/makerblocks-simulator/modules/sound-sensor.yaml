@@ -1,0 +1,12 @@
+# A KY-037 / KY-038 sound sensor: the microphone at one end, the pins at the other, the level's screw between.
+module: 1
+size: [15, 12, 36]
+shape:
+  - { box: [15, 1.6, 36], at: [0, 0.8, 0], color: '#122338' }
+  - { cylinder: [9.7, 8], at: [0, 5.6, -12], color: '#c1ccda' }
+  - { cylinder: [6, 0.2], at: [0, 9.7, -12], color: '#3a3a3a' }
+  - { box: [4.5, 9.5, 9.5], at: [-4, 6.4, 0], color: '#2f6fd0' }
+  - { box: [10, 2.5, 2.5], at: [0, 2.9, 15.5], color: '#20242c' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sound-sensor, pins: { V+: VCC, GND: GND, AO: AO, DO: DO } }

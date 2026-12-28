@@ -1,0 +1,9 @@
+# A round passive piezo buzzer of 12 mm.
+module: 1
+size: [12, 9.5, 12]
+shape:
+  - { cylinder: [12, 9.5], at: [0, 4.75, 0], color: '#20242c' }
+  - { cylinder: [2, 0.2], at: [0, 9.6, 0], color: '#05070a' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sounder, pins: { A: SIG, B: GND }, ohms: 1000 }

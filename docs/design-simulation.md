@@ -172,8 +172,8 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 `containers/simulation-tab.jsx`, `lib/simulation`) shows it.
 
 - **Board:** ESP32-S3-DevKitC-1, with its colour light and BOOT button.
-- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen. The tab names the
-  wired parts it does not simulate.
+- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen, buzzer, loudspeaker,
+  INMP441 microphone, sound sensor. The tab names the wired parts it does not simulate.
 - **Drawing:** each module from above, from its own shape and spots; the 3D view uses the same file.
 - **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
   parts in one line, dividers of plain resistors and transistors are not worked out.
@@ -181,7 +181,56 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
   named as missing. The program goes on answering buttons and timers after its last line, as on a board.
 - **Tested** with programs in the package's tests, and in the editor in a browser: typed code and blocks. Not compared with a real
   board yet: servo speed is from a data sheet, module sizes are approximate.
-- The SSD1306 blocks are not offered for the DevKitC-1 (their pack lists another board); the screen was tested with typed code.
+
+### A screen for the DevKitC-1 (2026-12-29)
+
+The OLED's blocks (`drv-ssd1306`) are offered for the DevKitC-1 and the other S3 and C6 development boards. Their firmware has no
+LVGL, so the compatibility layer has a second `makerblocks_screens` for them that draws with the driver's framebuf
+(docs/design-driver-import.md, "Without LVGL"); the blocks that hand the drawing blocks to the OLED are not offered there. When a
+wired screen stays dark, the tab says why: no power, SDA or SCL not wired or swapped, a program on other pins or at another address
+(`src/screen-hint.ts`).
+
+### Sound (2026-12-29)
+
+A passive buzzer and a loudspeaker are heard (`src/sound.ts`, `src/pdm-port.ts`; on the page `lib/simulation/sound.js`):
+
+- **Where it comes from:** the voltage between the two ends. PWM is a square wave of its pitch and duty; a pin switched by hand
+  clicks; the sampled output (`makerblocks_pdm`) queues and plays its buffers at the simulated time, asks the program for more, and
+  makes its own tone; an amplifier plays what `machine.I2S` sends over its three wires (`src/i2s-wire.ts`), of two channels the
+  middle. The project's sounds are encoded as for an upload and lie in `/assets/sounds`.
+- **To the page:** the worker works out 48,000 samples a second and sends them in pieces of about 20 ms with their simulated time.
+  The page puts each on the sound card's clock, 80 ms later, so that one ends where the next begins; a piece that comes too late
+  begins anew with a short fade.
+- **Only in real time:** at another speed the tab says so. Pause and Stop are silent at once. Mute is remembered in the browser.
+- **The card** shows the wave and the pitch. A loudspeaker straight on a pin is heard, with a warning of the current.
+- **Left out:** the loudspeaker's own tone colour; transistors and amplifiers between pin and loudspeaker (then it is silent and the
+  tab says that its ends are not connected).
+
+### Microphone (2026-12-29)
+
+The INMP441, the usual I2S microphone board, is a part (`inmp441`) with blocks (`packs/drv-inmp441`, plain MicroPython on
+`machine.I2S`): loudness 0 to 100, louder than, a clap, record up to 10 seconds and play it on a sampled output.
+
+- **Boards:** the four ESP32-S3 development boards. The microphone has I2S controller 1, the PDM output 0; the C6 has one only.
+- **Loudness** is in decibels: 0 is about 34 dB (a quiet room), 100 about 94 dB, for a microphone as in its data sheet.
+- **A clap** is a sound that is loud at once and over within an eighth of a second. The program hears only while it asks: a quarter
+  of a second waits for it. After a longer pause what waits is dropped, so a melody the program plays is not taken for a clap, and
+  a program that waits longer than that in its loop misses claps.
+- **A recording** has 8,000 samples a second of 16 bits (16 KB a second) in pieces of 4 KB; when the memory is too small an error
+  says so.
+- **L/R** must be at ground: the blocks listen to the left channel. A pack's link names such pins (`ground` in blocks.json).
+- **In the simulator** (`src/microphone.ts`) `machine.I2S` is a pretend one: an input gives samples as the simulated time makes
+  them and drops the oldest when its buffer is full; an output takes its time, and is heard through an amplifier on its pins,
+  which only the AI Dog has; it has no `irq`.
+- **What it hears** is chosen in the part's card: a test tone that swells and fades, quiet, a sound file (its first minute, again and
+  again), or the computer's own microphone; and a button claps. The sound sensor (KY-037, KY-038) hears the same: A0 swings
+  around half the supply, D0 is high while it is loud. Nobody has compared D0's direction with a real one, and a program that
+  waits for D0 with an interrupt gets none.
+- **The computer's microphone** is on only while a program runs whose microphone is set to it, with a note that says so; Stop
+  or leaving the tab lets it go. It needs https or localhost and the speed 1x. Its sound goes to the simulator's worker and
+  nowhere else, and nothing of it, nor of a sound file, is in the project.
+
+An example with the OLED, the microphone and a buzzer is in `docs/examples/simulator`.
 
 ## Built: the 3D view and the constructor (2026-12-29)
 
@@ -253,13 +302,13 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **A module file** can also say: `seen`, the side of its flat drawing (`above`, `front`, `left`, `right`); `arm`, what turns with a
   spindle; `settings`, the board settings its firmware reads, each with the value that stands for "nothing chosen".
 - **The AI Dog:** the SH1106 screen (132 columns of memory, the glass the other way up), four leg servos (`board/leg-front-left` and so
-  on), the status light, the two lights of the lamp, and the battery, whose voltage is set with a slider. What its front view does not
+  on), the status light, the two lights of the lamp, the speaker, the microphone, and the battery, whose voltage is set with a slider. What its front view does not
   show has a control of its own. Its board settings for the screen are used.
 - **Measures:** the leg is measured (20 mm tall, 10 mm wide at the top, 3 mm at the toe). The hip is taken as the middle of the top
   circle, 15 mm above the floor. The body, the places of the lights and the battery are estimated.
 - **Tried:** drawing, text, shapes that glide, sprites with costumes from files, pictures, poses, steps, waving, single legs, lights,
-  battery, light and deep sleep, an error in the program. Not compared with a real dog.
-- **Not simulated:** the microphone, the speaker, Wi-Fi, Bluetooth and the radio, which answer as in the firmware's tests; the touch
+  battery, tones, the microphone's level and a recording, light and deep sleep, an error in the program. Not compared with a real dog.
+- **Not simulated:** Wi-Fi, Bluetooth and the radio, which answer as in the firmware's tests; the touch
   button, tail and fan that some versions of the dog have; the choice of an SSD1306 screen, which shows a shifted picture here.
 
 ## Order of work

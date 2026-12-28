@@ -5,7 +5,7 @@
  * view is kept with the project.
  */
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
@@ -26,7 +26,10 @@ import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {translateText} from '../lib/makerblocks-l10n';
 import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
 import simulationFiles from '../lib/simulation/simulation-files';
+import projectSoundFiles from '../lib/simulation/project-sounds';
+import useMicrophone from '../lib/simulation/use-microphone';
 import useSimulation from '../lib/simulation/use-simulation';
+import useSound from '../lib/simulation/use-sound';
 import {ensureBoard, layoutOf} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary} from '../lib/wiring/library';
 import {usePreference} from '../lib/wiring/preferences';
@@ -106,23 +109,37 @@ const SimulationTab = props => {
     const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
     const [missing, setMissing] = useState(NONE);
     const [refused, setRefused] = useState(null);
-    const {view, speed, now, run, stop, goBack, pause, setSpeed, set} = useSimulation();
+    const sound = useSound();
+    const simulation = useSimulation(sound.player);
+    const {view, speed, now, run, stop, goBack, pause, setSpeed, set, feed} = simulation;
+    const microphone = useMicrophone(circuit, simulation);
+    const runAsked = useRef(0);
     const handleRun = useCallback(() => {
         // What stops an upload stops a run: a block whose part has no wire to the board has no pin to use.
         const problems = pinPlanReasons().map(text => translateText(text, intl.locale));
         setRefused(problems.length ? {circuit, code, problems} : null);
         if (problems.length) return;
+        // in the click: a browser gives no sound card later
+        sound.player.open();
         const drivers = simulationFiles(vm.programDrivers(code));
         setMissing(drivers.missing);
-        run({
+        const start = files => run({
             circuit,
             program: code,
-            files: drivers.files,
+            files: Object.assign({}, drivers.files, files),
             world: {assembly: world.assembly, modules: things.boxes}
         });
-    }, [circuit, code, intl.locale, run, things, vm, world]);
+        const sounds = projectSoundFiles(vm, deviceId, code);
+        const asked = ++runAsked.current;
+        if (sounds) sounds.then(files => asked === runAsked.current && start(files));
+        else start({});
+    }, [circuit, code, deviceId, intl.locale, run, sound.player, things, vm, world]);
     // a new part, an undo: what moved was the world before it
     useEffect(() => goBack, [goBack, world.assembly]);
+    // a run still being prepared does not start after the tab is left
+    useEffect(() => () => {
+        runAsked.current = -1;
+    }, []);
     // The problems hold until the wiring or the program changes.
     const problems = refused && refused.circuit === circuit && refused.code === code ? refused.problems : NONE;
     return (
@@ -131,9 +148,11 @@ const SimulationTab = props => {
             circuit={circuit}
             isIn3d={isIn3d}
             isRealtimeMode={isRealtimeMode}
+            microphone={microphone}
             missing={missing}
             now={now}
             problems={problems}
+            sound={sound}
             speed={speed}
             supported={SUPPORTED}
             view={view}
@@ -141,6 +160,7 @@ const SimulationTab = props => {
             onAssembly={onAssembly}
             onBack={goBack}
             onChooseBoard={onChooseBoard}
+            onFeed={feed}
             onIn3d={setIsIn3d}
             onPause={pause}
             onRedo={onRedo}

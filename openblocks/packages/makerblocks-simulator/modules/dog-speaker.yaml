@@ -1,0 +1,8 @@
+# The AI Dog's loudspeaker on its NS4168 amplifier, inside the body. The size is estimated.
+module: 1
+size: [20, 4, 20]
+shape:
+  - { cylinder: [20, 3], at: [0, 1.5, 0], color: '#8a94a6' }
+  - { cylinder: [17, 0.4], at: [0, 3.2, 0], color: '#20242c' }
+spots: {}
+behaviour: { is: amplifier }

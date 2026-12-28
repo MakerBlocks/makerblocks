@@ -10,8 +10,13 @@ import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
 import BatterySlider from './battery-slider.jsx';
+import CircuitNotes from './circuit-notes.jsx';
 import ownDevices from './device-names';
+import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
+import {HEARING} from '../../lib/simulation/use-microphone';
+import {SOUNDING} from '../../lib/simulation/use-sound';
 import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
 
@@ -38,7 +43,7 @@ const messages = defineMessages({
     },
     limits: {
         id: 'gui.simulation.limits',
-        defaultMessage: 'Wi-Fi, Bluetooth and sound do nothing here. A real board is slower and has less memory.',
+        defaultMessage: 'Wi-Fi and Bluetooth do nothing here. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
     },
     close: {
@@ -166,7 +171,7 @@ const nothing = {};
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, states, turnings = nothing, onClose, onSet}) => {
+const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet}) => {
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const extent = extentOf(MODULES[module]);
@@ -225,6 +230,17 @@ const DeviceCard = ({device, module, now, states, turnings = nothing, onClose, o
                     turning={turnings[device.id]}
                 /> : null}
                 {device.is === 'led' ? <LedReadout state={state} /> : null}
+                {SOUNDING.includes(device.is) ? <SoundReadout
+                    device={device}
+                    sound={sound}
+                    state={state}
+                /> : null}
+                {HEARING.includes(device.is) ? <MicrophoneCard
+                    device={device}
+                    state={state}
+                    onFeed={onFeed}
+                    onSet={onSet}
+                /> : null}
             </div>
         </section>
     );
@@ -235,7 +251,9 @@ DeviceCard.propTypes = {
     now: PropTypes.func.isRequired,
     /** Closes the card, where it can be closed */
     onClose: PropTypes.func,
+    onFeed: PropTypes.func.isRequired,
     onSet: PropTypes.func.isRequired,
+    sound: SOUND.isRequired,
     states: PropTypes.objectOf(PropTypes.object).isRequired,
     turnings: PropTypes.objectOf(PropTypes.object)
 };
@@ -469,8 +487,9 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onBack, onChooseBoard, onIn3d, onPause,
-        onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, speed, supported, view, world} = props;
+    const {boardName, circuit, isIn3d, isRealtimeMode, microphone, missing, now, onAssembly, onBack, onChooseBoard,
+        onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported,
+        view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -578,6 +597,7 @@ const SimulationTab = props => {
                         ))}
                     </select>
                 </label>
+                {parts.some(({is}) => SOUNDING.includes(is)) ? <MuteButton sound={sound} /> : null}
                 <RunTime
                     isRunning={isRunning && !view.paused}
                     now={now}
@@ -676,9 +696,11 @@ const SimulationTab = props => {
                                 key={device.id}
                                 module={device.module}
                                 now={now}
+                                sound={sound}
                                 states={view.states}
                                 turnings={moved ? moved.turnings : nothing}
                                 onClose={handleToggleCard}
+                                onFeed={onFeed}
                                 onSet={onSet}
                             />
                         ))}
@@ -706,8 +728,10 @@ const SimulationTab = props => {
                             key={device.id}
                             module={device.module}
                             now={now}
+                            sound={sound}
                             states={view.states}
                             turnings={moved ? moved.turnings : nothing}
+                            onFeed={onFeed}
                             onSet={onSet}
                         />
                     ))}
@@ -730,6 +754,12 @@ const SimulationTab = props => {
                     notSimulated={circuit.notSimulated}
                     problems={problems}
                 />
+                <CircuitNotes
+                    circuit={circuit}
+                    microphone={microphone}
+                    speed={speed}
+                    view={view}
+                />
                 <Console
                     error={view.error}
                     text={view.text}
@@ -751,6 +781,8 @@ SimulationTab.propTypes = {
     }),
     isIn3d: PropTypes.bool.isRequired,
     isRealtimeMode: PropTypes.bool,
+    /** The computer's own microphone (`useMicrophone`) */
+    microphone: PropTypes.string.isRequired,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
     now: PropTypes.func.isRequired,
     /** Something was moved or built: the new assembly */
@@ -758,6 +790,8 @@ SimulationTab.propTypes = {
     /** Everything goes back where it was built */
     onBack: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    /** Gives a device something for a moment */
+    onFeed: PropTypes.func.isRequired,
     onIn3d: PropTypes.func.isRequired,
     onPause: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
@@ -768,6 +802,8 @@ SimulationTab.propTypes = {
     onUndo: PropTypes.func.isRequired,
     /** Why Run did not start the program */
     problems: PropTypes.arrayOf(PropTypes.string).isRequired,
+    /** What is heard, and whether anything is (`useSound`) */
+    sound: SOUND.isRequired,
     speed: PropTypes.number.isRequired,
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,

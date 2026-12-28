@@ -80,6 +80,9 @@ signals:
   analog.out: { shared: false, needs: adc }
   onewire.data: { needs: digital }
   pixel.din: { needs: digital }
+  i2s.sck: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
+  i2s.ws: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
+  i2s.sd: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
 
 # The named checks and their levels (these are also the checker's own defaults). `voltage` is a protection: it
 # stays at refuse whatever is written here.

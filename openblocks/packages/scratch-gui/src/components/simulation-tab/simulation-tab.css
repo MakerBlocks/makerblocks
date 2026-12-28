@@ -512,3 +512,21 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     margin: 0;
     line-height: 1.4;
 }
+
+.sound-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.level {
+    width: 9rem;
+    max-width: 100%;
+}
+
+.wave {
+    max-width: 100%;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+}

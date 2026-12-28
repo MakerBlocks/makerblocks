@@ -1,11 +1,14 @@
 # The simulator's `machine`: pins, PWM, analog inputs, I2C and timers of the pretend hardware (src/machine.ts, the module
-# `_sim`). What it does not simulate comes from the pretend module of the firmware's tests (_machine_base.py).
+# `_sim`), and I2S (src/microphone.ts, the module `_mic`). What it does not simulate comes from the pretend module of the
+# firmware's tests (_machine_base.py).
 import _machine_base as _base
 from _machine_base import *
 
-import time
-
+import _mic
 import _sim
+import _sound
+import struct
+import time
 from binascii import hexlify, unhexlify
 
 
@@ -242,6 +245,84 @@ class TouchPad:
         pass
 
 
+class I2S:
+    """An input reads what the microphone on its pins hears, as it comes in; an output plays its samples in
+    their time through the amplifier on its pins."""
+
+    RX = 0
+    TX = 1
+    MONO = 0
+    STEREO = 1
+
+    def __init__(self, id, *, sck, ws, sd, mode, bits, format, rate, ibuf, mck=None):
+        if not 0 <= id <= 1:
+            raise ValueError("invalid id")
+        if bits not in (16, 32):
+            raise ValueError("invalid bits")
+        self._pins = (_gpio(sck), _gpio(ws), _gpio(sd))
+        self._mode = mode
+        self._bits = bits
+        self._channels = 2 if format == I2S.STEREO else 1
+        self._frame = bits // 8 * self._channels
+        self._rate = rate
+        self._most = ibuf // self._frame
+        self._start = _mic.now()
+        self._at = 0  # frames read or written
+        if mode == I2S.TX:
+            _sound.i2s_open(*self._pins, rate, self._most + 1024)
+
+    def _wait(self, frames):
+        """Until so many frames have gone over the wires; they come in buffers of 256."""
+        until = self._start + (frames + 255) // 256 * 256 * 1000 / self._rate
+        while _mic.now() < until:
+            time.sleep_ms(max(1, int(until - _mic.now())))
+
+    def _passed(self):
+        return int((_mic.now() - self._start) * self._rate / 1000) // 256 * 256
+
+    def _count(self, buf, mode):
+        if self._mode != mode:
+            raise OSError(1, "EPERM")
+        size = len(bytes(buf))  # len() counts the items of an array
+        if size % self._frame:
+            raise ValueError("buffer size must be a multiple of the frame size")
+        return size // self._frame
+
+    def readinto(self, buf):
+        frames = self._count(buf, I2S.RX)
+        done = 0
+        while done < frames:
+            count = min(256, frames - done)
+            # a full buffer drops its oldest
+            self._at = max(self._at, self._passed() - self._most)
+            self._wait(self._at + count)
+            hexed = _mic.read(*self._pins, self._start + self._at * 1000 / self._rate, self._rate, count, self._bits,
+                              self._channels)
+            struct.pack_into("%ds" % (count * self._frame), buf, done * self._frame, unhexlify(hexed))
+            self._at += count
+            done += count
+        return frames * self._frame
+
+    def write(self, buf):
+        frames = self._count(buf, I2S.TX)
+        self._at = max(self._at, self._passed())
+        data = memoryview(bytes(buf))
+        for at in range(0, frames, 1024):
+            part = data[at * self._frame : (at + 1024) * self._frame]
+            _sound.i2s_write(*self._pins, self._at, self._bits, self._channels, hexlify(part).decode())
+            self._at += len(part) // self._frame
+            self._wait(self._at - self._most)
+        return frames * self._frame
+
+    def irq(self, handler):
+        raise NotImplementedError("the simulator's I2S has no irq")
+
+    def deinit(self):
+        if self._mode == I2S.TX:
+            _sound.i2s_close(*self._pins)
+        self._mode = None
+
+
 def lightsleep(ms=None):
     """Nothing but the time wakes the board up here."""
     if ms is None:
@@ -265,7 +346,12 @@ soft_reset = reset
 
 def _event(code):
     """What the hardware did meanwhile: a watched pin changed (its number, + 1000 when it went up) or a timer ran out
-    (2000 + its number)."""
+    (2000 + its number), or the sound output played a buffer (1900)."""
+    if code == 1900:
+        import makerblocks_pdm
+
+        makerblocks_pdm._sent()
+        return
     if code >= 2000:
         timer = Timer._all.get(code - 2000)
         if timer and timer._callback:

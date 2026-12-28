@@ -4,7 +4,14 @@
  * tooltips and the upload gate.
  */
 import { describe, expect, test } from 'vitest'
-import { blockTooltip, checkCapabilities, getBundledBoard, missingOpcodes, peripheralState } from '../src/index.ts'
+import {
+  blockTooltip,
+  checkCapabilities,
+  getBundledBoard,
+  loadBundledPacks,
+  missingOpcodes,
+  peripheralState,
+} from '../src/index.ts'
 
 const c3 = getBundledBoard('spotpear-c3-minitv-144')
 const board = {
@@ -495,5 +502,49 @@ describe('blocks of one name in several categories', () => {
     expect(report.box_sdcard_text.state).toBe('missing')
     expect(report.box_json_text.state).toBe('ok')
     expect(report.box_network_text.state).toBe('ok')
+  })
+})
+
+describe('a pack with a fetched driver', () => {
+  test('its blocks are checked against the compatibility modules, not the driver', () => {
+    const { pack, blocks } = loadBundledPacks().find(({ id }) => id === 'drv-sht3x')
+    const entry = { id: pack.id, pack: { ...pack, peripherals: [] }, blocks }
+    const states = (packs) => {
+      const report = checkCapabilities({ board, packs, now: NOW })
+      return Object.values(report.blocks).filter(({ origin }) => origin.id === pack.id)
+    }
+    const known = states([entry])
+    expect(known.length).toBeGreaterThan(1)
+    expect(known.flatMap(({ reasons }) => reasons)).toEqual([])
+    const wrong = JSON.parse(
+      JSON.stringify(entry).replaceAll('makerblocks_parts.address', 'makerblocks_parts.adress'),
+    )
+    expect(states([wrong]).some(({ state }) => state === 'missing')).toBe(true)
+  })
+})
+
+describe('a block that needs more than its pack', () => {
+  const { pack, blocks } = loadBundledPacks().find(({ id }) => id === 'drv-ssd1306')
+  const stateOn = (id, opcode) => {
+    const { manifest, blocks: own, api } = getBundledBoard(id)
+    const { deviceId, name } = manifest
+    const report = checkCapabilities({
+      board: { id, deviceId, name, manifest, blocks: own, api },
+      packs: [{ id: 'drv-ssd1306', pack: { ...pack, peripherals: [] }, blocks }],
+      now: NOW,
+    })
+    return report.blocks[`${deviceId}_ssd1306_${opcode}`]
+  }
+
+  test('is missing on a board without the feature, and only that block', () => {
+    expect(stateOn('esp32-s3-devkitc-1', 'useOled')).toMatchObject({
+      state: 'missing',
+      requirements: ['i2c', 'lvgl'],
+    })
+    expect(stateOn('esp32-s3-devkitc-1', 'useOled').reasons.map(({ text }) => text)).toContain(
+      'needs lvgl, which the board does not have',
+    )
+    expect(stateOn('esp32-s3-devkitc-1', 'text').state).toBe('ok')
+    expect(stateOn('spotpear-c3-minitv-144', 'useOled').state).toBe('ok')
   })
 })

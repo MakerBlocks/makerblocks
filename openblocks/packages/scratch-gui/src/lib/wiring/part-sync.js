@@ -393,11 +393,12 @@ const supplyPad = (part, boardPart) => {
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {string} instance - the part's id
+ * @param {object} link - the link (`linksOf` entry): its `ground` pins go to ground as well
  * @param {boolean} [looseOnly] - only a pin with no wire at all (a part already on the diagram may be fed from a
  *     breadboard or a supply of its own)
  * @returns {object} the new diagram
  */
-const wirePower = (diagram, catalogue, instance, looseOnly = false) => {
+const wirePower = (diagram, catalogue, instance, link, looseOnly = false) => {
     const placed = diagram.parts.find(p => p.id === instance);
     const board = diagram.parts.find(p => p.id === BOARD_INSTANCE);
     const part = placed && catalogue[placed.part];
@@ -413,7 +414,9 @@ const wirePower = (diagram, catalogue, instance, looseOnly = false) => {
     }
     const ground = pinWhere(part, p => p.type === 'ground' && p.mustConnect !== false);
     const groundPad = pinWhere(boardPart, p => p.type === 'ground');
-    if (ground && groundPad && loose(ground)) next = rewire(next, catalogue, instance, ground, groundPad);
+    [ground].concat(link.link.ground || []).forEach(pin => {
+        if (groundPad && part.pins[pin] && loose(pin)) next = rewire(next, catalogue, instance, pin, groundPad);
+    });
     return next;
 };
 
@@ -666,7 +669,7 @@ const diagramForBlocks = (diagram, context, before, setups) => {
         if (linked !== next) {
             next = linked;
             const part = next.parts.find(p => p.block === setup.id);
-            next = wirePower(next, catalogue, part.id, true);
+            next = wirePower(next, catalogue, part.id, setup.link, true);
             next = applyValues(next, context, part.id, setup.link, setup.values, valuesOfPart(next, context, part,
                 setup.link));
             return;
@@ -680,7 +683,7 @@ const diagramForBlocks = (diagram, context, before, setups) => {
         next = Object.assign({}, next, {
             parts: next.parts.map(p => (p.id === added.id ? Object.assign({}, p, {block: setup.id}) : p))
         });
-        next = wirePower(next, catalogue, added.id);
+        next = wirePower(next, catalogue, added.id, setup.link);
         next = applyValues(next, context, added.id, setup.link, setup.values, null);
     });
     return next;

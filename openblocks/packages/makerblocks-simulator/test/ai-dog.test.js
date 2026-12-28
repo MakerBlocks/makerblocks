@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { servoAngle } from '../src/devices'
-import { buildCircuit } from '../src/index'
+import { buildCircuit, SOUND_RATE } from '../src/index'
 import { run } from './helpers'
 
 const start = 'from makerblocks import *\ninit_display()\n'
@@ -65,6 +65,45 @@ describe('the AI Dog, a board that draws with LVGL', () => {
     expect(states['board/status-light'].colours).toEqual([[0, 0, 40]])
     expect(Number(printed[0])).toBeGreaterThan(40)
     expect(Number(printed[0])).toBeLessThan(80)
+  })
+
+  test('its speaker plays a tone at its pitch, until the sound is over', async () => {
+    const program = `${start}t = time.ticks_ms()\nplay_tone(440, 500)\nprint(time.ticks_ms() - t)`
+    const { end, log, printed, sounds } = await run(dog(), program, { speed: 1 })
+    expect(end.error).toBe(null)
+    // the last quarter of a second waits in the buffer
+    expect(Number(printed[0])).toBeGreaterThan(200)
+    expect(Number(printed[0])).toBeLessThan(400)
+    const samples = sounds.flatMap((piece) => (piece.device === 'board/speaker' ? Array.from(piece.samples) : []))
+    expect(samples.length / SOUND_RATE).toBeGreaterThan(0.5)
+    expect(samples.length / SOUND_RATE).toBeLessThan(0.75)
+    const middle = samples.slice(0.1 * SOUND_RATE, 0.4 * SOUND_RATE)
+    const rises = middle.filter((sample, i) => i > 0 && middle[i - 1] < 0 && sample >= 0).length
+    expect(rises / 0.3).toBeGreaterThan(425)
+    expect(rises / 0.3).toBeLessThan(455)
+    expect(Math.max(...middle)).toBeGreaterThan(0.2)
+    const playing = log.map(({ states }) => states['board/speaker']?.isSounding).filter((is) => is !== undefined)
+    expect(playing).toEqual([false, true, false])
+  })
+
+  test('a tone that goes on beside the program stops when it is told to', async () => {
+    const program = `${start}tone_start(1000)\ntime.sleep_ms(300)\ntone_stop()\ntime.sleep_ms(200)`
+    const { end, sounds } = await run(dog(), program, { speed: 1 })
+    expect(end.error).toBe(null)
+    const last = sounds.at(-1)
+    expect(last.t + (last.samples.length * 1000) / SOUND_RATE - sounds[0].t).toBeLessThan(420)
+  })
+
+  test('its microphone hears loud and quiet, and records', async () => {
+    const program = `${start}mic_level()\nlevels = []\nfor i in range(12):\n  levels.append(mic_level())\n  time.sleep_ms(200)
+print(min(levels), max(levels))\nprint(record_wav("/a.wav", 500))`
+    const { end, printed, states } = await run(dog(), program)
+    expect(end.error).toBe(null)
+    const [least, most] = printed[0].split(' ').map(Number)
+    expect(least).toBeLessThan(15)
+    expect(most).toBeGreaterThan(40)
+    expect(printed[1]).toBe('16000')
+    expect(states['board/microphone'].why).toBe(null)
   })
 
   test('something that glides is drawn on its way', async () => {

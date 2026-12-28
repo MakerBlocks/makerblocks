@@ -1,4 +1,5 @@
 import { boundedNumberType, supportedRangesText } from './argument-types'
+import { FEATURES } from './features'
 import { parseTemplate, TemplateSyntaxError } from './template'
 import {
   PY_ORDER_NAMES,
@@ -24,6 +25,7 @@ const PART_LINK_KEYS = [
   'bus',
   'pins',
   'supply',
+  'ground',
 ]
 const PIN_PROVIDER_KEYS = ['write', 'read', 'setup', 'imports']
 const PIN_ACCESS_KEYS = ['pin', 'does', 'level']
@@ -54,6 +56,7 @@ const BLOCK_KEYS = [
   'gives',
   'disableMonitor',
   'notes',
+  'requires',
   'engine',
   'python',
 ]
@@ -254,6 +257,9 @@ function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void
       if (typeof name !== 'string' || !Object.hasOwn(link.pins ?? {}, name))
         c.fail(`${path}.supply[${j}]`, 'expected an argument in "pins"')
     })
+    c.array(`${path}.ground`, link.ground, false)?.forEach((pin, j) => {
+      c.string(`${path}.ground[${j}]`, pin)
+    })
     // The key names the part among several, so it must be something the part is told apart by.
     if (typeof link.key === 'string') {
       const params = (link.params ?? {}) as JsonObject
@@ -332,6 +338,9 @@ function checkBlock(c: Checker, path: string, value: unknown, ctx: BlockContext)
   if (b.gives !== undefined && b.blockType !== 'reporter') c.fail(`${path}.gives`, 'only a reporter gives a value')
   c.boolean(`${path}.disableMonitor`, b.disableMonitor, false)
   c.string(`${path}.notes`, b.notes, false)
+  c.stringArray(`${path}.requires`, b.requires, false)?.forEach((feature, i) => {
+    if (!FEATURES.includes(feature)) c.fail(`${path}.requires[${i}]`, `unknown feature "${feature}"`)
+  })
 
   const argNames = checkArguments(c, `${path}.arguments`, b.arguments, ctx)
   const menuArgs = menuArgumentNames(b.arguments)

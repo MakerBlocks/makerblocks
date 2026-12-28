@@ -1,0 +1,197 @@
+/**
+ * OpenBlock / MakerBlocks: what the Simulation tab says about single parts of the circuit (docs/design-simulation.md):
+ * why a screen stays dark, a loudspeaker is not heard or a microphone hears nothing, and that the computer's own
+ * microphone is on.
+ */
+import PropTypes from 'prop-types';
+import React from 'react';
+import {defineMessages, useIntl} from 'react-intl';
+
+import {SOUNDING} from '../../lib/simulation/use-sound';
+import styles from './simulation-tab.css';
+
+const darkMessages = defineMessages({
+    power: {
+        id: 'gui.simulation.dark.power',
+        defaultMessage: '{name} stays dark: it has no power. Connect VCC to 3V3 and GND to GND.',
+        description: 'Note on the Simulation tab: why a screen shows nothing'
+    },
+    unwired: {
+        id: 'gui.simulation.dark.unwired',
+        defaultMessage: '{name} stays dark: SDA or SCL is not wired to the board.',
+        description: 'Note on the Simulation tab: why a screen shows nothing'
+    },
+    swapped: {
+        id: 'gui.simulation.dark.swapped',
+        defaultMessage: '{name} stays dark: SDA and SCL are the wrong way round.',
+        description: 'Note on the Simulation tab: why a screen shows nothing'
+    },
+    pins: {
+        id: 'gui.simulation.dark.pins',
+        defaultMessage: '{name} stays dark: the program uses I2C on other pins than SDA {sda} and SCL {scl}.',
+        description: 'Note on the Simulation tab: why a screen shows nothing. sda, scl: the pins it is wired to'
+    },
+    address: {
+        id: 'gui.simulation.dark.address',
+        defaultMessage: '{name} stays dark: its address is {address}, and the program asks for another one.',
+        description: 'Note on the Simulation tab: why a screen shows nothing'
+    },
+    idle: {
+        id: 'gui.simulation.dark.idle',
+        defaultMessage: '{name} stays dark: the program does not switch it on. Use the block that sets it up.',
+        description: 'Note on the Simulation tab: why a screen shows nothing'
+    }
+});
+
+const soundMessages = defineMessages({
+    unwired: {
+        id: 'gui.simulation.sound.unwired',
+        defaultMessage: '{name} is silent: both of its ends must be connected.',
+        description: 'Note on the Simulation tab about a buzzer or loudspeaker'
+    },
+    current: {
+        id: 'gui.simulation.sound.current',
+        defaultMessage: '{name} takes more current than a pin can give: a real pin would be damaged. ' +
+            'Use an amplifier or a transistor.',
+        description: 'Note on the Simulation tab about a loudspeaker wired straight to a pin'
+    },
+    speed: {
+        id: 'gui.simulation.sound.speed',
+        defaultMessage: 'There is sound at the speed {speed} only.',
+        description: 'Note on the Simulation tab while a circuit with a buzzer runs slower or faster. speed: "1×"'
+    }
+});
+
+const deafMessages = defineMessages({
+    power: {
+        id: 'gui.simulation.deaf.power',
+        defaultMessage: '{name} hears nothing: it has no power. Connect VDD to 3V3 and GND to GND.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    unwired: {
+        id: 'gui.simulation.deaf.unwired',
+        defaultMessage: '{name} hears nothing: SCK, WS or SD is not wired to the board.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    channel: {
+        id: 'gui.simulation.deaf.channel',
+        defaultMessage: '{name} hears nothing: connect L/R to GND.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    pins: {
+        id: 'gui.simulation.deaf.pins',
+        defaultMessage: '{name} hears nothing: the program uses other pins than SCK {sck}, WS {ws} and SD {sd}.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound. sck, ws, sd: its pins'
+    },
+    idle: {
+        id: 'gui.simulation.deaf.idle',
+        defaultMessage: 'The program does not use {name}. Use the block that sets it up.',
+        description: 'Note on the Simulation tab about a microphone the program never read'
+    }
+});
+
+const liveMessages = defineMessages({
+    asking: {
+        id: 'gui.simulation.live.asking',
+        defaultMessage: 'Allow the browser to use your microphone.',
+        description: 'Note on the Simulation tab while the browser asks for the microphone of the computer'
+    },
+    on: {
+        id: 'gui.simulation.live.on',
+        defaultMessage: 'Your microphone is on. The sound stays in this browser and is not saved. ' +
+            'Stop switches it off.',
+        description: 'Note on the Simulation tab while a simulated microphone hears the microphone of the computer. ' +
+            'Stop: the button that ends the program'
+    },
+    refused: {
+        id: 'gui.simulation.live.refused',
+        defaultMessage: 'The browser does not allow the microphone. You can change that beside the address bar.',
+        description: 'Note on the Simulation tab after the person or the browser refused the microphone'
+    },
+    missing: {
+        id: 'gui.simulation.live.missing',
+        defaultMessage: 'There is no microphone, or another program uses it.',
+        description: 'Note on the Simulation tab when the microphone of the computer cannot be opened'
+    },
+    insecure: {
+        id: 'gui.simulation.live.insecure',
+        defaultMessage: 'Your microphone works on a page with https or on localhost only.',
+        description: 'Note on the Simulation tab on a page where browsers give no microphone'
+    },
+    speed: {
+        id: 'gui.simulation.live.speed',
+        defaultMessage: 'Your microphone is heard at the speed {speed} only.',
+        description: 'Note on the Simulation tab while the program runs slower or faster. speed: "1×"'
+    }
+});
+
+const pinName = reach => (reach && 'gpio' in reach ? `IO${reach.gpio}` : '–');
+
+/**
+ * Why a screen shows or a microphone hears nothing, once that is known: a program may take its time to set one up.
+ * @param {object} state - the part's state
+ * @param {string} status - `status` of the run
+ * @returns {?string} a key of darkMessages or deafMessages
+ */
+const lateReason = (state, status) => {
+    if (!state || state.on || !state.why || status === 'stopped') return null;
+    return state.why === 'idle' && status !== 'ended' ? null : state.why;
+};
+
+const CircuitNotes = ({circuit, microphone, speed, view}) => {
+    const intl = useIntl();
+    const notes = [];
+    if (microphone !== 'off') notes.push(intl.formatMessage(liveMessages[microphone]));
+    if (microphone === 'on' && speed !== 1) {
+        notes.push(intl.formatMessage(liveMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
+    }
+    if (speed !== 1 && circuit.devices.some(({is}) => SOUNDING.includes(is))) {
+        notes.push(intl.formatMessage(soundMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
+    }
+    circuit.devices.forEach(({id, is, name, pins, settings}) => {
+        const state = view.states[id];
+        if (SOUNDING.includes(is) && state && state.why && view.status !== 'stopped') {
+            notes.push(intl.formatMessage(soundMessages[state.why], {name}));
+        }
+        if (is === 'microphone') {
+            // the board's own microphone is there whether the program needs it or not
+            const deaf = id.startsWith('board/') ? null : lateReason(state, view.status);
+            if (deaf) {
+                notes.push(intl.formatMessage(deafMessages[deaf], {
+                    name,
+                    sck: pinName(pins.SCK),
+                    ws: pinName(pins.WS),
+                    sd: pinName(pins.SD)
+                }));
+            }
+        }
+        if (is !== 'ssd1306') return;
+        const why = lateReason(state, view.status);
+        if (!why) return;
+        notes.push(intl.formatMessage(darkMessages[why], {
+            name,
+            sda: pinName(pins.SDA),
+            scl: pinName(pins.SCL),
+            address: `0x${Number(settings.address).toString(16)
+                .toUpperCase()}`
+        }));
+    });
+    return notes.map(text => (
+        <p
+            className={styles.note}
+            data-testid="simulation-circuit-note"
+            key={text}
+        >
+            {text}
+        </p>
+    ));
+};
+CircuitNotes.propTypes = {
+    circuit: PropTypes.shape({devices: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    /** The computer's own microphone (`useMicrophone`) */
+    microphone: PropTypes.string.isRequired,
+    speed: PropTypes.number.isRequired,
+    view: PropTypes.shape({states: PropTypes.objectOf(PropTypes.object), status: PropTypes.string}).isRequired
+};
+
+export default CircuitNotes;

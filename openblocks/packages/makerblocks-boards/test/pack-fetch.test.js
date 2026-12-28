@@ -137,8 +137,8 @@ describe('the compatibility layer', () => {
     for (const text of Object.values(modules)) expect(text).toMatch(/^# SPDX-License-Identifier: MIT$/m)
   })
 
-  test('COMPAT_NEEDS names every compatibility module another one imports, in both layers', () => {
-    for (const target of [null, 'microbit']) {
+  test('COMPAT_NEEDS names every compatibility module another one imports, in every layer', () => {
+    for (const target of [null, 'plain', 'microbit']) {
       for (const [name, text] of Object.entries(compatModules(target))) {
         const imported = [...text.matchAll(/^\s*import (\w+)/gm)].map((m) => m[1])
         const needs = imported.filter((m) => m !== name && COMPAT_MODULES.includes(m)).sort()
@@ -164,6 +164,23 @@ describe('the compatibility layer', () => {
   test('the layer a board gets follows its MicroPython', () => {
     expect(compatTarget(getBundledBoard('bbc-microbit').manifest)).toBe('microbit')
     expect(compatTarget(getBundledBoard('spotpear-c3-minitv-144').manifest)).toBe(null)
+    expect(compatTarget(getBundledBoard('esp32-s3-devkitc-1').manifest)).toBe('plain')
+    // LVGL comes with one of its firmware types
+    expect(compatTarget(getBundledBoard('makergo-esp32c3-supermini').manifest)).toBe(null)
+  })
+
+  test('the layer without LVGL has the same modules, its own screens and every method blocks call on one', () => {
+    const [lvgl, plain] = [compatModules(), compatModules('plain')]
+    expect(Object.keys(plain).sort()).toEqual(Object.keys(lvgl).sort())
+    expect(Object.keys(plain).filter((name) => plain[name] !== lvgl[name])).toEqual(['makerblocks_screens'])
+    expect(plain.makerblocks_screens).toMatch(/^# SPDX-License-Identifier: MIT$/m)
+    expect(plain.makerblocks_screens).not.toMatch(/import (lvgl|makerblocks_draw)/)
+    const { blocks } = loadBundledPacks().find(({ id }) => id === 'drv-ssd1306')
+    const called = blocks.categories[0].blocks
+      .filter((block) => block !== '---')
+      .flatMap(({ python }) => [...python.code.matchAll(/\$\{INSTANCE\}\.(\w+)/g)].map((m) => m[1]))
+    expect(called.length).toBeGreaterThan(5)
+    for (const name of called) expect(plain.makerblocks_screens).toMatch(new RegExp(`^    def ${name}\\(`, 'm'))
   })
 })
 

@@ -44,15 +44,16 @@ export const armWorld = (...items) => ({
  * @param {object} [options.files] - further modules: name -> text
  * @param {object} [options.world] - what the board stands in
  * @param {(send: object, message: object, result: object) => void} [options.act] - called with a function that sends to the worker, each message, and the result so far
- * @returns {Promise<object>} `{printed, end, states, log, floating}`
+ * @returns {Promise<object>} `{printed, end, states, log, floating, sounds}`
  */
 export const run = (circuit, program, { speed = Infinity, files = {}, world, act = () => {} } = {}) =>
   new Promise((resolve) => {
-    const result = { text: '', states: {}, log: [], floating: [] }
+    const result = { text: '', states: {}, log: [], floating: [], sounds: [] }
     const port = {
       onmessage: null,
       postMessage: (message) => {
         if (message.is === 'print') result.text += message.text
+        if (message.is === 'sound') result.sounds.push(message)
         if (message.is === 'floating') result.floating.push(message.gpio)
         if (message.is === 'world') result.world = message
         if (message.is === 'states') {

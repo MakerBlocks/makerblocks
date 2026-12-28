@@ -1,6 +1,8 @@
 import { Clock } from './clock'
 import { BEHAVIOURS, type Device } from './devices'
+import { Ears } from './microphone'
 import type { Physics } from './physics'
+import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
 
 /** How long a program runs before it lets the page work, in real milliseconds. */
@@ -37,6 +39,12 @@ export class Machine {
   /** Called before the program waits and each time it lets the page work: the time to show what changed. */
   onRest: (() => void) | null = null
   resetAsked = false
+  /** What the buzzers and loudspeakers play. */
+  readonly sound = new Sounds({ now: () => this.clock.now(), speed: () => this.clock.speed }, () => {
+    if (!this.#events.includes(SOUND_EVENT)) this.#events.push(SOUND_EVENT)
+  })
+  /** The microphones, and what they hear. */
+  readonly ears = new Ears(() => this.clock.now())
   readonly #devices = new Map<string, Device>()
   readonly #wiredTo = new Map<number, Device[]>()
   readonly #pins = new Map<number, PinState>()
@@ -62,7 +70,8 @@ export class Machine {
     this.clock = new Clock(speed)
     this.#speed = speed
     this.#pulls = circuit.pulls
-    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach) }
+    const { ears, sound } = this
+    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach), sound, ears }
     for (const spec of circuit.devices) {
       const device = BEHAVIOURS[spec.is](spec, wires)
       this.#devices.set(spec.id, device)
@@ -244,12 +253,14 @@ export class Machine {
       const bytes = fromHex(hex)
       for (const device of this.#wiredTo.get(gpio) ?? []) device.pixels?.(gpio, perLight, bytes)
     },
-    i2c_scan: (scl: number, sda: number): string =>
-      Array.from(this.#devices.values(), (device) => device.i2c)
+    i2c_scan: (scl: number, sda: number): string => {
+      for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
+      return Array.from(this.#devices.values(), (device) => device.i2c)
         .filter((i2c) => i2c?.scl === scl && i2c.sda === sda)
         .map((i2c) => i2c?.address)
         .sort((a, b) => Number(a) - Number(b))
-        .join(' '),
+        .join(' ')
+    },
     i2c_write: (scl: number, sda: number, address: number, hex: string): boolean => {
       const i2c = this.#onBus(scl, sda, address)
       i2c?.write(fromHex(hex))
@@ -276,18 +287,19 @@ export class Machine {
       if (this.#physics) return !this.#physics.isAtRest && this.clock.now() - this.#overAt < LAST
       return Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true)
     },
-    // whether something can still call the program: a timer, or a pin it watches
+    // whether something goes on without the program: a timer, a sound, or a pin it watches
     listening: (): boolean =>
       !this.resetAsked &&
       (Array.from(this.#timers.keys()).some((id) => !this.#background.has(id)) ||
+        this.sound.isPlaying() ||
         Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {
-    for (const { i2c } of this.#devices.values()) {
-      if (i2c?.scl === scl && i2c.sda === sda && i2c.address === address) return i2c
-    }
-    return undefined
+    const devices = Array.from(this.#devices.values())
+    const found = devices.find(({ i2c }) => i2c?.scl === scl && i2c.sda === sda && i2c.address === address)
+    for (const device of devices) device.busUsed?.(scl, sda, found ? null : address)
+    return found?.i2c
   }
 
   /**
@@ -305,6 +317,7 @@ export class Machine {
     due: () => this.clock.paused || performance.now() - this.#lastRest > SLICE,
     event: (): number => {
       const now = this.clock.now()
+      this.sound.tick()
       for (const [id, timer] of this.#timers) {
         if (timer.at > now) continue
         if (timer.every > 0) timer.at = Math.max(timer.at + timer.every, now - timer.every)
@@ -321,15 +334,18 @@ export class Machine {
     wait: async (until: number): Promise<boolean> => {
       for (;;) {
         const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
+        this.sound.tick()
+        const turn = Math.min(next, this.sound.due())
         // at least one turn for the page, now and then
         if (performance.now() - this.#lastRest > SLICE) await this.#rest()
         if (this.#events.length > 0) return false
         // what the program just changed is seen by the world before the time jumps
         if (this.clock.isEndless) this.#move()
-        this.clock.skipTo(next)
+        this.clock.skipTo(turn)
         this.#move()
-        if (this.clock.now() < next && this.clock.isEndless) continue
-        let left = this.clock.realUntil(next)
+        if (this.clock.now() < turn && this.clock.isEndless) continue
+        let left = this.clock.realUntil(turn)
+        if (left <= 0 && turn < next) continue
         if (left <= 0) return next >= until
         if (this.#physics && !this.#physics.isAtRest) left = Math.min(left, LOOK)
         this.onRest?.()

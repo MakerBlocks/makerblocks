@@ -34,12 +34,14 @@ const viewAfter = (view, messages) => {
 };
 
 /**
+ * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
  * floating, world}`; `world` is where everything in the world got to, null while it is as it was built), `speed`,
  * `now()` the simulated time in milliseconds, and `run({circuit, program, files, world})`, `stop()`, `goBack()` stops
- * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`
+ * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and
+ * `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
  */
-const useSimulation = () => {
+const useSimulation = sound => {
     const [view, setView] = useState(NOTHING_YET);
     const [speed, setSpeedShown] = useState(1);
     const simulation = useRef(null);
@@ -62,12 +64,13 @@ const useSimulation = () => {
     const stop = useCallback(() => {
         if (simulation.current) simulation.current.stop();
         simulation.current = null;
+        sound.hush();
         if (frame.current !== null) cancelAnimationFrame(frame.current);
         frame.current = null;
         const messages = waiting.current.splice(0);
         setClock(now(), 0);
         setView(before => Object.assign(viewAfter(before, messages), {status: 'stopped', paused: false}));
-    }, [now, setClock]);
+    }, [now, setClock, sound]);
 
     const goBack = useCallback(() => {
         if (!hasMoved.current) return;
@@ -78,11 +81,16 @@ const useSimulation = () => {
 
     const run = useCallback(({circuit, program, files, world}) => {
         if (simulation.current) simulation.current.stop();
+        sound.hush();
         waiting.current = [];
         setClock(0, 0);
         setView(Object.assign({}, NOTHING_YET, {status: 'starting', states: Object.assign({}, inputs.current)}));
         const mine = startSimulation({circuit, program, files, speed, world}, message => {
             if (simulation.current !== mine) return;
+            if (message.is === 'sound') {
+                sound.play(message);
+                return;
+            }
             const {rate} = clock.current;
             if (message.is === 'running') setClock(0, Number.isFinite(speed) ? speed : 1);
             else setClock(message.t, message.is === 'ended' ? 0 : rate);
@@ -97,21 +105,23 @@ const useSimulation = () => {
         });
         simulation.current = mine;
         Object.entries(inputs.current).forEach(([device, change]) => mine.send({do: 'set', device, change}));
-    }, [setClock, speed]);
+    }, [setClock, sound, speed]);
 
     const pause = useCallback(paused => {
         if (!simulation.current) return;
         simulation.current.send({do: 'pause', paused});
+        if (paused) sound.hush();
         setClock(now(), paused ? 0 : (Number.isFinite(speed) ? speed : 1));
         setView(before => Object.assign({}, before, {paused}));
-    }, [now, setClock, speed]);
+    }, [now, setClock, sound, speed]);
 
     const setSpeed = useCallback(next => {
         setSpeedShown(next);
+        sound.setSpeed(next);
         if (!simulation.current) return;
         simulation.current.send({do: 'speed', speed: next});
         if (clock.current.rate > 0) setClock(now(), Number.isFinite(next) ? next : 1);
-    }, [now, setClock]);
+    }, [now, setClock, sound]);
 
     const set = useCallback((device, change) => {
         // a button is let go with the hand, a knob stays
@@ -122,12 +132,16 @@ const useSimulation = () => {
         }));
     }, []);
 
+    const feed = useCallback((device, change) => {
+        if (simulation.current) simulation.current.send({do: 'set', device, change});
+    }, []);
+
     useEffect(() => () => {
         if (simulation.current) simulation.current.stop();
         if (frame.current !== null) cancelAnimationFrame(frame.current);
     }, []);
 
-    return {view, speed, now, run, stop, goBack, pause, setSpeed, set};
+    return {view, speed, now, run, stop, goBack, pause, setSpeed, set, feed};
 };
 
 export {useSimulation as default, viewAfter};

@@ -28,7 +28,7 @@ export async function runProgram(
   options: {
     board: Circuit['board']
     program: string
-    files?: Record<string, string>
+    files?: Record<string, string | Uint8Array>
     settings?: Record<string, string>
     onPrint: (text: string) => void
   },
@@ -53,6 +53,8 @@ export async function runProgram(
     hasLvgl,
   )
   micropython.registerJsModule('_sim', machine.python)
+  micropython.registerJsModule('_sound', machine.sound.python)
+  micropython.registerJsModule('_mic', machine.ears.python)
   for (const [name, text] of Object.entries({ ...board, ...options.files, 'main.py': options.program })) {
     const folder = name.split('/').slice(0, -1).join('/')
     if (folder) micropython.FS.mkdirTree(`/${folder}`)

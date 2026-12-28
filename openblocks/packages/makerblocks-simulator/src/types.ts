@@ -38,7 +38,14 @@ export type DeviceState = Record<string, unknown>
 
 /** From the page to the worker. */
 export type ToWorker =
-  | { do: 'run'; circuit: Circuit; program: string; files: Record<string, string>; speed: number; world?: World }
+  | {
+      do: 'run'
+      circuit: Circuit
+      program: string
+      files: Record<string, string | Uint8Array>
+      speed: number
+      world?: World
+    }
   | { do: 'pause'; paused: boolean }
   | { do: 'speed'; speed: number }
   | { do: 'set'; device: string; change: DeviceState }
@@ -63,4 +70,6 @@ export type FromWorker =
   /** What was printed since the last one; may end in the middle of a line. */
   | { is: 'print'; t: number; text: string }
   | { is: 'floating'; t: number; gpio: number }
+  /** What a device sounds like, `SOUND_RATE` samples a second from -1 to 1, piece after piece; only up to speed 1. */
+  | { is: 'sound'; t: number; device: string; samples: Float32Array<ArrayBuffer> }
   | { is: 'ended'; t: number; error: string | null; reset: boolean }

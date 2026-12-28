@@ -24,5 +24,5 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 what is in them are in `wasm/LICENSES.txt`.
 
 A board is added in `scripts/bundle-boards.mjs` (with `hasLvgl` when it draws with LVGL), `SIMULATED_BOARDS` and
-`modules/<board id>.yaml`. Its screen needs a behaviour for its controller. Wi-Fi, Bluetooth and sound do nothing: their modules are the
+`modules/<board id>.yaml`. Its screen needs a behaviour for its controller. Wi-Fi and Bluetooth do nothing: their modules are the
 stand-ins of the firmware's tests.

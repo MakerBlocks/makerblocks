@@ -22,6 +22,10 @@ export class Clock {
     return this.#paused
   }
 
+  get speed(): number {
+    return this.#speed
+  }
+
   /**
    * Whether waits take no time.
    * @returns true at an endless speed, unless it stands still

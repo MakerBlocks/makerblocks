@@ -1,5 +1,6 @@
 import { boundedNumberType } from './argument-types'
 import { settingModules } from './board-settings'
+import { boardMayHave } from './features'
 import { PIN_ADVICE_MARK, pinNote } from './pin-advice'
 import { engineLabel } from './pin-plan'
 import { resolveUrl } from './resolve-urls'
@@ -41,6 +42,8 @@ export interface DeviceBlockInfo {
   blockType: string
   arguments?: Record<string, DeviceArgumentInfo>
   disableMonitor?: boolean
+  /** The board lacks a feature the block needs: not in the palette, but known in a program. */
+  hideFromPalette?: boolean
 }
 
 export interface DeviceMenuInfo {
@@ -83,8 +86,9 @@ export function vmArgumentType(arg: BoardArgument): string {
   return ARGUMENT_TYPES[arg.type]
 }
 
-/** A category's declared menus with their resolved items, and the ids of all the board's pins. */
+/** A category's board, its declared menus with their resolved items, and the ids of all the board's pins. */
 interface MenuContext {
+  manifest: BoardManifest
   menus: Record<string, { declared: BoardMenu; items: BoardMenuItem[] }>
   pinIds: Set<string>
 }
@@ -118,7 +122,7 @@ function toArgumentInfo(arg: BoardArgument, context: MenuContext): DeviceArgumen
   return info
 }
 
-function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinIds: new Set() }): DeviceBlockInfo {
+function toBlockInfo(block: BoardBlock, context: MenuContext): DeviceBlockInfo {
   const info: DeviceBlockInfo = {
     opcode: block.opcode,
     text: block.text,
@@ -132,6 +136,7 @@ function toBlockInfo(block: BoardBlock, context: MenuContext = { menus: {}, pinI
   }
   if (block.gives) info.outputType = ARGUMENT_TYPES[block.gives]
   if (block.disableMonitor) info.disableMonitor = true
+  if (block.requires?.some((feature) => !boardMayHave(context.manifest, feature))) info.hideFromPalette = true
   return info
 }
 
@@ -258,6 +263,24 @@ export function projectPlaceholder(kind: string): BoardMenuItem {
   return { text: `(no ${kind})`, value: '' }
 }
 
+/**
+ * Drops the separator after a group whose blocks are all hidden, so that the palette has no double gap.
+ * @param blocks - the category's blocks and separators
+ * @returns the same without those separators
+ */
+function withoutEmptyGroups(blocks: (DeviceBlockInfo | '---')[]): (DeviceBlockInfo | '---')[] {
+  let isEmpty = false
+  return blocks.filter((block, i) => {
+    if (block !== '---') {
+      isEmpty = Boolean(block.hideFromPalette) && (isEmpty || i === 0 || blocks[i - 1] === '---')
+      return true
+    }
+    const drop = isEmpty
+    isEmpty = false
+    return !drop
+  })
+}
+
 function toCategoryInfo(manifest: BoardManifest, category: BoardCategory): DeviceCategoryInfo {
   const menus: Record<string, DeviceMenuInfo> = {}
   const resolved: Record<string, { declared: BoardMenu; items: BoardMenuItem[] }> = {}
@@ -269,14 +292,14 @@ function toCategoryInfo(manifest: BoardManifest, category: BoardCategory): Devic
     resolved[name] = { declared: menu, items: menuInfo.items }
   }
   const pinIds = new Set((manifest.pins ?? []).map((pin, index) => String(pin.id ?? index)))
-  const context: MenuContext = { menus: resolved, pinIds }
+  const context: MenuContext = { manifest, menus: resolved, pinIds }
   return {
     id: category.id,
     name: category.name,
     color1: category.color1,
     color2: category.color2,
     color3: category.color3,
-    blocks: category.blocks.map((block) => (block === '---' ? '---' : toBlockInfo(block, context))),
+    blocks: withoutEmptyGroups(category.blocks.map((b) => (b === '---' ? b : toBlockInfo(b, context)))),
     menus,
   }
 }

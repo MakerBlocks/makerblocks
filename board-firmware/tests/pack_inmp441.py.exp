@@ -1,0 +1,21 @@
+without setup: no microphone: use its setup block first
+I2S 1 5 4 6 True 32 True 16000 16384
+I2S off
+I2S 1 5 4 6 True 32 True 16000 16384
+silence 0
+tone at -80 dB: 9
+tone at -56 dB: 50
+tone at -36 dB: 83
+tone at -26 dB: 100
+tone at 0 dB: 100
+clap: 1
+clap, looked for every 150 ms: 1
+clap over a voice: 1
+a lasting tone: 0
+a clap during a pause: 0
+recorded 4000 samples in 2 pieces, up to 5200 -5200
+at most 10 seconds
+nothing: 0
+without an output: no sound output: add a PDM output block
+output 8000 1
+played 8000 bytes
