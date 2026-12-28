@@ -8,8 +8,8 @@ status no answer None -> sh1106
 status wavering None -> sh1106
 asked with ['00', 'rf', '00', 'rf', '00', 'rf']
 the setting overrules sh1106 without asking True
-no setting ('sh1106', ['a1', 'c8'])
-upside down ('sh1106', ['a0', 'c0'])
+no setting ('sh1106', ['a0', 'c0'])
+upside down ('sh1106', ['a1', 'c8'])
 0.96 inch, upside down ('ssd1306', ['a1', 'c8'])
 0.96 inch ('ssd1306', ['a0', 'c0'])
 ssd1306 init ['ae', 'd580', 'a83f', 'd300', '40', '8d14', '2002', 'da12', 'd9f1', 'db40', 'a4', 'a6', 'a0', 'c0'] on last af
