@@ -13,6 +13,7 @@ import type { FlaggedItem } from './types'
 
 /** The ESP32 boards an imported pack also attaches to. */
 export const ESP32_BOARDS = [
+  'esp32-c3-oled-042',
   'lilygo-t-dongle-s3',
   'spotpear-c3-minitv-144',
   'spotpear-s3-amoled-143',

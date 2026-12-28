@@ -54,6 +54,7 @@ describe('bundled parts', () => {
       'ds1307',
       'ds18b20',
       'ds3231',
+      'esp32-c3-oled-042',
       'flame-sensor',
       'flex-sensor',
       'force-sensing-resistor',

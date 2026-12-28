@@ -159,6 +159,7 @@ describe('the 16x16 show-image default', () => {
   test('every bundled board that has the block opens with the heart', () => {
     const boards = loadBundledBoards().filter((board) => defaultsOf(board.blocks).length > 0)
     expect(boards.map((board) => board.id).sort()).toEqual([
+      'esp32-c3-oled-042',
       'lilygo-t-dongle-s3',
       'spotpear-c3-minitv-144',
       'spotpear-s3-ai-dog',

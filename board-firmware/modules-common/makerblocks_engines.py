@@ -40,16 +40,19 @@ _claims = {}  # gpio -> (kind, n, role)
 _output = None  # (kind, n) of the current sound output
 _volume = 100
 _muted = False  # set_mute(): the output's volume is held at 0 while muted, the set volume is kept
+OWN_I2C = None  # (sda, scl, factory): the board's own I2C bus when its wires are on header pads too (a screen's)
 MUTE_HOOK = None  # board hook called with the mute state (the S3 boards switch their amplifier)
 _sampled_stop = None  # makerblocks_sound.sound_stop once that module is imported (one voice, decision 14)
 
 
 def configure(pin_names=None, hw=None, defaults=None, builtin_outputs=None, pwm_channels=None, pin_map=None,
-              mute_hook=None):
+              mute_hook=None, own_i2c=None):
     """Called once by the board module with its header pads and hardware controllers."""
-    global PWM_CHANNELS, MUTE_HOOK
+    global PWM_CHANNELS, MUTE_HOOK, OWN_I2C
     if mute_hook is not None:
         MUTE_HOOK = mute_hook
+    if own_i2c is not None:
+        OWN_I2C = own_i2c
     if pin_names is not None:
         PIN_NAMES.clear()
         PIN_NAMES.update(pin_names)
@@ -103,6 +106,10 @@ def _label(kind, n):
     return "%s #%d" % (kind.upper() if kind in ("i2c", "uart", "spi", "pwm") else kind, n)
 
 
+def _on_own_i2c(*pins):
+    return OWN_I2C is not None and any(p in OWN_I2C[:2] for p in pins)
+
+
 def _claim(pins, kind, n):
     """Claim (gpio, role) pairs for an engine; nothing is claimed when any pin is taken."""
     seen = {}
@@ -110,6 +117,8 @@ def _claim(pins, kind, n):
         if gpio in seen:
             raise RuntimeError("%s: %s is both %s and %s" % (_label(kind, n), pin_name(gpio), seen[gpio], role))
         seen[gpio] = role
+        if kind != "i2c" and _on_own_i2c(gpio):
+            raise RuntimeError("%s is a wire of the board's own I2C bus" % pin_name(gpio))
         owner = _claims.get(gpio)
         if owner is not None and owner[:2] != (kind, n):
             raise RuntimeError("%s is the %s of %s" % (pin_name(gpio), owner[2], _label(owner[0], owner[1])))
@@ -121,7 +130,7 @@ def _release(kind, n):
     for gpio in [g for g, o in _claims.items() if o[:2] == (kind, n)]:
         del _claims[gpio]
     obj = _engines.pop((kind, n), None)
-    if obj is not None:
+    if obj is not None and not (kind == "i2c" and OWN_I2C is not None and obj is OWN_I2C[2]()):  # the board goes on using it
         deinit = getattr(obj, "deinit", None) or getattr(obj, "stop", None)
         if deinit is not None:
             try:
@@ -170,16 +179,22 @@ def _hw_id(kind, n):
 # ---- I2C -----------------------------------------------------------------------------------------
 
 def enable_i2c(n, sda, scl, freq=I2C_FREQ):
-    """I2C #n on two header pins; #1.. are the hardware controllers, then machine.SoftI2C. freq in kHz or Hz."""
+    """I2C #n on two header pins; #1.. are the hardware controllers, then machine.SoftI2C. freq in kHz or Hz. On the pins of
+    the board's own bus it is that bus, at its own speed."""
     n = int(n)
     sda, scl = pin_gpio(sda), pin_gpio(scl)
     freq = int(freq)
     if freq < 1000:
         freq *= 1000
+    own = _on_own_i2c(sda, scl)
+    if own and (sda, scl) != OWN_I2C[:2]:
+        raise RuntimeError("the board's own I2C bus has SDA on %s and SCL on %s" % (pin_name(OWN_I2C[0]), pin_name(OWN_I2C[1])))
     _release("i2c", n)
     _claim(((sda, "SDA"), (scl, "SCL")), "i2c", n)
     hw = _hw_id("i2c", n)
-    if hw is None:
+    if own:
+        bus = OWN_I2C[2]()
+    elif hw is None:
         bus = machine.SoftI2C(scl=machine.Pin(scl), sda=machine.Pin(sda), freq=freq)
     else:
         bus = machine.I2C(hw, scl=machine.Pin(scl), sda=machine.Pin(sda), freq=freq)

@@ -3,8 +3,8 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 
 # Boards
 
-The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini and the T-Dongle S3) run the MakerBlocks firmware, a MicroPython made
-for them; the editor installs and updates it from the connect dialog.
+The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED and the T-Dongle S3) run the MakerBlocks
+firmware, a MicroPython made for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 **Settings > Board settings** has everything else about the board you chose:
@@ -84,6 +84,25 @@ try it on the board: tell us how it goes.
   board, hold BOOT, press and release RESET, release BOOT, and connect again.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
+
+## ESP32-C3 0.42" OLED (ABrobot)
+
+A thumb-sized purple ESP32-C3 board with a tiny screen between its two rows of pins.
+
+- ESP32-C3 (4 MB flash), a 0.42" one-colour OLED screen of 72 × 40 pixels, a blue LED (IO8), the BOOT button (BO0 on the
+  board, IO9), a reset button (RST).
+- Thirteen pins: IO0 to IO10, IO20 (RX), IO21 (TX) (digital, PWM; IO0 to IO4 read analog). IO5 (SDA) and IO6 (SCL) are the
+  screen's I2C bus: other I2C devices can share them as I2C #1, nothing else can use them. IO2, IO8 and IO9 decide how the
+  board starts: nothing may hold them low, or press BOOT, while it resets.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware needs the USB cable.
+- The screen has one colour: drawings in a colour light its pixels, black and very dark colours leave them off,
+  and costumes and backdrops are turned into black and white dots. A line of text has room for about eight letters.
+- If the picture is upside down for how you hold the board, turn it under Settings > Board settings > General settings.
+- A new board runs the seller's own program: choose the board in the device library and connect; the editor sees other
+  software and offers to install the MakerBlocks firmware. If it cannot reach the board, hold BO0, press and release RST,
+  release BO0, and connect again.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, Display, Sprites, Animation, LED, Sound (a buzzer on a pin),
+  Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 

@@ -112,6 +112,19 @@ BOARDS = {
         "psram": False,
         "split": None,
     },
+    "oled": {
+        "name": "ESP32-C3 0.42 OLED",
+        "kind": "esp32",
+        "match": "ESP32-C3 OLED 0.42",
+        "board_id": "esp32-c3-oled-042",
+        "arch": "rv32imc",
+        "display": "display-72x40",
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 11,  # as on the SuperMini
+        "sen55_i2c": None,  # a default I2C, the screen's bus (IO5/IO6)
+        "psram": False,
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",

@@ -50,6 +50,7 @@ namespace gadget {
   test('the pack names the ESP32 boards and their driver', () => {
     expect(validatePack(result.pack).ok).toBe(true)
     expect(Object.keys(result.pack.targets)).toEqual([
+      'esp32-c3-oled-042',
       'lilygo-t-dongle-s3',
       'spotpear-c3-minitv-144',
       'spotpear-s3-amoled-143',
