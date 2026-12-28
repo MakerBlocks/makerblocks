@@ -47,4 +47,11 @@ describe('FlashRefusedStep', () => {
             'chip. Only ESP32-P4 v3 is supported for now. Nothing was written, so the board still runs what it ran ' +
             'before.');
     });
+
+    test('on the cable: another board type can be chosen', () => {
+        const onChooseHardware = jest.fn();
+        refused({kind: 'chip', board: 'ESP32-C3', firmware: 'ESP32-S3', onChooseHardware});
+        fireEvent.click(screen.getByTestId('connect-choose-hardware'));
+        expect(onChooseHardware).toHaveBeenCalled();
+    });
 });

@@ -31,6 +31,11 @@ export interface FakeSerialPortOptions extends FakeBoardOptions {
    * read fails at once with `NetworkError: The device has been lost`, though the device is still listed.
    */
   unreadable?: boolean
+  /**
+   * Play a chip that takes no bytes (one that restarts over and over for want of firmware): a write stays pending
+   * until the port is closed, as Web Serial leaves it where the system reports a write once it was delivered.
+   */
+  undrained?: boolean
 }
 
 const concat = (parts: Uint8Array[]): Uint8Array => {
@@ -74,6 +79,8 @@ export class FakeSerialPort extends EventTarget implements SerialPort {
   readonly canSignal: boolean
   /** See FakeSerialPortOptions.unreadable; can be flipped while the port is closed. */
   unreadable: boolean
+  /** See FakeSerialPortOptions.undrained; can be flipped at any time. */
+  undrained: boolean
   private enLow = false
   readonly stats = { writes: 0, bytesWritten: 0, bytesRead: 0, chunksRead: 0 }
 
@@ -87,11 +94,23 @@ export class FakeSerialPort extends EventTarget implements SerialPort {
 
   constructor(options: FakeSerialPortOptions = {}) {
     super()
-    const { clock, rttMs, bridgeInfo, maxChunk, coalesce, info, board, canSignal, unreadable, ...boardOptions } =
-      options
+    const {
+      clock,
+      rttMs,
+      bridgeInfo,
+      maxChunk,
+      coalesce,
+      info,
+      board,
+      canSignal,
+      unreadable,
+      undrained,
+      ...boardOptions
+    } = options
     this.board = board ?? new FakeBoard(boardOptions)
     this.canSignal = canSignal ?? true
     this.unreadable = unreadable ?? false
+    this.undrained = undrained ?? false
     this.clock = clock ?? realClock
     this.rttMs = rttMs ?? 0
     this.bridgeInfo = bridgeInfo ?? null
@@ -161,7 +180,9 @@ export class FakeSerialPort extends EventTarget implements SerialPort {
     this.writable = new WritableStream<Uint8Array>({
       write: (chunk) => {
         if (this.state !== 'open') throw invalidState('The port is closed.')
+        if (this.undrained) return new Promise<void>(() => undefined)
         this.toBoard(chunk)
+        return undefined
       },
     })
     this.startChatter()

@@ -79,6 +79,23 @@ describe('normalizeManifest', () => {
     ])
     expect(normalizeManifest(manifest)).not.toBe(manifest)
   })
+  test('keeps every image, whatever its name: the start marker of a board with two slots', () => {
+    const twoSlots = {
+      board: 'spotpear-s3-lcd-128-box',
+      recovery: ['resync'],
+      bootloader: { addr: 0x0, url: 'b.bin' },
+      partitionTable: { addr: 0x8000, url: 'p.bin' },
+      otaData: { addr: 0xd000, url: 'ota_data_initial.bin' },
+      app: { addr: 0x10000, url: 'a.bin' },
+      flashSize: '16MB',
+    }
+    expect(normalizeManifest(twoSlots).images.map(({ name, addr }) => [name, addr])).toEqual([
+      ['bootloader', 0x0],
+      ['partitionTable', 0x8000],
+      ['otaData', 0xd000],
+      ['app', 0x10000],
+    ])
+  })
 })
 
 describe('enterBootloaderViaRepl', () => {

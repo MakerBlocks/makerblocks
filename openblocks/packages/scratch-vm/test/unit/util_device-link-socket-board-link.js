@@ -6,6 +6,7 @@ const test = require('tap').test;
 const EventEmitter = require('events');
 const deviceLink = require('@makerblocks/device-link');
 const VirtualMachine = require('../../src/virtual-machine');
+const CommonPeripheral = require('../../src/devices/common/common-peripheral');
 const SerialPort = require('../../src/io/serialport');
 const WebSerialLinkSocket = require('../../src/util/web-serial-link-socket');
 
@@ -47,6 +48,26 @@ test('the serial port passes the codes on, and what the board asks for', t => {
     runtime.on('BLUETOOTH_CODE_NEEDED', problem => heard.push(problem));
     port.didReceiveCall('bluetoothCode', {reason: 'wrong', name: 'MakerBlocks-BOX128-1A2B'});
     t.same(heard, [{reason: 'wrong', name: 'MakerBlocks-BOX128-1A2B'}]);
+    t.end();
+});
+
+test('a scan hands the Bluetooth codes to the link, the saved ones and the one just typed', t => {
+    const opened = [];
+    const runtime = Object.assign(new EventEmitter(), {
+        registerPeripheralExtension: () => {},
+        setRealtimeBaudrate: () => {},
+        getScratchLinkSocket: () => {
+            const socket = {open: options => opened.push(options)};
+            ['setOnOpen', 'setOnClose', 'setOnError', 'setHandleMessage', 'sendMessage'].forEach(name => {
+                socket[name] = () => {};
+            });
+            return socket;
+        }
+    });
+    const peripheral = new CommonPeripheral(runtime, 'spotpears3box', 'spotpears3box', [], {baudRate: 115200}, {});
+    const bluetooth = {codes: {'MakerBlocks-BOX128-1A2B': 'K7MR4X'}, code: 'P3WT9A'};
+    peripheral.scan([], false, {transport: 'ble', bluetooth});
+    t.same(opened[0].bluetooth, bluetooth);
     t.end();
 });
 
@@ -234,4 +255,29 @@ test('the program starts again once after looking; a board with one radio restar
     await call(small, 'scanWifi');
     await call(small, 'resumeProgram');
     t.equal(small.ran.pop(), 'restart the chip');
+});
+
+test('a refused install reaches the editor with what the board has and what the firmware needs', t => {
+    class FakeRuntime extends EventEmitter {
+        static get PERIPHERAL_UPLOAD_ERROR () {
+            return 'PERIPHERAL_UPLOAD_ERROR';
+        }
+    }
+    const runtime = new FakeRuntime();
+    const socket = {open: () => {}};
+    ['setOnOpen', 'setOnClose', 'setOnError', 'setHandleMessage', 'sendMessage'].forEach(name => {
+        socket[name] = () => {};
+    });
+    runtime.getScratchLinkSocket = () => socket;
+    const port = new SerialPort(runtime, 'spotpears3box', {});
+    const refused = {
+        message: 'wrong chip', kind: 'chip', url: null, touched: false, board: 'ESP32-C3', firmware: 'ESP32-S3'
+    };
+    let heard = null;
+    runtime.on('PERIPHERAL_UPLOAD_ERROR', data => {
+        heard = data;
+    });
+    port.didReceiveCall('uploadError', refused);
+    t.same(heard, refused);
+    t.end();
 });

@@ -1,52 +1,66 @@
 /**
- * OpenBlock / MakerBlocks: by USB cable or Bluetooth (docs/design-connect-flow.md decisions 35-39).
+ * OpenBlock / MakerBlocks: by USB cable, Bluetooth or Wi-Fi (docs/design-connect-flow.md decisions 35-46).
  */
 import {
-    CONNECT_BY, asksFirst, forgetChoice, needsCable, offersTransportChoice, rememberChoice, rememberedChoice,
-    setUsesBluetoothBridge, transportFor, usesBluetoothBridge, waysToConnect
+    CONNECT_BY, bluetoothReach, lastWay, needsCable, rememberWay, setUsesBluetoothBridge, transportFor,
+    usesBluetoothBridge, wayOf, waysToConnect
 } from '../../../src/lib/connect-transport';
 
-const BOX = {id: 'spotpear-s3-lcd-128-box', features: ['wifi', 'ble', 'ble-direct']};
-const C3 = {id: 'spotpear-c3-lcd-142', features: ['wifi', 'ble']};
+const BOX = {id: 'spotpear-s3-lcd-128-box', features: ['wifi', 'ble', 'ble-direct', 'wifi-direct']};
+const C3 = {id: 'spotpear-c3-minitv-144', features: ['wifi', 'ble', 'wifi-direct']};
+const MICROBIT = {id: 'bbc-microbit', features: ['ble']};
 const DESKTOP = {serial: {}, bluetooth: {}};
 
 beforeEach(() => window.localStorage.clear());
 
-describe('asksFirst', () => {
-    const choice = (ways, last = null, remember = false) => ({ways, last, remember});
-    test('with Bluetooth among the ways, unless the answer is remembered', () => {
-        expect(asksFirst(choice(['cable', 'bluetooth', 'wifi']), false)).toBe(true);
-        expect(asksFirst(choice(['cable', 'bluetooth'], 'cable', true), false)).toBe(false);
-        expect(asksFirst(null, true)).toBe(false);
+describe('waysToConnect', () => {
+    const missing = (manifest, options) => Object.fromEntries(
+        waysToConnect(manifest, Object.assign({nav: DESKTOP, bridge: false}, options))
+            .map(way => [way.kind, way.missing]));
+    test('a card for each way, always in the same order', () => {
+        expect(waysToConnect(MICROBIT, {nav: DESKTOP, bridge: false}).map(way => way.kind))
+            .toEqual(['bluetooth', 'wifi', 'cable']);
     });
-    test('by cable or Wi-Fi only once such a board was on Wi-Fi', () => {
-        expect(asksFirst(choice(['cable', 'wifi']), false)).toBe(false);
-        expect(asksFirst(choice(['cable', 'wifi']), true)).toBe(true);
-        expect(asksFirst(choice(['cable', 'wifi'], 'wifi'), false)).toBe(true);
+    test('what the board cannot do', () => {
+        expect(missing(BOX)).toEqual({bluetooth: null, wifi: null, cable: null});
+        expect(missing(C3)).toEqual({bluetooth: 'bridge', wifi: null, cable: null});
+        expect(missing(MICROBIT)).toEqual({bluetooth: 'board', wifi: 'board', cable: null});
+        expect(missing(C3, {bridge: true}).bluetooth).toBeNull();
+    });
+    test('without a board every way is open: the board that answers says what it is', () => {
+        expect(missing(null)).toEqual({bluetooth: null, wifi: null, cable: null});
+    });
+    test('what the browser cannot do comes first', () => {
+        expect(missing(MICROBIT, {nav: {serial: {}}}).bluetooth).toBe('browser');
+        expect(missing(null, {nav: {bluetooth: {}}}).cable).toBe('browser');
+        expect(missing(BOX, {nav: {usb: {}, bluetooth: {}}}).cable).toBeNull();
+    });
+    test('the bridge setting is read from the browser when not given', () => {
+        const bluetooth = () => waysToConnect(C3, {nav: DESKTOP})[0].missing;
+        expect(bluetooth()).toBe('bridge');
+        setUsesBluetoothBridge(true);
+        expect(usesBluetoothBridge()).toBe(true);
+        expect(bluetooth()).toBeNull();
+        setUsesBluetoothBridge(false);
+        expect(window.localStorage.getItem('makerblocks.connect.bleBridge')).toBeNull();
     });
 });
 
-describe('offersTransportChoice', () => {
-    test('a board with Bluetooth of its own, in a browser with both routes', () => {
-        expect(offersTransportChoice(BOX, {nav: DESKTOP, bridge: false})).toBe(true);
-        expect(offersTransportChoice(BOX, {nav: {usb: {}, bluetooth: {}}, bridge: false})).toBe(true);
+describe('bluetoothReach', () => {
+    test('the board itself, a bridge, or either', () => {
+        expect(bluetoothReach(BOX, false)).toBe('direct');
+        expect(bluetoothReach(null, false)).toBe('direct');
+        expect(bluetoothReach(BOX, true)).toBe('both');
+        expect(bluetoothReach(C3, true)).toBe('bridge');
     });
-    test('a board without it only when the person uses a bridge', () => {
-        expect(offersTransportChoice(C3, {nav: DESKTOP, bridge: false})).toBe(false);
-        expect(offersTransportChoice(C3, {nav: DESKTOP, bridge: true})).toBe(true);
-    });
-    test('nothing to ask when the browser has one route', () => {
-        expect(offersTransportChoice(BOX, {nav: {serial: {}}, bridge: true})).toBe(false);
-        expect(offersTransportChoice(BOX, {nav: {bluetooth: {}}, bridge: true})).toBe(false);
-        expect(offersTransportChoice(null, {nav: DESKTOP, bridge: true})).toBe(false);
-    });
-    test('the bridge setting is read from the browser when not given', () => {
-        expect(offersTransportChoice(C3, {nav: DESKTOP})).toBe(false);
-        setUsesBluetoothBridge(true);
-        expect(usesBluetoothBridge()).toBe(true);
-        expect(offersTransportChoice(C3, {nav: DESKTOP})).toBe(true);
-        setUsesBluetoothBridge(false);
-        expect(window.localStorage.getItem('makerblocks.connect.bleBridge')).toBeNull();
+});
+
+describe('wayOf', () => {
+    test('the card a connection belongs to', () => {
+        expect(wayOf({transport: 'wifi', bluetooth: null, wifi: {name: 'makerblocks-1a2b'}})).toBe('wifi');
+        expect(wayOf({transport: 'ble', bluetooth: {via: 'direct'}, wifi: null})).toBe('bluetooth');
+        expect(wayOf({transport: 'serial', bluetooth: null, wifi: null})).toBe('cable');
+        expect(wayOf(null)).toBe('cable');
     });
 });
 
@@ -55,27 +69,24 @@ describe('transportFor', () => {
         expect(transportFor(CONNECT_BY.bluetooth, DESKTOP)).toBe('ble');
         expect(transportFor(CONNECT_BY.cable, DESKTOP)).toBe('serial');
         expect(transportFor(CONNECT_BY.cable, {usb: {}, bluetooth: {}})).toBe('usb');
+        expect(transportFor(CONNECT_BY.wifi, DESKTOP)).toBe('wifi');
     });
     test('no answer leaves the choice to device-link', () => {
         expect(transportFor(null, DESKTOP)).toBeNull();
     });
 });
 
-describe('the remembered answer', () => {
-    test('is kept per board', () => {
-        expect(rememberedChoice(BOX.id)).toEqual({last: null, remember: false});
-        rememberChoice(BOX.id, CONNECT_BY.bluetooth, true);
-        expect(rememberedChoice(BOX.id)).toEqual({last: 'bluetooth', remember: true});
-        expect(rememberedChoice(C3.id)).toEqual({last: null, remember: false});
+describe('the way used last', () => {
+    test('is kept per board, and for no board in particular', () => {
+        expect(lastWay(BOX.id)).toBeNull();
+        rememberWay(BOX.id, CONNECT_BY.bluetooth);
+        expect(lastWay(BOX.id)).toBe('bluetooth');
+        expect(lastWay(C3.id)).toBeNull();
+        expect(lastWay(null)).toBe('bluetooth');
     });
-    test('"Connect another way" asks again but keeps the last answer marked', () => {
-        rememberChoice(BOX.id, CONNECT_BY.cable, true);
-        forgetChoice(BOX.id);
-        expect(rememberedChoice(BOX.id)).toEqual({last: 'cable', remember: false});
-    });
-    test('a stored value the dialog does not know is ignored', () => {
+    test('a stored value the panel does not know is ignored', () => {
         window.localStorage.setItem(`makerblocks.connect.${BOX.id}.last`, 'carrier-pigeon');
-        expect(rememberedChoice(BOX.id).last).toBeNull();
+        expect(lastWay(BOX.id)).toBeNull();
     });
 });
 
@@ -97,16 +108,5 @@ describe('needsCable', () => {
         expect(needsCable({connection: bridge})).toBe(false);
         expect(needsCable({connection: {transport: 'serial', bluetooth: null, wifi: null}})).toBe(false);
         expect(needsCable(null)).toBe(false);
-    });
-});
-
-describe('waysToConnect', () => {
-    test('what the browser and the board have in common, the cable first', () => {
-        const box = {id: 'box', features: ['ble-direct', 'wifi-direct']};
-        expect(waysToConnect(box, {nav: DESKTOP, bridge: false})).toEqual(['cable', 'bluetooth', 'wifi']);
-        // Firefox and Safari: neither USB nor Bluetooth
-        expect(waysToConnect(box, {nav: {}, bridge: false})).toEqual(['wifi']);
-        expect(waysToConnect(C3, {nav: DESKTOP, bridge: false})).toEqual(['cable']);
-        expect(transportFor(CONNECT_BY.wifi, DESKTOP)).toBe('wifi');
     });
 });

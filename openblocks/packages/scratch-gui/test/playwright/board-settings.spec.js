@@ -41,6 +41,7 @@ const openWithMicrobit = async (page, board) => {
     await page.waitForFunction(() => window.__makerblocksTestHooks && window.__makerblocksTestHooks.useFakeSerialPort);
     await page.evaluate(options => window.__makerblocksTestHooks.useFakeSerialPort(options), board);
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#bbcmicrobit').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
@@ -49,11 +50,13 @@ const openWithMicrobit = async (page, board) => {
 
 const connect = async page => {
     await page.getByTestId('connection-status').click();
+    await page.getByTestId('connect-transport-cable').click();
     await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 20000});
 };
 
 const openSettings = async page => {
     await page.getByText('Settings', {exact: true}).click();
+    await page.getByTestId('board-menu').click();
     await page.getByTestId('board-settings-item').click();
     await expect(page.getByTestId('board-settings')).toBeVisible();
 };
@@ -88,13 +91,18 @@ const bleCalls = page => page.evaluate(() => window.__makerblocksTestHooks.fakeP
     .filter(call => call.module === 'makerblocks_ble'));
 
 test.describe('Board settings', () => {
-    test('the Settings menu offers it for the micro:bit only', async ({page}) => {
+    test('Settings > Board settings offers it once a board is chosen', async ({page}) => {
         await page.goto('index.html');
         await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
         await page.getByText('Settings', {exact: true}).click();
         await expect(page.getByText('Color Mode')).toBeVisible();
-        await expect(page.getByTestId('board-settings-item')).toHaveCount(0);
-        await page.getByText('Settings', {exact: true}).click();
+        await page.getByTestId('board-menu').click();
+        const item = page.getByTestId('board-settings-item');
+        await expect(item).toHaveAttribute('aria-disabled', 'true');
+        await expect(item).toContainText('Choose a board first');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(item).toBeHidden();
 
         await openWithMicrobit(page, V2);
         await openSettings(page);

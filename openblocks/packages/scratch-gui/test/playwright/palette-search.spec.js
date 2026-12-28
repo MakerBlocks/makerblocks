@@ -9,6 +9,7 @@ test('the palette search filters the flyout and the clear button restores it', a
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     const card = page.locator('button#makerblocks').first();
     await card.click();
     await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Display'})).toBeVisible();
@@ -59,6 +60,7 @@ test('a search result names its category, and clicking the name goes back to tha
     await page.goto('index.html');
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.blocklyToolboxCategoryLabel', {hasText: 'Display'})).toBeVisible();

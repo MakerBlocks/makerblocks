@@ -19,6 +19,7 @@ test('the ESP32-P4 board: a picture from the camera is shown and searched for a 
     page.on('dialog', dialog => dialog.accept());
     await page.goto('index.html');
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await expect(page.locator('[data-board-wip="wavesharep4"]')).toBeVisible();
     await page.locator('button#wavesharep4').click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});

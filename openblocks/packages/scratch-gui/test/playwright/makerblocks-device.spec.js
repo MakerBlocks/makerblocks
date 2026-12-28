@@ -53,6 +53,7 @@ test.describe('MakerBlocks device (upload mode)', () => {
 
         // Open the device library from the menu bar and pick the SpotPear board
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         // Library items are <button id={deviceId}>; the name inside is a vendor link
         const makerblocksCard = page.locator('button#makerblocks').first();
         await expect(makerblocksCard).toBeVisible();

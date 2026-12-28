@@ -1,5 +1,5 @@
 import {
-    OUTCOMES, flashPercentOf, flashStageOf, outcomeFor, versionColumns, versionVerdict
+    CAUSES, OUTCOMES, causeOfError, causeOfVerdict, detectedBoard, flashPercentOf, flashStageOf, outcomeFor, versionColumns, versionVerdict
 } from '../../../src/lib/connect-flow';
 
 const known = id => (id === 'spotpear-s3-amoled-143' ? {boardId: id} : null);
@@ -98,5 +98,41 @@ describe('versionColumns and flashPercentOf', () => {
         expect(flashPercentOf('Writing bootloader: 100%')).toBe(100);
         expect(flashPercentOf('Connected to ESP32-S3')).toBeNull();
         expect(flashPercentOf('')).toBeNull();
+    });
+});
+
+describe('detectedBoard (decision 42)', () => {
+    const boards = [
+        {id: 'spotpear-s3-lcd-128-box', manifest: {connection: {}}},
+        {id: 'bbc-microbit', manifest: {connection: {probe: {identity: 'uname', bannerPrefix: 'micro:bit'}}}}
+    ];
+    test('by the board id its firmware says', () => {
+        expect(detectedBoard({boardId: 'spotpear-s3-lcd-128-box'}, boards)).toBe(boards[0]);
+    });
+    test('a board on its maker\'s MicroPython by its banner', () => {
+        expect(detectedBoard({boardId: null, machine: 'micro:bit with nRF52833'}, boards)).toBe(boards[1]);
+    });
+    test('any other is not known', () => {
+        expect(detectedBoard({boardId: 'vendor-x-board', machine: 'Vendor X'}, boards)).toBeNull();
+        expect(detectedBoard({state: 'no-firmware'}, boards)).toBeNull();
+        expect(detectedBoard(null, boards)).toBeNull();
+    });
+});
+
+describe('why no board was connected (decision 43)', () => {
+    test('the browser\'s words', () => {
+        expect(causeOfError('User cancelled the requestDevice() chooser.')).toBeNull();
+        expect(causeOfError('No port selected by the user.')).toBeNull();
+        expect(causeOfError('The Bluetooth connection to the board broke off.')).toBe(CAUSES.brokeOff);
+        expect(causeOfError('Failed to execute \'open\' on \'SerialPort\': Failed to open serial port.'))
+            .toBe(CAUSES.busy);
+        expect(causeOfError('GATT Server is disconnected.')).toBe(CAUSES.other);
+        expect(causeOfError(null)).toBe(CAUSES.other);
+    });
+    test('the verdict of a board that could not be told', () => {
+        expect(causeOfVerdict(OUTCOMES.unknownSoftware, {state: 'no-firmware'})).toBe(CAUSES.silent);
+        expect(causeOfVerdict(OUTCOMES.unknownSoftware, {state: 'unknown-build'})).toBe(CAUSES.noFirmware);
+        expect(causeOfVerdict(OUTCOMES.inBootloader, {state: 'in-bootloader'})).toBe(CAUSES.bootloader);
+        expect(causeOfVerdict(OUTCOMES.error, {state: 'board-gone'})).toBe(CAUSES.other);
     });
 });

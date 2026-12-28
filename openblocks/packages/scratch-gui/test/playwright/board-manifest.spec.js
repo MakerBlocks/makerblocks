@@ -83,6 +83,7 @@ const serveBoard = page => page.route(`${BOARD_ORIGIN}/**`, route => {
 
 const openDeviceLibrary = async page => {
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await expect(page.locator('button#makerblocks')).toBeVisible();
 };
 

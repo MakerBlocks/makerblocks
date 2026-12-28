@@ -26,6 +26,7 @@ test('array sockets take an array or a variable, not a number; the program index
     page.on('dialog', dialog => dialog.accept());
     await page.goto('index.html');
     await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});

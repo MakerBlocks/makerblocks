@@ -129,7 +129,7 @@ that strategy changed nothing and is marked failed.
   operation's own error back untouched: a missing file or an oversized asset says nothing about the
   board and must never earn it a reset.
 * The silence budget is a watchdog on the session's byte counter (`SerialSession.bytesReceived`,
-  `cancelReads()`): an attempt that has received nothing for 1.5 s is failed as `silent`; one that
+  `cancelPending()`): an attempt that has received nothing for 1.5 s is failed as `silent`; one that
   has received bytes keeps the operation's own deadline.
 * The session keeps the fatal read error that closed it (`lastError`): Chrome errors the read first
   and the operation then fails on a write, so the unreadable-port signature is read off the session.
@@ -223,7 +223,7 @@ Decisions (implemented the same day):
 14. **A scan is cancellable, down through the ladder.** `withRecovery` takes `options.signal`
     (an `AbortSignal`). It is checked at the top of every attempt, before a strategy runs and after
     one has run; while an attempt is in flight the signal fails its pending reads through
-    `session.cancelReads()`, the way the silence watchdog does. An aborted ladder rejects with the
+    `session.cancelPending()`, the way the silence watchdog does. An aborted ladder rejects with the
     signal's reason and runs no strategy after it (a pulse under way completes; nothing follows).
     The session is left as it is: the caller closes it.
 15. **Closing the socket cancels the scan and closes only once it has settled.** The socket keeps

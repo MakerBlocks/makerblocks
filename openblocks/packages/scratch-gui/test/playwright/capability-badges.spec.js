@@ -91,10 +91,12 @@ test.describe('Capability badges and the live probe', () => {
         }, [INFO, BMP_PRESENT]);
 
         await page.getByText('No device selected').click();
+        await page.getByTestId('choose-offline-board').click();
         await page.locator('button#makerblocks').first()
             .click();
         // picking a board lands in the editor offline; the menu bar's Connect button opens the dialog
         await page.getByTestId('connection-status').click();
+        await page.getByTestId('connect-transport-cable').click();
         // the fake board runs another image of the same API: "Update recommended", and Use as it is connects
         await page.getByTestId('connect-ok').click({timeout: 15000});
         await expect(page.getByTestId('connection-status')).toHaveAttribute('data-connected', 'true', {timeout: 15000});
@@ -179,6 +181,7 @@ test.describe('Capability badges and the live probe', () => {
         // The device library card of the connected board shows its features and the connect-policy badge.
         // (the device selector by its role: the Connected toast also names the board)
         await page.getByRole('button', {name: 'SpotPear C3-1.44', exact: true}).click();
+        await page.getByTestId('choose-offline-board').click();
         const boardCard = page.locator('button#makerblocks').first();
         await expect(boardCard.locator('[data-board-badge]')).toHaveText('✓');
         await expect(boardCard.locator('[data-board-glyphs]')).toHaveAttribute('data-board-glyphs', 'gpio pwm adc i2c spi uart onewire wifi ble lvgl');
