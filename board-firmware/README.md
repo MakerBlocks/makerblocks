@@ -11,6 +11,7 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 | `SPOTPEARS3AMOLED143` | `boards/SPOTPEARS3AMOLED143/` | ESP32-S3-PICO-1-N8R8 (8 MB flash, 8 MB octal PSRAM) | CO5300 466×466 AMOLED over QSPI (`cmodules/co5300` + `amoled.py`) | new port: display, touch, audio, battery, BLE direct mode, OTA — build-verified only |
 | `SPOTPEARS3AIDOG` | `boards/SPOTPEARS3AIDOG/` | ESP32-S3 (16 MB flash, 8 MB octal PSRAM assumed, to verify) | SSD1306 or SH1106 128×64 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | **work in progress**: written before the dog arrived, build-verified and host-tested only; `make stage-`/`release-SPOTPEARS3AIDOG` refuse it (`WIP_BOARDS`). `../README.ESP32-S3-AI-Dog.md` |
 | `MAKERGOC3SUPERMINI` | `boards/MAKERGOC3SUPERMINI/` | ESP32-C3FN4 (4 MB flash in the package) | none (blue LED on GPIO8, BOOT button on GPIO9) | the C3 MiniTV's C build with its own Python modules (no display; one button; 13 header pads); host-tested, and the image ran the `supermini` hardware suites on a C3 MiniTV; **not yet run on a SuperMini** |
+| `LILYGOTDONGLES3` | `boards/LILYGOTDONGLES3/` | ESP32-S3 (16 MB flash, no PSRAM; 8 MB octal on the S3 Plus) | ST7735 160×80 over SPI (`cmodules/gc9a01` with its own set-up commands, `lcd160.py`), or none | LilyGO T-Dongle S3: one image for the versions with and without a screen and the S3 Plus; ran the `dongle` hardware suites, and a secure web request with the screen, Wi-Fi and Bluetooth on, on a stick with a screen (2026-12-27); `board_init.c` sets the flash back to full speed where ESP-IDF finds no PSRAM; **not run on the two other versions**, and not released yet |
 
 Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.MakerBlocksPlan.md`
 §2.4 (4–6), §3.5, §4.4, §6 (6–8).
@@ -40,6 +41,10 @@ board-firmware/
                             (4 MB flash) and its partition table, _boot.py (mount only: BOOT held at reset is the chip's
                             download mode), modules/{makerblocks.py (no display; LED GPIO8, BOOT GPIO9, pins IO0..IO21),
                             makerblocks_microbit.py (MakeCode: button A = BOOT, no matrix, the tick from a timer), ...}
+  boards/LILYGOTDONGLES3/   the LilyGO T-Dongle S3, one image for all its versions: the BOX's partition table and panel driver,
+                            sdkconfig.board (no PSRAM needed: smaller caches, more in flash), modules/{makerblocks.py,
+                            lcd160.py (ST7735 commands, backlight), led.py (APA102), sd_slot.py, button.py,
+                            makerblocks_board.py, ...}; findings about memory in mpconfigboard.h and sdkconfig.board
   modules-common/           Python shared by the boards, symlinked into each modules/ and frozen by every
                             manifests: makerblocks_draw.py (the canvas every drawing block paints into)
   cmodules/co5300/          user C module: esp_lcd_panel_io_spi in quad mode for the AMOLED
@@ -397,7 +402,7 @@ target fails. `stage-<BOARD>` runs it, puts the bundle next to the images (the e
 against the `SHA256SUMS` of the release) and names it in `firmware.json` (`headers`: file, size, sha256); it refuses
 a bundle that carries a file time.
 
-**Work-in-progress boards.** `WIP_BOARDS` (today `SPOTPEARS3AIDOG`, the AI Dog, written before it arrived) lists
+**Work-in-progress boards.** `WIP_BOARDS` (today `SPOTPEARS3AIDOG`, the AI Dog, written before it arrived, and `WAVESHAREP4WIFI6`) lists
 the boards whose image has never run on the hardware. `stage-<BOARD>` and `release-<BOARD>` stop with a message for
 them (the `wip-check-<BOARD>` prerequisite), so no untested image reaches the editor's board folder, a manifest's
 `firmware` block or a GitHub release; `ALLOW_WIP=1` overrides it on the day the board is being brought up. Building,
@@ -790,6 +795,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `amoled_display` | buffers, flush, rounder, brightness, touch indev |
 | `c3_boot_recovery`, `s3_boot_recovery` | `_boot.py` recovery (buttons held → `main.py` removed), mounts, BLE autostart / `ble.off` |
 | `supermini_board_info`, `supermini_pins`, `supermini_microbit`, `supermini_api_json` | the SuperMini (`# board: MAKERGOC3SUPERMINI`): `info()` and features; the pin map by GPIO number, ADC on IO0..IO4, the LED lit when GPIO8 is low, BOOT as button 1 (press, release, bounce, callback; no button 2), I2C #1 on IO6/IO7, SPI #1 hardware and #2 software; MakeCode's buttons (A = GPIO9) and the tick timer; the API table without drawing |
+| `dongle_board`, `dongle_screen` | the T-Dongle S3 (`# board: LILYGOTDONGLES3`): `info()` and features, `psram` only with a large heap, the two pins as digital, I2C and UART, BOOT as button 1; the ST7735's size, gaps and set-up commands, the backlight, the image grid in the middle, the APA102's frames |
 | `dog_board_info`, `dog_oled`, `dog_legs`, `dog_makerblocks_api` | the AI Dog (work in progress; `# board: SPOTPEARS3AIDOG`): `info()` and features; the SSD1306 init stream, the SH1106 column offset, the 1-bit threshold of the flush (which colours light), clipping, page writes, `flush_ready` after an error; leg pulse widths, mirroring, duty, poses, walking, relax; the grid on 128x64, battery, the NS4168 I2S pins and tone levels |
 
 The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;

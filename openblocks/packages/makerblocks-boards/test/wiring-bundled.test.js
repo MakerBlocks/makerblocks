@@ -72,6 +72,7 @@ describe('bundled parts', () => {
       'led',
       'led-module',
       'level-shifter',
+      'lilygo-t-dongle-s3',
       'lm35-tmp36',
       'lm358',
       'makergo-esp32c3-supermini',

@@ -132,9 +132,9 @@ class Canvas:
         self.fb.ellipse(_px(x), _px(y), r, r, self._c565(color), True)
         self.obj.invalidate()
 
-    def grid(self, grid, border, color, width, height, border_color=GRID_BORDER_COLOR):
+    def grid(self, grid, border, color, width, height, border_color=GRID_BORDER_COLOR, left=0):
         """NxN grid of 0/1 cells scaled into width x height pixels; lit cells are filled and get
-        a 1-pixel border (the look of the old per-cell objects)."""
+        a 1-pixel border (the look of the old per-cell objects). left: where the grid starts."""
         n = len(grid)
         if n == 0 or any(len(row) != n for row in grid):
             raise ValueError("Grid must be NxN")
@@ -148,7 +148,7 @@ class Canvas:
             cells = grid[row]
             for col in range(n):
                 if cells[col] == 1:
-                    x = border + col * (cw + border)
+                    x = left + border + col * (cw + border)
                     fb.fill_rect(x, y, cw, ch, fill)
                     fb.rect(x, y, cw, ch, edge)
         self.obj.invalidate()

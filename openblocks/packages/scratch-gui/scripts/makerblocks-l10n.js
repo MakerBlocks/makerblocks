@@ -83,6 +83,7 @@ const bundledTexts = () => {
         const manifests = versions.length ?
             versions.map(version => boards.withVariant(board.manifest, version.id)) : [board.manifest];
         versions.forEach(version => {
+            if (/[a-z]{2}/.test(version.name)) add(version.name); // a word, not the micro:bit's "V1"
             add(version.description);
             add(version.looks); // under the version's picture in the comparison of versions (docs/design-kits.md)
             (version.lacks || []).forEach(lack => add(lack.label));

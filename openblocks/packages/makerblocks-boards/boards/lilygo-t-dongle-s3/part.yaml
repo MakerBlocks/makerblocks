@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The LilyGO T-Dongle S3 as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pins come from
+# manifest.json (pins of the same name); this file adds the electrical facts, the socket and the keys.
+#
+# Its only pins are in the four-pin socket at the end away from the USB plug (Qwiic / STEMMA QT: 1 mm pitch, 3.3 V, GND,
+# SDA, SCL). GPIO43 and 44 are from LilyGO's examples (pin_config.h, qwiic_i2c_scan). The order of the four is that of the
+# Qwiic standard and was not checked on a stick, so `layoutVerified` stays false.
+part: 1
+id: lilygo-t-dongle-s3
+name: LilyGO T-Dongle S3
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: false
+outline: { shape: rect, width: 22, height: 12 }
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: socket, side: right, offset: 3, step: 2, inset: 1, pins: [GND, 3V3, IO43, IO44] }
+pins:
+  IO43: { type: io, silk: SDA, tags: [console] }
+  IO44: { type: io, silk: SCL, tags: [console] }
+  GND: { type: ground }
+  # The regulator's current rating is not stated by LilyGO, so no `current` is given.
+  3V3: { type: power-out, volts: 3.3 }
+controls:
+  BOOT: { kind: button, at: [17.5, 10], gpio: 0, note: 'Held while the board starts: firmware download mode.' }

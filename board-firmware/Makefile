@@ -81,6 +81,7 @@ STAGE_SUBDIR_SPOTPEARS3LCD128BOX := spotpear-s3-lcd-128-box
 STAGE_SUBDIR_SPOTPEARS3AIDOG     := spotpear-s3-ai-dog
 STAGE_SUBDIR_MAKERGOC3SUPERMINI  := makergo-esp32c3-supermini
 STAGE_SUBDIR_WAVESHAREP4WIFI6    := waveshare-esp32-p4-wifi6-dev-kit
+STAGE_SUBDIR_LILYGOTDONGLES3     := lilygo-t-dongle-s3
 
 # Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
 # they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
@@ -282,6 +283,7 @@ HEADERS_SPOTPEARC3          := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 HEADERS_SPOTPEARS3AMOLED143 := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3LCD128BOX := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_SPOTPEARS3AIDOG     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
+HEADERS_LILYGOTDONGLES3     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_MAKERGOC3SUPERMINI  := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 # The P4 passes floats in FPU registers: builtins of its own, and an ABI number 1000 above the table's (make-esp.ts).
 HEADERS_WAVESHAREP4WIFI6    := rv32imafc esp32p4 riscv riscv32-esp-elf ESP32-P4

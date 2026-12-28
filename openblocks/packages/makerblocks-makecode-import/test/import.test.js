@@ -29,7 +29,13 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
     expect(result.report.checks.pack.ok && result.report.checks.blocks.ok).toBe(true)
     expect(result.pack).toMatchObject({
       id: 'makecode-pxt-pybit',
-      boards: ['bbc-microbit', 'spotpear-c3-minitv-144', 'spotpear-s3-amoled-143', 'spotpear-s3-lcd-128-box'],
+      boards: [
+        'bbc-microbit',
+        'lilygo-t-dongle-s3',
+        'spotpear-c3-minitv-144',
+        'spotpear-s3-amoled-143',
+        'spotpear-s3-lcd-128-box',
+      ],
       driver: 'mc_pybit.py',
       version: '1.0.2',
       requires: { features: ['gpio', 'i2c'] },

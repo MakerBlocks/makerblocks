@@ -3,7 +3,7 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 
 # Boards
 
-The ESP32 boards (the SpotPear boards and the ESP32-C3 SuperMini) run the MakerBlocks firmware, a MicroPython made
+The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini and the T-Dongle S3) run the MakerBlocks firmware, a MicroPython made
 for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
@@ -84,6 +84,26 @@ try it on the board: tell us how it goes.
   board, hold BOOT, press and release RESET, release BOOT, and connect again.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
+
+## T-Dongle S3 (LilyGO T-Dongle S3)
+
+A USB stick with a small screen. One firmware runs all versions: with a screen, without one, and the S3 Plus. Choose
+yours under Settings > Board settings; blocks the version cannot run are marked.
+
+- ESP32-S3 (16 MB flash; the S3 Plus has 8 MB of extra memory), a 0.96" 160 × 80 colour screen, a colour LED, the BOOT
+  button, a micro-SD slot inside the USB plug.
+- Two pins in the four-pin socket at the end (Qwiic / STEMMA QT, with 3.3 V and GND): IO43 (SDA) and IO44 (SCL). They
+  work as I2C, as UART, or as two digital pins. They cannot read analog.
+- Wi-Fi, Bluetooth, ESP-NOW.
+- There is little memory without the Plus: large pictures and many sprites can run out of it.
+- A new stick runs LilyGO's own program: choose the T-Dongle in the device library and connect; the editor sees other
+  software and offers to install the MakerBlocks firmware. If it cannot reach the stick, hold the button while you plug
+  it in, and connect again.
+- The micro-SD card has to be FAT32, as in the 1.28 BOX.
+- Work as a USB keyboard or mouse is not supported yet. Neither are the microphone and the infrared parts of the S3
+  Plus, which nobody has tried yet.
+- Blocks: Pins, Engines, Display, Sprites, Animation, Sound (a buzzer on a pin), SD card, Board (the LED and the
+  button), Network, Messages, JSON, QR code, Pictures, Images, Timers, Console.
 
 ## ESP32-P4 WIFI6 DEV KIT (Waveshare ESP32-P4-WIFI6-DEV-KIT)
 
