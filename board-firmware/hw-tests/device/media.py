@@ -5,6 +5,7 @@
 import gc
 import os
 import time
+from array import array
 
 import makerblocks as mb
 
@@ -146,6 +147,10 @@ attempt("card", card)
 def sound():
     quiet = sorted(mb.mic_level() for _ in range(8))[4]
     result("microphone", 0 <= quiet <= 100, "loudness %d in the room" % quiet)
+    heard = array("h", bytearray(8192))
+    mb._i2s_in().readinto(heard)
+    left, right = (max(abs(heard[i]) for i in range(side, len(heard), 2)) for side in (0, 1))
+    result("microphone_sides", left > 0 and right > 0, "loudest sample left %d, right %d" % (left, right))
     if not ARGS["sound"]:  # noqa: F821
         result("speaker", None, "not played: run with --sound")
         return
