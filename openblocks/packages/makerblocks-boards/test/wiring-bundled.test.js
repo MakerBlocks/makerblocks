@@ -58,6 +58,7 @@ describe('bundled parts', () => {
       'esp32-c3-oled-042',
       'esp32-c6-devkitc-1',
       'esp32-s3-devkitc-1',
+      'esp32-s3-n8r2',
       'flame-sensor',
       'flex-sensor',
       'force-sensing-resistor',

@@ -151,6 +151,19 @@ BOARDS = {
         "psram": True,  # not on an N8 module: natmod's check of a full heap is left out there too
         "split": None,
     },
+    "s3r2": {
+        "name": "ESP32-S3 with an N8R2 module",
+        "kind": "esp32",
+        "match": "ESP32-S3 N8R2",
+        "board_id": "esp32-s3-n8r2",
+        "arch": "xtensawin",
+        "display": None,
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 11,  # the board has P0 to P16 all: natmod.py takes this one away for the check
+        "sen55_i2c": None,  # a default I2C (IO8/IO9)
+        "psram": True,
+        "split": None,
+    },
     "ws169": {
         "name": "Waveshare S3 LCD 1.69",
         "kind": "esp32",

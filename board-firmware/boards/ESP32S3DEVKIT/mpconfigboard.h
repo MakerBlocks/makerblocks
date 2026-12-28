@@ -2,7 +2,8 @@
 // has an ESP32-S3-WROOM-1 module, the BOOT button on GPIO0, a WS2812 LED (GPIO48; GPIO38 on the DevKitC-1 v1.1: a board
 // setting, led.py) and two USB sockets, the chip's own USB (GPIO19, GPIO20) and a serial chip on UART0 (GPIO43, GPIO44;
 // CP2102N on the DevKitC-1, CH343 on the others). The module has 8 MB flash (N8, N8R8) or 16 MB (N16R8), of which the image
-// uses 8, and mostly 8 MB octal PSRAM, which is used where it is found. Pins: Espressif's and VCC-GND's schematics and
+// uses 8, and mostly 8 MB octal PSRAM, which is used where it is found. (A module with 2 MB quad PSRAM, N8R2, runs this image
+// too, without its PSRAM; boards/ESP32S3DEVKITR2 is the image that uses it.) Pins: Espressif's and VCC-GND's schematics and
 // Freenove's pinout.
 //
 // Not for the DevKitC-1 with the ESP32-S3-WROOM-2 module (N32R16V): its flash is octal and needs an image of its own.
@@ -10,17 +11,24 @@
 // The version string is generated into makerblocks_version.h by `make version-ESP32S3DEVKIT` (from
 // `git rev-parse --short=10 HEAD` of this repository). The editor compares the "(version X)"
 // part of os.uname().machine with firmware.json to decide whether to offer a firmware update.
+#ifndef MAKERBLOCKS_FW_VERSION
 #if defined(__has_include)
 #if __has_include("makerblocks_version.h")
 #include "makerblocks_version.h"
+#endif
 #endif
 #endif
 #ifndef MAKERBLOCKS_FW_VERSION
 #define MAKERBLOCKS_FW_VERSION "unversioned"
 #endif
 
+// The image for the modules with 2 MB of quad PSRAM (boards/ESP32S3DEVKITR2) includes this file after its own id and name.
+#ifndef MAKERBLOCKS_BOARD_ID
 #define MAKERBLOCKS_BOARD_ID "esp32-s3-devkitc-1"
+#endif
+#ifndef MICROPY_HW_BOARD_NAME
 #define MICROPY_HW_BOARD_NAME "ESP32-S3-DevKitC-1 / Freenove ESP32-S3 WROOM Lite (version " MAKERBLOCKS_FW_VERSION ")"
+#endif
 // The MakerBlocks ESP ABI of the native-module runtime (board-firmware/cmodules/makerblocks_codal, its function-table.txt):
 // os.uname().machine ends in "(MakerBlocks ESP ABI 1)", which tells the editor it may build MakeCode C++ for the board.
 #define MAKERBLOCKS_ESP_ABI 1

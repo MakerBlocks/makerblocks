@@ -1,8 +1,9 @@
 name = "makerblocks"
 
 # The block API of the ESP32-S3-DevKitC-1 and the Freenove ESP32-S3 WROOM Lite (WS2812 LED on GPIO48 or GPIO38, BOOT button on
-# GPIO0, 29 header pins, no display). The ESP32-C6 boards' module (boards/ESP32C6DEVKIT/modules/makerblocks.py) with this chip's
-# pins and touch sensors, which come from Espressif's schematics and Freenove's pinout.
+# GPIO0, 29 header pins, no display), and of the boards with an N8R2 module (boards/ESP32S3DEVKITR2, 32 pins). The ESP32-C6
+# boards' module (boards/ESP32C6DEVKIT/modules/makerblocks.py) with this chip's pins and touch sensors, which come from
+# Espressif's schematics and Freenove's pinout.
 
 # Global imports for most makerblocks blocks
 # System/General imports
@@ -20,6 +21,7 @@ import math
 
 import makerblocks_engines
 import makerblocks_sound
+import s3_module
 
 ##############################################################################
 ##############################################################################
@@ -134,15 +136,15 @@ def set_led_color(color):
     c = int(color)
     led.color((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF)
 
-# The header pins, by name IO0..IO18, IO21, IO38..IO42, IO45..IO48; a Pins block's pin id is the GPIO number. The engine functions
-# (makerblocks_engines) take a name or the same id.
+# The header pins, by name IO0..IO18, IO21, IO38..IO42, IO45..IO48 (and IO35..IO37 with an N8R2 module); a Pins block's pin id
+# is the GPIO number. The engine functions (makerblocks_engines) take a name or the same id.
 # - IO0, IO3, IO45 and IO46 are the ESP32-S3's strapping pins: they decide how the chip starts, so nothing should hold them
 #   while the board resets. IO0 is the BOOT button, IO48 (IO38 on the DevKitC-1 v1.1) drives the RGB LED, IO2 a blue LED on
 #   Freenove's board.
 # - Left out: GPIO19 and GPIO20, the chip's own USB, GPIO43 and GPIO44 (TX and RX), the serial chip's console, and GPIO35, 36
-#   and 37, which belong to the octal PSRAM.
+#   and 37 where the module has octal PSRAM, which uses them (s3_module.py).
 # Levels are plain (1 = pin high).
-PIN_MAP = {g: g for g in tuple(range(19)) + (21, 38, 39, 40, 41, 42, 45, 46, 47, 48)}
+PIN_MAP = {g: g for g in tuple(range(19)) + (21,) + s3_module.FREE_PINS + (38, 39, 40, 41, 42, 45, 46, 47, 48)}
 PIN_NAMES = {g: "IO%d" % g for g in PIN_MAP.values()}
 PIN_INVERT = False
 # Pins with an ADC channel: ADC1 only (GPIO1..10). ADC2 (GPIO11..20) cannot measure while Wi-Fi is on.

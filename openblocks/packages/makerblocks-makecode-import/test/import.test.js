@@ -34,6 +34,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         'esp32-c3-oled-042',
         'esp32-c6-devkitc-1',
         'esp32-s3-devkitc-1',
+        'esp32-s3-n8r2',
         'freenove-esp32-s3-wroom-lite',
         'lilygo-t-dongle-s3',
         'nanoesp32-c6',

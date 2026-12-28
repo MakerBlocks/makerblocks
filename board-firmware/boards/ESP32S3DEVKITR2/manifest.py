@@ -1,0 +1,1 @@
+../ESP32S3DEVKIT/manifest.py
