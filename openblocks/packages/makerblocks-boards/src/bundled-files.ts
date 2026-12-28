@@ -49,6 +49,12 @@ export const compatMicrobitFiles = import.meta.glob<string>('../compat/microbit/
   query: '?raw',
   import: 'default',
 })
+/** `compat/plain/*.py` text: the versions for boards whose firmware has no LVGL. */
+export const compatPlainFiles = import.meta.glob<string>('../compat/plain/*.py', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
 /** `boards/<id>/icon.svg` text, keyed by path. */
 export const iconFiles = import.meta.glob<string>('../boards/*/icon.svg', {
   eager: true,

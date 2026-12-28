@@ -193,12 +193,14 @@ export class Machine {
       const bytes = fromHex(hex)
       for (const device of this.#wiredTo.get(gpio) ?? []) device.pixels?.(gpio, perLight, bytes)
     },
-    i2c_scan: (scl: number, sda: number): string =>
-      Array.from(this.#devices.values(), (device) => device.i2c)
+    i2c_scan: (scl: number, sda: number): string => {
+      for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
+      return Array.from(this.#devices.values(), (device) => device.i2c)
         .filter((i2c) => i2c?.scl === scl && i2c.sda === sda)
         .map((i2c) => i2c?.address)
         .sort((a, b) => Number(a) - Number(b))
-        .join(' '),
+        .join(' ')
+    },
     i2c_write: (scl: number, sda: number, address: number, hex: string): boolean => {
       const i2c = this.#onBus(scl, sda, address)
       i2c?.write(fromHex(hex))
@@ -224,10 +226,10 @@ export class Machine {
   }
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {
-    for (const { i2c } of this.#devices.values()) {
-      if (i2c?.scl === scl && i2c.sda === sda && i2c.address === address) return i2c
-    }
-    return undefined
+    const devices = Array.from(this.#devices.values())
+    const found = devices.find(({ i2c }) => i2c?.scl === scl && i2c.sda === sda && i2c.address === address)
+    for (const device of devices) device.busUsed?.(scl, sda, found ? null : address)
+    return found?.i2c
   }
 
   /**

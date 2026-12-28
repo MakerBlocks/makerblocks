@@ -903,7 +903,13 @@
         "gui.boardMenu.updateAvailable": "업데이트가 있어요",
         "gui.changeFirmware.reflash": "다시 플래시",
         "gui.changeFirmware.keepsFiles": "프로그램을 포함해 보드에 있는 파일은 그대로 남습니다.",
-        "gui.changeFirmware.reflashKeeps": "\"다시 플래시\"는 같은 버전을 한 번 더 씁니다. 보드가 이상하게 동작할 때 사용하세요. 프로그램을 포함해 보드에 있는 파일은 그대로 남습니다."
+        "gui.changeFirmware.reflashKeeps": "\"다시 플래시\"는 같은 버전을 한 번 더 씁니다. 보드가 이상하게 동작할 때 사용하세요. 프로그램을 포함해 보드에 있는 파일은 그대로 남습니다.",
+        "gui.simulation.dark.address": "{name} 화면이 켜지지 않아요. 주소는 {address}인데 프로그램이 다른 주소를 찾고 있어요.",
+        "gui.simulation.dark.idle": "{name} 화면이 켜지지 않아요. 프로그램이 화면을 켜지 않았어요. 화면을 설정하는 블록을 사용하세요.",
+        "gui.simulation.dark.pins": "{name} 화면이 켜지지 않아요. 프로그램이 SDA {sda}, SCL {scl}이 아닌 다른 핀으로 I2C를 쓰고 있어요.",
+        "gui.simulation.dark.power": "{name} 화면이 켜지지 않아요. 전원이 없어요. VCC를 3V3에, GND를 GND에 연결하세요.",
+        "gui.simulation.dark.swapped": "{name} 화면이 켜지지 않아요. SDA와 SCL이 서로 바뀌었어요.",
+        "gui.simulation.dark.unwired": "{name} 화면이 켜지지 않아요. SDA나 SCL이 보드에 연결되어 있지 않아요."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",
@@ -1710,7 +1716,7 @@
         "SHT3x on I2C [ENGINE] temperature (°C)": "I2C [ENGINE]의 SHT3x 온도(°C)",
         "SHT3x on I2C [ENGINE] humidity (%)": "I2C [ENGINE]의 SHT3x 습도(%)",
         "turn SHT3x on I2C [ENGINE] heater [ONOFF]": "I2C [ENGINE]의 SHT3x 히터 [ONOFF]",
-        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.": "보드의 I2C 엔진에 연결하는 128x64 OLED SSD1306이에요. 두 번째 화면으로 쓰거나 그리기 블록의 화면으로 쓸 수 있어요. 드라이버는 micropython-lib의 것으로, 그 저장소에서 가져와요.",
+        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen, or as the screen of the drawing blocks where the board has them, with micropython-lib's driver fetched from its repository.": "보드의 I2C 엔진에 연결하는 128x64 OLED SSD1306이에요. 두 번째 화면으로 쓰거나, 그리기 블록이 있는 보드에서는 그리기 블록의 화면으로 쓸 수 있어요. 드라이버는 micropython-lib의 것으로, 그 저장소에서 가져와요.",
         "draw on the OLED on I2C [ENGINE] instead of the board's screen": "보드 화면 대신 I2C [ENGINE]의 OLED에 그리기",
         "draw on the board's screen again": "다시 보드 화면에 그리기",
         "clear OLED on I2C [ENGINE]": "I2C [ENGINE]의 OLED 지우기",

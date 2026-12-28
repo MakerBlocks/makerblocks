@@ -180,7 +180,14 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
   named as missing. The program goes on answering buttons and timers after its last line, as on a board.
 - **Tested** with programs in the package's tests, and in the editor in a browser: typed code and blocks. Not compared with a real
   board yet: servo speed is from a data sheet, module sizes are approximate.
-- The SSD1306 blocks are not offered for the DevKitC-1 (their pack lists another board); the screen was tested with typed code.
+
+### A screen for the DevKitC-1 (2026-12-29)
+
+The OLED's blocks (`drv-ssd1306`) are offered for the DevKitC-1 and the other S3 and C6 development boards. Their firmware has no
+LVGL, so the compatibility layer has a second `makerblocks_screens` for them that draws with the driver's framebuf
+(docs/design-driver-import.md, "Without LVGL"); the blocks that hand the drawing blocks to the OLED are not offered there. When a
+wired screen stays dark, the tab says why: no power, SDA or SCL not wired or swapped, a program on other pins or at another address
+(`src/screen-hint.ts`).
 
 ## Built: the 3D view and the constructor (2026-12-29)
 

@@ -1,3 +1,4 @@
+import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
 import type { DeviceSpec, DeviceState, Reach } from './types'
 
 /** What the hardware can tell a device about the pins. */
@@ -31,6 +32,13 @@ export interface Device {
     write(bytes: Uint8Array): void
     read(count: number): Uint8Array
   }
+  /**
+   * The program used an I2C bus, this device's or another.
+   * @param scl - the bus's clock pin
+   * @param sda - its data pin
+   * @param missed - the address it asked for when nothing answered, else null
+   */
+  busUsed?(scl: number, sda: number, missed: number | null): void
 }
 
 const gpioOf = (reach: Reach): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
@@ -227,7 +235,7 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
     else if (code === 0x22) Object.assign(window, { firstPage: a & 7, lastPage: b & 7, page: a & 7 })
     else if (code === 0x81) show({ contrast: a })
     else if (code === 0xa6 || code === 0xa7) show({ inverted: code === 0xa7 })
-    else if (code === 0xae || code === 0xaf) show({ on: code === 0xaf })
+    else if (code === 0xae || code === 0xaf) show({ on: code === 0xaf, why: code === 0xaf ? null : 'idle' })
     else if (code >= 0xb0 && code <= 0xb7) window.page = code & 7
     else if (code <= 0x0f) window.column = (window.column & 0xf0) | code
     else if (code <= 0x1f) window.column = (window.column & 0x0f) | ((code & 0x0f) << 4)
@@ -241,8 +249,22 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
       if (++window.page > window.lastPage) window.page = window.firstPage
     }
   }
-  const device: Device = { state: { on: false, inverted: false, contrast: 127, pixels: memory.slice() } }
-  if (scl !== null && sda !== null && isPowered(spec, wires)) {
+  const powered = isPowered(spec, wires)
+  const device: Device = {
+    state: {
+      on: false,
+      why: darkByWiring(spec, powered),
+      inverted: false,
+      contrast: 127,
+      pixels: memory.slice(),
+    },
+    busUsed: (busScl, busSda, missed) => {
+      if (device.state.on) return
+      const why = darkByCall(device.state.why as DarkReason, spec, { scl: busScl, sda: busSda, missed })
+      if (why !== device.state.why) show({ why })
+    },
+  }
+  if (scl !== null && sda !== null && powered) {
     device.i2c = {
       scl,
       sda,

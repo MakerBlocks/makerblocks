@@ -4,6 +4,7 @@
  * Board manifests may also carry informational descriptors the firmware reports (`display-128x128`, `buttons-2`,
  * `pins-4`, `fat-vfs`); those never satisfy a requirement and have no glyph.
  */
+import type { BoardManifest } from './types'
 
 /** Capability features, in the order the glyphs are rendered. */
 export const FEATURES: readonly string[] = Object.freeze([
@@ -54,6 +55,15 @@ export const isCapabilityFeature = (feature: string): boolean => FEATURES.includ
  */
 export const isBoardFeature = (feature: string): boolean =>
   isCapabilityFeature(feature) || BOARD_INFO_FEATURES.includes(feature) || INFORMATIONAL_FEATURE.test(feature)
+
+/**
+ * Whether a board has a feature, in any of its versions or firmware types.
+ * @param manifest - the manifest with its versions
+ * @param feature - a word of the vocabulary above
+ * @returns false when no version of it has the feature
+ */
+export const boardMayHave = (manifest: Pick<BoardManifest, 'features' | 'variants'>, feature: string): boolean =>
+  [manifest, ...(manifest.variants ?? [])].some(({ features }) => features?.includes(feature) === true)
 
 /**
  * The capability features of a list (manifest `features` or the board's live `info()` list), in vocabulary

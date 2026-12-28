@@ -903,7 +903,13 @@
         "gui.boardMenu.updateAvailable": "Hay una actualización",
         "gui.changeFirmware.reflash": "Volver a grabar",
         "gui.changeFirmware.keepsFiles": "Los archivos de la placa se conservan, incluido tu programa.",
-        "gui.changeFirmware.reflashKeeps": "«Volver a grabar» escribe de nuevo la misma versión, por ejemplo si la placa no funciona bien. Los archivos de la placa se conservan, incluido tu programa."
+        "gui.changeFirmware.reflashKeeps": "«Volver a grabar» escribe de nuevo la misma versión, por ejemplo si la placa no funciona bien. Los archivos de la placa se conservan, incluido tu programa.",
+        "gui.simulation.dark.address": "{name} sigue apagada: su dirección es {address} y el programa pregunta por otra.",
+        "gui.simulation.dark.idle": "{name} sigue apagada: el programa no la enciende. Usa el bloque que la prepara.",
+        "gui.simulation.dark.pins": "{name} sigue apagada: el programa usa I2C en otros pines que SDA {sda} y SCL {scl}.",
+        "gui.simulation.dark.power": "{name} sigue apagada: no recibe corriente. Conecta VCC a 3V3 y GND a GND.",
+        "gui.simulation.dark.swapped": "{name} sigue apagada: SDA y SCL están cambiados.",
+        "gui.simulation.dark.unwired": "{name} sigue apagada: SDA o SCL no está conectado a la placa."
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",
@@ -1710,7 +1716,7 @@
         "SHT3x on I2C [ENGINE] temperature (°C)": "temperatura (°C) del SHT3x en I2C [ENGINE]",
         "SHT3x on I2C [ENGINE] humidity (%)": "humedad (%) del SHT3x en I2C [ENGINE]",
         "turn SHT3x on I2C [ENGINE] heater [ONOFF]": "poner la calefacción del SHT3x en I2C [ENGINE] en [ONOFF]",
-        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.": "Una pantalla OLED SSD1306 de 128x64 en una interfaz I2C de la placa, como segunda pantalla o como pantalla de los bloques de dibujo, con el controlador de micropython-lib descargado de su repositorio.",
+        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen, or as the screen of the drawing blocks where the board has them, with micropython-lib's driver fetched from its repository.": "Una pantalla OLED SSD1306 de 128x64 en una interfaz I2C de la placa, como segunda pantalla, o como pantalla de los bloques de dibujo en las placas que los tienen, con el controlador de micropython-lib descargado de su repositorio.",
         "draw on the OLED on I2C [ENGINE] instead of the board's screen": "dibujar en la OLED de I2C [ENGINE] en vez de en la pantalla de la placa",
         "draw on the board's screen again": "volver a dibujar en la pantalla de la placa",
         "clear OLED on I2C [ENGINE]": "borrar la OLED de I2C [ENGINE]",

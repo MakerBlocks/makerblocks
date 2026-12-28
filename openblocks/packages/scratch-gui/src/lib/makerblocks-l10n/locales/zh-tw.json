@@ -903,7 +903,13 @@
         "gui.boardMenu.updateAvailable": "有可用的更新",
         "gui.changeFirmware.reflash": "重新燒錄",
         "gui.changeFirmware.keepsFiles": "開發板上的檔案會保留，包括你的程式。",
-        "gui.changeFirmware.reflashKeeps": "「重新燒錄」會再次寫入同一版本，例如在開發板運作不正常時使用。開發板上的檔案會保留，包括你的程式。"
+        "gui.changeFirmware.reflashKeeps": "「重新燒錄」會再次寫入同一版本，例如在開發板運作不正常時使用。開發板上的檔案會保留，包括你的程式。",
+        "gui.simulation.dark.address": "{name} 沒有顯示：它的位址是 {address}，但程式找的是另一個位址。",
+        "gui.simulation.dark.idle": "{name} 沒有顯示：程式沒有開啟它。請使用設定它的積木。",
+        "gui.simulation.dark.pins": "{name} 沒有顯示：程式使用的 I2C 腳位不是 SDA {sda} 和 SCL {scl}。",
+        "gui.simulation.dark.power": "{name} 沒有顯示：它沒有供電。請把 VCC 接到 3V3，GND 接到 GND。",
+        "gui.simulation.dark.swapped": "{name} 沒有顯示：SDA 和 SCL 接反了。",
+        "gui.simulation.dark.unwired": "{name} 沒有顯示：SDA 或 SCL 沒有接到開發板。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必須空著，不能連接。{a.note}",
@@ -1710,7 +1716,7 @@
         "SHT3x on I2C [ENGINE] temperature (°C)": "I2C [ENGINE] 上 SHT3x 的溫度 (°C)",
         "SHT3x on I2C [ENGINE] humidity (%)": "I2C [ENGINE] 上 SHT3x 的濕度 (%)",
         "turn SHT3x on I2C [ENGINE] heater [ONOFF]": "將 I2C [ENGINE] 上 SHT3x 的加熱器設為 [ONOFF]",
-        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.": "接在開發板 I2C 引擎上的 128x64 SSD1306 OLED，可以當作第二個螢幕，也可以當作繪圖積木的螢幕，驅動程式來自 micropython-lib，從它自己的儲存庫取得。",
+        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen, or as the screen of the drawing blocks where the board has them, with micropython-lib's driver fetched from its repository.": "接在開發板 I2C 引擎上的 128x64 SSD1306 OLED，可以當作第二個螢幕；在有繪圖積木的開發板上，也可以當作繪圖積木的螢幕。驅動程式來自 micropython-lib，從它自己的儲存庫取得。",
         "draw on the OLED on I2C [ENGINE] instead of the board's screen": "改在 I2C [ENGINE] 上的 OLED 繪圖，而不是開發板的螢幕",
         "draw on the board's screen again": "回到開發板的螢幕繪圖",
         "clear OLED on I2C [ENGINE]": "清除 I2C [ENGINE] 上的 OLED",

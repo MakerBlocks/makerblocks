@@ -903,7 +903,13 @@
         "gui.boardMenu.updateAvailable": "アップデートがあります",
         "gui.changeFirmware.reflash": "再書き込み",
         "gui.changeFirmware.keepsFiles": "プログラムを含むボード上のファイルは残ります。",
-        "gui.changeFirmware.reflashKeeps": "「再書き込み」は同じバージョンをもう一度書き込みます。ボードの調子が悪いときなどに使います。プログラムを含むボード上のファイルは残ります。"
+        "gui.changeFirmware.reflashKeeps": "「再書き込み」は同じバージョンをもう一度書き込みます。ボードの調子が悪いときなどに使います。プログラムを含むボード上のファイルは残ります。",
+        "gui.simulation.dark.address": "{name}は暗いままです。アドレスは{address}ですが、プログラムは別のアドレスを呼んでいます。",
+        "gui.simulation.dark.idle": "{name}は暗いままです。プログラムが電源を入れていません。準備のブロックを使ってください。",
+        "gui.simulation.dark.pins": "{name}は暗いままです。プログラムのI2Cは、SDA {sda}、SCL {scl}とは別のピンを使っています。",
+        "gui.simulation.dark.power": "{name}は暗いままです。電源がありません。VCCを3V3に、GNDをGNDにつないでください。",
+        "gui.simulation.dark.swapped": "{name}は暗いままです。SDAとSCLが逆につながっています。",
+        "gui.simulation.dark.unwired": "{name}は暗いままです。SDAかSCLがボードにつながっていません。"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",
@@ -1710,7 +1716,7 @@
         "SHT3x on I2C [ENGINE] temperature (°C)": "I2C [ENGINE] の SHT3x の温度（°C）",
         "SHT3x on I2C [ENGINE] humidity (%)": "I2C [ENGINE] の SHT3x の湿度（%）",
         "turn SHT3x on I2C [ENGINE] heater [ONOFF]": "I2C [ENGINE] の SHT3x のヒーターを [ONOFF] にする",
-        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen or as the screen of the drawing blocks, with micropython-lib's driver fetched from its repository.": "ボードの I2C エンジンにつなぐ 128x64 の OLED SSD1306。2つ目の画面として、または描画ブロックの画面として使えます。ドライバーは micropython-lib のもので、そのリポジトリから取ってきます。",
+        "A 128x64 SSD1306 OLED on an I2C engine of the board, as a second screen, or as the screen of the drawing blocks where the board has them, with micropython-lib's driver fetched from its repository.": "ボードの I2C エンジンにつなぐ 128x64 の OLED SSD1306。2つ目の画面として、また描画ブロックのあるボードではその画面として使えます。ドライバーは micropython-lib のもので、そのリポジトリから取ってきます。",
         "draw on the OLED on I2C [ENGINE] instead of the board's screen": "ボードの画面のかわりに I2C [ENGINE] の OLED にかく",
         "draw on the board's screen again": "ボードの画面にもどしてかく",
         "clear OLED on I2C [ENGINE]": "I2C [ENGINE] の OLED を消す",

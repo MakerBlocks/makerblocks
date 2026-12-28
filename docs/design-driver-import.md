@@ -249,8 +249,8 @@ C3, the LCD BOX and the AMOLED, kept in NVS by `makerblocks_settings` like the o
 The blocks ("draw on the OLED on I2C [ENGINE] instead of the board's screen" / "draw on the board's screen again")
 switch while the program runs and override the setting: once a `use()` has run, the setting does nothing more. A
 program that has no attached display, or never sets one up, starts on the board's screen whatever the setting says.
-The LCD BOX and the AMOLED have the setting for when a display pack lists them; today `drv-ssd1306` lists only the
-C3 (the S3 manifests have no I2C engine yet). The AI Dog has no setting: its own screen is an OLED (SSD1306
+The LCD BOX and the AMOLED have the setting for when a display pack lists them; of the boards with a screen, `drv-ssd1306`
+lists only the C3 today (the S3 manifests have no I2C engine yet). The AI Dog has no setting: its own screen is an OLED (SSD1306
 128x64, `oled.py`), its firmware has no `makerblocks_settings`, and it has no I2C engine for a second display.
 
 The OLED pack does not request the setting through `targets[board].settings`. Only the MakeCode importer fills
@@ -303,6 +303,13 @@ pages an LVGL area touches are sent, and `refresh()` is the LVGL refresh of that
 
 **micro:bit.** No LVGL: a display part there gets only the simple blocks (text, line, rectangle, clear) on the
 driver's `framebuf`, if `framebuf` and the driver fit; the micro:bit firmware has no `framebuf` today.
+
+**Without LVGL** (the S3 and C6 development boards; `compat/plain/makerblocks_screens.py`, chosen by
+`compatTarget(manifest)`). The same `Screen` with the same methods, drawn by the driver's own `framebuf` functions: text
+has its one 8x8 font. What a few blocks change goes out together 20 ms later, only the pages they touch, so clearing and
+drawing again does not flicker. These boards have no drawing blocks, so there is no `use()`: a pack's block can name
+features of its own (`requires: ["lvgl"]` in `blocks.json`), and on a board without them it is not in the palette. Host test:
+`board-firmware/tests/compat_screens_plain.py`; not tried on a board yet.
 
 **Done in this version.** ADDITIONAL and PRIMARY for the SSD1306 128x64 on the C3 (the `drv-ssd1306` pack). Checked
 on the C3 with files only (no flashing) and no OLED attached: against a fake OLED the generated program draws (214

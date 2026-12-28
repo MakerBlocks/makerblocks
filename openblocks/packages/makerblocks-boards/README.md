@@ -334,7 +334,8 @@ project saves and what an upload runs.
 dropdown field on the block itself (read with `${NAME:field}`); a menu with `acceptReporters`
 becomes a value input holding a menu shadow block (`<deviceId>_<category>_menu_<menu>`), read
 with `${NAME}`. `default` is the value the palette pre-fills. Reporter blocks may set
-`disableMonitor: true`. A block may carry `notes` (free text).
+`disableMonitor: true`. A block may carry `notes` (free text) and `requires` (features it needs beyond its
+pack's: on a board without one it is not in the palette, and in a program it blocks the upload).
 
 ### Python (`python`)
 
@@ -625,7 +626,8 @@ The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULE
 `makerblocks_time` (`time` plus `monotonic()`) and `makerblocks_parts` (installs `makerblocks_time` as `time` when the
 built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`), and
 `makerblocks_screens` (an attached display as an LVGL screen of its own, for the drawing blocks or beside the board's
-screen). A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `makerblocks_parts` needs
+screen). `compatTarget(manifest)` names the variant a board gets: `microbit`, `plain` for a board whose firmware has no
+LVGL (`compat/plain/`: `makerblocks_screens` draws with the driver's framebuf), or none. A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `makerblocks_parts` needs
 `makerblocks_time` and `busio`). Its host tests are `board-firmware/tests/compat_layer.py` and `compat_screens.py`;
 `tools/driver-import/boardcheck` runs the curated packs on a board against fake devices.
 

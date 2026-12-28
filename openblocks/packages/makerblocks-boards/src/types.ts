@@ -628,6 +628,8 @@ export interface BoardBlock {
   disableMonitor?: boolean
   /** Free-form note kept with the block (legacy quirks, for instance). */
   notes?: string
+  /** Features it needs beyond its pack's: on a board without one it is not in the palette and blocks an upload. */
+  requires?: string[]
   /** Pin-plan role of the block (enable blocks, blocks needing a sound output). */
   engine?: BoardBlockEngine
   python: BoardBlockPython

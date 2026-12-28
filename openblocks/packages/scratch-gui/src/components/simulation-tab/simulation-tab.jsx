@@ -9,6 +9,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
+import CircuitNotes from './circuit-notes.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
@@ -624,6 +625,10 @@ const SimulationTab = props => {
                     missing={missing}
                     notSimulated={circuit.notSimulated}
                     problems={problems}
+                />
+                <CircuitNotes
+                    circuit={circuit}
+                    view={view}
                 />
                 <Console
                     error={view.error}

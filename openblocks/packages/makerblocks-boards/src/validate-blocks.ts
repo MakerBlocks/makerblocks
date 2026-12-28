@@ -1,4 +1,5 @@
 import { boundedNumberType, supportedRangesText } from './argument-types'
+import { FEATURES } from './features'
 import { parseTemplate, TemplateSyntaxError } from './template'
 import {
   PY_ORDER_NAMES,
@@ -54,6 +55,7 @@ const BLOCK_KEYS = [
   'gives',
   'disableMonitor',
   'notes',
+  'requires',
   'engine',
   'python',
 ]
@@ -332,6 +334,9 @@ function checkBlock(c: Checker, path: string, value: unknown, ctx: BlockContext)
   if (b.gives !== undefined && b.blockType !== 'reporter') c.fail(`${path}.gives`, 'only a reporter gives a value')
   c.boolean(`${path}.disableMonitor`, b.disableMonitor, false)
   c.string(`${path}.notes`, b.notes, false)
+  c.stringArray(`${path}.requires`, b.requires, false)?.forEach((feature, i) => {
+    if (!FEATURES.includes(feature)) c.fail(`${path}.requires[${i}]`, `unknown feature "${feature}"`)
+  })
 
   const argNames = checkArguments(c, `${path}.arguments`, b.arguments, ctx)
   const menuArgs = menuArgumentNames(b.arguments)

@@ -293,6 +293,11 @@
         "notes": {
           "type": "string"
         },
+        "requires": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Features this block needs beyond its pack's: on a board without one it is not in the palette."
+        },
         "engine": {
           "type": "object",
           "additionalProperties": false,

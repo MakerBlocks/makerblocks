@@ -63,6 +63,17 @@ describe('loadBundledPacks', () => {
     expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
   })
 
+  test('the OLED pack: a board without LVGL has no blocks that switch the drawing blocks to the OLED', () => {
+    const { blocks } = getBundledPack('drv-ssd1306')
+    const shown = (id) =>
+      toDeviceInfo(getBundledBoard(id).manifest, blocks)[0]
+        .blocks.filter((block) => !block.hideFromPalette)
+        .map((block) => block.opcode ?? block)
+    const drawing = ['clear', 'text', 'line', 'rect', '---', 'brightness', 'invertColours']
+    expect(shown('spotpear-c3-minitv-144')).toEqual(['setup', '---', 'useOled', 'useBoard', '---', ...drawing])
+    expect(shown('esp32-s3-devkitc-1')).toEqual(['setup', '---', ...drawing])
+  })
+
   test('the e-paper pack: the setup block, the HAT and the driver know the same panels; the block fits both HATs', () => {
     const pack = getBundledPack('drv-epaper')
     const [category] = pack.blocks.categories

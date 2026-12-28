@@ -60,6 +60,36 @@ describe('the Simulation tab', () => {
             'The program cannot run yet:Servo 1 SIG is not wiredTwo blocks use IO5');
     });
 
+    test('a screen that stays dark: why, once it is sure', () => {
+        const circuit = Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {
+            devices: [{
+                id: 'oled-1',
+                is: 'ssd1306',
+                module: 'ssd1306',
+                name: 'OLED 1',
+                pins: {SDA: {gpio: 9, ohms: 0}, SCL: {gpio: 8, ohms: 0}},
+                settings: {width: 128, address: 0x3c}
+            }]
+        });
+        const noteFor = (state, status) => {
+            const {queryByTestId, unmount} = show({
+                circuit,
+                view: Object.assign({}, view, {states: {'oled-1': state}, status})
+            });
+            const note = queryByTestId('simulation-circuit-note');
+            const text = note && note.textContent;
+            unmount();
+            return text;
+        };
+        expect(noteFor({on: false, why: 'swapped'}, 'running')).toBe(
+            'OLED 1 stays dark: SDA and SCL are the wrong way round.');
+        expect(noteFor({on: false, why: 'address'}, 'running')).toContain('its address is 0x3C');
+        expect(noteFor({on: false, why: 'pins'}, 'ended')).toContain('other pins than SDA IO9 and SCL IO8');
+        expect(noteFor({on: false, why: 'idle'}, 'running')).toBe(null);
+        expect(noteFor({on: false, why: 'idle'}, 'ended')).toContain('the program does not switch it on');
+        expect(noteFor({on: true, why: null}, 'running')).toBe(null);
+    });
+
     test('the button on the board is held by a pointer or a key', () => {
         const {getByRole, handlers} = show();
         const boot = getByRole('button', {name: 'BOOT'});
