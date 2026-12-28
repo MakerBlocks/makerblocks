@@ -73,6 +73,17 @@ BOARDS = {
         "sound_led": [1, 3, 4],  # the UART (number, TX, RX) open while the LED is written
         "split": "box_split.py",
     },
+    "aidog": {
+        "name": "ESP32-S3 AI Dog",
+        "kind": "esp32",
+        "match": "S3 AI Dog",
+        "board_id": "spotpear-s3-ai-dog",
+        "arch": "xtensawin",
+        "display": "display-128x64",
+        "pin": None,  # no pins to connect anything to
+        "sen55_i2c": None,  # a default I2C, the screen's bus (IO41/IO42)
+        "split": None,
+    },
     "amoled": {
         "name": "S3 AMOLED",
         "kind": "esp32",
@@ -682,7 +693,7 @@ class Session:
             t = res.get("sen55_temperature", res.get("sen55_temperature_error"))
             e = res.get("sen55_temperature_last_error", "")
             ok = t == "nan" and "Device Status Error" in e
-            if self.prof["sen55_i2c"] is None and self.board == "amoled":
+            if self.prof["pin"] is None and self.prof["sen55_i2c"] is None:
                 r.line("MEAS", prefix + ".sen55", "%s (%s)" % (t, e))
             else:
                 r.check(prefix + ".sen55", ok, "temperature %s, last_error %r (no sensor: nan, Device Status Error)" % (t, e))

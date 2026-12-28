@@ -51,6 +51,7 @@ with the other tool tests (`python3 -m pytest -q tests` in `board-firmware/tools
 | Board | `run.sh` name | Chip, `.mpy` arch | Port (USB name in `/dev/serial/by-id`) | Tested here 2026-12-17 |
 |---|---|---|---|---|
 | C3 MiniTV 1.44 | `c3` | ESP32-C3, rv32imc | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` (USB-Serial-JTAG) | info, abi, natmod, bench |
+| ESP32-S3 AI Dog | `aidog` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, bench, `device/dog.py` (2026-12-28) |
 | S3 LCD 1.28 BOX | `box` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | info, abi, natmod, bench |
 | S3 AMOLED 1.43 | `amoled` | ESP32-S3, xtensawin | `usb-Espressif_USB_JTAG_serial_debug_unit_<MAC>-if00` | no (not connected) |
 | micro:bit V2 | `microbit` | nRF52833 | `usb-Arm_BBC_micro:bit_CMSIS-DAP_<serial>-if01` (DAPLink) | info |
@@ -64,6 +65,12 @@ port's device (`ttyACM0`), whatever path you give.
 The AMOLED has no header pins (`PIN_MAP` is empty), so `natmod` skips the IR and ds18b20 checks there
 and only reports sen55; it has no `bench` split script. Its suites were written from the board's
 modules but have not run on the board yet.
+
+### The AI Dog
+
+The AI Dog's own parts (screen, lights, speaker heard by the microphone, battery, touch button) have a script that is run
+by hand, under the lock: `with-lock.sh ttyACM2 dog -- mpremote connect /dev/ttyACM2 resume run device/dog.py`. It
+moves the legs only when a line `ARGS = {"sound": True, "legs": True}` is put before it: hold the dog up for that.
 
 ## Setting up
 
