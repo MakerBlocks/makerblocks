@@ -16,6 +16,9 @@ const MODAL_TIPS_LIBRARY = 'tipsLibrary';
 const MODAL_UPLOAD_PROGRESS = 'uploadProgress';
 const MODAL_DEVICE_LIBRARY = 'deviceLibrary';
 const MODAL_FILE_MANAGER = 'fileManager'; // MakerBlocks: files and assets on the board
+// MakerBlocks: the archive of My Blocks (docs/design-my-blocks-archive.md)
+const MODAL_ADD_MY_BLOCKS = 'addMyBlocks';
+const MODAL_EXPORT_MY_BLOCKS = 'exportMyBlocks';
 
 const initialState = {
     [MODAL_BACKDROP_LIBRARY]: false,
@@ -32,6 +35,8 @@ const initialState = {
     [MODAL_UPLOAD_PROGRESS]: false,
     [MODAL_DEVICE_LIBRARY]: false,
     [MODAL_FILE_MANAGER]: false,
+    [MODAL_ADD_MY_BLOCKS]: false,
+    [MODAL_EXPORT_MY_BLOCKS]: false,
     // OpenBlock / MakerBlocks: the install the upload window shows (lib/boards/firmware-install.js), null for a program
     uploadProgressFirmware: null,
     // OpenBlock / MakerBlocks: the MakeCode extension the pack library imports as it opens (`makecodeImport` of
@@ -164,6 +169,10 @@ const closeTipsLibrary = function () {
 const closeConnectionModal = function () {
     return closeModal(MODAL_CONNECTION);
 };
+const openAddMyBlocks = () => openModal(MODAL_ADD_MY_BLOCKS);
+const closeAddMyBlocks = () => closeModal(MODAL_ADD_MY_BLOCKS);
+const openExportMyBlocks = () => openModal(MODAL_EXPORT_MY_BLOCKS);
+const closeExportMyBlocks = () => closeModal(MODAL_EXPORT_MY_BLOCKS);
 export {
     reducer as default,
     initialState as modalsInitialState,
@@ -194,5 +203,9 @@ export {
     closeUploadProgress,
     closeDeviceLibrary,
     openFileManager,
-    closeFileManager
+    closeFileManager,
+    openAddMyBlocks,
+    closeAddMyBlocks,
+    openExportMyBlocks,
+    closeExportMyBlocks
 };

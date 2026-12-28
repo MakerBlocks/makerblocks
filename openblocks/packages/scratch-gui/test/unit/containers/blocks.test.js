@@ -10,6 +10,7 @@ describe('Blocks container onWorkspaceUpdate', () => {
             onWorkspaceMetricsChange: jest.fn(),
             onCodeNeedUpdateDebounced: jest.fn(),
             defineCategoryBlocks: jest.fn(),
+            defineOtherBoard: Blocks.prototype.defineOtherBoard,
             toolboxUpdateChangeListener: jest.fn(),
             props: {
                 vm: {editingTarget: null, otherBoardsInProject: () => []},
@@ -86,5 +87,30 @@ describe('Blocks container onWorkspaceUpdate', () => {
         Blocks.prototype.onWorkspaceUpdate.call(instance, {xml: '<xml/>'});
 
         expect(definedWhenDrawn).toEqual([category]);
+    });
+});
+
+describe('Blocks container: the My Blocks category', () => {
+    test('has the archive\'s buttons after "Make a Block", in the editor\'s language', () => {
+        const element = type => document.createElement(type);
+        const makeABlock = element('button');
+        const call = element('block');
+        const instance = {
+            ScratchBlocks: {ScratchProcedures: {getProceduresCategory: () => [makeABlock, call]}},
+            props: {
+                messages: {'gui.makerblocks.myBlocks.exportButton': 'Exportieren'},
+                onOpenAddMyBlocks: jest.fn(),
+                onOpenExportMyBlocks: jest.fn()
+            }
+        };
+        const workspace = {registerButtonCallback: jest.fn()};
+        const contents = Blocks.prototype.getProceduresCategory.call(instance, workspace);
+        expect(contents[0]).toBe(makeABlock);
+        expect(contents[3]).toBe(call);
+        expect(contents.slice(1, 3).map(button => button.getAttribute('text')))
+            .toEqual(['+ Add from archive', 'Exportieren']);
+        const callbacks = new Map(workspace.registerButtonCallback.mock.calls);
+        expect(contents.slice(1, 3).map(button => callbacks.get(button.getAttribute('callbackKey'))))
+            .toEqual([instance.props.onOpenAddMyBlocks, instance.props.onOpenExportMyBlocks]);
     });
 });
