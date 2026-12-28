@@ -323,6 +323,8 @@ test('driversForProgram: the drivers of the packs a program imports, in /lib/', 
     t.same(driversForProgram(vm.runtime, C3, 'import sensors, pixels as l\n').map(d => d.path),
         ['/lib/pixels.py', '/lib/sensors.py']);
     t.same(driversForProgram(vm.runtime, C3, 'print(1)\n'), []);
+    t.same(vm.programDrivers(program).map(d => d.path), ['/lib/pixels.py'], 'for the loaded board');
+    t.same(new VirtualMachine().programDrivers(program), [], 'no board, no drivers');
     t.same(driversForProgram(vm.runtime, 'spotpear-s3-amoled-143', 'import pixels\nimport sensors\n')
         .map(d => d.pack), ['c3-header-neopixel'], 'only packs for that board');
     t.equal(programImports('from sensors.sub import x', 'sensors'), true);

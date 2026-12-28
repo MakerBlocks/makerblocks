@@ -2,6 +2,7 @@
 export interface MicroPython {
   FS: { writeFile(path: string, text: string): void; mkdirTree(path: string): void }
   registerJsModule(name: string, module: object): void
+  runPython(code: string): unknown
   runPythonAsync(code: string): Promise<unknown>
 }
 
@@ -15,6 +16,8 @@ export function loadMicroPython(options: {
     wait(until: number): Promise<boolean>
     yield(): Promise<void>
   }
-  stdout?: (line: string) => void
-  stderr?: (line: string) => void
+  /** false: `stdout` and `stderr` get the bytes as they come. */
+  linebuffer: false
+  stdout: (bytes: Uint8Array) => void
+  stderr: (bytes: Uint8Array) => void
 }): Promise<MicroPython>

@@ -5,6 +5,10 @@ size: [25.5, 5, 62.7]
 shape:
   - { box: [25.5, 1.6, 62.7], at: [0, 0.8, 0], color: '#1c1c1c' }
   - { box: [18, 3.2, 25.5], at: [0, 3.2, -18], color: '#c4ccd6' }
+  - { box: [2.5, 2.5, 55.9], at: [-11.4, 2.8, 0], color: '#3a3f4b' }
+  - { box: [2.5, 2.5, 55.9], at: [11.4, 2.8, 0], color: '#3a3f4b' }
+  - { box: [8, 3, 6], at: [-5, 3.1, 28.8], color: '#aeb7c2' }
+  - { box: [8, 3, 6], at: [5, 3.1, 28.8], color: '#aeb7c2' }
 modules:
   led:
     use: rgb-led
@@ -14,5 +18,5 @@ modules:
   boot:
     use: key
     name: BOOT
-    at: [8, 1.6, 26]
+    at: [5, 1.6, 20]
     connect: { A: 0, B: gnd }

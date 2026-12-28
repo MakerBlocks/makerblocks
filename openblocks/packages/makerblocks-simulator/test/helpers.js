@@ -13,6 +13,7 @@ export const circuitWith = (devices, pulls = {}) => ({
   board: 'esp32-s3-devkitc-1',
   devices: devices.map((device) => ({ module: device.is, name: device.id, settings: {}, ...device })),
   pulls,
+  settings: {},
   notSimulated: [],
 })
 
@@ -28,18 +29,20 @@ export const circuitWith = (devices, pulls = {}) => ({
  */
 export const run = (circuit, program, { speed = Infinity, files = {}, act = () => {} } = {}) =>
   new Promise((resolve) => {
-    const result = { printed: [], states: {}, log: [], floating: [] }
+    const result = { text: '', states: {}, log: [], floating: [] }
     const port = {
       onmessage: null,
       postMessage: (message) => {
-        if (message.is === 'print') result.printed.push(message.text)
+        if (message.is === 'print') result.text += message.text
         if (message.is === 'floating') result.floating.push(message.gpio)
         if (message.is === 'states') {
           Object.assign(result.states, message.states)
           result.log.push(message)
         }
         act((data) => port.onmessage({ data }), message, result)
-        if (message.is === 'ended') resolve({ ...result, end: message })
+        if (message.is === 'ended') {
+          resolve({ ...result, printed: result.text.split('\n').slice(0, -1), end: message })
+        }
       },
     }
     serveSimulator(port)

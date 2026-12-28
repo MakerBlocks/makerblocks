@@ -1053,6 +1053,17 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / MakerBlocks: the drivers of the project's packs that a program needs on the loaded board, as an
+     * upload writes them.
+     * @param {string} code - the program
+     * @returns {Array.<object>} see `driversForProgram` (devices/drivers.js); empty without a board
+     */
+    programDrivers (code) {
+        const {board} = this.boardSettings();
+        return board ? require('./devices/drivers').driversForProgram(this.runtime, board.id, code) : [];
+    }
+
+    /**
      * OpenBlock / MakerBlocks: save what the person chose in the Board settings: on the connected board what the board
      * keeps (it restarts with its program), in this browser its network, in the project the rest. Nothing is kept when
      * the board does not take it.

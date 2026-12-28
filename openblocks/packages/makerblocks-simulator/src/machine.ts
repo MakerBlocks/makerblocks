@@ -215,6 +215,9 @@ export class Machine {
     reset: () => {
       this.resetAsked = true
     },
+    // whether something can still call the program: a timer, or a pin it watches
+    listening: (): boolean =>
+      !this.resetAsked && (this.#timers.size > 0 || Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {

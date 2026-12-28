@@ -21,6 +21,8 @@ export interface DeviceSpec {
 export interface Circuit {
   board: string
   devices: DeviceSpec[]
+  /** The board's settings that say where something is wired: setting id -> value. */
+  settings: Record<string, string>
   /** GPIO -> the supply a resistor pulls it to. */
   pulls: Record<number, number>
   /** Names of wired parts the simulator has no behaviour for. */
@@ -41,6 +43,7 @@ export type ToWorker =
 export type FromWorker =
   | { is: 'running' }
   | { is: 'states'; t: number; states: Record<string, DeviceState> }
+  /** What was printed since the last one; may end in the middle of a line. */
   | { is: 'print'; t: number; text: string }
   | { is: 'floating'; t: number; gpio: number }
   | { is: 'ended'; t: number; error: string | null; reset: boolean }

@@ -1,0 +1,81 @@
+import React from 'react';
+import {fireEvent} from '@testing-library/react';
+import {buildCircuit} from '@makerblocks/simulator';
+
+import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
+import {litPath} from '../../../src/components/simulation-tab/module-view.jsx';
+import SimulationTab from '../../../src/components/simulation-tab/simulation-tab.jsx';
+
+const now = () => 1500;
+const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
+const show = props => {
+    const handlers = Object.fromEntries(['onChooseBoard', 'onPause', 'onRun', 'onSet', 'onSpeed', 'onStop']
+        .map(name => [name, jest.fn()]));
+    return Object.assign(renderWithIntl(<SimulationTab
+        boardName="DevKit"
+        circuit={buildCircuit('esp32-s3-devkitc-1', null)}
+        missing={[]}
+        now={now}
+        speed={1}
+        supported={['DevKit', 'Other']}
+        view={view}
+        {...handlers}
+        {...props}
+    />), {handlers});
+};
+
+describe('the Simulation tab', () => {
+    test('a board it does not know: which ones it does', () => {
+        const {container, getByRole, handlers} = show({boardName: 'Watch', circuit: null});
+        expect(container.textContent).toContain('Watch cannot be simulated yet');
+        expect(container.textContent).toContain('DevKit, Other');
+        fireEvent.click(getByRole('button'));
+        expect(handlers.onChooseBoard).toHaveBeenCalledTimes(1);
+    });
+
+    test('the button on the board is held by a pointer or a key', () => {
+        const {getByRole, handlers} = show();
+        const boot = getByRole('button', {name: 'BOOT'});
+        fireEvent.pointerDown(boot);
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/boot', {pressed: true});
+        fireEvent.keyDown(boot, {key: 'a'});
+        expect(handlers.onSet).toHaveBeenCalledTimes(1);
+        fireEvent.keyDown(boot, {key: ' '});
+        expect(handlers.onSet).toHaveBeenCalledTimes(2);
+    });
+
+    test('a held button is let go once', () => {
+        const {getByRole, handlers} = show({view: Object.assign({}, view, {states: {'board/boot': {pressed: true}}})});
+        const boot = getByRole('button', {name: 'BOOT'});
+        expect(boot.getAttribute('aria-pressed')).toBe('true');
+        fireEvent.pointerUp(boot);
+        expect(handlers.onSet).toHaveBeenCalledWith('board/boot', {pressed: false});
+    });
+
+    test('run and stop, the notes and the error', () => {
+        const stopped = show({isRealtimeMode: true, missing: ['radio']});
+        fireEvent.click(stopped.getByTestId('simulation-run'));
+        expect(stopped.handlers.onRun).toHaveBeenCalledTimes(1);
+        expect(stopped.container.textContent).toContain('set the program mode to Upload');
+        expect(stopped.container.textContent).toContain('radio');
+        stopped.unmount();
+        const running = show({view: Object.assign({}, view, {status: 'running', floating: [5]})});
+        expect(running.container.textContent).toContain('IO5');
+        fireEvent.click(running.getByTestId('simulation-pause'));
+        expect(running.handlers.onPause).toHaveBeenCalledWith(true);
+        fireEvent.click(running.getByTestId('simulation-stop'));
+        expect(running.handlers.onStop).toHaveBeenCalledTimes(1);
+        running.unmount();
+        const failed = show({view: Object.assign({}, view, {status: 'ended', text: 'one\n', error: 'NameError'})});
+        expect(failed.getByTestId('simulation-console').textContent).toBe('one\nNameError');
+        expect(failed.getByTestId('simulation-status').textContent).toBe('The program stopped with an error');
+    });
+
+    test('a screen’s lit pixels become runs', () => {
+        const pixels = new Uint8Array(16);
+        pixels.set([1, 1, 0, 2], 0);
+        pixels[15] = 128;
+        expect(litPath(pixels, 8, false)).toBe('M0 0.5h2M3 1.5h1M7 15.5h1');
+        expect(litPath(new Uint8Array(8), 8, true)).toHaveLength(8 * 'M0 0.5h8'.length);
+    });
+});

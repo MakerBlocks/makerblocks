@@ -19,7 +19,8 @@ const boardFiles: Partial<Record<string, () => Promise<unknown>>> = import.meta.
  * @param options.board - the id of the board it was made for
  * @param options.program - the text of main.py
  * @param options.files - further modules: name -> text
- * @param options.onPrint - called with each line the program prints
+ * @param options.settings - the board's settings its modules read
+ * @param options.onPrint - called with what the program prints, piece by piece
  * @returns how it ended
  */
 export async function runProgram(
@@ -28,17 +29,23 @@ export async function runProgram(
     board: Circuit['board']
     program: string
     files?: Record<string, string>
+    settings?: Record<string, string>
     onPrint: (text: string) => void
   },
 ): Promise<RunResult> {
   const load = boardFiles[`./generated/boards/${options.board}.json`]
   if (!load) throw new Error(`simulator: no board "${options.board}"`)
   const { default: board } = (await load()) as { default: Record<string, string> }
+  const decoder = new TextDecoder()
+  const onOutput = (bytes: Uint8Array) => {
+    options.onPrint(decoder.decode(bytes, { stream: true }))
+  }
   const micropython = await loadMicroPython({
     heapsize: 4 * 1024 * 1024,
     sim: machine.interpreter,
-    stdout: options.onPrint,
-    stderr: options.onPrint,
+    linebuffer: false,
+    stdout: onOutput,
+    stderr: onOutput,
   })
   micropython.registerJsModule('_sim', machine.python)
   for (const [name, text] of Object.entries({ ...board, ...options.files, 'main.py': options.program })) {
@@ -49,9 +56,16 @@ export async function runProgram(
   // A plain traceback of main.py, without the lines of this start.
   const start =
     'import sys\nsys.path[:] = ["/", "/lib"]\nexec(compile(open("/main.py").read(), "main.py", "exec"), globals())\n'
+  for (const [id, value] of Object.entries(options.settings ?? {})) {
+    micropython.runPython(
+      `import makerblocks_settings\nmakerblocks_settings.set(${JSON.stringify(id)}, ${JSON.stringify(value)})`,
+    )
+  }
   machine.clock.restart()
   try {
     await micropython.runPythonAsync(start)
+    // A board goes on answering interrupts and timers after the last line of its program.
+    await micropython.runPythonAsync('import time, _sim\nwhile _sim.listening():\n  time.sleep_ms(50)')
     return { error: null, reset: machine.resetAsked }
   } catch (error) {
     const text = String((error as Error).message || error).trim()

@@ -45,6 +45,7 @@ describe('buildCircuit', () => {
     ])
     const moved = buildCircuit(BOARD, null, { 'led-pin': 38 })
     expect(deviceOf(moved, 'board/led').pins.DIN).toEqual({ gpio: 38, ohms: 0 })
+    expect(moved.settings).toEqual({ 'led-pin': '38' })
   })
 
   test('a servo, a knob and a screen reach their pins and supplies', () => {

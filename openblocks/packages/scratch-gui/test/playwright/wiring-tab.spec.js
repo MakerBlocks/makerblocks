@@ -43,9 +43,9 @@ const openWiringOnC3 = async page => {
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
-    // The Wiring tab is the last of the editor's tabs (Code, Costumes, Sounds, Wiring).
+    // The editor's tabs: Code, Costumes, Sounds, Wiring, Simulation.
     await page.getByRole('tablist').getByRole('tab')
-        .last()
+        .nth(3)
         .click();
     await expect(page.locator('[data-part="board"]').first()).toBeVisible();
     return pageErrors;
@@ -226,7 +226,7 @@ test.describe('The Wiring tab', () => {
             `${SERVO}:SIG - board:P0`
         ]);
         await page.getByRole('tablist').getByRole('tab')
-            .last()
+            .nth(3)
             .click();
         await expect(pad(page, 'board:P20')).toBeVisible();
         await expect(pad(page, 'board:IO1')).toHaveCount(0);

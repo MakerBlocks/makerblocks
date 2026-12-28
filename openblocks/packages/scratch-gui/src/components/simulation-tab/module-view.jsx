@@ -1,0 +1,373 @@
+/**
+ * OpenBlock / MakerBlocks: a module of the simulator seen from above (docs/design-simulation.md): its bodies, the
+ * modules on it, and at its spots what its device does. One SVG unit is a millimetre.
+ */
+import PropTypes from 'prop-types';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {MODULES, servoAngle} from '@makerblocks/simulator';
+
+import styles from './simulation-tab.css';
+
+/** How far a servo's arm reaches from its spindle, in millimetres. */
+const ARM = 14;
+
+/** A spot of a module, and the state of the device at it. */
+const SPOT = {
+    spot: PropTypes.objectOf(PropTypes.any).isRequired,
+    state: PropTypes.objectOf(PropTypes.any).isRequired
+};
+
+/**
+ * The colour a light of 0 to 255 per colour has to the eye: a WS2812 at 20 is well visible.
+ * @param {Array<number>} rgb - red, green, blue
+ * @returns {string} a CSS colour
+ */
+const seenColour = rgb => `rgb(${rgb.map(c => Math.round(255 * Math.pow(c / 255, 1 / 2.2))).join(',')})`;
+
+/**
+ * The lit pixels of a screen as an SVG path, one stroke per run.
+ * @param {Uint8Array} pixels - a byte for eight pixels one above the other
+ * @param {number} width - pixels per row
+ * @param {boolean} inverted - the dark ones are lit
+ * @returns {string} the path, in pixels
+ */
+const litPath = (pixels, width, inverted) => {
+    const rows = (pixels.length / width) * 8;
+    let path = '';
+    for (let y = 0; y < rows; y++) {
+        const [start, bit] = [(y >> 3) * width, 1 << (y & 7)];
+        for (let x = 0, from = -1; x <= width; x++) {
+            const lit = x < width && Boolean(pixels[start + x] & bit) !== inverted;
+            if (lit && from < 0) from = x;
+            if (!lit && from >= 0) {
+                path += `M${from} ${y + 0.5}h${x - from}`;
+                from = -1;
+            }
+        }
+    }
+    return path;
+};
+
+const Glow = ({colour, x, y, r, strength}) => (strength > 0 ? (
+    <g opacity={strength}>
+        <circle
+            className={styles.glow}
+            cx={x}
+            cy={y}
+            fill={colour}
+            r={r * 2.2}
+        />
+        <circle
+            cx={x}
+            cy={y}
+            fill={colour}
+            r={r}
+        />
+    </g>
+) : null);
+Glow.propTypes = {
+    colour: PropTypes.string.isRequired,
+    r: PropTypes.number.isRequired,
+    strength: PropTypes.number.isRequired,
+    x: PropTypes.number.isRequired,
+    y: PropTypes.number.isRequired
+};
+
+const Lights = ({spot, state}) => {
+    const [x, , y] = spot.at;
+    if (!state.colours) {
+        return (
+            <Glow
+                colour="#ff6a55"
+                r={2}
+                strength={Math.pow(state.brightness || 0, 1 / 2.2)}
+                x={x}
+                y={y}
+            />
+        );
+    }
+    const step = spot.step || [0, 0, 0];
+    return state.colours.map((rgb, i) => (
+        <Glow
+            colour={seenColour(rgb)}
+            key={i}
+            r={1.7}
+            strength={rgb.some(c => c > 0) ? 1 : 0}
+            x={x + (step[0] * i)}
+            y={y + (step[2] * i)}
+        />
+    ));
+};
+Lights.propTypes = SPOT;
+
+const PushButton = ({name, onChange, spot, state}) => {
+    const [x, , y] = spot.at;
+    const [width, height] = spot.size;
+    const pressed = state.pressed === true;
+    const press = useCallback(event => {
+        if (event.type === 'keydown') {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            if (event.repeat) return;
+        } else if (event.currentTarget.setPointerCapture) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+        }
+        onChange({pressed: true});
+    }, [onChange]);
+    const release = useCallback(() => {
+        if (pressed) onChange({pressed: false});
+    }, [onChange, pressed]);
+    return (
+        <g
+            aria-label={name}
+            aria-pressed={pressed}
+            className={styles.pushButton}
+            role="button"
+            tabIndex="0"
+            onBlur={release}
+            onKeyDown={press}
+            onKeyUp={release}
+            onLostPointerCapture={release}
+            onPointerDown={press}
+            onPointerUp={release}
+        >
+            {/* larger than the cap: a finger's target */}
+            <rect
+                fill="transparent"
+                height={height + 4}
+                width={width + 4}
+                x={x - (width / 2) - 2}
+                y={y - (height / 2) - 2}
+            />
+            <rect
+                className={styles.cap}
+                fill={pressed ? '#855CD6' : '#2b2f3a'}
+                height={height}
+                rx={height / 2}
+                width={width}
+                x={x - (width / 2)}
+                y={y - (height / 2)}
+            />
+        </g>
+    );
+};
+PushButton.propTypes = {
+    name: PropTypes.string.isRequired,
+    onChange: PropTypes.func.isRequired,
+    ...SPOT
+};
+
+const Knob = ({spot, state}) => {
+    const [x, , y] = spot.at;
+    const [from, to] = spot.turn;
+    const position = typeof state.position === 'number' ? state.position : 0.5;
+    return (
+        <g transform={`translate(${x} ${y}) rotate(${from + ((to - from) * position)})`}>
+            <circle
+                className={styles.outline}
+                fill="#575E75"
+                r="6"
+            />
+            <path
+                d="M0 -1.5V-5"
+                stroke="#ffffff"
+                strokeLinecap="round"
+                strokeWidth="1.2"
+            />
+        </g>
+    );
+};
+Knob.propTypes = SPOT;
+
+/**
+ * The angle of a servo's spindle, frame by frame while it turns.
+ * @param {object} state - the servo's state
+ * @param {function(): number} now - the simulated time
+ * @returns {number} degrees
+ */
+const useServoAngle = (state, now) => {
+    const [, setFrame] = useState(0);
+    const angle = servoAngle(state, now());
+    const to = typeof state.to === 'number' ? state.to : 90;
+    useEffect(() => {
+        if (angle === to) return;
+        const frame = requestAnimationFrame(() => setFrame(n => n + 1));
+        return () => cancelAnimationFrame(frame);
+    });
+    return angle;
+};
+
+const Spindle = ({now, spot, state}) => {
+    const [x, , y] = spot.at;
+    const angle = useServoAngle(state, now);
+    // counter-clockwise with a longer pulse, straight up at 90 degrees
+    return (
+        <g
+            data-angle={Math.round(angle)}
+            transform={`translate(${x} ${y}) rotate(${90 - angle})`}
+        >
+            <path
+                className={styles.outline}
+                d={`M-2.6 0L-1.6 ${-ARM}a1.6 1.6 0 0 1 3.2 0L2.6 0a2.6 2.6 0 0 1 -5.2 0z`}
+                fill="#f4f6f9"
+            />
+            <circle
+                fill="#575E75"
+                r="1"
+            />
+        </g>
+    );
+};
+Spindle.propTypes = {
+    now: PropTypes.func.isRequired,
+    ...SPOT
+};
+
+const Screen = ({spot, state, width}) => {
+    const [x, , y] = spot.at;
+    const [wide, high] = spot.size;
+    if (!state.on || !state.pixels) return null;
+    const rows = (state.pixels.length / width) * 8;
+    return (
+        <g transform={`translate(${x - (wide / 2)} ${y - (high / 2)}) scale(${wide / width} ${high / rows})`}>
+            <path
+                d={litPath(state.pixels, width, state.inverted === true)}
+                data-testid="simulated-screen"
+                shapeRendering="crispEdges"
+                stroke="#bfe9ff"
+                strokeOpacity={0.45 + (0.55 * ((state.contrast || 0) / 255))}
+                strokeWidth="1"
+            />
+        </g>
+    );
+};
+Screen.propTypes = {
+    ...SPOT,
+    width: PropTypes.number.isRequired
+};
+
+const nothing = {};
+
+/** A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`. */
+const ModuleView = ({device, module: id, name, now, states, onSet}) => {
+    const module = MODULES[id];
+    const state = states[device] || nothing;
+    const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
+    const top = body => body.at[1] + ((body.box ? body.box[1] : body.cylinder[1]) / 2);
+    return (
+        <g data-module={id}>
+            {module.shape.slice().sort((a, b) => top(a) - top(b))
+                .map((body, i) => (body.box ? (
+                    <rect
+                        className={styles.outline}
+                        fill={body.color}
+                        height={body.box[2]}
+                        key={i}
+                        rx="0.6"
+                        width={body.box[0]}
+                        x={body.at[0] - (body.box[0] / 2)}
+                        y={body.at[2] - (body.box[2] / 2)}
+                    />
+                ) : (
+                    <circle
+                        className={styles.outline}
+                        cx={body.at[0]}
+                        cy={body.at[2]}
+                        fill={body.color}
+                        key={i}
+                        r={body.cylinder[0] / 2}
+                    />
+                )))}
+            {Object.entries(module.modules).map(([key, inner]) => (
+                <g
+                    key={key}
+                    transform={`translate(${inner.at[0]} ${inner.at[2]})`}
+                >
+                    <ModuleView
+                        device={`board/${key}`}
+                        module={inner.use}
+                        name={inner.name}
+                        now={now}
+                        states={states}
+                        onSet={onSet}
+                    />
+                </g>
+            ))}
+            {Object.entries(module.spots).map(([key, spot]) => {
+                if (spot.kind === 'light') {
+                    return (<Lights
+                        key={key}
+                        spot={spot}
+                        state={state}
+                    />);
+                }
+                if (spot.kind === 'button') {
+                    return (<PushButton
+                        key={key}
+                        name={name}
+                        spot={spot}
+                        state={state}
+                        onChange={handleChange}
+                    />);
+                }
+                if (spot.kind === 'knob') {
+                    return (<Knob
+                        key={key}
+                        spot={spot}
+                        state={state}
+                    />);
+                }
+                if (spot.kind === 'spindle') {
+                    return (<Spindle
+                        key={key}
+                        now={now}
+                        spot={spot}
+                        state={state}
+                    />);
+                }
+                if (spot.kind === 'surface') {
+                    return (<Screen
+                        key={key}
+                        spot={spot}
+                        state={state}
+                        width={module.behaviour.settings.width}
+                    />);
+                }
+                return null;
+            })}
+        </g>
+    );
+};
+ModuleView.propTypes = {
+    device: PropTypes.string.isRequired,
+    module: PropTypes.string.isRequired,
+    name: PropTypes.string.isRequired,
+    now: PropTypes.func.isRequired,
+    onSet: PropTypes.func.isRequired,
+    states: PropTypes.objectOf(PropTypes.object).isRequired
+};
+
+/**
+ * What of the plane a module's drawing takes: its size, and the way a servo's arm sweeps.
+ * @param {object} module - a module of @makerblocks/simulator
+ * @returns {{x: number, y: number, width: number, height: number}} in millimetres
+ */
+const extentOf = module => {
+    const [width, , depth] = module.size;
+    const box = {left: -width / 2, right: width / 2, top: -depth / 2, bottom: depth / 2};
+    Object.values(module.spots).filter(spot => spot.kind === 'spindle')
+        .forEach(({at: [x, , y]}) => {
+            box.left = Math.min(box.left, x - ARM - 2);
+            box.right = Math.max(box.right, x + ARM + 2);
+            box.top = Math.min(box.top, y - ARM - 2);
+        });
+    const edge = 1.5;
+    return {
+        x: box.left - edge,
+        y: box.top - edge,
+        width: box.right - box.left + (2 * edge),
+        height: box.bottom - box.top + (2 * edge)
+    };
+};
+
+export {ModuleView as default, extentOf, litPath, useServoAngle};

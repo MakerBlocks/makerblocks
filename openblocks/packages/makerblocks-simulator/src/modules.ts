@@ -1,4 +1,4 @@
-import { parse } from 'yaml'
+import { parseYaml } from '@makerblocks/boards'
 import { BEHAVIOURS } from './devices'
 import type { Setting } from './types'
 
@@ -57,7 +57,7 @@ export function parseModule(id: string, text: string): Module {
   const fail = (what: string): never => {
     throw new Error(`module ${id}: ${what}`)
   }
-  const raw: unknown = parse(text, { version: '1.2', maxAliasCount: 0 })
+  const raw: unknown = parseYaml(text, `module ${id}`)
   if (!isRecord(raw)) return fail('is not a list of keys')
   const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules'])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)

@@ -165,6 +165,23 @@ Measured once each on a fast desktop computer. Not tried: Safari, a school compu
 
 Asyncify works without a new browser feature, so it is the one to build on; JSPI can replace it where a browser has it.
 
+## Built (2026-12-28)
+
+`openblocks/packages/makerblocks-simulator` runs the program; the **Simulation tab** (`components/simulation-tab`,
+`containers/simulation-tab.jsx`, `lib/simulation`) shows it.
+
+- **Board:** ESP32-S3-DevKitC-1, with its colour light and BOOT button.
+- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen. The tab names the
+  wired parts it does not simulate.
+- **Drawing:** each module from above, from its own shape and spots, so the 3D view can use the same file.
+- **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
+  parts in one line, dividers of plain resistors and transistors are not worked out.
+- **Program:** that of the code panel, with the text drivers of its extensions. A driver compiled for the board's processor is
+  named as missing. The program goes on answering buttons and timers after its last line, as on a board.
+- **Tested** with programs in the package's tests, and in the editor in a browser: typed code and blocks. Not compared with a real
+  board yet: servo speed is from a data sheet, module sizes are approximate.
+- The SSD1306 blocks are not offered for the DevKitC-1 (their pack lists another board); the screen was tested with typed code.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls

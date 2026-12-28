@@ -68,10 +68,10 @@ const fieldsOf = (page, type) => onWorkspace(page, `const b = ws.getBlocksByType
     b.inputList.forEach(i => i.fieldRow.forEach(f => { if (f.name) out[f.name] = f.getValue(); }));
     return out;`, type);
 
-const tab = (page, which) => {
-    const tabs = page.getByRole('tablist').getByRole('tab');
-    return tabs[which]().click();
-};
+const TABS = {code: 0, wiring: 3};
+const tab = (page, which) => page.getByRole('tablist').getByRole('tab')
+    .nth(TABS[which])
+    .click();
 const pad = (page, ref) => page.locator(`[data-pin="${ref}"]`);
 // Draws a wire: one pad, then the other.
 const wire = async (page, from, to) => {
@@ -87,7 +87,7 @@ const ENABLE = `${DEVICE}_engines_enableSpi`;
 const BEGIN = `event_when${DEVICE}begin`;
 
 const openWiring = async page => {
-    await tab(page, 'last');
+    await tab(page, 'wiring');
     await expect(page.locator('[data-part="board"]').first()).toBeVisible();
 };
 
@@ -129,7 +129,7 @@ test.describe('The e-paper pack', () => {
             await wire(page, `${hat}:BUSY`, 'board:IO7');
             await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({DC: '9', RST: '8', BUSY: '7'});
 
-            await tab(page, 'first');
+            await tab(page, 'code');
             const code = page.locator('.cm-content').first();
             await expect(code).toContainText('enable_spi(1, 12, 11, None, 1000000)');
             await expect(code).toContainText('_epaper_1 = epaper.EPaper(\'7.5" V2\', spi(1), 10, 9, 8, 7, 6)');
@@ -186,7 +186,7 @@ test.describe('The e-paper pack', () => {
             await expect(page.locator('option[value=\'5.65" (F)\']')).toHaveText('5.65" (F) 600×448');
             await page.locator('select:has(option[value=\'5.65" (F)\'])').selectOption('5.65" (F)');
             await expect.poll(() => fieldsOf(page, SETUP)).toMatchObject({HAT, PANEL: '5.65" (F)'});
-            await tab(page, 'first');
+            await tab(page, 'code');
             await onWorkspace(page, 'ws.getBlocksByType(value, false)[0].setFieldValue("6", "PWR");', SETUP);
             await expect.poll(async () => (await hats(page))[0].pads.PWR).toBe('IO6');
             expect(await onWorkspace(page, 'return ws.getBlocksByType(value, false)[0].getField("PANEL").getText();',

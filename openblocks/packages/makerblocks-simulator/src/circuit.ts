@@ -80,10 +80,14 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
   const devices: DeviceSpec[] = []
   const notSimulated: string[] = []
   const pulls: Record<number, number> = {}
+  const used: Record<string, string> = {}
   const joinOf = (join: Join): Reach => {
     if (join === 'gnd') return { volts: 0, ohms: 0 }
     if (join === '3v3') return { volts: 3.3, ohms: 0 }
-    return { gpio: typeof join === 'number' ? join : Number(settings[join.setting] ?? join.default), ohms: 0 }
+    if (typeof join === 'number') return { gpio: join, ohms: 0 }
+    const gpio = Number(settings[join.setting] ?? join.default)
+    used[join.setting] = String(gpio)
+    return { gpio, ohms: 0 }
   }
   for (const [id, inner] of Object.entries(MODULES[board]?.modules ?? {})) {
     const behaviour = MODULES[inner.use]?.behaviour
@@ -128,5 +132,5 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
     const pull = reachOf(wiring, ref, true)
     if (pull && 'volts' in pull && pull.ohms >= PULL_OHMS) pulls[pin.gpio] = pull.volts
   }
-  return { board, devices, pulls, notSimulated }
+  return { board, devices, settings: used, pulls, notSimulated }
 }

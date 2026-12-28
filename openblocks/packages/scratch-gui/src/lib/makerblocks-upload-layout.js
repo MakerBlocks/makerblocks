@@ -8,9 +8,10 @@
  * play project sounds (decision 18 of docs/design-engines-and-packs.md).
  *
  * The Wiring tab has its own catalogue, properties and problems panes, so it takes the whole width in both
- * program modes: neither the stage nor the hardware panel shows beside it (docs/design-wiring.md).
+ * program modes: neither the stage nor the hardware panel shows beside it (docs/design-wiring.md). So does the
+ * Simulation tab, with its own console (docs/design-simulation.md).
  */
-import {COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX, WIRING_TAB_INDEX} from '../reducers/editor-tab';
+import {COSTUMES_TAB_INDEX, SIMULATION_TAB_INDEX, SOUNDS_TAB_INDEX, WIRING_TAB_INDEX} from '../reducers/editor-tab';
 
 /**
  * @param {{isRealtimeMode: boolean, activeTabIndex: number}} state - program mode and the active tab.
@@ -19,12 +20,12 @@ import {COSTUMES_TAB_INDEX, SOUNDS_TAB_INDEX, WIRING_TAB_INDEX} from '../reducer
 const uploadLayout = ({isRealtimeMode, activeTabIndex}) => {
     const upload = isRealtimeMode === false;
     const assets = activeTabIndex === COSTUMES_TAB_INDEX || activeTabIndex === SOUNDS_TAB_INDEX;
-    const wiring = activeTabIndex === WIRING_TAB_INDEX;
+    const wide = activeTabIndex === WIRING_TAB_INDEX || activeTabIndex === SIMULATION_TAB_INDEX;
     return {
         costumesTab: true,
         soundsTab: true,
-        stage: !wiring && (!upload || assets),
-        hardware: upload && !assets && !wiring
+        stage: !wide && (!upload || assets),
+        hardware: upload && !assets && !wide
     };
 };
 

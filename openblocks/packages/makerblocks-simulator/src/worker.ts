@@ -9,6 +9,9 @@ export interface Port {
   onmessage: ((event: { data: ToWorker }) => void) | null
 }
 
+/** Characters kept of what a program prints between two moments the page is told, as many as its console holds. */
+const MOST_PRINTED = 32768
+
 /**
  * Answer the page.
  * @param port - the worker's `self`
@@ -20,7 +23,10 @@ export function serveSimulator(port: Port): void {
     const mine = new Machine(circuit, speed)
     machine = mine
     let shown: Record<string, DeviceState> = {}
+    let printed = ''
     const show = () => {
+      if (printed) port.postMessage({ is: 'print', t: mine.clock.now(), text: printed })
+      printed = ''
       const states = mine.states()
       const changed = Object.fromEntries(Object.entries(states).filter(([id, state]) => shown[id] !== state))
       if (Object.keys(changed).length === 0) return
@@ -36,9 +42,10 @@ export function serveSimulator(port: Port): void {
     try {
       port.postMessage({ is: 'running' })
       const onPrint = (text: string) => {
-        port.postMessage({ is: 'print', t: mine.clock.now(), text })
+        // a program that prints without a pause: the page gets the end of it
+        printed = (printed + text).slice(-MOST_PRINTED)
       }
-      result = await runProgram(mine, { board: circuit.board, program, files, onPrint })
+      result = await runProgram(mine, { board: circuit.board, program, files, settings: circuit.settings, onPrint })
     } catch (error) {
       result = { error: String((error as Error).message || error), reset: false }
     }

@@ -1,0 +1,222 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+$simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
+
+/* As large as the tab's panel, whatever is in it: the parts scroll, not the page. */
+.simulation-tab {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr minmax(14rem, 32%);
+    grid-template-areas: "toolbar toolbar" "devices output";
+    background: $ui-white;
+    border: 1px solid $ui-black-transparent;
+    border-top-right-radius: $space;
+    color: $text-primary;
+    font-size: 0.75rem;
+}
+
+.toolbar {
+    grid-area: toolbar;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space;
+    padding: $space;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.button,
+.run-button,
+.stop-button {
+    min-width: 5rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+    border-color: $motion-primary;
+}
+
+.button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.run-button,
+.stop-button {
+    border-color: transparent;
+    background: $motion-primary;
+    color: $ui-white;
+    font-weight: bold;
+}
+
+.run-button:hover {
+    background: $motion-tertiary;
+}
+
+.stop-button {
+    background: $simulation-refuse;
+}
+
+.speed {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.speed select {
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.time {
+    min-width: 4.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.devices {
+    grid-area: devices;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 0.75rem;
+    overflow: auto;
+    background: $ui-secondary;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 15rem;
+    padding: 0.6rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    background: $ui-white;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.drawing {
+    max-width: 100%;
+    overflow: visible;
+}
+
+.outline {
+    stroke: $ui-black-transparent;
+    stroke-width: 0.25;
+}
+
+.glow {
+    opacity: 0.35;
+}
+
+.push-button {
+    outline: none;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.push-button:focus-visible .cap {
+    stroke: $motion-primary;
+    stroke-width: 0.8;
+}
+
+.readout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.slider {
+    width: 8rem;
+}
+
+.output {
+    grid-area: output;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-inline-start: 1px solid $ui-black-transparent;
+}
+
+.note {
+    margin: $space $space 0;
+    padding: 0.4rem 0.5rem;
+    border-left: 3px solid $control-primary;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.console {
+    flex-grow: 1;
+    min-height: 0;
+    margin: 0;
+    padding: $space;
+    overflow: auto;
+    direction: ltr;
+    font-family: monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+
+.limits {
+    margin: 0;
+    padding: $space;
+    border-top: 1px solid $ui-black-transparent;
+    color: $text-primary-transparent;
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.error,
+.too-much {
+    color: $simulation-refuse;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $space;
+    padding: 2rem;
+    text-align: center;
+}
+
+.empty-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.empty-text {
+    max-width: 26rem;
+    margin: 0;
+    line-height: 1.4;
+}

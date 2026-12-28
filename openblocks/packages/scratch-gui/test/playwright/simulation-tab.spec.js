@@ -1,0 +1,182 @@
+// @ts-check
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const {test, expect} = require('@playwright/test');
+
+/**
+ * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): a program for the ESP32-S3-DevKitC-1 runs in
+ * MicroPython as WebAssembly, in a Web Worker, with the wiring diagram's parts as pretend hardware. A browser starts no
+ * worker from a file, so the build is served over HTTP here.
+ */
+const BUILD = path.resolve(__dirname, '../../build');
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.wasm': 'application/wasm'};
+
+/** @type {http.Server} */
+let server;
+test.beforeAll(async () => {
+    server = http.createServer((request, response) => {
+        const file = path.join(BUILD, path.normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname)));
+        fs.readFile(file, (error, bytes) => {
+            response.writeHead(error ? 404 : 200, {
+                'content-type': TYPES[path.extname(file)] || 'application/octet-stream'
+            });
+            response.end(bytes);
+        });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(null)));
+});
+test.afterAll(() => new Promise(resolve => server.close(resolve)));
+
+test.beforeEach(async ({page}) => {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem('makerblocks.codePanel', 'shown');
+        } catch (e) {
+            // a frame without storage
+        }
+    });
+});
+
+const TABS = {code: 0, simulation: 4};
+const openTab = (page, tab) => page.getByRole('tablist').getByRole('tab')
+    .nth(TABS[tab])
+    .click();
+const device = (page, id) => page.locator(`[data-device="${id}"]`);
+
+const part = (id, name, x, y) => ({id: `${id}-1`, part: id, name: `${name} 1`, x, y});
+const DIAGRAM = {
+    version: 1,
+    parts: [
+        {id: 'board', part: 'esp32-s3-devkitc-1', name: 'Board', x: 0, y: 0},
+        part('potentiometer', 'Potentiometer', 40, 0),
+        part('servo', 'Servo', 40, 10),
+        part('ssd1306', 'OLED SSD1306', 40, 20),
+        part('led', 'LED', 40, 30),
+        part('relay', 'Relay', 40, 40)
+    ],
+    wires: [
+        ['potentiometer-1:A', 'board:GND'], ['potentiometer-1:W', 'board:IO4'], ['potentiometer-1:B', 'board:3V3'],
+        ['servo-1:SIG', 'board:IO5'], ['servo-1:V+', 'board:5V'], ['servo-1:GND', 'board:GND'],
+        ['ssd1306-1:SDA', 'board:IO8'], ['ssd1306-1:SCL', 'board:IO9'], ['ssd1306-1:VCC', 'board:3V3'],
+        ['ssd1306-1:GND', 'board:GND'],
+        ['led-1:A', 'board:IO6'], ['led-1:K', 'board:GND']
+    ].map(([from, to], i) => ({id: `w${i}`, from, to}))
+};
+
+/**
+ * Open the editor with the ESP32-S3-DevKitC-1 chosen.
+ * @param {import('@playwright/test').Page} page - the editor page
+ * @returns {Promise<Array<string>>} page errors collected so far
+ */
+const openWithBoard = async page => {
+    const pageErrors = [];
+    page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
+    await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+    await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
+    await page.getByText('No device selected').click();
+    await page.getByTestId('choose-offline-board').click();
+    await page.locator('button#esp32s3devkitc1').first()
+        .click();
+    await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
+    return pageErrors;
+};
+
+/**
+ * Open the editor with the board, the parts above wired to it, and a program typed in.
+ * @param {import('@playwright/test').Page} page - the editor page
+ * @param {string} program - the program
+ * @returns {Promise<Array<string>>} page errors collected so far
+ */
+const openWithProgram = async (page, program) => {
+    const pageErrors = await openWithBoard(page);
+    await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), DIAGRAM);
+    await page.getByAltText('Lock', {exact: true}).click();
+    await page.locator('.cm-content').first()
+        .fill(program);
+    await openTab(page, 'simulation');
+    return pageErrors;
+};
+
+test.describe('MakerBlocks: the Simulation tab', () => {
+    test('the parts do what the program says, and the program sees the button and the knob', async ({page}) => {
+        const errors = await openWithProgram(page, [
+            'from makerblocks import *',
+            'from machine import I2C, PWM, Pin',
+            'import led',
+            'servo = PWM(Pin(5), freq=50)',
+            'i2c = I2C(0, scl=Pin(9), sda=Pin(8))',
+            'for c in (0x20, 0, 0x21, 0, 127, 0x22, 0, 7, 0xaf):',
+            '    i2c.writeto(60, bytes((0x80, c)))',
+            'i2c.writeto(60, b"\\x40" + b"\\xff" * 16)',
+            'print("ready")',
+            'while True:',
+            '    servo.duty_ns(500000 + read_analog(4) * 2000000 // 4095)',
+            '    if get_button(1): print("pressed")',
+            '    set_pin(6, 1)',
+            '    sleep(20)'
+        ].join('\n'));
+        await expect(device(page, 'servo-1')).toBeVisible();
+        await expect(page.getByText('Not simulated yet: Relay 1.')).toBeVisible();
+        // on a small screen the parts scroll, the buttons stay
+        await page.setViewportSize({width: 1024, height: 600});
+        await device(page, 'led-1').scrollIntoViewIfNeeded();
+        await expect(page.getByTestId('simulation-run')).toBeInViewport();
+        await expect(page.getByRole('tablist')).toBeInViewport();
+        await page.getByTestId('simulation-run').click();
+        const printed = page.getByTestId('simulation-console');
+        await expect(printed).toContainText('ready', {timeout: 20000});
+        await expect(page.getByTestId('simulated-screen')).toHaveAttribute('d', /^M0 0\.5h16M0 1\.5h16/);
+        await expect(device(page, 'servo-1').getByTestId('simulation-readout')).toHaveText('90°');
+        await device(page, 'potentiometer-1').getByRole('slider')
+            .fill('100');
+        await expect(device(page, 'servo-1').getByTestId('simulation-readout')).toHaveText('180°');
+        await expect(device(page, 'led-1')).toContainText('Put a resistor in its line');
+        await page.getByRole('button', {name: 'BOOT'}).click({delay: 100});
+        await expect(printed).toContainText('pressed');
+        // paused, the time stands still
+        await page.getByTestId('simulation-pause').click();
+        const time = await page.getByTestId('simulation-time').textContent();
+        await page.waitForTimeout(400);
+        await expect(page.getByTestId('simulation-time')).toHaveText(time);
+        await page.getByTestId('simulation-pause').click();
+        await expect(page.getByTestId('simulation-time')).not.toHaveText(time);
+        await page.getByTestId('simulation-stop').click();
+        await expect(page.getByTestId('simulation-run')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('an error is shown with its line, and leaving the tab ends the run', async ({page}) => {
+        const errors = await openWithProgram(page, 'print("one")\nnope()');
+        await page.getByTestId('simulation-run').click();
+        const printed = page.getByTestId('simulation-console');
+        await expect(printed).toContainText('main.py", line 2', {timeout: 20000});
+        await expect(printed).toContainText('NameError');
+        await expect(page.getByTestId('simulation-status')).toHaveText('The program stopped with an error');
+        await openTab(page, 'code');
+        await openTab(page, 'simulation');
+        await expect(page.getByTestId('simulation-console')).toHaveText('');
+        expect(errors).toEqual([]);
+    });
+
+    test('blocks run: the colour light on the board takes its colour from the program', async ({page}) => {
+        const errors = await openWithBoard(page);
+        await page.evaluate(() => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const colour = '<shadow type="colour_picker"><field name="COLOUR">#ff0000</field></shadow>';
+            const xml = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+                '<block type="event_whenesp32s3devkitc1begin" x="40" y="40"><next>' +
+                `<block type="esp32s3devkitc1_led_setLEDColor"><value name="COLOR">${colour}</value></block>` +
+                '</next></block></xml>';
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ScratchBlocks.getMainWorkspace());
+        });
+        await expect(page.locator('.cm-content').first()).toContainText('set_led_color(');
+        await openTab(page, 'simulation');
+        await page.getByTestId('simulation-run').click();
+        await expect(device(page, 'board').locator('[data-module="rgb-led"] circle[fill="rgb(255,0,0)"]')
+            .first())
+            .toBeVisible({timeout: 20000});
+        await expect(page.getByTestId('simulation-console')).toHaveText('');
+        expect(errors).toEqual([]);
+    });
+});

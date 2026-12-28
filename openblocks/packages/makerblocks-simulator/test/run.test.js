@@ -23,6 +23,26 @@ describe('a program runs with the board’s own modules', () => {
     expect(end.error).not.toMatch(/<stdin>/)
   })
 
+  test('interrupts go on after the last line, and a line may be printed in pieces', async () => {
+    const button = { id: 'b', is: 'switch', pins: { A: gpio(4), B: volts(0) } }
+    const program = `from machine import Pin, Timer
+b = Pin(4, Pin.IN, Pin.PULL_UP)
+def stop(pin):
+    pin.irq(None)
+    print("pressed")
+    t.deinit()
+b.irq(stop, Pin.IRQ_FALLING)
+t = Timer(0)
+t.init(period=20, callback=lambda t: print(".", end=""))`
+    const { text } = await run(circuitWith([button]), program, {
+      speed: 1,
+      act: (send, message, result) => {
+        if (result.text === '...') send({ do: 'set', device: 'b', change: { pressed: true } })
+      },
+    })
+    expect(text).toMatch(/^\.\.\.+pressed\n$/)
+  })
+
   test('machine.reset() ends the run', async () => {
     const { end } = await run(circuitWith([]), 'import machine\nmachine.reset()')
     expect(end).toMatchObject({ error: null, reset: true })
@@ -35,7 +55,8 @@ describe('a program runs with the board’s own modules', () => {
       const { end } = await run(circuitWith([button]), program, {
         speed: 1,
         act: (send, message) => {
-          if (message.text === 'go') setTimeout(() => send({ do: 'set', device: 'b', change: { pressed: true } }), 50)
+          if (message.text?.trim() === 'go')
+            setTimeout(() => send({ do: 'set', device: 'b', change: { pressed: true } }), 50)
         },
       })
       expect(end.error).toBe(null)
@@ -49,7 +70,7 @@ describe('a program runs with the board’s own modules', () => {
       const { end } = await run(circuitWith([]), `import time\nprint("go")\n${body}`, {
         speed: 1,
         act: (send, message) => {
-          if (message.text !== 'go') return
+          if (message.text?.trim() !== 'go') return
           setTimeout(() => send({ do: 'pause', paused: true }), 30)
           setTimeout(() => send({ do: 'pause', paused: false }), 330)
         },
@@ -63,11 +84,11 @@ describe('a program runs with the board’s own modules', () => {
 describe('pins', () => {
   test('a button calls its interrupt during a wait, and get_button() says it once', async () => {
     const boot = { id: 'boot', is: 'switch', pins: { A: gpio(0), B: volts(0) } }
-    const program = `${board}get_button(1)\nprint("go")\nfor i in range(40):\n  sleep(10)\n  if get_button(1): print("pressed")\n  if get_button(1, "released"): print("released")`
+    const program = `${board}get_button(1)\nprint("go")\nfor i in range(40):\n  sleep(10)\n  if get_button(1): print("pressed")\n  if get_button(1, "released"): print("released")\nimport machine\nmachine.reset()`
     const { printed } = await run(circuitWith([boot]), program, {
       speed: 1,
       act: (send, message) => {
-        if (message.text !== 'go') return
+        if (message.text?.trim() !== 'go') return
         setTimeout(() => send({ do: 'set', device: 'boot', change: { pressed: true } }), 60)
         setTimeout(() => send({ do: 'set', device: 'boot', change: { pressed: false } }), 200)
       },
@@ -93,7 +114,7 @@ describe('pins', () => {
       {
         speed: 1,
         act: (send, message) => {
-          if (message.text === '2048') send({ do: 'set', device: 'k', change: { position: 0.25 } })
+          if (message.text?.trim() === '2048') send({ do: 'set', device: 'k', change: { position: 0.25 } })
         },
       },
     )

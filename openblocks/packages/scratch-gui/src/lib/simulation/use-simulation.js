@@ -1,0 +1,122 @@
+/**
+ * OpenBlock / MakerBlocks: a run of the simulator as React state. Messages come up to a hundred times a second; they
+ * are gathered and shown once per frame.
+ */
+import {useCallback, useEffect, useRef, useState} from 'react';
+
+import startSimulation from './simulator';
+
+/** Characters the console keeps, as the hardware console does. */
+const MOST_PRINTED = 32768;
+
+const NOTHING_YET = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
+
+/**
+ * What a run shows after more messages of the worker.
+ * @param {object} view - what it showed
+ * @param {Array<object>} messages - `FromWorker` messages in order
+ * @returns {object} what it shows now
+ */
+const viewAfter = (view, messages) => {
+    const next = Object.assign({}, view, {states: Object.assign({}, view.states)});
+    messages.forEach(message => {
+        if (message.is === 'running') next.status = 'running';
+        if (message.is === 'states') Object.assign(next.states, message.states);
+        if (message.is === 'print') next.text = (next.text + message.text).slice(-MOST_PRINTED);
+        if (message.is === 'floating') next.floating = next.floating.concat(message.gpio);
+        if (message.is === 'ended') {
+            next.status = message.reset ? 'reset' : 'ended';
+            next.error = message.error;
+        }
+    });
+    return next;
+};
+
+/**
+ * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
+ * floating}`), `speed`, `now()` the simulated time in milliseconds, and `run({circuit, program, files})`, `stop()`,
+ * `pause(paused)`, `setSpeed(speed)`, `set(device, change)`
+ */
+const useSimulation = () => {
+    const [view, setView] = useState(NOTHING_YET);
+    const [speed, setSpeedShown] = useState(1);
+    const simulation = useRef(null);
+    const waiting = useRef([]);
+    const frame = useRef(null);
+    // What the person set, by device: a knob stays where it was turned from one run to the next.
+    const inputs = useRef({});
+    // The simulated time of the last message, and when that was.
+    const clock = useRef({t: 0, at: 0, rate: 0});
+
+    const now = useCallback(() => {
+        const {t, at, rate} = clock.current;
+        return t + ((performance.now() - at) * rate);
+    }, []);
+    const setClock = useCallback((t, rate) => {
+        clock.current = {t, at: performance.now(), rate};
+    }, []);
+
+    const stop = useCallback(() => {
+        if (simulation.current) simulation.current.stop();
+        simulation.current = null;
+        if (frame.current !== null) cancelAnimationFrame(frame.current);
+        frame.current = null;
+        const messages = waiting.current.splice(0);
+        setClock(now(), 0);
+        setView(before => Object.assign(viewAfter(before, messages), {status: 'stopped', paused: false}));
+    }, [now, setClock]);
+
+    const run = useCallback(({circuit, program, files}) => {
+        if (simulation.current) simulation.current.stop();
+        waiting.current = [];
+        setClock(0, 0);
+        setView(Object.assign({}, NOTHING_YET, {status: 'starting', states: Object.assign({}, inputs.current)}));
+        const mine = startSimulation({circuit, program, files, speed}, message => {
+            if (simulation.current !== mine) return;
+            const {rate} = clock.current;
+            if (message.is === 'running') setClock(0, Number.isFinite(speed) ? speed : 1);
+            else setClock(message.t, message.is === 'ended' ? 0 : rate);
+            waiting.current.push(message);
+            if (frame.current !== null) return;
+            frame.current = requestAnimationFrame(() => {
+                frame.current = null;
+                const messages = waiting.current.splice(0);
+                setView(before => viewAfter(before, messages));
+            });
+        });
+        simulation.current = mine;
+        Object.entries(inputs.current).forEach(([device, change]) => mine.send({do: 'set', device, change}));
+    }, [setClock, speed]);
+
+    const pause = useCallback(paused => {
+        if (!simulation.current) return;
+        simulation.current.send({do: 'pause', paused});
+        setClock(now(), paused ? 0 : (Number.isFinite(speed) ? speed : 1));
+        setView(before => Object.assign({}, before, {paused}));
+    }, [now, setClock, speed]);
+
+    const setSpeed = useCallback(next => {
+        setSpeedShown(next);
+        if (!simulation.current) return;
+        simulation.current.send({do: 'speed', speed: next});
+        if (clock.current.rate > 0) setClock(now(), Number.isFinite(next) ? next : 1);
+    }, [now, setClock]);
+
+    const set = useCallback((device, change) => {
+        // a button is let go with the hand, a knob stays
+        if (!('pressed' in change)) inputs.current[device] = change;
+        if (simulation.current) simulation.current.send({do: 'set', device, change});
+        setView(before => Object.assign({}, before, {
+            states: Object.assign({}, before.states, {[device]: Object.assign({}, before.states[device], change)})
+        }));
+    }, []);
+
+    useEffect(() => () => {
+        if (simulation.current) simulation.current.stop();
+        if (frame.current !== null) cancelAnimationFrame(frame.current);
+    }, []);
+
+    return {view, speed, now, run, stop, pause, setSpeed, set};
+};
+
+export {useSimulation as default, viewAfter};

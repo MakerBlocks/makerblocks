@@ -1,0 +1,510 @@
+/**
+ * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): the program on a simulated board, the board
+ * and each wired part as a 2D control, and a console. The container holds the run; this is what it looks like.
+ */
+import classNames from 'classnames';
+import PropTypes from 'prop-types';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {MODULES} from '@makerblocks/simulator';
+
+import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import styles from './simulation-tab.css';
+
+const messages = defineMessages({
+    speed: {
+        id: 'gui.simulation.speed',
+        defaultMessage: 'Speed',
+        description: 'Label of the menu for how fast the simulated time runs'
+    },
+    fullSpeed: {
+        id: 'gui.simulation.fullSpeed',
+        defaultMessage: 'Skip waiting',
+        description: 'Speed of the simulation at which waits in the program take no time'
+    },
+    time: {
+        id: 'gui.simulation.time',
+        defaultMessage: 'Simulated time',
+        description: 'Tooltip of the time a simulated program has been running'
+    },
+    console: {
+        id: 'gui.simulation.console',
+        defaultMessage: 'What the program prints',
+        description: 'Label of the text a simulated program printed'
+    },
+    limits: {
+        id: 'gui.simulation.limits',
+        defaultMessage: 'Wi-Fi, Bluetooth and sound do nothing here. A real board is slower and has less memory.',
+        description: 'Under the console of the Simulation tab: how the simulation differs from a board'
+    },
+    position: {
+        id: 'gui.simulation.position',
+        defaultMessage: 'Position of {name}',
+        description: 'Accessibility label of the slider that turns a simulated knob'
+    }
+});
+
+const SPEEDS = [0.1, 0.5, 1, 2, 10, Infinity];
+
+const RunTime = ({now, isRunning}) => {
+    const intl = useIntl();
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        if (!isRunning) return;
+        const timer = setInterval(() => setTick(tick => tick + 1), 100);
+        return () => clearInterval(timer);
+    }, [isRunning]);
+    return (
+        <span
+            className={styles.time}
+            data-testid="simulation-time"
+            title={intl.formatMessage(messages.time)}
+        >
+            {intl.formatNumber(now() / 1000, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+                style: 'unit',
+                unit: 'second'
+            })}
+        </span>
+    );
+};
+RunTime.propTypes = {isRunning: PropTypes.bool.isRequired, now: PropTypes.func.isRequired};
+
+const ServoReadout = ({now, state}) => (
+    <FormattedMessage
+        defaultMessage="{angle}°"
+        description="The angle a simulated servo is at"
+        id="gui.simulation.angle"
+        values={{angle: Math.round(useServoAngle(state, now))}}
+    />
+);
+ServoReadout.propTypes = {now: PropTypes.func.isRequired, state: PropTypes.objectOf(PropTypes.any).isRequired};
+
+const KnobSlider = ({device, state, onSet}) => {
+    const intl = useIntl();
+    const position = typeof state.position === 'number' ? state.position : 0.5;
+    const handleChange = useCallback(event => {
+        onSet(device.id, {position: Number(event.target.value) / 100});
+    }, [device.id, onSet]);
+    return (
+        <>
+            <input
+                aria-label={intl.formatMessage(messages.position, {name: device.name})}
+                className={styles.slider}
+                max="100"
+                min="0"
+                type="range"
+                value={Math.round(position * 100)}
+                onChange={handleChange}
+            />
+            <span>{intl.formatNumber(position, {style: 'percent'})}</span>
+        </>
+    );
+};
+KnobSlider.propTypes = {
+    device: PropTypes.shape({id: PropTypes.string, name: PropTypes.string}).isRequired,
+    onSet: PropTypes.func.isRequired,
+    state: PropTypes.objectOf(PropTypes.any).isRequired
+};
+
+const LedReadout = ({state}) => {
+    const intl = useIntl();
+    return (
+        <span className={classNames({[styles.tooMuch]: state.tooMuch})}>
+            <FormattedMessage
+                defaultMessage="{current} mA"
+                description="The current through a simulated LED"
+                id="gui.simulation.current"
+                values={{current: intl.formatNumber(state.milliamps || 0, {maximumFractionDigits: 1})}}
+            />
+            {state.tooMuch ? (
+                <div>
+                    <FormattedMessage
+                        defaultMessage="Too much: a real LED or pin would be damaged. Put a resistor in its line."
+                        description="Warning at a simulated LED without a resistor"
+                        id="gui.simulation.tooMuchCurrent"
+                    />
+                </div>
+            ) : null}
+        </span>
+    );
+};
+LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
+
+/** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
+const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
+
+const DeviceCard = ({device, module, now, states, onSet}) => {
+    const extent = extentOf(MODULES[module]);
+    const scale = scaleOf(extent);
+    const state = states[device.id] || {};
+    return (
+        <section
+            aria-label={device.name}
+            className={styles.card}
+            data-device={device.id}
+        >
+            <h3 className={styles.cardTitle}>{device.name}</h3>
+            <svg
+                className={styles.drawing}
+                height={extent.height * scale}
+                viewBox={`${extent.x} ${extent.y} ${extent.width} ${extent.height}`}
+                width={extent.width * scale}
+            >
+                <ModuleView
+                    device={device.id}
+                    module={module}
+                    name={device.name}
+                    now={now}
+                    states={states}
+                    onSet={onSet}
+                />
+            </svg>
+            <div
+                className={styles.readout}
+                data-testid="simulation-readout"
+            >
+                {device.is === 'divider' ? <KnobSlider
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'servo' ? <ServoReadout
+                    now={now}
+                    state={state}
+                /> : null}
+                {device.is === 'led' ? <LedReadout state={state} /> : null}
+            </div>
+        </section>
+    );
+};
+DeviceCard.propTypes = {
+    device: PropTypes.shape({id: PropTypes.string, is: PropTypes.string, name: PropTypes.string}).isRequired,
+    module: PropTypes.string.isRequired,
+    now: PropTypes.func.isRequired,
+    onSet: PropTypes.func.isRequired,
+    states: PropTypes.objectOf(PropTypes.object).isRequired
+};
+
+/** What the simulation leaves out, and what is wrong with the circuit. */
+const Notes = ({floating, isRealtimeMode, missing, notSimulated}) => (
+    <>
+        {isRealtimeMode ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="To run your blocks here, set the program mode to Upload."
+                    description="Note on the Simulation tab while the editor is in live mode"
+                    id="gui.simulation.liveMode"
+                />
+            </p>
+        ) : null}
+        {notSimulated.length ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="Not simulated yet: {names}. The program runs as if they were not there."
+                    description="Note on the Simulation tab naming wired parts that do nothing in the simulation"
+                    id="gui.simulation.notSimulated"
+                    values={{names: notSimulated.join(', ')}}
+                />
+            </p>
+        ) : null}
+        {missing.length ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="These extensions cannot run in the simulation: {names}"
+                    description="Note on the Simulation tab naming extensions made for the board's processor only"
+                    id="gui.simulation.missingModules"
+                    values={{names: missing.join(', ')}}
+                />
+            </p>
+        ) : null}
+        {floating.length ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="Nothing gives these pins a level, so the program reads chance values: {pins}"
+                    description="Note on the Simulation tab about input pins that are not connected"
+                    id="gui.simulation.floatingPins"
+                    values={{pins: floating.map(gpio => `IO${gpio}`).join(', ')}}
+                />
+            </p>
+        ) : null}
+    </>
+);
+Notes.propTypes = {
+    floating: PropTypes.arrayOf(PropTypes.number).isRequired,
+    isRealtimeMode: PropTypes.bool,
+    missing: PropTypes.arrayOf(PropTypes.string).isRequired,
+    notSimulated: PropTypes.arrayOf(PropTypes.string).isRequired
+};
+
+const Status = ({view}) => {
+    if (view.error !== null) {
+        return (<FormattedMessage
+            defaultMessage="The program stopped with an error"
+            description="State of a simulated program"
+            id="gui.simulation.failed"
+        />);
+    }
+    if (view.status === 'starting') {
+        return (<FormattedMessage
+            defaultMessage="Starting…"
+            description="State of a simulated program"
+            id="gui.simulation.starting"
+        />);
+    }
+    if (view.status === 'ended') {
+        return (<FormattedMessage
+            defaultMessage="The program is at its end"
+            description="State of a simulated program"
+            id="gui.simulation.ended"
+        />);
+    }
+    if (view.status === 'reset') {
+        return (<FormattedMessage
+            defaultMessage="The program restarted the board"
+            description="State of a simulated program that ended by a restart of its board"
+            id="gui.simulation.reset"
+        />);
+    }
+    return null;
+};
+Status.propTypes = {view: PropTypes.shape({error: PropTypes.string, status: PropTypes.string}).isRequired};
+
+const Console = ({text, error}) => {
+    const intl = useIntl();
+    const box = useRef(null);
+    const atEnd = useRef(true);
+    const handleScroll = useCallback(() => {
+        const {scrollHeight, scrollTop, clientHeight} = box.current;
+        atEnd.current = scrollHeight - scrollTop - clientHeight < 8;
+    }, []);
+    useEffect(() => {
+        if (atEnd.current) box.current.scrollTop = box.current.scrollHeight;
+    }, [text, error]);
+    return (
+        <pre
+            aria-label={intl.formatMessage(messages.console)}
+            className={styles.console}
+            data-testid="simulation-console"
+            ref={box}
+            tabIndex="0"
+            onScroll={handleScroll}
+        >
+            {text}
+            {error === null ? null : <span className={styles.error}>{error}</span>}
+        </pre>
+    );
+};
+Console.propTypes = {error: PropTypes.string, text: PropTypes.string.isRequired};
+
+const NoSimulation = ({boardName, supported, onChooseBoard}) => (
+    <div className={classNames(styles.simulationTab, styles.emptyState)}>
+        <h2 className={styles.emptyTitle}>
+            {boardName === null ? (
+                <FormattedMessage
+                    defaultMessage="Choose a board first"
+                    description="Shown on the Simulation tab while the project has no board"
+                    id="gui.simulation.noBoardTitle"
+                />
+            ) : (
+                <FormattedMessage
+                    defaultMessage="{board} cannot be simulated yet"
+                    description="Shown on the Simulation tab for a board the simulator does not know"
+                    id="gui.simulation.unsupportedTitle"
+                    values={{board: boardName}}
+                />
+            )}
+        </h2>
+        <p className={styles.emptyText}>
+            <FormattedMessage
+                defaultMessage="The simulation knows these boards: {boards}"
+                description="Shown on the Simulation tab for a board the simulator does not know"
+                id="gui.simulation.supportedBoards"
+                values={{boards: supported.join(', ')}}
+            />
+        </p>
+        <button
+            className={styles.runButton}
+            type="button"
+            onClick={onChooseBoard}
+        >
+            <FormattedMessage
+                defaultMessage="Choose a board"
+                description="Button on the Simulation tab that opens the board library"
+                id="gui.simulation.chooseBoard"
+            />
+        </button>
+    </div>
+);
+NoSimulation.propTypes = {
+    boardName: PropTypes.string,
+    onChooseBoard: PropTypes.func.isRequired,
+    supported: PropTypes.arrayOf(PropTypes.string).isRequired
+};
+
+const SimulationTab = props => {
+    const {boardName, circuit, isRealtimeMode, missing, now, onChooseBoard, onPause, onRun, onSet, onSpeed, onStop,
+        speed, supported, view} = props;
+    const intl = useIntl();
+    const handlePause = useCallback(() => onPause(!view.paused), [onPause, view.paused]);
+    const handleSpeed = useCallback(event => onSpeed(Number(event.target.value)), [onSpeed]);
+    if (!circuit) {
+        return (<NoSimulation
+            boardName={boardName}
+            supported={supported}
+            onChooseBoard={onChooseBoard}
+        />);
+    }
+    const isRunning = view.status === 'running' || view.status === 'starting';
+    const board = {id: 'board', is: 'board', name: boardName};
+    const parts = circuit.devices.filter(({id}) => !id.startsWith('board/'));
+    return (
+        <div className={styles.simulationTab}>
+            <div className={styles.toolbar}>
+                {isRunning ? (
+                    <button
+                        className={styles.stopButton}
+                        data-testid="simulation-stop"
+                        type="button"
+                        onClick={onStop}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Stop"
+                            description="Button that ends a simulated program"
+                            id="gui.simulation.stop"
+                        />
+                    </button>
+                ) : (
+                    <button
+                        className={styles.runButton}
+                        data-testid="simulation-run"
+                        type="button"
+                        onClick={onRun}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Run"
+                            description="Button that runs the program on the simulated board"
+                            id="gui.simulation.run"
+                        />
+                    </button>
+                )}
+                <button
+                    className={styles.button}
+                    data-testid="simulation-pause"
+                    disabled={!isRunning}
+                    type="button"
+                    onClick={handlePause}
+                >
+                    {view.paused ? (
+                        <FormattedMessage
+                            defaultMessage="Go on"
+                            description="Button that lets a paused simulated program go on"
+                            id="gui.simulation.resume"
+                        />
+                    ) : (
+                        <FormattedMessage
+                            defaultMessage="Pause"
+                            description="Button that pauses a simulated program"
+                            id="gui.simulation.pause"
+                        />
+                    )}
+                </button>
+                <label className={styles.speed}>
+                    {intl.formatMessage(messages.speed)}
+                    <select
+                        data-testid="simulation-speed"
+                        value={String(speed)}
+                        onChange={handleSpeed}
+                    >
+                        {SPEEDS.map(value => (
+                            <option
+                                key={value}
+                                value={String(value)}
+                            >
+                                {Number.isFinite(value) ?
+                                    `${intl.formatNumber(value)}×` : intl.formatMessage(messages.fullSpeed)}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <RunTime
+                    isRunning={isRunning && !view.paused}
+                    now={now}
+                />
+                <span
+                    className={classNames(styles.status, {[styles.error]: view.error !== null})}
+                    data-testid="simulation-status"
+                    role="status"
+                >
+                    <Status view={view} />
+                </span>
+            </div>
+            <div className={styles.devices}>
+                <DeviceCard
+                    device={board}
+                    module={circuit.board}
+                    now={now}
+                    states={view.states}
+                    onSet={onSet}
+                />
+                {parts.map(device => (
+                    <DeviceCard
+                        device={device}
+                        key={device.id}
+                        module={device.module}
+                        now={now}
+                        states={view.states}
+                        onSet={onSet}
+                    />
+                ))}
+            </div>
+            <div className={styles.output}>
+                <Notes
+                    floating={view.floating}
+                    isRealtimeMode={isRealtimeMode}
+                    missing={missing}
+                    notSimulated={circuit.notSimulated}
+                />
+                <Console
+                    error={view.error}
+                    text={view.text}
+                />
+                <p className={styles.limits}>{intl.formatMessage(messages.limits)}</p>
+            </div>
+        </div>
+    );
+};
+
+SimulationTab.propTypes = {
+    /** null while no board is chosen */
+    boardName: PropTypes.string,
+    /** The simulated hardware (`buildCircuit`), or null for a board the simulator does not know */
+    circuit: PropTypes.shape({
+        board: PropTypes.string,
+        devices: PropTypes.arrayOf(PropTypes.object),
+        notSimulated: PropTypes.arrayOf(PropTypes.string)
+    }),
+    isRealtimeMode: PropTypes.bool,
+    missing: PropTypes.arrayOf(PropTypes.string).isRequired,
+    now: PropTypes.func.isRequired,
+    onChooseBoard: PropTypes.func.isRequired,
+    onPause: PropTypes.func.isRequired,
+    onRun: PropTypes.func.isRequired,
+    onSet: PropTypes.func.isRequired,
+    onSpeed: PropTypes.func.isRequired,
+    onStop: PropTypes.func.isRequired,
+    speed: PropTypes.number.isRequired,
+    /** The names of the boards that can be simulated */
+    supported: PropTypes.arrayOf(PropTypes.string).isRequired,
+    view: PropTypes.shape({
+        error: PropTypes.string,
+        floating: PropTypes.arrayOf(PropTypes.number),
+        paused: PropTypes.bool,
+        states: PropTypes.objectOf(PropTypes.object),
+        status: PropTypes.string,
+        text: PropTypes.string
+    }).isRequired
+};
+
+export default SimulationTab;

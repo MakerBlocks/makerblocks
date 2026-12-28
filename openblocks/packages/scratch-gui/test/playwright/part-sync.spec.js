@@ -140,7 +140,7 @@ test.describe('Setup blocks and their parts', () => {
             expect(await runsAs(page, 'write2')).toEqual({value: null});
             await expect(code).not.toContainText('pcf8574.setup(2');
             await page.getByRole('tablist').getByRole('tab')
-                .last()
+                .nth(3)
                 .click();
             await expect(page.locator('[data-part="pcf8574-module-1"][data-unused="true"]')).toHaveCount(1);
             // Expander 1 has no setup block: greyed out too.
@@ -169,7 +169,7 @@ test.describe('Setup blocks and their parts', () => {
             '<xml xmlns="http://www.w3.org/1999/xhtml"><block type="event_whenmakerblocksbegin" x="40" y="40">' +
             '</block></xml>');
         await page.getByRole('tablist').getByRole('tab')
-            .last()
+            .nth(3)
             .click();
         await expect(page.locator('[data-part="board"]').first()).toBeVisible();
         await page.locator('[data-catalogue-part="pcf8574-module"]').click();
@@ -205,7 +205,7 @@ test.describe('Setup blocks and their parts', () => {
                 '<block type="event_whenmakerblocksbegin" x="40" y="400"></block>');
             const tabs = page.getByRole('tablist').getByRole('tab');
             const placeExpander = async count => {
-                await tabs.last().click();
+                await tabs.nth(3).click();
                 await expect(page.locator('[data-part="board"]').first()).toBeVisible();
                 await page.locator('[data-catalogue-part="pcf8574-module"]').click();
                 await expect.poll(async () => (await expanders(page)).length).toBe(count);
