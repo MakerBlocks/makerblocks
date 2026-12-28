@@ -1,18 +1,22 @@
 /**
- * OpenBlock / MakerBlocks: a module of the simulator seen from above (docs/design-simulation.md): its bodies, the
- * modules on it, and at its spots what its device does. One SVG unit is a millimetre.
+ * OpenBlock / MakerBlocks: a module of the simulator seen from above, or from the side its file names
+ * (docs/design-simulation.md): its bodies, the modules on it, and at its spots what its device does. One SVG unit is a
+ * millimetre.
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {MODULES, servoAngle} from '@makerblocks/simulator';
 
+import {drawingOf, nearest, roomOf, seenFrom, sideOf} from '../../lib/simulation/sides';
+import ArmView from './arm-view.jsx';
 import styles from './simulation-tab.css';
 
 /** How far a servo's arm reaches from its spindle, in millimetres. */
 const ARM = 14;
 
-/** A spot of a module, and the state of the device at it. */
+/** A spot of a module, the side it is seen from, and the state of the device at it. */
 const SPOT = {
+    side: PropTypes.string.isRequired,
     spot: PropTypes.objectOf(PropTypes.any).isRequired,
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
@@ -73,8 +77,8 @@ Glow.propTypes = {
     y: PropTypes.number.isRequired
 };
 
-const Lights = ({spot, state}) => {
-    const [x, , y] = spot.at;
+const Lights = ({side, spot, state}) => {
+    const [x, y] = seenFrom(side, spot.at);
     if (!state.colours) {
         return (
             <Glow
@@ -86,7 +90,7 @@ const Lights = ({spot, state}) => {
             />
         );
     }
-    const step = spot.step || [0, 0, 0];
+    const step = seenFrom(side, spot.step || [0, 0, 0]);
     return state.colours.map((rgb, i) => (
         <Glow
             colour={seenColour(rgb)}
@@ -94,14 +98,14 @@ const Lights = ({spot, state}) => {
             r={1.7}
             strength={rgb.some(c => c > 0) ? 1 : 0}
             x={x + (step[0] * i)}
-            y={y + (step[2] * i)}
+            y={y + (step[1] * i)}
         />
     ));
 };
 Lights.propTypes = SPOT;
 
-const PushButton = ({name, onChange, spot, state}) => {
-    const [x, , y] = spot.at;
+const PushButton = ({name, onChange, side, spot, state}) => {
+    const [x, y] = seenFrom(side, spot.at);
     const [width, height] = spot.size;
     const pressed = state.pressed === true;
     const press = useCallback(event => {
@@ -157,8 +161,8 @@ PushButton.propTypes = {
     ...SPOT
 };
 
-const Knob = ({spot, state}) => {
-    const [x, , y] = spot.at;
+const Knob = ({side, spot, state}) => {
+    const [x, y] = seenFrom(side, spot.at);
     const [from, to] = spot.turn;
     const position = typeof state.position === 'number' ? state.position : 0.5;
     return (
@@ -197,9 +201,16 @@ const useServoAngle = (state, now) => {
     return angle;
 };
 
-const Spindle = ({now, spot, state}) => {
-    const [x, , y] = spot.at;
+const Spindle = ({now, side, spot, state}) => {
+    const [x, y] = seenFrom(side, spot.at);
     const angle = useServoAngle(state, now);
+    if (spot.arm) {
+        return (<ArmView
+            angle={angle}
+            side={side}
+            spot={spot}
+        />);
+    }
     // counter-clockwise with a longer pulse, straight up at 90 degrees
     return (
         <g
@@ -223,8 +234,8 @@ Spindle.propTypes = {
     ...SPOT
 };
 
-const Screen = ({spot, state, width}) => {
-    const [x, , y] = spot.at;
+const Screen = ({side, spot, state, width}) => {
+    const [x, y] = seenFrom(side, spot.at);
     const [wide, high] = spot.size;
     if (!state.on || !state.pixels) return null;
     const rows = (state.pixels.length / width) * 8;
@@ -248,55 +259,73 @@ Screen.propTypes = {
 
 const nothing = {};
 
-/** A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`. */
-const ModuleView = ({device, module: id, name, now, states, onSet}) => {
+/**
+ * A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`, and are
+ * seen from the same side as the board.
+ */
+const ModuleView = ({device, module: id, name, now, side: outerSide, states, onSet}) => {
     const module = MODULES[id];
+    const side = outerSide || sideOf(module);
     const state = states[device] || nothing;
     const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
-    const top = body => body.at[1] + ((body.box ? body.box[1] : (body.sphere || body.cylinder[1])) / 2);
-    return (
-        <g data-module={id}>
-            {module.shape.slice().sort((a, b) => top(a) - top(b))
-                .map((body, i) => (body.box ? (
-                    <rect
-                        className={styles.outline}
-                        fill={body.color}
-                        height={body.box[2]}
-                        key={i}
-                        rx="0.6"
-                        width={body.box[0]}
-                        x={body.at[0] - (body.box[0] / 2)}
-                        y={body.at[2] - (body.box[2] / 2)}
-                    />
-                ) : (
-                    <circle
-                        className={styles.outline}
-                        cx={body.at[0]}
-                        cy={body.at[2]}
-                        fill={body.color}
-                        key={i}
-                        r={(body.sphere || body.cylinder[0]) / 2}
-                    />
-                )))}
-            {Object.entries(module.modules).map(([key, inner]) => (
+    const bodies = module.shape.map((body, i) => {
+        const {x, y, width, height, isRound, near} = drawingOf(body, side);
+        return {
+            near,
+            drawing: isRound ? (
+                <circle
+                    className={styles.outline}
+                    cx={x}
+                    cy={y}
+                    fill={body.color}
+                    key={i}
+                    r={width / 2}
+                />
+            ) : (
+                <rect
+                    className={styles.outline}
+                    fill={body.color}
+                    height={height}
+                    key={i}
+                    rx="0.6"
+                    width={width}
+                    x={x - (width / 2)}
+                    y={y - (height / 2)}
+                />
+            )
+        };
+    });
+    const inside = Object.entries(module.modules).map(([key, inner]) => {
+        const [x, y, near] = seenFrom(side, inner.at);
+        return {
+            near: near + nearest(MODULES[inner.use], side),
+            drawing: (
                 <g
                     key={key}
-                    transform={`translate(${inner.at[0]} ${inner.at[2]})`}
+                    transform={`translate(${x} ${y})`}
                 >
                     <ModuleView
                         device={`board/${key}`}
                         module={inner.use}
                         name={inner.name}
                         now={now}
+                        side={side}
                         states={states}
                         onSet={onSet}
                     />
                 </g>
-            ))}
+            )
+        };
+    });
+    return (
+        <g data-module={id}>
+            {bodies.concat(inside).sort((a, b) => a.near - b.near)
+                .map(({drawing}) => drawing)}
             {Object.entries(module.spots).map(([key, spot]) => {
                 if (spot.kind === 'light') {
                     return (<Lights
                         key={key}
+                        side={side}
                         spot={spot}
                         state={state}
                     />);
@@ -305,6 +334,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                     return (<PushButton
                         key={key}
                         name={name}
+                        side={side}
                         spot={spot}
                         state={state}
                         onChange={handleChange}
@@ -313,6 +343,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                 if (spot.kind === 'knob') {
                     return (<Knob
                         key={key}
+                        side={side}
                         spot={spot}
                         state={state}
                     />);
@@ -321,6 +352,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                     return (<Spindle
                         key={key}
                         now={now}
+                        side={side}
                         spot={spot}
                         state={state}
                     />);
@@ -328,6 +360,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                 if (spot.kind === 'surface') {
                     return (<Screen
                         key={key}
+                        side={side}
                         spot={spot}
                         state={state}
                         width={module.behaviour.settings.width}
@@ -344,6 +377,8 @@ ModuleView.propTypes = {
     name: PropTypes.string.isRequired,
     now: PropTypes.func.isRequired,
     onSet: PropTypes.func.isRequired,
+    /** The side to look at; the module's own without it */
+    side: PropTypes.string,
     states: PropTypes.objectOf(PropTypes.object).isRequired
 };
 
@@ -353,9 +388,11 @@ ModuleView.propTypes = {
  * @returns {{x: number, y: number, width: number, height: number}} in millimetres
  */
 const extentOf = module => {
+    const side = sideOf(module);
     const [width, , depth] = module.size;
-    const box = {left: -width / 2, right: width / 2, top: -depth / 2, bottom: depth / 2};
-    Object.values(module.spots).filter(spot => spot.kind === 'spindle')
+    const box = side === 'above' ? {left: -width / 2, right: width / 2, top: -depth / 2, bottom: depth / 2} :
+        roomOf(module, side);
+    Object.values(module.spots).filter(spot => spot.kind === 'spindle' && !spot.arm)
         .forEach(({at: [x, , y]}) => {
             box.left = Math.min(box.left, x - ARM - 2);
             box.right = Math.max(box.right, x + ARM + 2);

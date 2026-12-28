@@ -63,7 +63,8 @@ const SimulationTab = props => {
         if (!manifest || !SIMULATED_BOARDS.includes(manifest.id)) return null;
         const {catalogue} = buildLibrary(bundledPartsFor(manifest, variant), loadBundledIndex(), catalogues,
             diagram.definitions, intl.locale);
-        const wired = ensureBoard(diagram, catalogue, manifest.id, bundledRules([]));
+        // a board without pins to wire to is no part of the diagram
+        const wired = catalogue[manifest.id] ? ensureBoard(diagram, catalogue, manifest.id, bundledRules([])) : diagram;
         return {catalogue, wired};
     }, [catalogues, diagram, intl.locale, manifest, variant]);
     const circuit = useMemo(() => {
@@ -80,6 +81,7 @@ const SimulationTab = props => {
         if (!wiring) return {wired: NONE, moduleOf: null, nameOf: null};
         const {catalogue} = wiring;
         const parts = wiring.wired.parts.filter(({part}) => catalogue[part] && !UNSEEN_PARTS.has(part));
+        if (!catalogue[manifest.id]) parts.unshift({id: 'board', name: manifest.name, part: manifest.id});
         const boxes = Object.fromEntries(parts.filter(({part}) => !MODULES[part])
             .map(({part}) => [part, boxOf(catalogue[part])]));
         const names = Object.fromEntries(parts.map(({id, name, part}) => [id,

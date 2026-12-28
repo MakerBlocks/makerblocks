@@ -166,6 +166,12 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
             target.userData.spot = spot.kind;
             turning.add(mark);
             place.add(target);
+        } else if (spot.arm) {
+            spot.arm.forEach(body => {
+                const mesh = solid(geometryOf(body), body.color);
+                mesh.position.fromArray(body.at);
+                turning.add(mesh);
+            });
         } else {
             const arm = solid(new BoxGeometry(4, ARM, ARM_THICK), '#f4f6f9');
             arm.position.set(0, ARM / 2, -ARM_THICK / 2);

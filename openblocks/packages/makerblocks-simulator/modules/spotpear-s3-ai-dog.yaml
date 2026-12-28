@@ -19,7 +19,7 @@ modules:
   leg-front-right: { use: dog-leg-right, name: Front right leg, at: [-18, 15, 14], connect: { SIG: 13 } }
   leg-back-left: { use: dog-leg-left, name: Back left leg, at: [18, 15, -18], connect: { SIG: 18 } }
   leg-back-right: { use: dog-leg-right, name: Back right leg, at: [-18, 15, -18], connect: { SIG: 14 } }
-  status-light: { use: rgb-led, name: Status light, at: [0, 34.5, -12], connect: { DIN: 48 } }
+  status-light: { use: rgb-led, name: Status light, at: [0, 35.8, -12], connect: { DIN: 48 } }
   lamp: { use: dog-lamp, name: Lamp, at: [0, 8, -14], connect: { DIN: 8 } }
   battery: { use: dog-battery, name: Battery, at: [0, 12, -8], connect: { OUT: 2 } }
 # At these values nothing is kept on the board (its manifest).
