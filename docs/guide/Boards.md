@@ -4,7 +4,7 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 # Boards
 
 The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards, the
-ESP32-S3 development boards, the T-Dongle S3, the T-Watch S3 and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
+ESP32-S3 development boards, the T-Dongle S3, the T-Watch S3, the eArm and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
 for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
@@ -236,6 +236,34 @@ A watch you can program.
 - Nobody has run this firmware on the watch yet.
 - Blocks: Display, Sprites, Animation, Touch (taps and gestures), Sound, Sound files, Motion sensor, Clock, Power (battery), Board
   (vibration, the crown), Network, Messages, JSON, QR code, Pictures, Images, Timers, Console.
+
+## eArm (siyeenove eArm)
+
+A robot arm to build yourself (siyeenove E1R0000), with two joysticks to steer it.
+
+- ESP32-C3 (4 MB flash), four servos (the base, the rear arm, the forearm and the gripper), two joysticks, a buzzer, a holder for a
+  18650 battery and a USB-C socket. No screen and no LED for programs.
+- **The servos get their power from the battery, through the switch.** On the USB cable alone a program runs, but the arm does not
+  move. Charge the battery first: with a weak one the board restarts when the servos start.
+- **Keep your hands and other things out of its way.** Nothing moves when the board starts, but the arm's first move is quick,
+  because it cannot know how it stands. Never turn a joint by hand while the switch is on.
+- Angles go from 0 to 180 degrees. At 90 every joint is in the middle: the arm stands upright and the gripper is open. More turns the
+  base to the left, lowers the rear arm and the forearm, and opens the gripper.
+- Before you screw the arm together, its servos have to stand at 90: run a program with "move arm to base 90 rear arm 90 forearm 90
+  gripper 90".
+- The gripper lets go by itself 40 seconds after its last move. The maker advises this: its motor gets too hot when it holds
+  something for longer. It can lift about 40 grams.
+- "let the joysticks move the arm" in a loop steers the arm as the maker's own program does. The joysticks are also two buttons: push
+  one in. For the update mode hold the left one pushed in, where these pages say BOOT.
+- Two pins are free: IO18 and IO19, on the servo header beside 5 V, for example for two more servos or as I2C (SDA and SCL).
+- Connect the board with its USB cable. The CH340 serial chip needs a driver on some computers; Chrome and Edge show it as "USB
+  Serial".
+- MakerBlocks replaces the maker's program, with its web page for a phone. The maker's own files bring it back
+  ([siyeenove/E1R0000](https://github.com/siyeenove/E1R0000)).
+- Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware needs the cable.
+- Nobody has run this firmware on the arm yet; which way "up or down" of the joysticks counts is not checked either.
+- Blocks: Robot arm, Joysticks, Pins, Engines (I2C, UART, PWM, buzzer), Timers, Sound (the buzzer), Wireless, Network, Messages, JSON,
+  Console.
 
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 

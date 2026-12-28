@@ -1,0 +1,17 @@
+{
+    "deploy": [
+        "../deploy_c3.md"
+    ],
+    "docs": "https://github.com/siyeenove/E1R0000",
+    "features": [
+        "BLE",
+        "WiFi",
+        "USB-C"
+    ],
+    "images": [],
+    "mcu": "esp32c3",
+    "product": "siyeenove eArm",
+    "thumbnail": "",
+    "url": "https://github.com/siyeenove/E1R0000",
+    "vendor": "siyeenove"
+}

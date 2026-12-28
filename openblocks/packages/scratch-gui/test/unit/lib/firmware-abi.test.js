@@ -158,6 +158,15 @@ describe('nativeTarget', () => {
             chip: 'esp32s3',
             backend: 'xtensa'
         }],
+        [{id: 'siyeenove-earm'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'siyeenove-earm',
+            arch: 'rv32imc',
+            chip: 'esp32c3',
+            backend: 'riscv'
+        }],
         [{id: 'lilygo-t-watch-s3'}, {abi: 1}, {
             state: 'ready',
             abi: 1,

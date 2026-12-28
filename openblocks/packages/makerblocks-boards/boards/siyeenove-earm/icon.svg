@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="186" viewBox="0 0 300 186"><title>siyeenove eArm</title>
+  <rect x="26" y="160" width="248" height="10" rx="4" fill="#3b4350"/>
+  <g fill="#8d96a3"><rect x="46" y="140" width="8" height="20"/><rect x="116" y="140" width="8" height="20"/><rect x="160" y="146" width="6" height="14"/><rect x="252" y="146" width="6" height="14"/></g>
+  <rect x="38" y="130" width="94" height="11" rx="3" fill="#22272f"/><rect x="50" y="122" width="70" height="8" rx="3" fill="#5a6472"/>
+  <path d="M85 116L70 66" stroke="#e8ecf1" stroke-width="20" stroke-linecap="round"/><path d="M70 66L142 34" stroke="#cfd6de" stroke-width="16" stroke-linecap="round"/>
+  <rect x="92" y="96" width="22" height="22" rx="3" fill="#22272f"/><rect x="78" y="70" width="20" height="20" rx="3" fill="#22272f" transform="rotate(-24 88 80)"/><rect x="118" y="46" width="20" height="18" rx="3" fill="#22272f" transform="rotate(-24 128 55)"/>
+  <g fill="#ff8c1a"><circle cx="85" cy="116" r="6"/><circle cx="70" cy="66" r="6"/><circle cx="142" cy="34" r="5"/></g>
+  <g fill="none" stroke="#3b4350" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M144 28L166 8L190 12"/><path d="M148 38L176 40L194 24"/></g>
+  <rect x="154" y="134" width="110" height="12" rx="3" fill="#1c7a3e"/><rect x="164" y="124" width="24" height="10" rx="2" fill="#c4ccd6"/><rect x="198" y="126" width="30" height="8" rx="1.5" fill="#ffd23f"/><rect x="238" y="127" width="16" height="7" rx="2" fill="#22272f"/>
+  <path d="M226 118Q206 86 214 78" fill="none" stroke="#4c97ff" stroke-width="2"/>
+  <path d="M206 74Q210 62 224 62H264Q278 62 282 74L290 104Q291 112 284 112Q278 112 274 104L270 98H218L214 104Q210 112 204 112Q197 112 198 104Z" fill="#8d96a3"/>
+  <g fill="#22272f"><circle cx="224" cy="80" r="11"/><circle cx="264" cy="80" r="11"/></g><g fill="#5a6472"><circle cx="222" cy="77" r="6"/><circle cx="262" cy="77" r="6"/></g>
+</svg>

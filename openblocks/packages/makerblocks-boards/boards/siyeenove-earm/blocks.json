@@ -1,0 +1,1357 @@
+{
+  "categories": [
+    {
+      "id": "arm",
+      "name": "Robot arm",
+      "color1": "#FFAB19",
+      "color2": "#EC9C13",
+      "color3": "#CF8B17",
+      "blocks": [
+        {
+          "opcode": "moveJoint",
+          "blockType": "command",
+          "text": "move [JOINT] to [ANGLE] degrees in [SECONDS] seconds",
+          "arguments": {
+            "JOINT": {
+              "type": "string",
+              "menu": "joints",
+              "default": "1"
+            },
+            "ANGLE": {
+              "type": "number",
+              "default": "90"
+            },
+            "SECONDS": {
+              "type": "number",
+              "default": "1"
+            }
+          },
+          "notes": "0 to 180 degrees, 90 is the middle: the arm upright, the gripper open. The first move after the start is quick, whatever time you give it.",
+          "python": {
+            "code": "move_joint(${JOINT:field=1}, ${ANGLE=90}, ${SECONDS=1} * 1000)\n"
+          }
+        },
+        {
+          "opcode": "moveArm",
+          "blockType": "command",
+          "text": "move arm to base [BASE] rear arm [REAR] forearm [FORE] gripper [GRIPPER] in [SECONDS] seconds",
+          "arguments": {
+            "BASE": {
+              "type": "number",
+              "default": "90"
+            },
+            "REAR": {
+              "type": "number",
+              "default": "90"
+            },
+            "FORE": {
+              "type": "number",
+              "default": "90"
+            },
+            "GRIPPER": {
+              "type": "number",
+              "default": "90"
+            },
+            "SECONDS": {
+              "type": "number",
+              "default": "1"
+            }
+          },
+          "notes": "0 to 180 degrees, 90 is the middle: the arm upright, the gripper open. All four move at the same time.",
+          "python": {
+            "code": "move_arm(${BASE=90}, ${REAR=90}, ${FORE=90}, ${GRIPPER=90}, ${SECONDS=1} * 1000)\n"
+          }
+        },
+        {
+          "opcode": "steer",
+          "blockType": "command",
+          "text": "let the joysticks move the arm",
+          "notes": "A small step each time: put it in a loop. The left joystick turns the base and moves the rear arm, the right one the gripper and the forearm.",
+          "python": {
+            "code": "steer_arm()\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "jointAngle",
+          "blockType": "reporter",
+          "text": "angle of [JOINT]",
+          "arguments": {
+            "JOINT": {
+              "type": "string",
+              "menu": "joints",
+              "default": "1"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "joint_angle(${JOINT:field=1})",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "relax",
+          "blockType": "command",
+          "text": "relax [PART]",
+          "arguments": {
+            "PART": {
+              "type": "string",
+              "menu": "parts",
+              "default": "0"
+            }
+          },
+          "notes": "It holds nothing any more, and the arm may sink. The gripper lets go by itself 40 seconds after its last move, so that its motor stays cool.",
+          "python": {
+            "code": "relax_arm(${PART:field=0})\n"
+          }
+        }
+      ],
+      "menus": {
+        "joints": {
+          "items": [
+            {
+              "text": "base",
+              "value": "1"
+            },
+            {
+              "text": "rear arm",
+              "value": "2"
+            },
+            {
+              "text": "forearm",
+              "value": "3"
+            },
+            {
+              "text": "gripper",
+              "value": "4"
+            }
+          ]
+        },
+        "parts": {
+          "items": [
+            {
+              "text": "all joints",
+              "value": "0"
+            },
+            {
+              "text": "base",
+              "value": "1"
+            },
+            {
+              "text": "rear arm",
+              "value": "2"
+            },
+            {
+              "text": "forearm",
+              "value": "3"
+            },
+            {
+              "text": "gripper",
+              "value": "4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "joysticks",
+      "name": "Joysticks",
+      "color1": "#4CBFE6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "pushed",
+          "blockType": "reporter",
+          "text": "[STICK] pushed [AXIS]",
+          "arguments": {
+            "STICK": {
+              "type": "string",
+              "menu": "sticks",
+              "default": "1"
+            },
+            "AXIS": {
+              "type": "string",
+              "menu": "axes",
+              "default": "x"
+            }
+          },
+          "notes": "-100 is all the way to the left or down, 100 to the right or up, 0 in the middle.",
+          "disableMonitor": true,
+          "python": {
+            "code": "joystick(${STICK:field=1}, '${AXIS:field=x}')",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "was",
+          "blockType": "boolean",
+          "text": "[STICK] [EVENT]?",
+          "arguments": {
+            "STICK": {
+              "type": "string",
+              "menu": "sticks",
+              "default": "1"
+            },
+            "EVENT": {
+              "type": "string",
+              "menu": "events",
+              "default": "pressed"
+            }
+          },
+          "notes": "A joystick is also a button: push it in. True once for each time.",
+          "python": {
+            "code": "get_button(${STICK:field=1}, '${EVENT:field=pressed}')",
+            "order": "ATOMIC"
+          }
+        }
+      ],
+      "menus": {
+        "sticks": {
+          "items": [
+            {
+              "text": "left joystick",
+              "value": "1"
+            },
+            {
+              "text": "right joystick",
+              "value": "2"
+            }
+          ]
+        },
+        "axes": {
+          "items": [
+            {
+              "text": "left or right",
+              "value": "x"
+            },
+            {
+              "text": "up or down",
+              "value": "y"
+            }
+          ]
+        },
+        "events": {
+          "items": [
+            {
+              "text": "pressed",
+              "value": "pressed"
+            },
+            {
+              "text": "released",
+              "value": "released"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pin",
+      "name": "Pins",
+      "color1": "#4C97FF",
+      "color2": "#3373CC",
+      "color3": "#3373CC",
+      "blocks": [
+        {
+          "opcode": "setDigitalOutput",
+          "blockType": "command",
+          "text": "set digital pin [PIN] out [LEVEL]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "18"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "level",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "set_pin(${PIN=0}, ${LEVEL=0})\n",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "write",
+              "level": "LEVEL"
+            }
+          }
+        },
+        {
+          "opcode": "setPwmOutput",
+          "blockType": "command",
+          "text": "set pwm pin [PIN] out [OUT]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "18"
+            },
+            "OUT": {
+              "type": "number",
+              "min": 0,
+              "max": 1023,
+              "default": "1023"
+            }
+          },
+          "python": {
+            "code": "set_pwm(${PIN=0}, ${OUT=0})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "readDigitalPin",
+          "blockType": "reporter",
+          "text": "read digital pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "18"
+            }
+          },
+          "python": {
+            "code": "read_pin(${PIN=0})",
+            "order": "ATOMIC",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "read"
+            }
+          }
+        },
+        {
+          "opcode": "digitalPinReads",
+          "blockType": "boolean",
+          "text": "digital pin [PIN] reads [LEVEL]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "pins",
+              "default": "18"
+            },
+            "LEVEL": {
+              "type": "string",
+              "menu": "level",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "read_pin(${PIN=0}) == ${LEVEL=1}",
+            "order": "RELATIONAL",
+            "pinAccess": {
+              "pin": "PIN",
+              "does": "read",
+              "level": "LEVEL"
+            }
+          }
+        },
+        {
+          "opcode": "readAnalogPin",
+          "blockType": "reporter",
+          "text": "read analog pin [PIN]",
+          "arguments": {
+            "PIN": {
+              "type": "number",
+              "menu": "analogPins",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "read_analog(${PIN=0})",
+            "order": "ATOMIC"
+          },
+          "notes": "IO0 to IO3: the joysticks."
+        }
+      ],
+      "menus": {
+        "pins": {
+          "acceptReporters": true,
+          "source": "pins"
+        },
+        "level": {
+          "acceptReporters": true,
+          "items": [
+            {
+              "text": "high",
+              "value": "1"
+            },
+            {
+              "text": "low",
+              "value": "0"
+            }
+          ]
+        },
+        "analogPins": {
+          "acceptReporters": true,
+          "source": "pins:adc"
+        }
+      }
+    },
+    {
+      "id": "engines",
+      "name": "Engines",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "enableI2c",
+          "blockType": "command",
+          "text": "enable I2C #[N] SDA [SDA] SCL [SCL] at [FREQ] kHz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEngines",
+              "default": "1"
+            },
+            "SDA": {
+              "type": "string",
+              "menu": "i2cPins",
+              "default": "18"
+            },
+            "SCL": {
+              "type": "string",
+              "menu": "i2cPins",
+              "default": "19"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "100"
+            }
+          },
+          "engine": {
+            "provides": "i2c",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_i2c(${N:field}, ${SDA:field}, ${SCL:field}, ${FREQ=100})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "i2cScan",
+          "blockType": "reporter",
+          "text": "I2C #[N] addresses",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "i2c_scan(${N:field})"
+          }
+        },
+        {
+          "opcode": "i2cWrite",
+          "blockType": "command",
+          "text": "I2C #[N] write bytes [DATA] to address [ADDR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            },
+            "DATA": {
+              "type": "string",
+              "default": "0x00"
+            },
+            "ADDR": {
+              "type": "number",
+              "default": "118"
+            }
+          },
+          "python": {
+            "code": "i2c_write(${N:field}, ${ADDR=0}, ${DATA='0x00'})\n"
+          }
+        },
+        {
+          "opcode": "i2cRead",
+          "blockType": "reporter",
+          "text": "I2C #[N] read [COUNT] bytes from address [ADDR]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "i2cEnabled",
+              "default": "1"
+            },
+            "COUNT": {
+              "type": "number",
+              "default": "1"
+            },
+            "ADDR": {
+              "type": "number",
+              "default": "118"
+            }
+          },
+          "python": {
+            "code": "i2c_read(${N:field}, ${ADDR=0}, ${COUNT=1})"
+          }
+        },
+        "---",
+        {
+          "opcode": "enableUart",
+          "blockType": "command",
+          "text": "enable UART #[N] TX [TX] RX [RX] at [BAUD] baud",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEngines",
+              "default": "1"
+            },
+            "TX": {
+              "type": "string",
+              "menu": "uartPins",
+              "default": "18"
+            },
+            "RX": {
+              "type": "string",
+              "menu": "uartPins",
+              "default": "19"
+            },
+            "BAUD": {
+              "type": "number",
+              "default": "115200"
+            }
+          },
+          "engine": {
+            "provides": "uart",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_uart(${N:field}, ${TX:field}, ${RX:field}, ${BAUD=115200})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "uartWrite",
+          "blockType": "command",
+          "text": "UART #[N] write [TEXT]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            }
+          },
+          "python": {
+            "code": "uart_write(${N:field}, ${TEXT='hello'})\n"
+          }
+        },
+        {
+          "opcode": "uartReadLine",
+          "blockType": "reporter",
+          "text": "UART #[N] read line",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "uart_readline(${N:field})"
+          }
+        },
+        {
+          "opcode": "uartRead",
+          "blockType": "reporter",
+          "text": "UART #[N] read all",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "uart_read(${N:field})"
+          }
+        },
+        {
+          "opcode": "uartAny",
+          "blockType": "boolean",
+          "text": "UART #[N] has data?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uartEnabled",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "(uart_any(${N:field}) > 0)"
+          }
+        },
+        "---",
+        {
+          "opcode": "enablePwm",
+          "blockType": "command",
+          "text": "enable PWM #[N] on [PIN] at [FREQ] Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pwmPins",
+              "default": "18"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "1000"
+            }
+          },
+          "engine": {
+            "provides": "pwm",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_pwm(${N:field}, ${PIN:field}, ${FREQ=1000})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "pwmDuty",
+          "blockType": "command",
+          "text": "set PWM #[N] duty [DUTY] (0-1023)",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEnabled",
+              "default": "1"
+            },
+            "DUTY": {
+              "type": "number",
+              "default": "512",
+              "min": 0,
+              "max": 1023
+            }
+          },
+          "python": {
+            "code": "pwm_set(${N:field}, ${DUTY=0})\n"
+          }
+        },
+        {
+          "opcode": "pwmFreq",
+          "blockType": "command",
+          "text": "set PWM #[N] frequency [FREQ] Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pwmEnabled",
+              "default": "1"
+            },
+            "FREQ": {
+              "type": "number",
+              "default": "1000"
+            }
+          },
+          "python": {
+            "code": "pwm_freq(${N:field}, ${FREQ=1000})\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "enableBuzzer",
+          "blockType": "command",
+          "text": "buzzer #[N] on [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "buzzerEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pwmPins",
+              "default": "18"
+            }
+          },
+          "engine": {
+            "provides": "buzzer",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_buzzer(${N:field}, ${PIN:field})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "enablePdm",
+          "blockType": "command",
+          "text": "PDM output #[N] on [PIN] CLK [CLK]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "pdmEngines",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "anyPins",
+              "default": "18"
+            },
+            "CLK": {
+              "type": "string",
+              "menu": "anyPinsOrNone",
+              "default": "None"
+            }
+          },
+          "engine": {
+            "provides": "pdm",
+            "number": "N"
+          },
+          "python": {
+            "code": "enable_pdm(${N:field}, ${PIN:field}, ${CLK:field})\n",
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "disableEngine",
+          "blockType": "command",
+          "text": "disable [KIND] #[N]",
+          "arguments": {
+            "KIND": {
+              "type": "string",
+              "menu": "kinds",
+              "default": "i2c"
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "disable(${KIND:field|quote}, ${N:field})\n"
+          }
+        }
+      ],
+      "menus": {
+        "i2cEngines": {
+          "source": "engines:i2c"
+        },
+        "i2cEnabled": {
+          "source": "engines:i2c:enabled"
+        },
+        "uartEngines": {
+          "source": "engines:uart"
+        },
+        "uartEnabled": {
+          "source": "engines:uart:enabled"
+        },
+        "pwmEngines": {
+          "source": "engines:pwm"
+        },
+        "pwmEnabled": {
+          "source": "engines:pwm:enabled"
+        },
+        "buzzerEngines": {
+          "source": "engines:buzzer"
+        },
+        "pdmEngines": {
+          "source": "engines:pdm"
+        },
+        "anyPins": {
+          "source": "pins"
+        },
+        "anyPinsOrNone": {
+          "source": "pins",
+          "items": [
+            {
+              "text": "none",
+              "value": "None"
+            }
+          ]
+        },
+        "i2cPins": {
+          "source": "pins:i2c"
+        },
+        "uartPins": {
+          "source": "pins:uart"
+        },
+        "pwmPins": {
+          "source": "pins:pwm"
+        },
+        "kinds": {
+          "items": [
+            {
+              "text": "i2c",
+              "value": "i2c"
+            },
+            {
+              "text": "uart",
+              "value": "uart"
+            },
+            {
+              "text": "spi",
+              "value": "spi"
+            },
+            {
+              "text": "pwm",
+              "value": "pwm"
+            },
+            {
+              "text": "buzzer",
+              "value": "buzzer"
+            },
+            {
+              "text": "pdm",
+              "value": "pdm"
+            }
+          ]
+        },
+        "numbers": {
+          "items": [
+            {
+              "text": "#1",
+              "value": "1"
+            },
+            {
+              "text": "#2",
+              "value": "2"
+            },
+            {
+              "text": "#3",
+              "value": "3"
+            },
+            {
+              "text": "#4",
+              "value": "4"
+            },
+            {
+              "text": "#5",
+              "value": "5"
+            },
+            {
+              "text": "#6",
+              "value": "6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:timer"
+    },
+    {
+      "include": "common:sound"
+    },
+    {
+      "id": "wireless",
+      "name": "Wireless",
+      "color1": "#D65CD6",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "openWirelessCommunication",
+          "blockType": "command",
+          "text": "open wireless communication",
+          "python": {
+            "code": "radio_on()\n"
+          }
+        },
+        {
+          "opcode": "closeWirelessCommunication",
+          "blockType": "command",
+          "text": "close wireless communication",
+          "python": {
+            "code": "radio_off()\n"
+          }
+        },
+        {
+          "opcode": "resetWirelessCommunication",
+          "blockType": "command",
+          "text": "reset wireless communication",
+          "python": {
+            "code": "radio_off()\nradio_on()\n"
+          }
+        },
+        "---",
+        {
+          "opcode": "sendWirelessMessage",
+          "blockType": "command",
+          "text": "send wireless message [TEXT]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "Hello OpenBlock"
+            }
+          },
+          "python": {
+            "code": "radio_send(str(${TEXT}))\n"
+          }
+        },
+        {
+          "opcode": "receiveWirelessMessage",
+          "blockType": "reporter",
+          "text": "receive wireless message",
+          "disableMonitor": true,
+          "python": {
+            "code": "radio_receive()",
+            "order": "ATOMIC"
+          }
+        },
+        {
+          "opcode": "setWirelessCommunicationChannel",
+          "blockType": "command",
+          "text": "set wireless communication channel as [CH]",
+          "arguments": {
+            "CH": {
+              "type": "string",
+              "menu": "channel",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "radio_set_channel(${CH:field})\n"
+          }
+        }
+      ],
+      "menus": {
+        "channel": {
+          "items": [
+            {
+              "text": "0",
+              "value": "0"
+            },
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            },
+            {
+              "text": "5",
+              "value": "5"
+            },
+            {
+              "text": "6",
+              "value": "6"
+            },
+            {
+              "text": "7",
+              "value": "7"
+            },
+            {
+              "text": "8",
+              "value": "8"
+            },
+            {
+              "text": "9",
+              "value": "9"
+            },
+            {
+              "text": "10",
+              "value": "10"
+            },
+            {
+              "text": "11",
+              "value": "11"
+            },
+            {
+              "text": "12",
+              "value": "12"
+            },
+            {
+              "text": "13",
+              "value": "13"
+            },
+            {
+              "text": "14",
+              "value": "14"
+            },
+            {
+              "text": "15",
+              "value": "15"
+            },
+            {
+              "text": "16",
+              "value": "16"
+            },
+            {
+              "text": "17",
+              "value": "17"
+            },
+            {
+              "text": "18",
+              "value": "18"
+            },
+            {
+              "text": "19",
+              "value": "19"
+            },
+            {
+              "text": "20",
+              "value": "20"
+            },
+            {
+              "text": "21",
+              "value": "21"
+            },
+            {
+              "text": "22",
+              "value": "22"
+            },
+            {
+              "text": "23",
+              "value": "23"
+            },
+            {
+              "text": "24",
+              "value": "24"
+            },
+            {
+              "text": "25",
+              "value": "25"
+            },
+            {
+              "text": "26",
+              "value": "26"
+            },
+            {
+              "text": "27",
+              "value": "27"
+            },
+            {
+              "text": "28",
+              "value": "28"
+            },
+            {
+              "text": "29",
+              "value": "29"
+            },
+            {
+              "text": "30",
+              "value": "30"
+            },
+            {
+              "text": "31",
+              "value": "31"
+            },
+            {
+              "text": "32",
+              "value": "32"
+            },
+            {
+              "text": "33",
+              "value": "33"
+            },
+            {
+              "text": "34",
+              "value": "34"
+            },
+            {
+              "text": "35",
+              "value": "35"
+            },
+            {
+              "text": "36",
+              "value": "36"
+            },
+            {
+              "text": "37",
+              "value": "37"
+            },
+            {
+              "text": "38",
+              "value": "38"
+            },
+            {
+              "text": "39",
+              "value": "39"
+            },
+            {
+              "text": "40",
+              "value": "40"
+            },
+            {
+              "text": "41",
+              "value": "41"
+            },
+            {
+              "text": "42",
+              "value": "42"
+            },
+            {
+              "text": "43",
+              "value": "43"
+            },
+            {
+              "text": "44",
+              "value": "44"
+            },
+            {
+              "text": "45",
+              "value": "45"
+            },
+            {
+              "text": "46",
+              "value": "46"
+            },
+            {
+              "text": "47",
+              "value": "47"
+            },
+            {
+              "text": "48",
+              "value": "48"
+            },
+            {
+              "text": "49",
+              "value": "49"
+            },
+            {
+              "text": "50",
+              "value": "50"
+            },
+            {
+              "text": "51",
+              "value": "51"
+            },
+            {
+              "text": "52",
+              "value": "52"
+            },
+            {
+              "text": "53",
+              "value": "53"
+            },
+            {
+              "text": "54",
+              "value": "54"
+            },
+            {
+              "text": "55",
+              "value": "55"
+            },
+            {
+              "text": "56",
+              "value": "56"
+            },
+            {
+              "text": "57",
+              "value": "57"
+            },
+            {
+              "text": "58",
+              "value": "58"
+            },
+            {
+              "text": "59",
+              "value": "59"
+            },
+            {
+              "text": "60",
+              "value": "60"
+            },
+            {
+              "text": "61",
+              "value": "61"
+            },
+            {
+              "text": "62",
+              "value": "62"
+            },
+            {
+              "text": "63",
+              "value": "63"
+            },
+            {
+              "text": "64",
+              "value": "64"
+            },
+            {
+              "text": "65",
+              "value": "65"
+            },
+            {
+              "text": "66",
+              "value": "66"
+            },
+            {
+              "text": "67",
+              "value": "67"
+            },
+            {
+              "text": "68",
+              "value": "68"
+            },
+            {
+              "text": "69",
+              "value": "69"
+            },
+            {
+              "text": "70",
+              "value": "70"
+            },
+            {
+              "text": "71",
+              "value": "71"
+            },
+            {
+              "text": "72",
+              "value": "72"
+            },
+            {
+              "text": "73",
+              "value": "73"
+            },
+            {
+              "text": "74",
+              "value": "74"
+            },
+            {
+              "text": "75",
+              "value": "75"
+            },
+            {
+              "text": "76",
+              "value": "76"
+            },
+            {
+              "text": "77",
+              "value": "77"
+            },
+            {
+              "text": "78",
+              "value": "78"
+            },
+            {
+              "text": "79",
+              "value": "79"
+            },
+            {
+              "text": "80",
+              "value": "80"
+            },
+            {
+              "text": "81",
+              "value": "81"
+            },
+            {
+              "text": "82",
+              "value": "82"
+            },
+            {
+              "text": "83",
+              "value": "83"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "include": "common:network"
+    },
+    {
+      "include": "common:messages"
+    },
+    {
+      "include": "common:json"
+    },
+    {
+      "include": "common:console"
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_whensiyeenoveearmbegin",
+      "blockType": "hat",
+      "text": "when board starts",
+      "python": {
+        "hat": {
+          "kind": "begin"
+        }
+      }
+    },
+    {
+      "opcode": "event_whensiyeenoveearmjoystickpressed",
+      "blockType": "hat",
+      "text": "when [STICK_OPTION] pressed",
+      "arguments": {
+        "STICK_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "left joystick",
+              "value": "1"
+            },
+            {
+              "text": "right joystick",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "notes": "The joystick is pushed in.",
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_joystick_${STICK_OPTION:field}",
+          "condition": "get_button(${STICK_OPTION:field})"
+        }
+      }
+    },
+    {
+      "opcode": "event_whensiyeenoveearmtimerexpires",
+      "blockType": "hat",
+      "text": "when timer [TIMER_OPTION] expires",
+      "arguments": {
+        "TIMER_OPTION": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "A",
+              "value": "1"
+            },
+            {
+              "text": "B",
+              "value": "2"
+            },
+            {
+              "text": "C",
+              "value": "3"
+            },
+            {
+              "text": "D",
+              "value": "4"
+            },
+            {
+              "text": "E",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "notes": "The callback receives the machine.Timer instance. Two hats for the same timer overwrite each other (legacy behaviour).",
+      "python": {
+        "hat": {
+          "kind": "function",
+          "name": "on_timer_trigger_timer${TIMER_OPTION:field}",
+          "params": ["timer"],
+          "suffixKey": "event_whensiyeenoveearmbegin${TIMER_OPTION:field}"
+        }
+      }
+    }
+  ]
+}

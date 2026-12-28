@@ -62,6 +62,7 @@ namespace gadget {
       'yd-esp32-s3',
       'waveshare-s3-touch-lcd-169',
       'lilygo-t-watch-s3',
+      'siyeenove-earm',
     ])
     expect(result.report.targets[0]).toMatchObject({ name: 'esp32', driver: 'esp32/mc_gadget.py' })
   })
