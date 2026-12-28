@@ -12,6 +12,7 @@ import {BOARD_USE_TAG, bestUnit, formatParam, paramValue} from '@makerblocks/boa
 
 import {WIRE_COLORS} from '../../lib/wiring/diagram';
 import {translateText} from '../../lib/makerblocks-l10n';
+import PartCautions from './part-cautions.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -189,7 +190,8 @@ const ParamField = ({param, value, onChange, unitLabel}) => {
                         key={option}
                         value={option}
                     >
-                        {option}
+                        {param.optionNotes && param.optionNotes[option] ?
+                            `${option} ${param.optionNotes[option]}` : option}
                     </option>
                 ))}
             </select>
@@ -260,6 +262,7 @@ ParamField.propTypes = {
     onChange: PropTypes.func.isRequired,
     param: PropTypes.shape({
         label: PropTypes.string,
+        optionNotes: PropTypes.objectOf(PropTypes.string),
         options: PropTypes.arrayOf(PropTypes.string),
         presets: PropTypes.arrayOf(PropTypes.number),
         type: PropTypes.string,
@@ -388,6 +391,12 @@ const WiringProperties = props => {
                         onChange={value => onConfigure(instance.id, param.id, value)}
                     />
                 )) : null}
+                {part ? (
+                    <PartCautions
+                        config={instance.config}
+                        part={part}
+                    />
+                ) : null}
                 {part && part.layoutVerified === false ? (
                     <p className={styles.note}>{intl.formatMessage(messages.layoutUnverified)}</p>
                 ) : null}

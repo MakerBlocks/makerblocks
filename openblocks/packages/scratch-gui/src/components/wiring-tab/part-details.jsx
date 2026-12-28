@@ -15,6 +15,7 @@ import {defineMessages, useIntl} from 'react-intl';
 import {loadListing} from '../../lib/wiring/listing';
 import {knownTranslations, translateTexts, translationAvailability} from '../../lib/wiring/listing-translation';
 import {TARGETS, buildPartsIndex, sourceName} from '../../lib/wiring/parts-search';
+import PartCautions from './part-cautions.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
 
@@ -705,6 +706,7 @@ const PartDetails = ({categoryName, children, onClose, result, sources, target})
                 ) : null}
                 {shown.description ? <p className={styles.detailsDescription}>{shown.description}</p> : null}
                 {shown.control}
+                {result.definition ? <PartCautions part={result.definition} /> : null}
                 <dl className={styles.detailsFacts}>
                     <Row label={intl.formatMessage(messages.category)}>{categoryName(result.category)}</Row>
                     {KIND_MESSAGES[result.kind] ? (
@@ -775,6 +777,8 @@ PartDetails.propTypes = {
         bus: PropTypes.arrayOf(PropTypes.string),
         category: PropTypes.string,
         chips: PropTypes.arrayOf(PropTypes.string),
+        /** The part as the tab places it */
+        definition: PropTypes.shape({cautions: PropTypes.objectOf(PropTypes.object)}),
         description: PropTypes.string,
         from: PropTypes.string,
         i2cAddresses: PropTypes.arrayOf(PropTypes.string),

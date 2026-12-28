@@ -1,7 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: setup blocks and the parts they stand for on the wiring diagram, kept in step
  * (docs/design-wiring.md, "setup blocks"). A pack says which of its blocks sets a part up and which of the block's
- * arguments are the part's settings, its I2C address, its I2C bus and its pins (`parts` in its blocks.json,
+ * arguments are the part's settings, its I2C address, its I2C or SPI bus and its pins (`parts` in its blocks.json,
  * `PartLink` of @makerblocks/boards). Then:
  *
  * - a setup block placed in the program places its part on the diagram, wired to the bus or the pins it names;
@@ -205,15 +205,31 @@ const valueOfPad = (boardPart, pad) => {
     return pin && typeof pin.firmwareId !== 'undefined' ? String(pin.firmwareId) : null;
 };
 
+/** The wires of a bus that a setup block's bus argument stands for, as the roles of a part's pins name them. */
+const BUS_WIRES = {i2c: ['sda', 'scl'], spi: ['sck', 'mosi']};
+
 /**
- * The pins of an I2C bus number, as menu values: the pins its enable block gives it, else the board's default bus
- * for the bus the board sets up itself.
- * @param {object} context - `manifest` and `enabledI2c` (bus number -> {sda, scl} menu values)
- * @param {string} bus - the bus number
- * @returns {?{sda: string, scl: string}} the pins, or null when the program does not say which they are
+ * The buses of a protocol the program sets up with enable blocks.
+ * @param {object} context - `enabledI2c` and `enabledSpi` (bus number -> wire -> menu value)
+ * @param {string} protocol - `i2c` or `spi`
+ * @returns {object} bus number -> its pins
  */
-const busPins = (context, bus) => {
-    if (context.enabledI2c && context.enabledI2c[bus]) return context.enabledI2c[bus];
+const enabledBuses = (context, protocol) => (protocol === 'spi' ? context.enabledSpi : context.enabledI2c) || {};
+
+/**
+ * The pins of a bus number, as menu values: the pins its enable block gives it, else the board's default bus for the
+ * I2C bus the board sets up itself.
+ * @param {object} context - `manifest`, `enabledI2c` (bus number -> {sda, scl} menu values) and `enabledSpi`
+ *     (bus number -> {sck, mosi})
+ * @param {string} bus - the bus number
+ * @param {string} [protocol] - `i2c` or `spi`
+ * @returns {?object} the pins by wire (`{sda, scl}` or `{sck, mosi}`), or null when the program does not say which
+ *     they are
+ */
+const busPins = (context, bus, protocol = 'i2c') => {
+    const enabled = enabledBuses(context, protocol);
+    if (enabled[bus]) return enabled[bus];
+    if (protocol !== 'i2c') return null;
     const manifest = context.manifest;
     const implicit = (manifest.engines && manifest.engines.i2c && manifest.engines.i2c.implicit) || [];
     if (!implicit.map(String).includes(String(bus))) return null;
@@ -231,14 +247,16 @@ const busPins = (context, bus) => {
 
 /**
  * The bus number a pair of pins is: the enable block's that has them, else the board's own bus.
- * @param {object} context - `manifest` and `enabledI2c`
- * @param {{sda: string, scl: string}} pins - menu values
+ * @param {object} context - `manifest`, `enabledI2c` and `enabledSpi`
+ * @param {object} pins - menu values by wire (`{sda, scl}` or `{sck, mosi}`)
+ * @param {string} [protocol] - `i2c` or `spi`
  * @returns {?string} the bus number
  */
-const busOfPins = (context, pins) => {
-    const same = p => p && p.sda === pins.sda && p.scl === pins.scl;
-    const enabled = Object.entries(context.enabledI2c || {}).find(([, p]) => same(p));
+const busOfPins = (context, pins, protocol = 'i2c') => {
+    const same = p => p && BUS_WIRES[protocol].every(wire => p[wire] === pins[wire]);
+    const enabled = Object.entries(enabledBuses(context, protocol)).find(([, p]) => same(p));
     if (enabled) return enabled[0];
+    if (protocol !== 'i2c') return null;
     const implicit = (context.manifest.engines && context.manifest.engines.i2c &&
         context.manifest.engines.i2c.implicit) || [];
     const own = implicit.map(String).find(n => same(busPins({manifest: context.manifest}, n)));
@@ -252,6 +270,64 @@ const busOfPins = (context, pins) => {
  * @returns {?string} the pin id
  */
 const pinWhere = (part, test) => Object.keys(part.pins).find(id => test(part.pins[id])) || null;
+
+/**
+ * The bus a part is on and its pins for it.
+ * @param {object} part - the part definition
+ * @returns {?{protocol: string, pins: object}} `i2c` or `spi` and the part's pin for each wire (`BUS_WIRES`), or null
+ *     for a part without such pins
+ */
+const busOfPart = part => {
+    for (const [protocol, wires] of Object.entries(BUS_WIRES)) {
+        const pins = {};
+        wires.forEach(wire => {
+            pins[wire] = pinWhere(part, p => p.role === `${protocol}.${wire}`);
+        });
+        if (wires.every(wire => pins[wire])) return {protocol, pins};
+    }
+    return null;
+};
+
+/**
+ * The parts a setup block stands for: the one it places, and those that get it when they are placed.
+ * @param {object} link - the link (`linksOf` entry)
+ * @returns {Array.<string>} part ids
+ */
+const partsOf = link => [link.link.part].concat(link.link.alternatives || []);
+
+/**
+ * The part a setup block asks for: the one its `variant` argument names (a revision), else the link's part.
+ * @param {object} link - the link (`linksOf` entry)
+ * @param {object} values - the block's argument values
+ * @returns {string} the part id
+ */
+const partFor = (link, values) => {
+    const chosen = link.link.variant ? values[link.link.variant] : null;
+    return partsOf(link).includes(chosen) ? chosen : link.link.part;
+};
+
+/**
+ * Makes a placed part another revision of it: its place, settings and name's number stay, and so do its wires, but for
+ * those of pins the other one does not have.
+ * @param {object} diagram - the diagram
+ * @param {object} catalogue - part definitions by id
+ * @param {string} instance - the part's id
+ * @param {string} partId - the part it becomes
+ * @returns {object} the new diagram
+ */
+const swapPart = (diagram, catalogue, instance, partId) => {
+    const to = catalogue[partId];
+    const gone = ref => ref.startsWith(`${instance}:`) && !Object.hasOwn(to.pins, ref.slice(instance.length + 1));
+    return Object.assign({}, diagram, {
+        parts: diagram.parts.map(p => {
+            if (p.id !== instance) return p;
+            const {name: old} = catalogue[p.part];
+            const name = p.name && p.name.startsWith(old) ? to.name + p.name.slice(old.length) : p.name;
+            return Object.assign({}, p, {part: partId}, name ? {name} : {});
+        }),
+        wires: diagram.wires.filter(w => !gone(w.from) && !gone(w.to))
+    });
+};
 
 /**
  * The board pad a part pin is wired to straight, if any.
@@ -295,6 +371,23 @@ const rewire = (diagram, catalogue, instance, pin, pad) => {
 };
 
 /**
+ * The board's supply pad for a part: the lowest voltage the part takes.
+ * @param {object} part - the part definition
+ * @param {object} boardPart - the board's part definition
+ * @returns {?string} the pad, or null when the part has no supply pin or the board no such pad
+ */
+const supplyPad = (part, boardPart) => {
+    const supply = pinWhere(part, p => p.type === 'power-in' && p.mustConnect !== false);
+    if (!supply) return null;
+    const [low, high] = part.pins[supply].needs || [0, Infinity];
+    const pads = Object.keys(boardPart.pins).filter(id => boardPart.pins[id].type === 'power-out' &&
+        typeof boardPart.pins[id].volts === 'number' && boardPart.pins[id].volts >= low &&
+        boardPart.pins[id].volts <= high)
+        .sort((a, b) => boardPart.pins[a].volts - boardPart.pins[b].volts);
+    return pads[0] || null;
+};
+
+/**
  * Wires a part's supply and ground to the board: the supply pad whose voltage the part takes (3.3 V first), the
  * first ground pad.
  * @param {object} diagram - the diagram
@@ -315,12 +408,8 @@ const wirePower = (diagram, catalogue, instance, looseOnly = false) => {
         !diagram.wires.some(w => w.from === `${instance}:${pin}` || w.to === `${instance}:${pin}`);
     const supply = pinWhere(part, p => p.type === 'power-in' && p.mustConnect !== false);
     if (supply && loose(supply)) {
-        const [low, high] = part.pins[supply].needs || [0, Infinity];
-        const pads = Object.keys(boardPart.pins).filter(id => boardPart.pins[id].type === 'power-out' &&
-            typeof boardPart.pins[id].volts === 'number' && boardPart.pins[id].volts >= low &&
-            boardPart.pins[id].volts <= high)
-            .sort((a, b) => boardPart.pins[a].volts - boardPart.pins[b].volts);
-        if (pads.length) next = rewire(next, catalogue, instance, supply, pads[0]);
+        const pad = supplyPad(part, boardPart);
+        if (pad) next = rewire(next, catalogue, instance, supply, pad);
     }
     const ground = pinWhere(part, p => p.type === 'ground' && p.mustConnect !== false);
     const groundPad = pinWhere(boardPart, p => p.type === 'ground');
@@ -348,7 +437,8 @@ const paramFromText = (param, text) => {
  * Makes a placed part what a setup block says: its settings, its address, its bus and its pins. A value the
  * block works out while the program runs (a reporter dropped on it) leaves that one alone.
  * @param {object} diagram - the diagram
- * @param {object} context - `catalogue`, `manifest`, `enabledI2c`
+ * @param {object} context - `catalogue`, `manifest`, `enabledI2c`, `enabledSpi`, `movedBuses` (protocol -> the bus
+ *     numbers whose enable block has other pins than when last in step)
  * @param {string} instance - the part's id
  * @param {object} link - the link (`linksOf` entry)
  * @param {object} values - the block's argument values
@@ -358,13 +448,15 @@ const paramFromText = (param, text) => {
 const applyValues = (diagram, context, instance, link, values, before) => {
     const {catalogue} = context;
     const placed = diagram.parts.find(p => p.id === instance);
-    const part = placed && catalogue[placed.part];
+    const old = placed && catalogue[placed.part];
     const board = diagram.parts.find(p => p.id === BOARD_INSTANCE);
     const boardPart = board && catalogue[board.part];
-    if (!part) return diagram;
+    if (!old) return diagram;
     const changed = name => values[name] !== null && (!before || before[name] !== values[name]);
-    const {params = {}, pins = {}, address, bus} = link.link;
-    let next = diagram;
+    const {params = {}, pins = {}, supply = [], address, bus, variant} = link.link;
+    const partId = variant && changed(variant) ? partFor(link, values) : placed.part;
+    const part = catalogue[partId] || old;
+    let next = part === old ? diagram : swapPart(diagram, catalogue, instance, partId);
     Object.entries(params).forEach(([name, id]) => {
         const param = part.params && part.params[id];
         if (!param || !changed(name)) return;
@@ -379,23 +471,50 @@ const applyValues = (diagram, context, instance, link, values, before) => {
             });
         }
     }
-    if (bus && changed(bus) && boardPart) {
-        const busPinValues = busPins(context, values[bus]);
-        const sda = pinWhere(part, p => p.role === 'i2c.sda');
-        const scl = pinWhere(part, p => p.role === 'i2c.scl');
-        if (busPinValues && sda && scl) {
-            const sdaPad = padOfValue(boardPart, busPinValues.sda);
-            const sclPad = padOfValue(boardPart, busPinValues.scl);
-            if (sdaPad) next = rewire(next, catalogue, instance, sda, sdaPad);
-            if (sclPad) next = rewire(next, catalogue, instance, scl, sclPad);
+    const partBus = bus && boardPart ? busOfPart(part) : null;
+    if (partBus) {
+        const moved = (context.movedBuses && context.movedBuses[partBus.protocol]) || [];
+        const wanted = changed(bus) || moved.includes(values[bus]) ?
+            busPins(context, values[bus], partBus.protocol) : null;
+        if (wanted) {
+            Object.entries(partBus.pins).forEach(([wire, pin]) => {
+                const pad = padOfValue(boardPart, wanted[wire]);
+                if (pad) next = rewire(next, catalogue, instance, pin, pad);
+            });
         }
     }
     Object.entries(pins).forEach(([name, pin]) => {
-        if (!changed(name) || !boardPart || parsePartReference(values[name])) return;
-        const pad = padOfValue(boardPart, values[name]);
+        // A pin the part before a change of revision did not have has no wire yet, whatever its argument was.
+        if (!(changed(name) || !old.pins[pin]) || !boardPart || parsePartReference(values[name])) return;
+        const pad = values[name] === 'None' && supply.includes(name) ? supplyPad(part, boardPart) :
+            padOfValue(boardPart, values[name]);
         if (pad && part.pins[pin]) next = rewire(next, catalogue, instance, pin, pad);
     });
     return next;
+};
+
+/**
+ * The board pins a placed part's bus is wired to.
+ * @param {object} diagram - the diagram
+ * @param {object} context - `catalogue`
+ * @param {object} placed - the placed part
+ * @returns {?{protocol: string, pins: object}} the menu value for each wire, or null while one is not wired straight to
+ *     a pin of the board
+ */
+const busWiring = (diagram, context, placed) => {
+    const part = context.catalogue[placed.part];
+    const board = diagram.parts.find(p => p.id === BOARD_INSTANCE);
+    const boardPart = board && context.catalogue[board.part];
+    const partBus = part && boardPart && busOfPart(part);
+    if (!partBus) return null;
+    const pins = {};
+    for (const [wire, pin] of Object.entries(partBus.pins)) {
+        const pad = boardPadOf(diagram, placed.id, pin);
+        const value = pad && valueOfPad(boardPart, pad);
+        if (value === null) return null;
+        pins[wire] = value;
+    }
+    return {protocol: partBus.protocol, pins};
 };
 
 /**
@@ -414,7 +533,8 @@ const valuesOfPart = (diagram, context, placed, link) => {
     const boardPart = board && catalogue[board.part];
     const out = {};
     if (!part) return out;
-    const {params = {}, pins = {}, address, bus} = link.link;
+    const {params = {}, pins = {}, supply = [], address, bus, variant} = link.link;
+    if (variant) out[variant] = placed.part;
     Object.entries(params).forEach(([name, id]) => {
         if (part.params && part.params[id]) out[name] = String(paramValue(part.params[id], placed.config));
     });
@@ -423,18 +543,19 @@ const valuesOfPart = (diagram, context, placed, link) => {
         if (value !== null) out[address] = addressText(value);
     }
     if (boardPart && bus) {
-        const sda = pinWhere(part, p => p.role === 'i2c.sda');
-        const scl = pinWhere(part, p => p.role === 'i2c.scl');
-        const sdaPad = sda && boardPadOf(diagram, placed.id, sda);
-        const sclPad = scl && boardPadOf(diagram, placed.id, scl);
-        const number = sdaPad && sclPad ?
-            busOfPins(context, {sda: valueOfPad(boardPart, sdaPad), scl: valueOfPad(boardPart, sclPad)}) : null;
+        const wired = busWiring(diagram, context, placed);
+        const number = wired ? busOfPins(context, wired.pins, wired.protocol) : null;
         if (number !== null) out[bus] = number;
     }
     if (boardPart) {
         Object.entries(pins).forEach(([name, pin]) => {
+            if (supply.includes(name) && !part.pins[pin]) {
+                out[name] = 'None';
+                return;
+            }
             const pad = boardPadOf(diagram, placed.id, pin);
-            const value = pad && valueOfPad(boardPart, pad);
+            const powered = pad && supply.includes(name) && boardPart.pins[pad].type === 'power-out';
+            const value = powered ? 'None' : pad && valueOfPad(boardPart, pad);
             if (value !== null && value !== '') out[name] = value;
         });
     }
@@ -479,7 +600,8 @@ const linkToParts = (diagram, context, setups, all) => {
     setups.forEach(setup => {
         if (next.parts.some(p => p.block === setup.id)) return;
         const key = keyOf(setup.link, setup.values);
-        const candidates = next.parts.filter(p => p.part === setup.link.link.part && (!p.block || !ids.has(p.block)));
+        const candidates = next.parts.filter(p => partsOf(setup.link).includes(p.part) &&
+            (!p.block || !ids.has(p.block)));
         const keyOfPart = p => valuesOfPart(next, context, p, setup.link)[setup.link.link.key];
         // The part with the block's key; else one whose key the diagram does not settle yet (a sensor not wired
         // to a bus).
@@ -549,7 +671,7 @@ const diagramForBlocks = (diagram, context, before, setups) => {
                 setup.link));
             return;
         }
-        const partId = setup.link.link.part;
+        const partId = partFor(setup.link, setup.values);
         if (!catalogue[partId]) return;
         const added = addPart(next, catalogue, partId);
         next = added.diagram;
@@ -565,6 +687,41 @@ const diagramForBlocks = (diagram, context, before, setups) => {
 };
 
 /**
+ * The change of an enable block that a part's new wires ask for. An SPI bus has the pins its enable block says, so
+ * wires to other pins change that block, or need one more when the bus has other parts too.
+ * @param {object} before - the diagram when last in step
+ * @param {object} diagram - the diagram now
+ * @param {object} context - `catalogue`, `manifest`, `enabledSpi`
+ * @param {object} placed - the placed part
+ * @param {Array.<object>} setups - the setup blocks
+ * @param {?object} setup - the part's own setup block, or null when it gets one now
+ * @returns {?object} `{type: 'enable', protocol, number, pins}`, or null when the program's buses fit the wires
+ */
+const enableChange = (before, diagram, context, placed, setups, setup) => {
+    const wired = busWiring(diagram, context, placed);
+    if (!wired || wired.protocol !== 'spi' || busOfPins(context, wired.pins, 'spi') !== null) return null;
+    const old = before.parts.find(p => p.id === placed.id);
+    const was = old && busWiring(before, context, old);
+    const values = Object.values(wired.pins);
+    if (was && BUS_WIRES.spi.every(wire => was.pins[wire] === wired.pins[wire])) return null;
+    const {manifest} = context;
+    const takesSpi = value => manifest.pins.some((pin, i) => (pin.capabilities || []).includes('spi') &&
+        String(typeof pin.id === 'undefined' ? i : pin.id) === value);
+    if (new Set(values).size < values.length || !values.every(takesSpi)) return null;
+    const enabled = enabledBuses(context, 'spi');
+    const own = setup ? setup.values[setup.link.link.bus] : null;
+    const shared = setups.some(s => s !== setup && s.link.link.bus && s.values[s.link.link.bus] === own &&
+        busOfPart(context.catalogue[s.link.link.part] || {pins: {}})?.protocol === 'spi');
+    const change = {type: 'enable', protocol: 'spi', pins: wired.pins};
+    if (own && /^\d+$/.test(own) && !shared) return Object.assign(change, {number: own});
+    const count = (manifest.engines && manifest.engines.spi && manifest.engines.spi.count) || 0;
+    for (let n = 1; n <= count; n++) {
+        if (!enabled[n]) return Object.assign(change, {number: String(n)});
+    }
+    return null;
+};
+
+/**
  * The block changes for a changed diagram: a part removed removes its setup block; a part of a pack placed on the
  * diagram gets a setup block; a part's changed settings, address, bus or pins change its block's arguments.
  * @param {object} before - the diagram when last in step
@@ -573,6 +730,7 @@ const diagramForBlocks = (diagram, context, before, setups) => {
  * @param {Array.<object>} links - the links (`linksOf`)
  * @param {Array.<object>} setups - the setup blocks now (`readSetups`)
  * @returns {Array.<object>} `{type: 'remove', block}`, `{type: 'create', instance, link, values}`,
+ *     `{type: 'enable', protocol, number, pins}` (the enable block of a bus: its pins, made when there is none),
  *     `{type: 'set', block, values}` (only the arguments that change)
  */
 const blockChangesForDiagram = (before, diagram, context, links, setups) => {
@@ -601,21 +759,32 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
                     changes[name] = value;
                 }
             });
+            const {bus} = setup.link.link;
+            const enable = bus ? enableChange(before, diagram, context, placed, setups, setup) : null;
+            if (enable) {
+                out.push(enable);
+                if (enable.number !== setup.values[bus]) changes[bus] = enable.number;
+            }
             if (Object.keys(changes).length) out.push({type: 'set', block: placed.block, values: changes});
             return;
         }
         if (old) return;
-        const link = links.find(l => l.link.part === placed.part);
+        const link = links.find(l => partsOf(l).includes(placed.part));
         if (!link) return;
         const values = valuesOfPart(diagram, context, placed, link);
         const change = {type: 'create', instance: placed.id, link, values};
+        const enable = link.link.bus ? enableChange(before, diagram, context, placed, setups, null) : null;
+        if (enable) {
+            out.push(enable);
+            values[link.link.bus] = enable.number;
+        }
         // A copy of a numbered part (expander 1) becomes the next number no other part of the pack has.
         const param = link.link.key && link.link.params && link.link.params[link.link.key];
         const definition = param && context.catalogue[placed.part] && context.catalogue[placed.part].params &&
             context.catalogue[placed.part].params[param];
         if (definition && definition.type === 'number') {
             const taken = new Set(diagram.parts
-                .filter(p => p !== placed && p.part === placed.part)
+                .filter(p => p !== placed && partsOf(link).includes(p.part))
                 .map(p => String(paramValue(definition, p.config))));
             if (taken.has(values[link.link.key])) {
                 const max = typeof definition.max === 'number' ? definition.max : 99;
@@ -634,6 +803,33 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
 };
 
 /**
+ * The arguments that a change of revision in the setup blocks leaves wrong: a pin that may be left out, and that the
+ * new part does not have, is `None`.
+ * @param {object} diagram - the diagram, already changed
+ * @param {object} context - `catalogue`
+ * @param {Map<string, object>} before - the setup blocks' values when last in step, by block id
+ * @param {Array.<object>} setups - the setup blocks now (`readSetups`)
+ * @returns {Array.<object>} `{type: 'set', block, values}`
+ */
+const revisionChanges = (diagram, context, before, setups) => {
+    const out = [];
+    setups.forEach(setup => {
+        const {variant, supply = [], pins = {}} = setup.link.link;
+        const was = before.get(setup.id);
+        if (!variant || (was && was[variant] === setup.values[variant])) return;
+        const placed = diagram.parts.find(p => p.block === setup.id);
+        const part = placed && context.catalogue[placed.part];
+        if (!part) return;
+        const wrong = supply.filter(name => !part.pins[pins[name]] && setup.values[name] !== null &&
+            setup.values[name] !== 'None');
+        if (wrong.length) {
+            out.push({type: 'set', block: setup.id, values: Object.fromEntries(wrong.map(name => [name, 'None']))});
+        }
+    });
+    return out;
+};
+
+/**
  * The parts on the diagram whose setup block is not in use: not in the program, or not under a hat.
  * @param {object} diagram - the diagram
  * @param {Array.<object>} links - the links
@@ -641,7 +837,7 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
  * @returns {Set<string>} the parts' ids
  */
 const unusedParts = (diagram, links, setups) => {
-    const linked = new Set(links.map(l => l.link.part));
+    const linked = new Set(links.flatMap(partsOf));
     const out = new Set();
     diagram.parts.forEach(placed => {
         if (!linked.has(placed.part)) return;
@@ -733,6 +929,7 @@ export {
     UNUSED,
     addressOf,
     addressText,
+    BUS_WIRES,
     applyValues,
     blockChangesForDiagram,
     blockType,
@@ -745,6 +942,8 @@ export {
     keyOf,
     linkToParts,
     linksOf,
+    partsOf,
+    revisionChanges,
     readArgument,
     readSetups,
     underHat,

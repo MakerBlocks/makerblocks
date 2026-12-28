@@ -19,7 +19,10 @@ import { generate, HERE, setupBlocks, xml } from './helpers.js'
 const c3 = getBundledBoard('spotpear-c3-minitv-144')
 const DEVICE = c3.manifest.deviceId
 const FIXTURES = path.join(HERE, 'fixtures', 'packs')
-const packs = loadBundledPacks().filter((pack) => packAppliesToBoard(pack.pack, c3.id))
+// A pack that does not fit the C3 (an e-paper HAT takes more pins than it has) is generated for a board it fits.
+const devkit = getBundledBoard('esp32-s3-devkitc-1')
+const packs = loadBundledPacks().filter((pack) => [c3, devkit].some((b) => packAppliesToBoard(pack.pack, b.id)))
+const manifestFor = (pack) => (packAppliesToBoard(pack.pack, c3.id) ? c3.manifest : devkit.manifest)
 
 let defined = false
 /**
@@ -30,7 +33,7 @@ const definePacks = () => {
   const SB = setupBlocks()
   const categories = new Map()
   for (const pack of packs) {
-    const converted = convertDeviceInfo(toDeviceInfo(c3.manifest, pack.blocks), DEVICE)
+    const converted = convertDeviceInfo(toDeviceInfo(manifestFor(pack), pack.blocks), DEVICE)
     if (!defined) defineDeviceBlocks(SB, converted)
     categories.set(pack.id, converted)
   }
@@ -76,8 +79,8 @@ const programOf = (categories) => {
   return xml(`<block type="event_when${DEVICE}begin" x="40" y="40"><next>${chain(items)}</next></block>`)
 }
 
-describe('bundled packs on the C3', () => {
-  test('the Arrays pack, the six header packs, the five fetched-driver packs and our own MakeCode ones are bundled', () => {
+describe('bundled packs on the C3, or on the S3 DevKitC where they need more pins', () => {
+  test('the Arrays pack, the six header packs, the five fetched-driver packs, the e-paper and our MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'arrays',
       'c3-header-bmp280-aht20',
@@ -88,6 +91,7 @@ describe('bundled packs on the C3', () => {
       'c3-header-servo',
       'drv-bme280',
       'drv-dht',
+      'drv-epaper',
       'drv-sht3x',
       'drv-ssd1306',
       'drv-vl53l0x',

@@ -74,6 +74,15 @@
             "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
             "description": "The part placed for it."
           },
+          "alternatives": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" },
+            "description": "Other parts the block sets up as well (an older revision): placed on the diagram, they get the same block."
+          },
+          "variant": {
+            "type": "string",
+            "description": "The argument that chooses between part and alternatives; its menu's values are their ids."
+          },
           "key": {
             "type": "string",
             "description": "The argument the setup block and the pack's other blocks share to name one part among several: the bus argument, or one in params or pins. Without it the pack has one such part."
@@ -91,7 +100,7 @@
           },
           "bus": {
             "type": "string",
-            "description": "The argument with the I2C bus number; the part's SDA and SCL are wired to that bus's pins."
+            "description": "The argument with the bus number; the part's SDA and SCL (I2C), or its SCK and MOSI (SPI), are wired to that bus's pins."
           },
           "pins": {
             "type": "object",
@@ -99,6 +108,11 @@
               "type": "string"
             },
             "description": "Argument with a board pin -> the part's pin wired to it."
+          },
+          "supply": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Arguments of pins that may be None: the part's pin is wired to the part's supply then."
           }
         }
       }

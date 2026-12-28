@@ -135,7 +135,7 @@ pinDefaults:
   open-drain: { tolerates: 3.6 }
 params:
   voltage: { type: number, label: Voltage, default: 5, min: 0, max: 12, units: { V: 1, mV: 0.001 }, presets: [3.3, 5] }
-  mode: { type: choice, label: Mode, default: slow, options: [slow, fast] }
+  mode: { type: choice, label: Mode, default: slow, options: [slow, fast], optionNotes: { fast: 400 kHz } }
   inverted: { type: boolean, label: Inverted, default: false }
 headers:
   - { id: J1, side: left, offset: 1, step: 2, inset: 0.5, pins: [VCC, GND, SDA, SCL] }

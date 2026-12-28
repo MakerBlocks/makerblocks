@@ -3,7 +3,7 @@
  * in `part.yaml` under `params` and saved in the instance's `config` in the base unit. A pin fact may name one
  * (`volts: $voltage`); `resolvePart` gives the part as the checker reads it for one instance.
  */
-import type { DiagramPart, PartDefinition, PartParam, PartPin } from './types'
+import type { DiagramPart, PartCaution, PartDefinition, PartParam, PartPin } from './types'
 
 /**
  * The value of a parameter on a placed part: what its `config` says when that fits the declaration, the default
@@ -54,6 +54,22 @@ export function resolvePart(part: PartDefinition, config?: DiagramPart['config']
     }
   }
   return pins ? { ...part, pins } : part
+}
+
+/**
+ * What to know before connecting a part, as its settings have it: the cautions without a condition and those whose
+ * parameter has one of their values.
+ * @param part - the part definition
+ * @param config - the instance's settings; the parameters' defaults without them
+ * @returns the cautions that apply, in the part's order
+ */
+export function partCautions(part: PartDefinition, config?: DiagramPart['config']): PartCaution[] {
+  const params = part.params ?? {}
+  return Object.values(part.cautions ?? {}).filter(({ when }) => {
+    if (!when) return true
+    const value = Object.hasOwn(params, when.param) ? paramValue(params[when.param], config) : undefined
+    return typeof value !== 'number' && value !== undefined && when.is.includes(value)
+  })
 }
 
 /**

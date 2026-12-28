@@ -695,6 +695,10 @@ export interface PartLink {
   setup: string
   /** The part placed for it (its id in the catalogue). */
   part: string
+  /** Other parts the block sets up as well (an older revision): placed on the diagram, they get the same block. */
+  alternatives?: string[]
+  /** The argument that chooses between them: its menu's values are the ids of `part` and the `alternatives`. */
+  variant?: string
   /**
    * The argument the setup block and the pack's other blocks share to name one part among several (`N` of "set
    * up expander [N]"): a setting (`params`), the I2C bus (`bus`) or a pin (`pins`). Without it the pack has one
@@ -705,10 +709,15 @@ export interface PartLink {
   params?: Record<string, string>
   /** The argument with the part's I2C address: the part's settings (chip, jumpers) follow it, and it them. */
   address?: string
-  /** The argument with the I2C bus number: the part's SDA and SCL are wired to that bus's pins. */
+  /**
+   * The argument with the bus number: the part's SDA and SCL (its pins with those I2C roles), or its SCK and MOSI (SPI),
+   * are wired to that bus's pins.
+   */
   bus?: string
   /** Arguments with a pin of the board: argument -> the part's pin wired to it. */
   pins?: Record<string, string>
+  /** Arguments of `pins` that may be `None`: the part's pin is wired to the part's supply then, or it has no such pin. */
+  supply?: string[]
 }
 
 /** A `blocks.json` as written (may reference shared block sets). */

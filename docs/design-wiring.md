@@ -416,12 +416,12 @@ is built; `docs/TODO.md` section G says what is done.
 A pack's setup block and the part it sets up on the Wiring tab are kept in step, both ways
 (`scratch-gui/src/lib/wiring/part-sync.js`, `part-sync-controller.js`). The pack declares the link in its
 `blocks.json` (`parts`, see the boards README): which block sets the part up, the part, and which
-arguments say the part's number (`key`), settings (`params`), address, I2C bus and pins.
+arguments say the part's number (`key`), settings (`params`), address, I2C or SPI bus and pins.
 
 - **A setup block placed** places its part, named by its number ("I/O expander module (PCF8574,
   PCA8574) 2"), wired to 3.3 V (or the lowest supply it takes) and ground, its SDA and SCL to the bus
-  the block names (an enable block's pins, else the board's own bus 1), and its pins. Its address sets
-  the jumpers. A part of that kind already on the diagram with no setup block, and the same number or
+  the block names (an enable block's pins, else the board's own bus 1), or its SCK and MOSI to an SPI bus in
+  the same way, and its pins. Its address sets the jumpers. A part of that kind already on the diagram with no setup block, and the same number or
   bus (or none settled yet), is taken instead; it gets its supply and ground only where those pins have no wire.
 - **A setup block changed** changes its part: number, address, bus and pins. A value worked out while the
   program runs (a reporter dropped on it) leaves that one alone.
@@ -435,6 +435,13 @@ arguments say the part's number (`key`), settings (`params`), address, I2C bus a
 - **A part changed on the Wiring tab** (jumpers, number, rewired) changes its block. A pin argument
   that names the part's own pin (`@neopixel-1:DIN`) is left as it is, since it follows the wiring.
 - **A part removed on the Wiring tab** removes its setup block (the stack closes up); undo brings it back.
+- **The bus's own block follows too.** A part wired by SPI to pins that are no bus yet gets an "enable SPI" block with
+  those pins (or the block of its bus is changed, when no other part is on it). A change of the pins in an enable
+  block, I2C or SPI, moves the wires of the parts on that bus.
+- **A pin that may be left out** (`supply`: the PWR of an e-paper HAT, "no pin" in the block) is wired to the
+  part's supply then, and a part of an older revision without that pin (`alternatives`) reads "no pin" too.
+- **The revision is an argument too** (`variant`: "HAT Rev 2.3" or "2.2"). Choosing another one swaps the part on the
+  diagram: its place, name, settings and wires stay, except the wires of pins the other one does not have.
 - **Greyed out** (the Blockly disabled reason `makerblocks-unused`): a setup block not under a hat, or
   without its part; a block that names a part (by the pack's key, or a pin of the part in a pin menu)
   that no running setup block sets up. On the Wiring tab such a part is drawn faded. The generator
@@ -449,7 +456,9 @@ arguments say the part's number (`key`), settings (`params`), address, I2C bus a
 
 Packs with a setup block: the I/O expander (`set up expander [N] at address [ADDRESS] on I2C [ENGINE]`,
 key N), the five I2C sensor and display packs (`set up BME280 on I2C [ENGINE]` and the like, key the bus;
-the block makes the driver object that the other blocks of the pack use).
+the block makes the driver object that the other blocks of the pack use), and the e-paper HAT (`set up e-paper [N]
+HAT Rev [HAT] panel [PANEL] on SPI [ENGINE] CS … DC … RST … BUSY … PWR …`, key N, both HAT revisions; the panel is a setting of
+the part, and has to be chosen).
 
 **A device on pins is numbered (agreed 2026-12-21).** Every pack whose blocks named a pin has a setup block
 that chooses the pin and numbers the device; the other blocks name it by that number, so rewiring changes
@@ -464,7 +473,8 @@ their pin.
 
 Not built yet: realtime mode (the VM running the blocks) does not skip greyed blocks; greyed blocks
 have no tooltip saying why; a block made from the Wiring tab goes under the first "when board starts"
-only; a part on an I2C bus with no enable block and no board bus of that number is left unwired.
+only; a part whose block names a bus with no enable block and no board bus of that number stays unwired until one is
+there.
 
 ## Open
 
@@ -493,3 +503,27 @@ only; a part on an I2C bus with no enable block and no board bus of that number 
     Expander 1 P0 (-) instead". Nothing is said when the + side also reaches a pin that drives.
     The same day, the I2C address clash check began counting a module once per bus: a module
     that passes the bus on (two SDA pins) had been reported as clashing with itself.
+
+## Cautions (2026-12-27)
+
+A part can be easy to connect wrongly in ways no check sees: a switch that depends on the panel, a ribbon with a right
+way round, a second socket that must not be used. `cautions` in `part.yaml` lists these as sentences by id, in the order
+to read them, each optionally `when` a `choice` or `boolean` parameter has one of some values:
+
+```yaml
+cautions:
+  supply: { text: "Give VCC the same voltage as your board's pins." }
+  switch-b: { text: 'Set the switch to B for this panel.', when: { param: panel, is: ['7.5"'] } }
+```
+
+- **Where they are shown:** in the details pane of a placed part, for the settings it has, and in the part's details in
+  the parts library, for the settings a new one starts with. `partCautions(part, config)` picks them.
+- **While wiring:** from the part's first wire on, the problems list has one line (`READ-NOTES`, level info) that selects
+  the part, so its notes are found again after another part or a wire was selected. It never blocks an upload.
+- **A fact the checker can use stays a fact.** What a check can say goes into the pins (`needs`, `role`,
+  `onboard: [supply-level]`), not into a caution: only a check speaks up at the wrong wire.
+- **Languages:** `i18n.<locale>.cautions`, by id; every bundled part carries all six.
+
+The first parts with cautions are `waveshare-epaper-driver-hat` (Rev 2.3) and `waveshare-epaper-driver-hat-rev2-2`: two
+parts, as their sockets differ (PWR is a ninth pin on Rev 2.3; on Rev 2.2 RST switches the power). Where Waveshare's wiki
+and its older manual give different switch positions for a panel, the wiki's is used and a further caution says so.

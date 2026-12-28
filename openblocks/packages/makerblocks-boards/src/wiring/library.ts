@@ -184,7 +184,7 @@ function textsFor<T>(i18n: Record<string, T> | undefined, locale: string): T | u
 }
 
 /**
- * A part as a language shows it: its name, description and parameter labels from its `i18n` block.
+ * A part as a language shows it: its name, description, parameter labels and cautions from its `i18n` block.
  * @param part - the part definition
  * @param locale - the app's language (`de`, `zh-cn`)
  * @returns the part, the same object when it has nothing for the language
@@ -200,6 +200,15 @@ export function localizePart(part: PartDefinition, locale: string): PartDefiniti
       Object.entries(part.params).map(([id, param]) => [
         id,
         Object.hasOwn(labels, id) ? { ...param, label: labels[id] } : param,
+      ]),
+    )
+  }
+  if (part.cautions && texts.cautions) {
+    const local = texts.cautions
+    out.cautions = Object.fromEntries(
+      Object.entries(part.cautions).map(([id, caution]) => [
+        id,
+        Object.hasOwn(local, id) ? { ...caution, text: local[id] } : caution,
       ]),
     )
   }

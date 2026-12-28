@@ -85,7 +85,17 @@ groups:
   - id: displays
     name: Displays
     description: Small screens to draw on, number displays and LED matrices.
-    parts: [ssd1306, seven-segment-digit, seven-segment-4digit, tm1637, max7219, ht16k33]
+    parts:
+      [
+        ssd1306,
+        seven-segment-digit,
+        seven-segment-4digit,
+        tm1637,
+        max7219,
+        ht16k33,
+        waveshare-epaper-driver-hat,
+        waveshare-epaper-driver-hat-rev2-2,
+      ]
   - id: more-modules
     name: More modules
     description: Remote control, soil, current, a knob and a keypad.

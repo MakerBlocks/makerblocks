@@ -12,7 +12,19 @@ import {
 import { CATEGORY_ID, Checker, HEX_COLOUR, IDENTIFIER, isObject, KEBAB_ID, type JsonObject } from './validation'
 
 const ROOT_KEYS = ['categories', 'hats', 'pinProvider', 'parts']
-const PART_LINK_KEYS = ['category', 'setup', 'part', 'key', 'params', 'address', 'bus', 'pins']
+const PART_LINK_KEYS = [
+  'category',
+  'setup',
+  'part',
+  'alternatives',
+  'variant',
+  'key',
+  'params',
+  'address',
+  'bus',
+  'pins',
+  'supply',
+]
 const PIN_PROVIDER_KEYS = ['write', 'read', 'setup', 'imports']
 const PIN_ACCESS_KEYS = ['pin', 'does', 'level']
 const CATEGORY_KEYS = ['id', 'name', 'color1', 'color2', 'color3', 'blocks', 'menus']
@@ -227,6 +239,7 @@ function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void
     if (link.key !== undefined) isArg(`${path}.key`, link.key)
     if (link.address !== undefined) isArg(`${path}.address`, link.address)
     if (link.bus !== undefined) isArg(`${path}.bus`, link.bus)
+    if (link.variant !== undefined) isArg(`${path}.variant`, link.variant)
     for (const key of ['params', 'pins'] as const) {
       const map = c.object(`${path}.${key}`, link[key], false)
       for (const [arg, target] of Object.entries(map ?? {})) {
@@ -234,6 +247,13 @@ function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void
         c.string(`${path}.${key}.${arg}`, target)
       }
     }
+    c.array(`${path}.alternatives`, link.alternatives, false)?.forEach((id, j) => {
+      c.string(`${path}.alternatives[${j}]`, id, true, PART_ID, 'expected a part id')
+    })
+    c.array(`${path}.supply`, link.supply, false)?.forEach((name, j) => {
+      if (typeof name !== 'string' || !Object.hasOwn(link.pins ?? {}, name))
+        c.fail(`${path}.supply[${j}]`, 'expected an argument in "pins"')
+    })
     // The key names the part among several, so it must be something the part is told apart by.
     if (typeof link.key === 'string') {
       const params = (link.params ?? {}) as JsonObject
