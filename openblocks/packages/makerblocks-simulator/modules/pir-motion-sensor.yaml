@@ -1,0 +1,13 @@
+# An HC-SR501 motion sensor, upright: its white dome looks to the front.
+module: 1
+size: [32.5, 24, 26]
+shape:
+  - { box: [32.5, 24, 1.6], at: [0, 12, -9], color: '#1f7a4d' }
+  - { box: [23, 23, 8], at: [0, 12, -4.2], color: '#e8edf2' }
+  - { sphere: 23, at: [0, 12, 0], color: '#f4f6f9' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, -9], axis: [0, -1, 0] }
+  back: { kind: anchor, at: [0, 12, -9.8], axis: [0, 0, -1] }
+  eye: { kind: eye, at: [0, 12, 11.6], axis: [0, 0, 1] }
+seen: front
+behaviour: { is: motion-sensor, pins: { V+: VCC, GND: GND, OUT: OUT } }

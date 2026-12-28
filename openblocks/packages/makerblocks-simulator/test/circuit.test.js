@@ -1,6 +1,6 @@
 import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress } from '@makerblocks/boards'
 import { describe, expect, test } from 'vitest'
-import { buildCircuit } from '../src/index'
+import { buildCircuit, MODULES } from '../src/index'
 
 const BOARD = 'esp32-s3-devkitc-1'
 const catalogue = bundledPartsFor(getBundledBoard(BOARD).manifest)
@@ -35,6 +35,7 @@ const padOf = (test) => `board:${pads.find(([, pin]) => test(pin))[0]}`
 const io = (gpio) => padOf((pin) => pin.gpio === gpio)
 const GND = padOf((pin) => pin.type === 'ground')
 const V3 = padOf((pin) => pin.type === 'power-out' && pin.volts === 3.3)
+const padsOf = (part, type) => Object.entries(catalogue[part].pins).find(([, pin]) => pin.type === type)[0]
 const V5 = padOf((pin) => pin.type === 'power-out' && pin.volts === 5)
 
 describe('buildCircuit', () => {
@@ -100,5 +101,36 @@ describe('buildCircuit', () => {
     ])
     expect(circuit.pulls).toEqual({ 7: 3.3 })
     expect(circuit.notSimulated).toEqual(['RELAY'])
+  })
+  test('a motor hangs on the outputs of its driver', () => {
+    const circuit = circuitOf({ d: 'drv8833', m: 'dc-motor', b: 'battery-4aa' }, [
+      `${io(4)} d:AIN1`,
+      `${io(5)} d:AIN2`,
+      `d:AOUT1 m:M1`,
+      `d:AOUT2 m:M2`,
+      `b:${padsOf('battery-4aa', 'power-out')} d:VM`,
+      `b:${padsOf('battery-4aa', 'ground')} d:GND`,
+      `d:GND ${GND}`,
+    ])
+    expect(deviceOf(circuit, 'd').pins).toMatchObject({
+      A1: { gpio: 4 },
+      A2: { gpio: 5 },
+      VM: { volts: 6 },
+      SLP: null,
+    })
+    expect(deviceOf(circuit, 'm').pins).toEqual({
+      M1: { device: 'd', pin: 'AO1', ohms: 0 },
+      M2: { device: 'd', pin: 'AO2', ohms: 0 },
+    })
+    expect(circuit.notSimulated).toEqual([])
+  })
+
+  test('the pins a module names are those of its part', () => {
+    for (const [id, { behaviour }] of Object.entries(MODULES)) {
+      const part = catalogue[id]
+      if (!behaviour || !part) continue
+      const names = [...Object.values(behaviour.pins), ...Object.values(behaviour.outs ?? {})]
+      for (const pin of names) expect(part.pins, id).toHaveProperty([pin])
+    }
   })
 })

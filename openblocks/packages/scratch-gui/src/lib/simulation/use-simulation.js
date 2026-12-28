@@ -9,7 +9,12 @@ import startSimulation from './simulator';
 /** Characters the console keeps, as the hardware console does. */
 const MOST_PRINTED = 32768;
 
-const NOTHING_YET = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], world: null};
+/** Points of a pen's line that are kept. */
+const MOST_DRAWN = 8000;
+
+const NOTHING_YET = {
+    status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], world: null, drawn: {}
+};
 
 /**
  * What a run shows after more messages of the worker.
@@ -22,7 +27,13 @@ const viewAfter = (view, messages) => {
     messages.forEach(message => {
         if (message.is === 'running') next.status = 'running';
         if (message.is === 'states') Object.assign(next.states, message.states);
-        if (message.is === 'world') next.world = message;
+        if (message.is === 'world') {
+            next.world = message;
+            Object.entries(message.drawn).forEach(([pen, points]) => {
+                const line = (next.drawn[pen] || []).concat(points).slice(-MOST_DRAWN);
+                next.drawn = Object.assign({}, next.drawn, {[pen]: line});
+            });
+        }
         if (message.is === 'print') next.text = (next.text + message.text).slice(-MOST_PRINTED);
         if (message.is === 'floating') next.floating = next.floating.concat(message.gpio);
         if (message.is === 'ended') {
@@ -36,7 +47,8 @@ const viewAfter = (view, messages) => {
 /**
  * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
- * floating, world}`; `world` is where everything in the world got to, null while it is as it was built), `speed`,
+ * floating, world, drawn}`; `world` is where everything in the world got to, null while it is as it was built; `drawn`
+ * has the lines of the pens), `speed`,
  * `now()` the simulated time in milliseconds, and `run({circuit, program, files, world})`, `stop()`, `goBack()` stops
  * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and
  * `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
@@ -76,7 +88,9 @@ const useSimulation = sound => {
         if (!hasMoved.current) return;
         hasMoved.current = false;
         stop();
-        setView(before => Object.assign({}, before, {world: null, states: Object.assign({}, inputs.current)}));
+        setView(before => Object.assign({}, before, {
+            world: null, drawn: {}, states: Object.assign({}, inputs.current)
+        }));
     }, [stop]);
 
     const run = useCallback(({circuit, program, files, world}) => {

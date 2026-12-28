@@ -7,7 +7,13 @@ import type { Vector } from './vectors'
  * A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle, `axis`
  * the direction it stands in where that is not up.
  */
-export type Body = { at: Vector; color: string; axis?: Vector } & (
+export type Body = {
+  at: Vector
+  color: string
+  axis?: Vector
+  /** Its own friction, whatever it touches: a tyre, the ball of a castor. */
+  grip?: number
+} & (
   | { box: Vector }
   /** its width and height; it stands along y */
   | { cylinder: [number, number] }
@@ -30,6 +36,7 @@ export const SPOT_KINDS = [
   'eye',
   'anchor',
   'connector',
+  'pen',
 ] as const
 
 /** A named place on a module: a screen's surface, a light, a spindle. */
@@ -49,6 +56,8 @@ export interface Spot {
    * a servo's 90 degrees, x to the right for someone the axis points at. Without it: a servo's horn.
    */
   arm?: Body[]
+  /** A spindle that is the other end of another one's shaft. */
+  endOf?: string
   /** An anchor that takes the turn of the spindle it sits on: it moves the module's jaws, the module itself stays. */
   isDrive?: boolean
 }
@@ -78,7 +87,13 @@ export interface Module {
   shape: Body[]
   spots: Record<string, Spot>
   /** The behaviour, its settings, and which of the part's pins are the behaviour's (the same names when not given). */
-  behaviour?: { is: string; pins: Record<string, string>; settings: Record<string, Setting | number[]> }
+  behaviour?: {
+    is: string
+    pins: Record<string, string>
+    /** The outputs that other parts run on: the behaviour's name -> the part's pin. */
+    outs?: Record<string, string>
+    settings: Record<string, Setting | number[]>
+  }
   modules: Record<string, InnerModule>
   jaws?: Jaw[]
   /** Lies loose, never snaps to anything. */
@@ -96,6 +111,16 @@ export const HORN: readonly Body[] = [
   { box: [4, 14, 1.8], at: [0, 7, -0.9], color: '#f4f6f9' },
   { cylinder: [6, 1.8], at: [0, 0, -0.9], axis: [0, 0, 1], color: '#f4f6f9' },
 ]
+
+/**
+ * The colour of a body of a module whose item has a colour of its own: that takes the place of the first body's colour.
+ * @param module - what the item is
+ * @param body - one of its bodies
+ * @param color - the item's own, if it has one
+ * @returns its colour
+ */
+export const colorOf = (module: Module, body: Body, color?: string): string =>
+  color !== undefined && body.color === module.shape[0].color ? color : body.color
 
 export const SIDES = ['above', 'front', 'left', 'right'] as const
 export type Side = (typeof SIDES)[number]
@@ -134,11 +159,12 @@ export function parseModule(id: string, text: string): Module {
   }
   let behaviour: Module['behaviour']
   if (isRecord(raw.behaviour)) {
-    const { is, pins, ...settings } = raw.behaviour
+    const { is, pins, outs, ...settings } = raw.behaviour
     if (typeof is !== 'string' || !Object.hasOwn(BEHAVIOURS, is)) fail(`no behaviour "${String(is)}"`)
     behaviour = {
       is: is as string,
       pins: (pins ?? {}) as Record<string, string>,
+      ...(outs ? { outs: outs as Record<string, string> } : {}),
       settings: settings as Record<string, Setting>,
     }
   }
@@ -189,6 +215,9 @@ export const PIECES: readonly string[] = [
   'turntable',
   'hinge',
   'wheel',
+  'wheel-65',
+  'caster',
+  'pen',
   'ball',
   'housing',
   'gripper',

@@ -1,0 +1,14 @@
+# An HC-SR04: it stands upright, its two ultrasonic cans look to the front.
+module: 1
+size: [45, 20, 17]
+shape:
+  - { box: [45, 20, 1.6], at: [0, 10, -3.7], color: '#1b4f9c' }
+  - { cylinder: [16, 11.4], at: [-13, 10, 2.8], axis: [0, 0, 1], color: '#c1ccda' }
+  - { cylinder: [16, 11.4], at: [13, 10, 2.8], axis: [0, 0, 1], color: '#c1ccda' }
+  - { box: [10, 2.5, 4], at: [0, 2, -6.5], color: '#20242c' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, -3.7], axis: [0, -1, 0] }
+  back: { kind: anchor, at: [0, 12, -4.5], axis: [0, 0, -1] }
+  eye: { kind: eye, at: [0, 10, 8.5], axis: [0, 0, 1] }
+seen: front
+behaviour: { is: sonar, pins: { V+: VCC, GND: GND, TRIG: TRIG, ECHO: ECHO } }

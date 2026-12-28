@@ -1,0 +1,23 @@
+# A yellow TT gear motor, 1:48; its shaft comes out on both sides. About 200 turns a minute and 0.8 kgf cm at 6 V, from its
+# sellers' tables; not measured.
+module: 1
+size: [70, 22.5, 23]
+shape:
+  - { box: [37, 22.5, 19], at: [-16.5, 11.25, 0], color: '#f5b700' }
+  - { cylinder: [20, 28], at: [16, 11.25, 0], axis: [1, 0, 0], color: '#c4ccd6' }
+  - { box: [4, 6, 6], at: [32, 11.25, 0], color: '#f4f6f9' }
+spots:
+  top: { kind: anchor, at: [-24, 22.5, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 3 }
+  bottom: { kind: anchor, at: [-24, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 3 }
+  spindle:
+    kind: spindle
+    at: [-24, 11.25, 11.5]
+    axis: [0, 0, 1]
+    arm: [{ cylinder: [5.4, 2], at: [0, 0, -1], axis: [0, 0, 1], color: '#f4f6f9' }]
+  end:
+    kind: spindle
+    at: [-24, 11.25, -11.5]
+    axis: [0, 0, -1]
+    endOf: spindle
+    arm: [{ cylinder: [5.4, 2], at: [0, 0, -1], axis: [0, 0, 1], color: '#f4f6f9' }]
+behaviour: { is: motor, pins: { M1: M1, M2: M2 }, volts: 6, speed: 1200, torque: 0.8, friction: 0.12 }

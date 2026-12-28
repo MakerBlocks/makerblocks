@@ -79,6 +79,29 @@ def _gpio(pin):
     return pin.id if isinstance(pin, Pin) else int(pin)
 
 
+def time_pulse_us(pin, pulse_level, timeout_us=1000000):
+    """How long the next pulse on a pin is; -2 when it does not begin in time, -1 when it does not end in time."""
+    start = time.ticks_us()
+    left = lambda: timeout_us - time.ticks_diff(time.ticks_us(), start)
+    pulse = _sim.pulse(_gpio(pin)) if pulse_level else None
+    if pulse:
+        # its times are known: how long the computer takes for the program's steps does not matter
+        begin, end = (float(ms) * 1000 for ms in pulse.split())
+        now = _sim.now() * 1000
+        failed = -2 if begin - now > timeout_us else -1 if end - begin > timeout_us else 0
+        wait = (max(begin, now) + timeout_us if failed == -1 else now + timeout_us if failed else end) - now
+        if wait > 0:
+            time.sleep_us(int(wait + 0.5))
+        return failed or int(end - begin)
+    for level, failed in ((not pulse_level, -2), (pulse_level, -1)):
+        begin = time.ticks_us()
+        while bool(pin.value()) == bool(level):
+            if left() < 0:
+                return failed
+            time.sleep_us(20)
+    return time.ticks_diff(time.ticks_us(), begin)
+
+
 class PWM:
     def __init__(self, pin, freq=5000, duty_u16=0, duty=None, duty_ns=None, invert=False):
         self._pin = _gpio(pin)

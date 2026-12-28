@@ -1,9 +1,16 @@
 import type { Turning } from './physics'
-import type { Pose } from './vectors'
+import type { Pose, Vector } from './vectors'
 import type { World } from './world'
 
-/** What a pin of a device is joined to: a GPIO of the board, a supply (0 volts is ground), or nothing. */
-export type Reach = { gpio: number; ohms: number } | { volts: number; ohms: number } | null
+/**
+ * What a pin of a device is joined to: a GPIO of the board, a supply (0 volts is ground), an output of another device (by the
+ * name its behaviour gives it), or nothing.
+ */
+export type Reach =
+  | { gpio: number; ohms: number }
+  | { volts: number; ohms: number }
+  | { device: string; pin: string; ohms: number }
+  | null
 
 export type Setting = number | string | boolean
 
@@ -63,8 +70,10 @@ export type FromWorker =
       t: number
       poses: Record<string, Pose>
       turnings: Record<string, Turning>
-      /** goal id -> the ids of what is in it */
-      goals: Record<string, string[]>
+      /** goal id -> what is in it, each with the simulated time it came in */
+      goals: Record<string, Record<string, number>>
+      /** pen id -> what it drew on the floor since the last message, null where it was lifted */
+      drawn: Record<string, (Vector | null)[]>
       rate: number
     }
   /** What was printed since the last one; may end in the middle of a line. */

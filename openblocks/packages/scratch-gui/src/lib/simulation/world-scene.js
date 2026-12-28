@@ -6,12 +6,15 @@
 import {
     BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight,
     DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight, InstancedMesh,
-    LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter,
-    PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene,
-    ShadowMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
+    LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial,
+    NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Quaternion, Raycaster,
+    RingGeometry, Scene, SphereGeometry, SpotLight, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {HORN, MODULES, NO_TURN, around, facing, jointsOf, standing} from '@makerblocks/simulator';
+import {
+    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, NO_TURN, ROOM_LIGHT, around, drawPicture, facing, jointsOf,
+    readShapeUse, standing
+} from '@makerblocks/simulator';
 
 import {angleOf, driveOf} from './drives';
 
@@ -19,6 +22,20 @@ const BACKGROUND = '#e5ecf6';
 const FREE_MARK = '#0fa573';
 const CHOSEN_MARK = '#855CD6';
 const SEEN = 1 / 2.2;
+
+/** The lamps at full strength, so that they look right beside the light of the room: three.js counts in mm here. */
+const LAMPS = {bulb: 4e4, spotlight: 4e5};
+/** So many lamps cast shadows: each costs the graphics chip a drawing of its own. */
+const MOST_SHADOWS = 2;
+/** The sun and the sky of a room with the usual light. */
+const SUN = 2.2;
+const SKY = 1.9;
+/** Where the sun stands, seen from what it shines on. */
+const SUNWARD = new Vector3(-0.5, 1.4, 0.7);
+/** The light on the table in a room with the usual light, as three.js counts it. */
+const ON_TABLE = (SUN * SUNWARD.y / SUNWARD.length()) + SKY;
+/** The width of a pen's line, in millimetres. */
+const PEN = 3;
 
 /** The room around everything when nothing is there yet. */
 const LEAST_ROOM = 60;
@@ -105,6 +122,65 @@ const zoneOf = ([width, height, depth], color) => {
         floor.material.opacity = isIn ? 0.8 : 0.35;
     };
     return group;
+};
+
+/** The light a lamp of the world gives. */
+const lampOf = (kind, spot, color, strength) => {
+    const intensity = LAMPS[kind] * strength;
+    const light = kind === 'bulb' ? new PointLight(color, intensity) :
+        new SpotLight(color, intensity, 0, 22 * Math.PI / 180, 0.35);
+    light.position.fromArray(spot.at);
+    light.shadow.mapSize.set(512, 512);
+    light.shadow.bias = -0.002;
+    light.shadow.camera.near = 20;
+    light.shadow.camera.far = 2000;
+    if (light.target) {
+        light.target.position.fromArray(spot.at).addScaledVector(new Vector3(...spot.axis), 100);
+        return [light, light.target];
+    }
+    return [light];
+};
+
+/** The picture on a mat; an own one comes a moment later, and `onLook` draws again. */
+const printOf = ([width, , depth], picture, ownPicture, onLook) => {
+    let texture;
+    if (ownPicture) {
+        texture = new TextureLoader().load(ownPicture, onLook);
+    } else {
+        const drawn = drawPicture(picture, width, depth);
+        if (!drawn) return null;
+        const canvas = document.createElement('canvas');
+        Object.assign(canvas, {width: drawn.width, height: drawn.height});
+        canvas.getContext('2d').putImageData(new ImageData(drawn.data, drawn.width, drawn.height), 0, 0);
+        texture = new CanvasTexture(canvas);
+    }
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    const print = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({map: texture, roughness: 0.9}));
+    print.rotation.x = -Math.PI / 2;
+    print.position.y = 0.45;
+    print.receiveShadow = true;
+    return print;
+};
+
+/** A pen's line on the floor as flat strips. */
+const lineOf = (points, color) => {
+    const corners = points.slice(1).flatMap((to, i) => {
+        const from = points[i];
+        if (!from || !to) return [];
+        const [x, z] = [to[0] - from[0], to[2] - from[2]];
+        const far = Math.hypot(x, z) || 1;
+        const [sideways, along] = [[-z, x], [x, z]].map(way => way.map(n => n / far * PEN / 2));
+        // a little longer than the way, so that no gaps show in a bend
+        const [a, b, c, d] = [[from, -1, -1], [from, 1, -1], [to, -1, 1], [to, 1, 1]].map(([at, s, l]) => [
+            at[0] + (sideways[0] * s) + (along[0] * l), 0.6, at[2] + (sideways[1] * s) + (along[1] * l)]);
+        return [a, b, c, c, b, d].flat();
+    });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
+    const line = new Mesh(geometry, new MeshBasicMaterial({color, side: DoubleSide}));
+    line.frustumCulled = false;
+    return line;
 };
 
 /** Dark discs at the anchors of a building piece: its holes. */
@@ -239,7 +315,7 @@ const dispose = object => object.traverse(node => {
         if (node.material.map) node.material.map.dispose();
         node.material.dispose();
     }
-    if (node.isInstancedMesh) node.dispose();
+    if (node.isInstancedMesh || node.isLight) node.dispose();
 });
 
 class WorldScene {
@@ -269,33 +345,46 @@ class WorldScene {
         this.sun.shadow.mapSize.set(2048, 2048);
         this.sun.shadow.bias = -0.0005;
         this.sun.shadow.normalBias = 0.4;
-        const floor = new Mesh(new PlaneGeometry(4000, 4000), new ShadowMaterial({opacity: 0.18}));
-        floor.rotation.x = -Math.PI / 2;
-        floor.position.y = -0.1;
-        floor.receiveShadow = true;
+        // it looks like the background where nothing shades it and no lamp shines on it, so it has no edge
+        const table = new Mesh(new PlaneGeometry(8000, 8000), new MeshLambertMaterial({
+            color: new Color(BACKGROUND).multiplyScalar(Math.PI / ON_TABLE)
+        }));
+        table.rotation.x = -Math.PI / 2;
+        table.position.y = -0.5;
+        table.receiveShadow = true;
         const fine = new GridHelper(1000, 100, '#c3cfe0', '#d6dfec');
         const coarse = new GridHelper(1000, 10, '#a9b8ce', '#b5c3d6');
         fine.position.y = -0.3;
         coarse.position.y = -0.2;
-        this.scene.add(new HemisphereLight('#ffffff', '#b9c4d6', 1.9), this.sun, this.sun.target, floor, fine, coarse);
+        this.sky = new HemisphereLight('#ffffff', '#b9c4d6', SKY);
+        this.grids = [fine, coarse];
+        this.scene.add(this.sky, this.sun, this.sun.target, table, fine, coarse);
+        this.onLook = onLook;
         /** item id -> `{key, group, shown: [{device, show}]}` */
         this.items = new Map();
         this.marks = new Group();
         this.scene.add(this.marks);
+        /** What sensors look along, and the lines of the pens. */
+        this.beams = new Group();
+        this.scene.add(this.beams);
+        this.lines = new Map();
         this.raycaster = new Raycaster();
         this.frame = null;
     }
 
     /**
      * Which things there are. One that was there and looks the same is kept.
-     * @param {Array<{id: string, use: string, color: ?string, module: object, isPiece: boolean, drivenBy: ?string}>}
-     *   items - the things; `drivenBy` is the servo that works the jaws of one
+     * @param {Array<{id: string, use: string, color: ?string, material: ?string, module: object, isPiece: boolean,
+     *   drivenBy: ?string, brightness: ?number, picture: ?string, ownPicture: ?string}>} items - the things;
+     *   `drivenBy` is the servo that works the jaws of one, `ownPicture` the data URL of a mat's own picture
      */
     setItems (items) {
         const left = new Set(this.items.keys());
-        items.forEach(({id, use, color, module, isPiece, drivenBy}) => {
+        items.forEach(item => {
+            const {id, use, color, material, module, isPiece, drivenBy, brightness = LAMP_LIGHT} = item;
             left.delete(id);
-            const key = `${use} ${color || ''} ${drivenBy || ''}`;
+            const {picture = MAT_PICTURE, ownPicture} = item;
+            const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture]);
             const old = this.items.get(id);
             if (old && old.key === key && old.module === module) return;
             if (old) this.remove(id);
@@ -305,7 +394,23 @@ class WorldScene {
             const shown = [];
             this.build(group, module, id, color, shown);
             if (isPiece && !module.isLoose) group.add(holesOf(module));
-            if (module.isZone) group.add(zoneOf(module.size, color || '#0fa573'));
+            const {kind} = readShapeUse(use) || {};
+            if (kind === 'goal') group.add(zoneOf(module.size, color || '#0fa573'));
+            if (kind === 'mat') {
+                const print = printOf(module.size, picture, ownPicture, this.onLook);
+                if (print) group.add(print);
+            }
+            if (kind in LAMPS) {
+                const [glass] = group.children;
+                glass.material.emissive.copy(glass.material.color);
+                glass.material.emissiveIntensity = brightness / 100;
+                glass.castShadow = false;
+                group.add(...lampOf(kind, module.spots.light, glass.material.color, brightness / 100));
+            }
+            if (material && MATERIALS[material].isClear) {
+                Object.assign(group.children[0].material, {transparent: true, opacity: 0.4});
+                group.children[0].castShadow = false;
+            }
             (module.jaws || []).forEach(({axis, travel, shape}) => {
                 const jaw = new Group();
                 const way = new Vector3(...axis).normalize();
@@ -321,6 +426,64 @@ class WorldScene {
             this.items.set(id, {key, module, group, shown});
         });
         left.forEach(id => this.remove(id));
+        [...this.items.values()].flatMap(({group}) => group.children.filter(child => child.isLight))
+            .forEach((light, i) => {
+                light.castShadow = i < MOST_SHADOWS;
+            });
+    }
+
+    /**
+     * @param {number} [light] - the light of the room, 0 to 100; in the dark a little is left to see by
+     */
+    setRoom (light = ROOM_LIGHT) {
+        const share = light / ROOM_LIGHT;
+        this.sun.intensity = SUN * share;
+        this.sky.intensity = (SKY * share * 0.92) + (SKY * 0.08);
+        const seen = ((this.sun.intensity * SUNWARD.y / SUNWARD.length()) + this.sky.intensity) / ON_TABLE;
+        this.scene.background.set(BACKGROUND).multiplyScalar(seen);
+        this.grids.forEach(({material}) => material.color.setScalar(Math.min(1, seen)));
+    }
+
+    /**
+     * What the pens drew.
+     * @param {object} drawn - pen id -> the points of its line, null where it was lifted
+     */
+    setLines (drawn) {
+        this.lines.forEach(({mesh, points}, id) => {
+            if (drawn[id] === points) return;
+            mesh.removeFromParent();
+            dispose(mesh);
+            this.lines.delete(id);
+        });
+        Object.entries(drawn).forEach(([id, points]) => {
+            if (this.lines.has(id) || !this.items.has(id)) return;
+            const mesh = lineOf(points, this.items.get(id).group.children[0].material.color);
+            this.scene.add(mesh);
+            this.lines.set(id, {mesh, points});
+        });
+    }
+
+    // From each sensor to what it met.
+    showBeams (states) {
+        const beams = Object.values(states).flatMap(({beam}) => (beam ? [beam] : []));
+        while (this.beams.children.length > beams.length) {
+            const last = this.beams.children[this.beams.children.length - 1];
+            last.removeFromParent();
+            dispose(last);
+        }
+        beams.forEach(([from, to], i) => {
+            let line = this.beams.children[i];
+            if (!line) {
+                line = new Mesh(new CylinderGeometry(0.5, 0.5, 1, 8),
+                    new MeshBasicMaterial({color: '#e0443a', transparent: true, opacity: 0.45, depthWrite: false}));
+                this.beams.add(line);
+            }
+            const [a, b] = [from, to].map(at => new Vector3(...at));
+            line.scale.y = Math.max(0.01, a.distanceTo(b));
+            line.position.copy(a).add(b)
+                .multiplyScalar(0.5);
+            line.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.sub(a).normalize());
+        });
     }
 
     build (group, module, device, color, shown) {
@@ -359,8 +522,9 @@ class WorldScene {
             if (pose) placeAt(group, pose);
             shown.forEach(({device, show}) => show(states[device] || {}, now, world ? world.turnings[device] : null));
             group.children.filter(({userData}) => userData.light)
-                .forEach(({userData}) => userData.light(Boolean(world && (world.goals[id] || []).length)));
+                .forEach(({userData}) => userData.light(Boolean(world && Object.keys(world.goals[id] || {}).length)));
         });
+        this.showBeams(world ? states : {});
     }
 
     /**
@@ -551,7 +715,7 @@ class WorldScene {
         // the sun stands over what is looked at, so its shadow has as many points as it can
         const {target} = this.controls;
         const reach = Math.min(600, Math.max(120, this.camera.position.distanceTo(target)));
-        this.sun.position.copy(target).add(new Vector3(-0.5 * reach, 1.4 * reach, 0.7 * reach));
+        this.sun.position.copy(target).addScaledVector(SUNWARD, reach);
         this.sun.target.position.copy(target);
         const {camera} = this.sun.shadow;
         Object.assign(camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 4 * reach});

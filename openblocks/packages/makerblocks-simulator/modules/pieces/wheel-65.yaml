@@ -1,0 +1,11 @@
+# The usual wheel of a robot car, 65 by 26 mm, for a yellow gear motor.
+module: 1
+size: [65, 26, 65]
+shape:
+  - { cylinder: [65, 24], at: [0, 13, 0], color: '#2b2f3a', grip: 1 }
+  - { cylinder: [50, 25.6], at: [0, 13, 0], color: '#f5b700' }
+  - { box: [44, 0.4, 5], at: [0, 25.8, 0], color: '#2b2f3a' }
+  - { box: [5, 0.4, 44], at: [0, 25.8, 0], color: '#2b2f3a' }
+spots:
+  hub: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  face: { kind: anchor, at: [0, 26, 0], axis: [0, 1, 0] }

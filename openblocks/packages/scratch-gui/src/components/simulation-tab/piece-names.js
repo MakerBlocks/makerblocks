@@ -5,52 +5,67 @@ import {defineMessages} from 'react-intl';
 import {readShapeUse} from '@makerblocks/simulator';
 
 const messages = defineMessages({
-    beam: {
+    'beam': {
         id: 'gui.simulation.piece.beam',
         defaultMessage: 'Beam {size}',
         description: 'A building piece: a beam; {size} is how many holes it has'
     },
-    plate: {
+    'plate': {
         id: 'gui.simulation.piece.plate',
         defaultMessage: 'Plate {size}',
         description: 'A building piece: a flat plate; {size} is its holes, such as 9 × 5'
     },
-    bracket: {
+    'bracket': {
         id: 'gui.simulation.piece.bracket',
         defaultMessage: 'Angle bracket',
         description: 'A building piece that joins two others at a right angle'
     },
-    post: {
+    'post': {
         id: 'gui.simulation.piece.post',
         defaultMessage: 'Post',
         description: 'A building piece: a short round post between two others'
     },
-    turntable: {
+    'turntable': {
         id: 'gui.simulation.piece.turntable',
         defaultMessage: 'Turntable',
         description: 'A building piece: what sits on it can be turned around'
     },
-    hinge: {
+    'hinge': {
         id: 'gui.simulation.piece.hinge',
         defaultMessage: 'Hinge',
         description: 'A building piece: what sits on it swings up and down'
     },
-    wheel: {
+    'wheel': {
         id: 'gui.simulation.piece.wheel',
         defaultMessage: 'Wheel',
         description: 'A building piece'
     },
-    ball: {
+    'wheel-65': {
+        id: 'gui.simulation.piece.wheel65',
+        defaultMessage: 'Large wheel',
+        description: 'A building piece: the wheel of a robot car, 65 mm'
+    },
+    'caster': {
+        id: 'gui.simulation.piece.caster',
+        defaultMessage: 'Ball caster',
+        description: 'A building piece: a ball in a holder that rolls any way, the third foot of a robot car'
+    },
+    'pen': {
+        id: 'gui.simulation.piece.pen',
+        defaultMessage: 'Pen',
+        description: 'A building piece: a robot that carries it draws a line on the floor'
+    },
+    'ball': {
         id: 'gui.simulation.piece.ball',
         defaultMessage: 'Ball',
         description: 'A building piece'
     },
-    housing: {
+    'housing': {
         id: 'gui.simulation.piece.housing',
         defaultMessage: 'Open box',
         description: 'A building piece: a box without a lid, for a board'
     },
-    gripper: {
+    'gripper': {
         id: 'gui.simulation.piece.gripper',
         defaultMessage: 'Gripper',
         description: 'A building piece: two jaws on a servo that take hold of something'
@@ -107,6 +122,21 @@ const shapes = defineMessages({
         id: 'gui.simulation.shape.goal',
         defaultMessage: 'Goal',
         description: 'A marked place of the 3D world that lights up when something is in it'
+    },
+    bulb: {
+        id: 'gui.simulation.shape.bulb',
+        defaultMessage: 'Light bulb',
+        description: 'An object of the 3D world: a lamp that shines to all sides'
+    },
+    spotlight: {
+        id: 'gui.simulation.shape.spotlight',
+        defaultMessage: 'Spotlight',
+        description: 'An object of the 3D world: a lamp that shines one way'
+    },
+    mat: {
+        id: 'gui.simulation.shape.mat',
+        defaultMessage: 'Mat',
+        description: 'An object of the 3D world: a printed mat on the floor, such as a line that a robot follows'
     }
 });
 
@@ -121,7 +151,7 @@ const pieceName = (intl, use, number = null) => {
     const shape = readShapeUse(use);
     const [kind, size = ''] = use.split('-');
     const name = shape ? intl.formatMessage(shapes[shape.kind]) :
-        intl.formatMessage(messages[kind], {size: size.replace('x', ' × ')});
+        intl.formatMessage(messages[use] || messages[kind], {size: size.replace('x', ' × ')});
     return number === null ? name : `${name} (${number})`;
 };
 

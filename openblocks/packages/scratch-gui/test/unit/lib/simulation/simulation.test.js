@@ -4,7 +4,7 @@ import {viewAfter} from '../../../../src/lib/simulation/use-simulation';
 // starts a Web Worker by its address, which only webpack knows
 jest.mock('../../../../src/lib/simulation/simulator', () => ({__esModule: true, default: jest.fn()}));
 
-const stopped = {status: 'starting', paused: false, states: {a: {pressed: false}}, text: '', error: null, floating: []};
+const stopped = {status: 'starting', paused: false, states: {a: {pressed: false}}, text: '', error: null, floating: [], drawn: {}};
 
 describe('the simulator’s page side', () => {
     test('a driver goes into /lib; one without a text cannot run', () => {
@@ -34,7 +34,18 @@ describe('the simulator’s page side', () => {
         expect(viewAfter(view, [{is: 'ended', error: 'Oops', reset: false}])).toMatchObject({status: 'ended', error: 'Oops'});
         expect(viewAfter(view, [{is: 'ended', error: null, reset: true}]).status).toBe('reset');
         expect(stopped.states).toEqual({a: {pressed: false}});
-        const world = {is: 'world', poses: {}, turnings: {}, goals: {}, rate: 1};
+        const world = {is: 'world', poses: {}, turnings: {}, goals: {}, drawn: {}, rate: 1};
         expect(viewAfter(view, [world, {is: 'ended', error: null, reset: false}]).world).toBe(world);
+    });
+
+    test('a pen’s line grows with what it draws, and its start is dropped when it is very long', () => {
+        const drew = drawn => ({is: 'world', poses: {}, turnings: {}, goals: {}, drawn, rate: 1});
+        const first = viewAfter(stopped, [drew({'pen+1': [[0, 1, 0], [5, 1, 0]]})]);
+        const second = viewAfter(first, [drew({}), drew({'pen+1': [[9, 1, 0]], 'pen+2': [[1, 1, 1]]})]);
+        expect(second.drawn).toEqual({'pen+1': [[0, 1, 0], [5, 1, 0], [9, 1, 0]], 'pen+2': [[1, 1, 1]]});
+        expect(first.drawn['pen+1']).toHaveLength(2);
+        const long = viewAfter(second, [drew({'pen+1': new Array(9000).fill([2, 1, 0])})]);
+        expect(long.drawn['pen+1']).toHaveLength(8000);
+        expect(long.drawn['pen+1'][0]).toEqual([2, 1, 0]);
     });
 });

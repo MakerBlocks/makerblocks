@@ -1,0 +1,15 @@
+# A TB6612FNG board: two motors, each with two inputs for the direction and PWM for the speed. STBY and PWM are pulled low.
+module: 1
+size: [20.3, 5, 20.3]
+shape:
+  - { box: [20.3, 1.6, 20.3], at: [0, 0.8, 0], color: '#b3261e' }
+  - { box: [7.6, 1.6, 5.6], at: [0, 2.4, 0], color: '#20242c' }
+  - { box: [2.5, 2.5, 20.3], at: [-8.9, 2.9, 0], color: '#3a3f4b' }
+  - { box: [2.5, 2.5, 20.3], at: [8.9, 2.9, 0], color: '#3a3f4b' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  is: bridge
+  pins: { VM: VM, GND: GND, SLP: STBY, A1: AIN1, A2: AIN2, AE: PWMA, B1: BIN1, B2: BIN2, BE: PWMB }
+  outs: { AO1: A01, AO2: A02, BO1: B01, BO2: B02 }
+  enabled: false

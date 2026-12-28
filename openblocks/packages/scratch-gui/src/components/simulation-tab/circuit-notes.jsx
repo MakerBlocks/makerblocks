@@ -7,6 +7,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
+import {SENSING} from './sensor-card.jsx';
 import {SOUNDING} from '../../lib/simulation/use-sound';
 import styles from './simulation-tab.css';
 
@@ -125,6 +126,43 @@ const liveMessages = defineMessages({
     }
 });
 
+const deviceMessages = defineMessages({
+    sensorPower: {
+        id: 'gui.simulation.sensor.power',
+        defaultMessage: '{name} measures nothing: it has no power. Connect its plus pin and GND.',
+        description: 'Note on the Simulation tab: why a simulated sensor gives the program no reading'
+    },
+    motorPin: {
+        id: 'gui.simulation.motor.pin',
+        defaultMessage: '{name} does not turn: a pin is too weak for a motor. Use a motor driver with its own supply.',
+        description: 'Note on the Simulation tab about a motor wired straight to a pin of the board'
+    },
+    motorUnwired: {
+        id: 'gui.simulation.motor.unwired',
+        defaultMessage: '{name} does not turn: connect both of its wires to a motor driver.',
+        description: 'Note on the Simulation tab about a motor with a wire missing'
+    },
+    driverPower: {
+        id: 'gui.simulation.driver.power',
+        defaultMessage: '{name} has no power for its motors. Connect a battery to its motor supply and to GND.',
+        description: 'Note on the Simulation tab about a motor driver'
+    },
+    driverAsleep: {
+        id: 'gui.simulation.driver.asleep',
+        defaultMessage: '{name} is switched off: its pin SLP or STBY must be high.',
+        description: 'Note on the Simulation tab about a motor driver that sleeps'
+    }
+});
+
+/** The message for the reason why a sensor, a motor or its driver does nothing. */
+const deviceReason = (is, why) => {
+    if (!why) return null;
+    if (SENSING.includes(is)) return deviceMessages.sensorPower;
+    if (is === 'motor') return why === 'pin' ? deviceMessages.motorPin : deviceMessages.motorUnwired;
+    if (is === 'bridge') return why === 'power' ? deviceMessages.driverPower : deviceMessages.driverAsleep;
+    return null;
+};
+
 const pinName = reach => (reach && 'gpio' in reach ? `IO${reach.gpio}` : '–');
 
 /**
@@ -153,6 +191,8 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
         if (SOUNDING.includes(is) && state && state.why && view.status !== 'stopped') {
             notes.push(intl.formatMessage(soundMessages[state.why], {name}));
         }
+        const reason = view.status === 'stopped' ? null : deviceReason(is, state && state.why);
+        if (reason) notes.push(intl.formatMessage(reason, {name}));
         if (is === 'microphone') {
             // the board's own microphone is there whether the program needs it or not
             const deaf = id.startsWith('board/') ? null : lateReason(state, view.status);

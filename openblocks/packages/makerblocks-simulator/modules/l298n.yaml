@@ -1,0 +1,18 @@
+# The red L298N board. Its old transistors take about 2 V for themselves; both inputs alike: the motor brakes.
+module: 1
+size: [43, 27, 43]
+shape:
+  - { box: [43, 1.6, 43], at: [0, 0.8, 0], color: '#b3261e' }
+  - { box: [23, 25, 16], at: [0, 14, -10], color: '#20242c' }
+  - { box: [8, 10, 10], at: [-17, 6.6, 0], color: '#2a6fdb' }
+  - { box: [8, 10, 10], at: [17, 6.6, 0], color: '#2a6fdb' }
+  - { box: [15, 10, 8], at: [-12, 6.6, 17], color: '#2a6fdb' }
+  - { box: [15, 8, 2.5], at: [8, 5.6, 19], color: '#3a3f4b' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  is: bridge
+  pins: { VM: VS, GND: GND, A1: IN1, A2: IN2, AE: ENA, B1: IN3, B2: IN4, BE: ENB }
+  outs: { AO1: OUT1, AO2: OUT2, BO1: OUT3, BO2: OUT4 }
+  drop: 2
+  coasts: false

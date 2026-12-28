@@ -1,7 +1,8 @@
 /* global window */
 /**
  * Makes the example projects of docs/examples/simulator with the editor itself: chooses the board, loads the packs,
- * puts the blocks down (their setup blocks place and wire the parts), says where everything sits, and saves.
+ * wires what no setup block wires, puts the blocks down (their setup blocks place and wire the parts), says where
+ * everything sits, and saves.
  *
  * node scripts/make-simulator-examples.js      after BUILD_TYPE=dev npx webpack
  */
@@ -14,6 +15,7 @@ const {addBlocks, blocksOf, chooseDevKit, openEditor, serveBuild} = require('../
 
 const OUT = path.resolve(__dirname, '../../../../docs/examples/simulator');
 const D = 'esp32s3devkitc1';
+const [RED, BLACK, YELLOW, GREEN, BLUE] = ['#e0392b', '#2b2b2b', '#f5b700', '#0fa573', '#2f7de1'];
 
 const number = value => `<shadow type="math_number"><field name="NUM">${value}</field></shadow>`;
 const text = value => `<shadow type="text"><field name="TEXT">${value}</field></shadow>`;
@@ -34,7 +36,85 @@ const rect = (x, y, width, height, isLit) => [`${D}_ssd1306_rect`, field('ENGINE
 const say = (words, y) => [`${D}_ssd1306_text`,
     field('ENGINE', 1) + value('TEXT', text(words)) + value('X', number(0)) + value('Y', number(y))];
 
+/** The parts of the car, and what is wired to what. */
+const CAR = {
+    version: 1,
+    parts: [
+        ['board', 'esp32-s3-devkitc-1', 'ESP32-S3-DevKitC-1', 0, 0],
+        ['battery-4aa-1', 'battery-4aa', 'Battery', 46, -16],
+        ['drv8833-1', 'drv8833', 'Motor driver', 46, 0],
+        ['dc-motor-1', 'dc-motor', 'Left motor', 74, -4],
+        ['dc-motor-2', 'dc-motor', 'Right motor', 74, 12],
+        ['tcrt5000-1', 'tcrt5000', 'Left eye', 46, 24],
+        ['tcrt5000-2', 'tcrt5000', 'Right eye', 46, 38]
+    ].map(([id, part, name, x, y]) => ({id, part, name, x, y})),
+    wires: [
+        ['battery-4aa-1:V+', 'drv8833-1:VM', RED], ['battery-4aa-1:GND', 'board:GND', BLACK],
+        ['drv8833-1:GND', 'board:GND', BLACK],
+        ['drv8833-1:AIN1', 'board:IO4', YELLOW], ['drv8833-1:AIN2', 'board:IO5', YELLOW],
+        ['drv8833-1:BIN1', 'board:IO6', GREEN], ['drv8833-1:BIN2', 'board:IO7', GREEN],
+        ['drv8833-1:AOUT2', 'dc-motor-1:M1', YELLOW], ['drv8833-1:AOUT1', 'dc-motor-1:M2', YELLOW],
+        ['drv8833-1:BOUT2', 'dc-motor-2:M1', GREEN], ['drv8833-1:BOUT1', 'dc-motor-2:M2', GREEN],
+        ['tcrt5000-1:VCC', 'board:3V3', RED], ['tcrt5000-1:GND', 'board:GND', BLACK],
+        ['tcrt5000-1:DO', 'board:IO10', BLUE],
+        ['tcrt5000-2:VCC', 'board:3V3', RED], ['tcrt5000-2:GND', 'board:GND', BLACK],
+        ['tcrt5000-2:DO', 'board:IO11', BLUE]
+    ].map(([from, to, color], i) => ({id: `w${i + 1}`, from, to, color}))
+};
+/** Whether an eye of the car sees the black line. */
+const eye = id => `<block type="${D}_pin_readDigitalPin">${value('PIN',
+    `<shadow type="${D}_pin_menu_pins"><field name="pins">@${id}:DO</field></shadow>`)}</block>`;
+const equal = (a, b) => `<block type="operator_equals">${value('OPERAND1', text('') + a)}${
+    value('OPERAND2', text('') + b)}</block>`;
+const motor = (n, a, b) => [`${D}_dcmotor_setup`, field('N', n) + field('A', a) + field('B', b)];
+const drive = (left, right) => [`${D}_dcmotor_drive`, value('LEFT', number(left)) + value('RIGHT', number(right))];
+const TURNED = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
+const sits = (id, use, to, spot, by, roll = 0) => ({id, use, place: {to, spot, by, roll}});
+const PLATE = 'plate-15x9+1';
+
 const EXAMPLES = {
+    // A car with an eye on each side of a black line: the side that sees the line slows down.
+    'follow-the-line': {
+        packs: ['drv-dc-motor'],
+        wiring: CAR,
+        blocks: stack([
+            [`event_when${D}begin`, ''],
+            motor(1, 4, 5),
+            motor(2, 6, 7),
+            ['control_forever', `<statement name="SUBSTACK">${stack([
+                ['control_if_else', `${value('CONDITION', equal(eye('tcrt5000-1'), eye('tcrt5000-2')))
+                }<statement name="SUBSTACK">${stack([drive(40, 40)])}</statement><statement name="SUBSTACK2">${stack([
+                    ['control_if_else', `${value('CONDITION', equal(eye('tcrt5000-1'), text(1)))
+                    }<statement name="SUBSTACK">${stack([drive(5, 45)])}</statement>` +
+                    `<statement name="SUBSTACK2">${stack([drive(45, 5)])}</statement>`]
+                ])}</statement>`],
+                ['control_wait', value('DURATION',
+                    '<shadow type="math_positive_number"><field name="NUM">0.01</field></shadow>')]
+            ])}</statement>`]
+        ]).replace('<block ', '<block x="40" y="40" '),
+        assembly: {
+            version: 1,
+            items: [
+                {id: PLATE, use: 'plate-15x9', place: {at: [0, 43.75, 0], turn: TURNED}},
+                sits('board', 'esp32-s3-devkitc-1', PLATE, 'top5.3', 'base'),
+                sits('drv8833-1', 'drv8833', PLATE, 'top5.6', 'bottom'),
+                sits('battery-4aa-1', 'battery-4aa', PLATE, 'top5.11', 'bottom', 90),
+                sits('dc-motor-1', 'dc-motor', PLATE, 'bottom9.12', 'top.1', 180),
+                sits('dc-motor-2', 'dc-motor', PLATE, 'bottom1.12', 'top.1', 180),
+                sits('wheel-65+1', 'wheel-65', 'dc-motor-1', 'end', 'hub'),
+                sits('wheel-65+2', 'wheel-65', 'dc-motor-2', 'spindle', 'hub'),
+                sits('post+1', 'post', PLATE, 'bottom5.3', 'top'),
+                sits('caster+1', 'caster', 'post+1', 'bottom', 'top.2'),
+                sits('post+2', 'post', PLATE, 'bottom6.1', 'top'),
+                sits('tcrt5000-1', 'tcrt5000', 'post+2', 'bottom', 'top', 90),
+                sits('post+3', 'post', PLATE, 'bottom4.1', 'top'),
+                sits('tcrt5000-2', 'tcrt5000', 'post+3', 'bottom', 'top', 90),
+                sits('post+4', 'post', PLATE, 'bottom5.12', 'top'),
+                sits('pen+1', 'pen', 'post+4', 'bottom', 'top'),
+                {id: 'mat+1', use: 'mat.1200x1x800', picture: 'oval', place: {at: [350, 0, 0], turn: TURNED}}
+            ]
+        }
+    },
     'talk-to-the-devkit': {
         packs: ['drv-ssd1306', 'drv-inmp441', 'c3-header-buzzer'],
         blocks: `<variables><variable type="" id="loudness">loudness</variable></variables>${stack([
@@ -93,7 +173,7 @@ const assemblyOf = (build, idOf) => {
     return {version: 1, items};
 };
 
-const make = async (page, server, {packs, blocks, build}) => {
+const make = async (page, server, {packs, wiring, blocks, build, assembly}) => {
     const errors = await openEditor(page, server);
     await chooseDevKit(page);
     for (const pack of packs) {
@@ -103,21 +183,20 @@ const make = async (page, server, {packs, blocks, build}) => {
             vm.addBlockPack(found.pack, found.blocks, Object.assign({source: 'bundled'}, found));
         }, pack);
     }
-    await blocksOf(page, `${D}_ssd1306_setup`);
-    await blocksOf(page, `${D}_mic_setup`);
-    await blocksOf(page, `${D}_buzzer_setup`);
+    if (wiring) await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), wiring);
+    for (const [type] of blocks.matchAll(new RegExp(`${D}_\\w+_setup`, 'g'))) await blocksOf(page, type);
     await addBlocks(page, blocks);
     await page.waitForFunction(count => {
-        const {wiring} = window.__makerblocksTestHooks.vm.runtime;
-        return wiring && wiring.parts.length === count;
-    }, packs.length + 1);
+        const {runtime} = window.__makerblocksTestHooks.vm;
+        return runtime.wiring && runtime.wiring.parts.length === count;
+    }, wiring ? wiring.parts.length : packs.length + 1);
     const parts = await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts);
-    const assembly = assemblyOf(build, part => parts.find(one => one.part === part).id);
+    const made = assembly || assemblyOf(build, part => parts.find(one => one.part === part).id);
     const bytes = await page.evaluate(async items => {
         const {vm} = window.__makerblocksTestHooks;
         vm.setAssembly(items);
         return Array.from(new Uint8Array(await (await vm.saveProjectSb3()).arrayBuffer()));
-    }, assembly);
+    }, made);
     if (errors.length) throw new Error(errors.join('\n'));
     return Buffer.from(bytes);
 };

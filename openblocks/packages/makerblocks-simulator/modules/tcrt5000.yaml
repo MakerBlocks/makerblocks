@@ -1,0 +1,13 @@
+# A TCRT5000 line sensor board: the sensor is under its front end and looks at the floor.
+module: 1
+size: [10.4, 9, 32]
+shape:
+  - { box: [10.4, 1.6, 32], at: [0, 7.8, 0], color: '#1b4f9c' }
+  - { box: [10.2, 7, 5.8], at: [0, 3.5, 12], color: '#20242c' }
+  - { cylinder: [4, 0.4], at: [-2.6, 0.1, 12], color: '#3f7fd0' }
+  - { box: [10, 2.5, 2.5], at: [0, 6, -14], color: '#20242c' }
+spots:
+  top: { kind: anchor, at: [0, 8.6, 0], axis: [0, 1, 0] }
+  bottom: { kind: anchor, at: [0, 0, 12], axis: [0, -1, 0] }
+  eye: { kind: eye, at: [0, 0, 12], axis: [0, -1, 0] }
+behaviour: { is: line-sensor, pins: { V+: VCC, GND: GND, AO: AO, DO: DO } }

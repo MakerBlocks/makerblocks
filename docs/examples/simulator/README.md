@@ -3,6 +3,9 @@
 Projects with everything the simulator needs: the blocks, the board, the wiring and where the parts sit in the 3D view. Open one
 with File > Load from your computer, go to the Simulation tab and click Run.
 
+- **follow-the-line.sb3** (ESP32-S3-DevKitC-1, two gear motors with a DRV8833 motor driver and four AA cells, two TCRT5000 line
+  sensors): a car follows the black line of a mat, and a pen draws its way. The side whose sensor sees the line slows down. Try
+  other speeds, or in Build the mat's figure of eight.
 - **talk-to-the-devkit.sb3** (ESP32-S3-DevKitC-1, a small OLED, an INMP441 microphone, a passive buzzer): the loudness is a bar on the
   OLED, and a clap is answered with a melody. The microphone hears a test tone at first. Click its name under the 3D view for its
   card: a menu chooses what it hears (also your own microphone, on a page with https or on localhost), and a button claps.

@@ -1,0 +1,11 @@
+# A reed switch on a small board: a glass tube that closes near a magnet.
+module: 1
+size: [15, 6, 19]
+shape:
+  - { box: [15, 1.6, 19], at: [0, 0.8, 0], color: '#20242c' }
+  - { cylinder: [2.4, 13], at: [0, 3.4, -4], axis: [1, 0, 0], color: '#bfe3f5' }
+  - { box: [7.6, 2.5, 2.5], at: [0, 2.9, 7.5], color: '#3a3f4b' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  eye: { kind: eye, at: [0, 4.6, -4], axis: [0, 1, 0] }
+behaviour: { is: magnet-switch, pins: { A: S, B: G }, strength: 0.1 }

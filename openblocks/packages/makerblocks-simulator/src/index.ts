@@ -10,11 +10,17 @@ export {
   groupOf,
   joinedPose,
   jointsOf,
+  LAMP_LIGHT,
+  MAT_PICTURE,
+  MOST_SCATTER,
   moveItem,
   posesOf,
   readAssembly,
   removeItem,
+  ROOM_LIGHT,
   roomOf,
+  scattered,
+  showPicture,
   standItem,
   takenJoints,
   type Assembly,
@@ -39,6 +45,8 @@ export {
   type Side,
   type Spot,
 } from './modules'
+export { drawPicture, PICTURES, type Picture } from './pictures'
+export { SENSOR_SOURCES } from './sensors'
 export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
 export type { Turning } from './physics'
 export { SOUND_SOURCES } from './microphone'

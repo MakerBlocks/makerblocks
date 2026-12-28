@@ -2,6 +2,7 @@ import { Clock } from './clock'
 import { BEHAVIOURS, type Device } from './devices'
 import { Ears } from './microphone'
 import type { Physics } from './physics'
+import type { Senses } from './senses'
 import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
 
@@ -58,6 +59,9 @@ export class Machine {
   #noise = 1
   #wake: (() => void) | null = null
   #physics: Physics | null = null
+  #senses: Senses | null = null
+  /** Outputs whose voltage is being worked out. */
+  readonly #asked = new Set<string>()
   #overAt: number | null = null
   #pace = { real: performance.now(), reached: 0, rate: 1 }
   #speed: number
@@ -71,7 +75,13 @@ export class Machine {
     this.#speed = speed
     this.#pulls = circuit.pulls
     const { ears, sound } = this
-    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach), sound, ears }
+    const wires = {
+      now: () => this.clock.now(),
+      volts: (reach: Reach) => this.#volts(reach),
+      senses: () => this.#senses,
+      sound,
+      ears,
+    }
     for (const spec of circuit.devices) {
       const device = BEHAVIOURS[spec.is](spec, wires)
       this.#devices.set(spec.id, device)
@@ -116,9 +126,20 @@ export class Machine {
   /**
    * Things in the world move by weight and force, on this machine's clock.
    * @param physics - the world
+   * @param senses - what its sensors find out about it
    */
-  setPhysics(physics: Physics): void {
+  setPhysics(physics: Physics, senses: Senses): void {
     this.#physics = physics
+    this.#senses = senses
+  }
+
+  /**
+   * What a device shows.
+   * @param id - the device
+   * @returns its state; undefined when there is none
+   */
+  stateOf(id: string): DeviceState | undefined {
+    return this.#devices.get(id)?.state
   }
 
   /**
@@ -134,7 +155,13 @@ export class Machine {
     const physics = this.#physics
     if (!physics) return
     const now = this.clock.now()
-    physics.advance(now, SLICE, (device) => this.#devices.get(device)?.state)
+    const before = physics.time
+    physics.advance(now, SLICE, (device) => this.stateOf(device))
+    // what moved may be in front of a sensor on a pin the program watches
+    if (physics.time !== before) {
+      for (const device of this.#devices.values()) device.moved?.()
+      this.#look()
+    }
     this.clock.holdAt(
       physics.isAtRest ? Infinity : physics.time + LEAD * (Number.isFinite(this.#speed) ? this.#speed : 1),
     )
@@ -158,6 +185,15 @@ export class Machine {
   #volts(reach: Reach): number | null {
     if (!reach) return null
     if ('volts' in reach) return reach.volts
+    if ('device' in reach) {
+      const output = `${reach.device}:${reach.pin}`
+      // wired in a circle
+      if (this.#asked.has(output)) return null
+      this.#asked.add(output)
+      const volts = this.#devices.get(reach.device)?.volts?.(reach.pin) ?? null
+      this.#asked.delete(output)
+      return volts
+    }
     const pin = this.#pins.get(reach.gpio)
     if (pin?.pwm) return pin.pwm.duty * 3.3
     return pin?.output ? pin.level * 3.3 : null
@@ -181,8 +217,24 @@ export class Machine {
     return pin.pull === 1 ? 0 : null
   }
 
+  // When a device next changes a pin by itself, if the program watches any.
+  #deviceDue(): number {
+    if (!Array.from(this.#pins.values()).some(({ watched }) => watched)) return Infinity
+    return Math.min(...Array.from(this.#devices.values(), (device) => device.due?.() ?? Infinity))
+  }
+
   /** Tell the program of watched pins that changed. */
   #look(): void {
+    const now = this.clock.now()
+    for (const device of this.#devices.values()) {
+      while (device.takeEdge && (device.due?.() ?? Infinity) <= now) {
+        const { gpio, level } = device.takeEdge()
+        const pin = this.#pins.get(gpio)
+        if (!pin?.watched || pin.seen === level) continue
+        this.#events.push(gpio + (level ? 1000 : 0))
+        pin.seen = level
+      }
+    }
     for (const [gpio, pin] of this.#pins) {
       if (!pin.watched) continue
       const volts = this.#input(gpio)
@@ -238,6 +290,16 @@ export class Machine {
       }
       return Math.round((Math.min(3.3, Math.max(0, volts)) / 3.3) * 65535)
     },
+    /**
+     * The pulse that a device gives on a pin by itself, for a program that measures it.
+     * @param gpio - the pin
+     * @returns the simulated times of its start and its end with a space between, null when there is none
+     */
+    pulse: (gpio: number): string | null => {
+      const pulse = (this.#wiredTo.get(gpio) ?? []).map((device) => device.takePulse?.(gpio) ?? null).find(Boolean)
+      return pulse ? `${pulse.from} ${pulse.until}` : null
+    },
+    now: (): number => this.clock.now(),
     touch: (): number => 30000,
     watch: (gpio: number, on: boolean) => {
       const pin = this.#pin(gpio)
@@ -335,7 +397,7 @@ export class Machine {
       for (;;) {
         const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
         this.sound.tick()
-        const turn = Math.min(next, this.sound.due())
+        const turn = Math.min(next, this.sound.due(), this.#deviceDue())
         // at least one turn for the page, now and then
         if (performance.now() - this.#lastRest > SLICE) await this.#rest()
         if (this.#events.length > 0) return false
@@ -345,7 +407,10 @@ export class Machine {
         this.#move()
         if (this.clock.now() < turn && this.clock.isEndless) continue
         let left = this.clock.realUntil(turn)
-        if (left <= 0 && turn < next) continue
+        if (left <= 0 && turn < next) {
+          this.#look()
+          continue
+        }
         if (left <= 0) return next >= until
         if (this.#physics && !this.#physics.isAtRest) left = Math.min(left, LOOK)
         this.onRest?.()

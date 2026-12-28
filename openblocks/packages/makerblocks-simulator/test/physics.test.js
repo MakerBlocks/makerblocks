@@ -73,9 +73,9 @@ describe('a goal', () => {
       free('sphere+1', shapeUse('sphere'), [0, 100, 0]),
       free('block+1', shapeUse('block'), [90, 0, 0]),
     )
-    expect(physics.goals()).toEqual({ 'goal+1': [] })
+    expect(physics.goals()).toEqual({ 'goal+1': {} })
     goOn(1000)
-    expect(physics.goals()).toEqual({ 'goal+1': ['sphere+1'] })
+    expect(physics.goals()).toEqual({ 'goal+1': { 'sphere+1': expect.any(Number) } })
     expect(Object.keys(physics.poses())).toEqual(['sphere+1', 'block+1'])
   })
 })
@@ -161,5 +161,45 @@ describe('a gripper', () => {
     expect(load).toBeGreaterThan(0.9)
     const ball = at('sphere+1')
     expect(Math.hypot(ball[0] - x, ball[2] - z)).toBeLessThan(5)
+  })
+})
+
+describe('a turntable', () => {
+  it('turns when something pushes what is on it', async () => {
+    await worldOf(
+      free('turntable+1', 'turntable', [0, 0, 0], { fixed: true }),
+      joined('beam-15+1', 'beam-15', 'turntable+1', 'swivel', 'bottom.8'),
+      free('ramp+1', shapeUse('ramp'), [45, 0, -100]),
+      free('sphere+1', shapeUse('sphere'), [45, 40, -160]),
+    )
+    goOn(3000)
+    const [, turn] = physics.poses()['beam-15+1'].turn
+    expect(Math.abs(turn)).toBeGreaterThan(0.1)
+    expect(Math.hypot(at('beam-15+1')[0], at('beam-15+1')[2])).toBeLessThan(1)
+  })
+})
+
+describe('magnets', () => {
+  it('lift steel and leave wood', async () => {
+    const hang = (n, x, material) => [
+      free(`wall+${n}`, shapeUse('wall', [20, 20, 20]), [x, 24, 0], { material: 'magnet' }),
+      free(`block+${n}`, shapeUse('block', [15, 15, 15]), [x, 0, 0], { material }),
+    ]
+    await worldOf(...hang(1, 0, 'steel'), ...hang(2, 200, 'wood'))
+    goOn(1100)
+    expect(at('block+1')[1]).toBeGreaterThan(7)
+    expect(at('block+2')[1]).toBeCloseTo(0, 0)
+  })
+})
+
+describe('a pen', () => {
+  it('draws where it is pushed along the floor', async () => {
+    await worldOf(
+      free('plate-5x5+1', 'plate-5x5', [0, 19.75, 0]),
+      joined('pen+1', 'pen', 'plate-5x5+1', 'bottom3.3', 'top'),
+    )
+    goOn(20)
+    expect(physics.takeDrawn()['pen+1'].length).toBe(1)
+    expect(physics.takeDrawn()).toEqual({})
   })
 })

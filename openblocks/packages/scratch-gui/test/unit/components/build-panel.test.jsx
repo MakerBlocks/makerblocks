@@ -1,9 +1,13 @@
 import React from 'react';
-import {fireEvent} from '@testing-library/react';
+import {fireEvent, waitFor} from '@testing-library/react';
 import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
+import {readPicture} from '../../../src/lib/simulation/pictures';
+
+// jsdom draws nothing on a canvas
+jest.mock('../../../src/lib/simulation/pictures', () => ({readPicture: jest.fn()}));
 
 const moduleOf = modulesWith({});
 const FREE = {at: [0, 4, 0], turn: NO_TURN};
@@ -85,5 +89,48 @@ describe('the constructor’s panel', () => {
         fireEvent.click(getByTestId('simulation-objects'));
         fireEvent.click(getByRole('button', {name: 'Ramp'}));
         expect(handlers.onAdd).toHaveBeenCalledWith('ramp.80x40x160');
+    });
+
+    test('a lamp is as bright as its slider says, and the room has a light of its own', () => {
+        const {getByTestId, handlers, queryByTestId} = show(build(['bulb.30x48x30', FREE]), 'bulb+1');
+        expect(queryByTestId('simulation-material')).toBeNull();
+        fireEvent.change(getByTestId('simulation-brightness'), {target: {value: '80'}});
+        expect(handlers.onEdit.mock.calls[0][0].items[0].brightness).toBe(80);
+        fireEvent.click(getByTestId('simulation-objects'));
+        expect(getByTestId('simulation-room').value).toBe('50');
+        fireEvent.change(getByTestId('simulation-room'), {target: {value: '0'}});
+        expect(handlers.onChange.mock.calls[0][0].light).toBe(0);
+    });
+
+    test('a thing that starts somewhere near its place: not one that is joined', () => {
+        const joined = {to: 'beam-3+1', spot: 'top.1', by: 'bottom.1', roll: 0};
+        const assembly = build(['beam-3', FREE], ['beam-5', joined]);
+        const free = show(assembly, 'beam-3+1');
+        fireEvent.change(free.getByTestId('simulation-scatter'), {target: {value: '120'}});
+        expect(free.handlers.onChange.mock.calls[0][0].items[0].scatter).toBe(120);
+        free.unmount();
+        expect(show(assembly, 'beam-5+1').queryByTestId('simulation-scatter')).toBeNull();
+    });
+
+    test('a mat: one of the pictures, or the person’s own', async () => {
+        const {findByText, getByTestId, handlers, queryByText} = show(build(['mat.600x1x400', FREE]), 'mat+1');
+        const picture = getByTestId('simulation-picture');
+        expect(picture.value).toBe('oval');
+        fireEvent.change(picture, {target: {value: 'grey'}});
+        expect(handlers.onEdit.mock.calls.pop()[0].items[0].picture).toBe('grey');
+        const choose = () => fireEvent.change(getByTestId('simulation-picture-file'),
+            {target: {files: [new File(['?'], 'track.png', {type: 'image/png'})]}});
+        readPicture.mockRejectedValueOnce(new Error('no picture'));
+        choose();
+        await findByText('This picture cannot be read.');
+        expect(handlers.onEdit).not.toHaveBeenCalled();
+        const url = 'data:image/png;base64,iVBORw0KGgo=';
+        readPicture.mockResolvedValueOnce(url);
+        choose();
+        await waitFor(() => expect(handlers.onEdit).toHaveBeenCalled());
+        const [changed] = handlers.onEdit.mock.calls.pop();
+        const [, key] = changed.items[0].picture.split('.');
+        expect(changed.pictures).toEqual({[key]: url});
+        expect(queryByText('This picture cannot be read.')).toBeNull();
     });
 });

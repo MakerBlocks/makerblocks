@@ -52,7 +52,7 @@ const driverOf = ({place}, module) => (
 
 const WorldView = props => {
     const {assembly, canRedo, canUndo, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
-        onUnavailable, onUndo, states, world} = props;
+        onUnavailable, onUndo, states, world, drawn} = props;
     const intl = useIntl();
     const box = useRef(null);
     const canvas = useRef(null);
@@ -136,18 +136,34 @@ const WorldView = props => {
     useEffect(() => {
         if (!isReady) return;
         scene.current.setItems(shown.items.flatMap(item => {
-            const {id, use, material} = item;
+            const {id, use, material, brightness, picture} = item;
             const module = moduleOf(use);
             const color = item.color || (MATERIALS[material] || nothing).color;
             return module ?
-                [{id, use, color, module, isPiece: id.includes('+'), drivenBy: driverOf(item, module)}] : [];
+                [{
+                    id,
+                    use,
+                    color,
+                    material,
+                    module,
+                    brightness,
+                    picture,
+                    ownPicture: picture && picture.startsWith('own.') ? (shown.pictures || nothing)[picture.slice(4)] :
+                        null,
+                    isPiece: id.includes('+'),
+                    drivenBy: driverOf(item, module)
+                }] : [];
         }));
+        scene.current.setRoom(shown.light);
         scene.current.setSelected(chosen);
         scene.current.setMarks(draft ? draft.marks : []);
     }, [chosen, draft, isReady, moduleOf, shown]);
     useEffect(() => {
         if (isReady) showAll();
     }, [isReady, showAll]);
+    useEffect(() => {
+        if (isReady) scene.current.setLines(isBuilding ? nothing : drawn);
+    }, [drawn, isBuilding, isReady]);
     // whatever changed
     useEffect(draw);
 
@@ -402,6 +418,8 @@ WorldView.propTypes = {
     assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), version: PropTypes.number}).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
+    /** The lines of the pens: pen id -> points */
+    drawn: PropTypes.objectOf(PropTypes.array).isRequired,
     isBuilding: PropTypes.bool.isRequired,
     /** The module of an id */
     moduleOf: PropTypes.func.isRequired,
@@ -419,7 +437,7 @@ WorldView.propTypes = {
     states: PropTypes.objectOf(PropTypes.object).isRequired,
     /** Where everything got to, when a program moved it: the `world` of lib/simulation/use-simulation.js */
     world: PropTypes.shape({
-        goals: PropTypes.objectOf(PropTypes.arrayOf(PropTypes.string)),
+        goals: PropTypes.objectOf(PropTypes.objectOf(PropTypes.number)),
         poses: PropTypes.objectOf(PropTypes.object),
         turnings: PropTypes.objectOf(PropTypes.object)
     })

@@ -3,8 +3,9 @@ import { loadPhysics } from './load-physics'
 import { Machine } from './machine'
 import { Physics } from './physics'
 import { runProgram } from './run'
+import { Senses } from './senses'
 import type { DeviceState, FromWorker, ToWorker } from './types'
-import { canMove } from './world'
+import { needsPhysics } from './world'
 
 /** What the worker talks through: `self` in a worker. */
 export interface Port {
@@ -38,6 +39,7 @@ export function serveSimulator(port: Port): void {
         poses: physics.poses(),
         turnings: physics.turnings(),
         goals: physics.goals(),
+        drawn: physics.takeDrawn(),
         rate: mine.rate,
       })
     }
@@ -61,9 +63,9 @@ export function serveSimulator(port: Port): void {
     for (const message of early.splice(0)) take(message)
     let result
     try {
-      if (world && canMove(world)) {
+      if (world && needsPhysics(world, circuit)) {
         physics = new Physics(await loadPhysics(), world)
-        mine.setPhysics(physics)
+        mine.setPhysics(physics, new Senses(physics, world, circuit, (device) => mine.stateOf(device)))
       }
       port.postMessage({ is: 'running' })
       const onPrint = (text: string) => {

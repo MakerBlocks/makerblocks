@@ -39,6 +39,12 @@ export interface AssemblyItem {
   material?: string
   /** Whether it is fixed to the table; its kind says it when not given. */
   fixed?: boolean
+  /** How bright a lamp is, 0 to 100; `LAMP_LIGHT` when not given. */
+  brightness?: number
+  /** What a mat shows: one of `PICTURES`, or `own.<key>` of the assembly's `pictures`; `MAT_PICTURE` when not given. */
+  picture?: string
+  /** It starts somewhere else at each run: up to so many millimetres to each side, turned to any side. */
+  scatter?: number
   place: Place
 }
 
@@ -46,7 +52,17 @@ export interface AssemblyItem {
 export interface Assembly {
   version: 1
   items: AssemblyItem[]
+  /** The light of the room, 0 (dark) to 100; `ROOM_LIGHT` when not given. */
+  light?: number
+  /** The person's own pictures for mats: key -> a data URL. */
+  pictures?: Record<string, string>
 }
+
+export const ROOM_LIGHT = 50
+export const LAMP_LIGHT = 60
+export const MAT_PICTURE = 'oval'
+/** The farthest a random start may be from the place given. */
+export const MOST_SCATTER = 500
 
 /** The module of an id: a bundled one, or the box that stands for a part without one. */
 export type ModuleOf = (use: string) => Module | undefined
@@ -296,7 +312,13 @@ export function takenJoints(assembly: Assembly): Set<string> {
   )
 }
 
-const withItems = (assembly: Assembly, items: AssemblyItem[]): Assembly => ({ ...assembly, items })
+// Pictures that no mat shows any more leave with the change.
+function withItems(assembly: Assembly, items: AssemblyItem[]): Assembly {
+  const { pictures, ...rest } = assembly
+  if (!pictures) return { ...rest, items }
+  const used = Object.entries(pictures).filter(([key]) => items.some(({ picture }) => picture === `own.${key}`))
+  return { ...rest, items, ...(used.length > 0 ? { pictures: Object.fromEntries(used) } : {}) }
+}
 
 /**
  * Put an item somewhere else; what is joined to it goes along.
@@ -356,6 +378,38 @@ export function addPiece(assembly: Assembly, use: string, place: Place): { assem
 }
 
 /**
+ * Show an own picture on a mat.
+ * @param assembly - what is joined to what
+ * @param id - the mat
+ * @param picture - a data URL
+ * @returns the new assembly
+ */
+export function showPicture(assembly: Assembly, id: string, picture: string): Assembly {
+  const { pictures = {} } = assembly
+  let key = Object.keys(pictures).find((one) => pictures[one] === picture)
+  for (let n = 1; key === undefined; n++) if (!(`picture${n}` in pictures)) key = `picture${n}`
+  return changeItem({ ...assembly, pictures: { ...pictures, [key]: picture } }, id, { picture: `own.${key}` })
+}
+
+/**
+ * The start of a run: what starts somewhere else each time has a place.
+ * @param assembly - what is joined to what
+ * @param random - 0 to 1, a new one at each call
+ * @returns the assembly with those moved and turned on the spot
+ */
+export function scattered(assembly: Assembly, random: () => number = Math.random): Assembly {
+  if (!assembly.items.some(({ scatter }) => scatter)) return assembly
+  const items = assembly.items.map((item) => {
+    const { place, scatter } = item
+    if (!scatter || 'to' in place) return item
+    const [x, z] = [place.at[0], place.at[2]].map((n) => n + (random() * 2 - 1) * scatter)
+    const turn = after(around([0, 1, 0], random() * 360), place.turn)
+    return { ...item, place: { at: [x, place.at[1], z] as Vector, turn } }
+  })
+  return { ...assembly, items }
+}
+
+/**
  * Give an item another colour, material or size, or fix it to the table.
  * @param assembly - what is joined to what
  * @param id - which one
@@ -365,7 +419,7 @@ export function addPiece(assembly: Assembly, use: string, place: Place): { assem
 export function changeItem(
   assembly: Assembly,
   id: string,
-  change: Partial<Pick<AssemblyItem, 'use' | 'color' | 'material' | 'fixed'>>,
+  change: Partial<Omit<AssemblyItem, 'id' | 'place'>>,
 ): Assembly {
   return withItems(
     assembly,
@@ -451,6 +505,10 @@ const isNumbers = (value: unknown, count: number): boolean =>
   Array.isArray(value) &&
   value.length === count &&
   value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5)
+const isWithin = (value: unknown, most: number): value is number =>
+  typeof value === 'number' && value >= 0 && value <= most
+/** A picture is made small before it goes in: more than this is not ours. */
+const MOST_PICTURE = 1e6
 const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w.+-]{1,80}$/.test(value)
 
 /**
@@ -459,18 +517,21 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
  * @returns the assembly, or null when it is not one
  */
 export function readAssembly(raw: unknown): Assembly | null {
-  const { version, items: list } = (raw ?? {}) as Partial<Assembly>
+  const { version, items: list, light, pictures: shown } = (raw ?? {}) as Partial<Assembly>
   if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
   for (const item of list as (Partial<Record<keyof AssemblyItem, unknown>> | null)[]) {
-    const { id, use, color, material, fixed } = item ?? {}
+    const { id, use, color, material, fixed, brightness, picture, scatter } = item ?? {}
     const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
     const own = {
       ...(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {}),
       ...(typeof material === 'string' && Object.hasOwn(MATERIALS, material) ? { material } : {}),
       ...(typeof fixed === 'boolean' ? { fixed } : {}),
+      ...(isWithin(brightness, 100) ? { brightness } : {}),
+      ...(isName(picture) ? { picture } : {}),
+      ...(isWithin(scatter, MOST_SCATTER) ? { scatter } : {}),
     }
     if ('to' in place) {
       const { to, spot, by, roll } = place
@@ -488,5 +549,20 @@ export function readAssembly(raw: unknown): Assembly | null {
     let steps = 0
     for (let at = hosts.get(id); at; at = hosts.get(at)) if (++steps > items.length) return null
   }
-  return { version: 1, items }
+  const isPicture = (entry: [string, unknown]): entry is [string, string] => {
+    const [key, url] = entry
+    return (
+      /^\w{1,30}$/.test(key) &&
+      typeof url === 'string' &&
+      url.length <= MOST_PICTURE &&
+      /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(url)
+    )
+  }
+  const pictures = Object.entries((shown ?? {}) as Record<string, unknown>).filter(isPicture)
+  return {
+    version: 1,
+    items,
+    ...(isWithin(light, 100) ? { light } : {}),
+    ...(pictures.length > 0 ? { pictures: Object.fromEntries(pictures) } : {}),
+  }
 }

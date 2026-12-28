@@ -252,7 +252,7 @@ and the keys, `build-panel.jsx` the pieces.
 - **Snapping** keeps the way a piece faces as far as it can. What was changed stands on the floor again with its lowest piece.
 - **Parts without a module** are plain boxes as large as their drawing.
 - **Left out so far:** wires in 3D; saving a construction as a module; joining without a pointer (moving,
-  turning and removing work with the keyboard); a wheel drives nothing; parts lie beside the board, also those plugged into a breadboard.
+  turning and removing work with the keyboard); parts lie beside the board, also those plugged into a breadboard.
 
 ## Built: the world moves (2026-12-29)
 
@@ -278,6 +278,38 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
   turn squeeze it out. A dog with the AI Dog's gait, one servo per leg, walks 2.5 to 3.5 cm a step and turns to the right side at any grip
   from 0.3 to 0.9.
 - **Not compared with real things yet:** strengths, weights and grips are from data sheets and tables.
+
+## Built: sensors, lights and motors (2026-12-29)
+
+- **What sensors see** is one look into the physics (`src/senses.ts`): a cone of rays from the module's `eye` spot to the nearest thing,
+  with its distance, colour, material and slant. A sensor looks when the program asks it, and every 50 ms for the page. Its card
+  shows the reading, the 3D view a line to what it met. The reading can be set by hand instead ("What I set here"), also without 3D.
+
+  | Sensor | Part | What it does |
+  |---|---|---|
+  | Ultrasound | HC-SR04 | 2 cm to 4 m, 15 degrees to each side; foam, and surfaces turned away by more than 40 degrees, give no echo |
+  | Laser | VL53L0X | to 2 m on white and 0.5 m on black; looks through glass and ice |
+  | Line | TCRT5000 | the infrared light that comes back from under it; DO is high over a black line |
+  | Light | photoresistor module | the room's light and every lamp that nothing hides, in lux; more light gives less voltage |
+  | Colour | TCS34725 | the surface in front in the light of its own LED and the room's, as the raw counts its driver reads |
+  | Motion | PIR sensor | something that moves in front of it, for three seconds; here every moving thing counts as warm |
+  | Magnet | reed switch, A3144 Hall sensor | a magnet close by; the A3144 feels one of its poles only |
+
+- **Lamps:** a bulb and a spotlight with a colour and a brightness; the room's light goes from dark to twice the usual 300 lux.
+- **Mats** lie flat and have a picture: lines to follow (oval, eight, crossing), stripes, colour fields, shades of grey, a target, a
+  grid of 5 cm, one colour, or a picture of the person's own (at most 512 points wide, saved in the project). Sensors see the picture.
+- **Materials** that matter to sensors: foam swallows sound, glass and ice let a laser through, magnets pull steel and each other.
+- **Motors:** a yellow gear motor (TT, 200 turns a minute and 0.8 kgf cm at 6 V) turns with the voltage its driver gives it: DRV8833,
+  L298N (takes 2 V for itself), L293D or TB6612. Its strength falls with its speed. On a pin of the board it does not turn, and a
+  note says why. A wheel on its shaft drives the car by its grip on the floor. Both ends of the shaft turn.
+- **Pieces:** a wheel of 65 mm, a ball caster, and a pen that draws its way on the floor.
+- **Goals** say after what time a thing got there. **Random start:** a thing can start up to 50 cm from its place, turned to any
+  side; each Run draws lots again, so that a program does not only work once.
+- `machine.time_pulse_us` measures a simulated pulse exactly, also when the computer is busy.
+- **Tried:** with the real drivers of the VL53L0X, TCS34725 and HC-SR04; a car with two line sensors drives a lap of an oval mat of 120 by
+  80 cm in about 20 s of simulated time.
+- **Not compared with real things:** ranges, cones, strengths and speeds are from data sheets, sellers' pages or estimates. A bare
+  photoresistor, thermistor or force sensor in a divider of the person's own has no behaviour yet; the modules with a comparator have.
 
 ## Built: boards with LVGL, the AI Dog (2026-12-29)
 

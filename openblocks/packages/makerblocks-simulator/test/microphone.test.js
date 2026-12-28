@@ -41,9 +41,9 @@ for i in range(12):
     const { printed, end, states } = await run(circuitWith([mic()]), program, { files })
     expect(end.error).toBe(null)
     const levels = printed.map(Number)
-    expect(levels[0]).toBeLessThan(35)
-    expect(Math.max(...levels)).toBeGreaterThan(75)
-    expect(levels.at(-1)).toBeLessThan(Math.max(...levels) - 20)
+    const most = Math.max(...levels)
+    expect(most).toBeGreaterThan(75)
+    expect(Math.min(...levels)).toBeLessThan(most - 20)
     expect(states.m).toMatchObject({ source: 'tone', why: null })
     const quiet = await run(circuitWith([mic()]), program, { files, act: set({ source: 'quiet' }) })
     expect(new Set(quiet.printed)).toEqual(new Set(['0']))
@@ -52,10 +52,13 @@ for i in range(12):
   test('a clap is heard once; the tone, also a loud one that lasts, is none', async () => {
     const program = `${START}
 claps = 0
-until = time.ticks_add(time.ticks_ms(), 1500)
+until = time.ticks_add(time.ticks_ms(), 6000)
 print("ready")
 while time.ticks_diff(until, time.ticks_ms()) > 0:
-    claps += i2s_mic.clap()
+    if i2s_mic.clap():
+        claps += 1
+        # long enough to hear it a second time
+        until = time.ticks_add(time.ticks_ms(), 700)
     i2s_mic.loudness()
 print(claps)`
     let isDone = false

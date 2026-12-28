@@ -1,0 +1,9 @@
+# A pen that draws on the floor. Under a post it just touches it when the plate rides on 65 mm wheels.
+module: 1
+size: [10, 19.75, 10]
+shape:
+  - { cylinder: [10, 14.75], at: [0, 12.375, 0], color: '#e0443a' }
+  - { cone: [2, 7, 4.7], at: [0, 2.65, 0], color: '#2b2f3a', grip: 0.02 }
+spots:
+  top: { kind: anchor, at: [0, 19.75, 0], axis: [0, 1, 0] }
+  tip: { kind: pen, at: [0, 0, 0], axis: [0, -1, 0] }

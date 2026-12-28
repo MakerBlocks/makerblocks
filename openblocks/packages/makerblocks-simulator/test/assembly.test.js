@@ -4,6 +4,7 @@ import {
   allowedRoll,
   around,
   bestJoin,
+  changeItem,
   EMPTY_ASSEMBLY,
   fitAssembly,
   groupOf,
@@ -17,6 +18,8 @@ import {
   readAssembly,
   removeItem,
   roomOf,
+  scattered,
+  showPicture,
   standItem,
   takenJoints,
   turned,
@@ -199,5 +202,32 @@ describe('an assembly', () => {
     ]) {
       expect(readAssembly(raw)).toBeNull()
     }
+  })
+
+  test('lamps, mats and random starts are kept in a project, and nothing else', () => {
+    const { assembly, id } = addPiece({ ...EMPTY_ASSEMBLY, light: 10 }, 'mat.600x1x400', FREE)
+    const picture = 'data:image/png;base64,AAAA'
+    const shown = showPicture(changeItem(assembly, id, { scatter: 40 }), id, picture)
+    expect(shown.items[0]).toMatchObject({ picture: 'own.picture1', scatter: 40 })
+    expect(readAssembly(JSON.parse(JSON.stringify(shown)))).toEqual(shown)
+    // the same picture twice is kept once, one that no mat shows is not kept
+    const twice = addPiece(shown, 'mat.600x1x400', FREE)
+    expect(Object.keys(showPicture(twice.assembly, twice.id, picture).pictures)).toEqual(['picture1'])
+    expect(changeItem(shown, id, { picture: 'oval' }).pictures).toBeUndefined()
+    const raw = { ...shown, light: 200, pictures: { a: 'https://example.com/a.png', '<b>': picture } }
+    raw.items = [{ ...shown.items[0], brightness: -1, scatter: 1e6, picture: '<b>' }]
+    expect(readAssembly(raw)).toEqual({
+      version: 1,
+      items: [{ id, use: 'mat.600x1x400', place: { ...FREE } }],
+    })
+  })
+
+  test('a random start is near the place, turned on the spot', () => {
+    const { assembly, id } = addPiece(EMPTY_ASSEMBLY, 'block.30x30x30', { at: [100, 0, 50], turn: NO_TURN })
+    expect(scattered(assembly)).toBe(assembly)
+    const [item] = scattered(changeItem(assembly, id, { scatter: 20 }), () => 0.75).items
+    expect(item.place.at).toEqual(close([110, 0, 60]))
+    expect(turned(item.place.turn, [0, 1, 0])).toEqual(close([0, 1, 0]))
+    expect(turned(item.place.turn, [0, 0, 1])).toEqual(close([-1, 0, 0]))
   })
 })

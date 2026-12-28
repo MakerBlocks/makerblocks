@@ -1,0 +1,9 @@
+# A ball that rolls any way: the third foot of a robot with two wheels. Under a post it is as high as a 65 mm wheel's motor.
+module: 1
+size: [24, 19.75, 16]
+shape:
+  - { box: [24, 2.75, 16], at: [0, 18.375, 0], color: '#5b6b80' }
+  - { cylinder: [16, 10], at: [0, 12, 0], color: '#5b6b80' }
+  - { sphere: 14, at: [0, 7, 0], color: '#c4ccd6', grip: 0.04 }
+spots:
+  top: { kind: anchor, at: [-8, 19.75, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 3 }

@@ -17,7 +17,9 @@ import {
     i2cAddress,
     loadBundledIndex
 } from '@makerblocks/boards';
-import {MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, modulesWith} from '@makerblocks/simulator';
+import {
+    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, modulesWith, scattered
+} from '@makerblocks/simulator';
 
 import pieceName from '../components/simulation-tab/piece-names';
 import SimulationTabComponent from '../components/simulation-tab/simulation-tab.jsx';
@@ -25,6 +27,7 @@ import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {translateText} from '../lib/makerblocks-l10n';
 import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
+import {decodePictures} from '../lib/simulation/pictures';
 import simulationFiles from '../lib/simulation/simulation-files';
 import projectSoundFiles from '../lib/simulation/project-sounds';
 import useMicrophone from '../lib/simulation/use-microphone';
@@ -123,16 +126,19 @@ const SimulationTab = props => {
         sound.player.open();
         const drivers = simulationFiles(vm.programDrivers(code));
         setMissing(drivers.missing);
-        const start = files => run({
+        const start = ([files, pictures]) => run({
             circuit,
             program: code,
             files: Object.assign({}, drivers.files, files),
-            world: {assembly: world.assembly, modules: things.boxes}
+            world: {assembly: scattered(world.assembly), modules: things.boxes, pictures: pictures || {}}
         });
-        const sounds = projectSoundFiles(vm, deviceId, code);
+        const loading = [projectSoundFiles(vm, deviceId, code), decodePictures(world.assembly)];
         const asked = ++runAsked.current;
-        if (sounds) sounds.then(files => asked === runAsked.current && start(files));
-        else start({});
+        if (loading.some(Boolean)) {
+            Promise.all(loading).then(loaded => asked === runAsked.current && start(loaded));
+        } else {
+            start([]);
+        }
     }, [circuit, code, deviceId, intl.locale, run, sound.player, things, vm, world]);
     // a new part, an undo: what moved was the world before it
     useEffect(() => goBack, [goBack, world.assembly]);

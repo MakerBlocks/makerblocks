@@ -6,10 +6,12 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    MATERIALS, MODULES, PIECES, SHAPES, after, allowedRoll, around, changeItem, freePlace, jointsOf, measuresOf,
-    moveItem, posesOf, readShapeUse, removeItem, shapeUse, takenJoints, weightOf
+    LAMP_LIGHT, MATERIALS, MAT_PICTURE, MODULES, MOST_SCATTER, PICTURES, PIECES, ROOM_LIGHT, SHAPES, after, allowedRoll,
+    around, changeItem, freePlace, jointsOf, measuresOf, moveItem, posesOf, readShapeUse, removeItem, shapeUse,
+    showPicture, takenJoints, weightOf
 } from '@makerblocks/simulator';
 
+import {readPicture} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
 import pieceName from './piece-names';
 import styles from './simulation-tab.css';
@@ -34,6 +36,36 @@ const messages = defineMessages({
         id: 'gui.simulation.jointAngle',
         defaultMessage: 'Angle of the joint',
         description: 'Label of the slider that turns what sits on a hinge or turntable'
+    },
+    brightness: {
+        id: 'gui.simulation.brightness',
+        defaultMessage: 'Brightness',
+        description: 'Label of the slider for how bright a lamp of the 3D world is'
+    },
+    room: {
+        id: 'gui.simulation.room',
+        defaultMessage: 'Light in the room',
+        description: 'Label of the slider for how light it is in the 3D world without any lamp'
+    },
+    scatter: {
+        id: 'gui.simulation.scatter',
+        defaultMessage: 'Random start',
+        description: 'Label of the slider: at each run the thing starts somewhere near its place, turned to any side'
+    },
+    picture: {
+        id: 'gui.simulation.picture',
+        defaultMessage: 'Picture',
+        description: 'Label of the menu for what is printed on a mat of the 3D world'
+    },
+    ownPicture: {
+        id: 'gui.simulation.ownPicture',
+        defaultMessage: 'My own picture…',
+        description: 'Button that opens a picture from the computer and prints it on a mat of the 3D world'
+    },
+    badPicture: {
+        id: 'gui.simulation.badPicture',
+        defaultMessage: 'This picture cannot be read.',
+        description: 'Shown when the file chosen for a mat of the 3D world is no picture'
     },
     color: {
         id: 'gui.simulation.pieceColor',
@@ -72,6 +104,64 @@ const materials = defineMessages({
         id: 'gui.simulation.material.ice',
         defaultMessage: 'Ice',
         description: 'What an object of the 3D world is made of: everything slides on it'
+    },
+    magnet: {
+        id: 'gui.simulation.material.magnet',
+        defaultMessage: 'Magnet',
+        description: 'What an object of the 3D world is made of: it pulls steel and other magnets'
+    },
+    glass: {
+        id: 'gui.simulation.material.glass',
+        defaultMessage: 'Glass',
+        description: 'What an object of the 3D world is made of: light and a laser go through it'
+    }
+});
+
+const pictures = defineMessages({
+    oval: {
+        id: 'gui.simulation.picture.oval',
+        defaultMessage: 'Line: oval',
+        description: 'Picture on a mat of the 3D world: a black line to follow'
+    },
+    eight: {
+        id: 'gui.simulation.picture.eight',
+        defaultMessage: 'Line: figure of eight',
+        description: 'Picture on a mat of the 3D world: a black line to follow, shaped like the number 8'
+    },
+    cross: {
+        id: 'gui.simulation.picture.cross',
+        defaultMessage: 'Line: crossing',
+        description: 'Picture on a mat of the 3D world: two black lines that cross'
+    },
+    stripes: {
+        id: 'gui.simulation.picture.stripes',
+        defaultMessage: 'Stripes',
+        description: 'Picture on a mat of the 3D world: black and white stripes, to count them'
+    },
+    colours: {
+        id: 'gui.simulation.picture.colours',
+        defaultMessage: 'Color fields',
+        description: 'Picture on a mat of the 3D world: eight fields of different colors'
+    },
+    grey: {
+        id: 'gui.simulation.picture.grey',
+        defaultMessage: 'Shades of gray',
+        description: 'Picture on a mat of the 3D world: from black to white in ten steps'
+    },
+    target: {
+        id: 'gui.simulation.picture.target',
+        defaultMessage: 'Target',
+        description: 'Picture on a mat of the 3D world: rings of different colors'
+    },
+    squares: {
+        id: 'gui.simulation.picture.squares',
+        defaultMessage: 'Squares of 5 cm',
+        description: 'Picture on a mat of the 3D world: a grid to measure how far a robot drove'
+    },
+    plain: {
+        id: 'gui.simulation.picture.plain',
+        defaultMessage: 'One color',
+        description: 'A mat of the 3D world without a picture'
     }
 });
 
@@ -105,8 +195,16 @@ const ICONS = {
     wall: 'M8 6h40v14H8z',
     ramp: 'M12 22h32V5z',
     base: 'M8 20l6-9h28l6 9z',
-    goal: 'M14 5h28v16H14zM17 8v10h22V8z'
+    goal: 'M14 5h28v16H14zM17 8v10h22V8z',
+    bulb: 'M28 2a8 8 0 0 0-4 15v3h8v-3a8 8 0 0 0-4-15zM24 21h8v3h-8z',
+    spotlight: 'M16 3l14 6-4 8-12-7zM20 14h3v8h6v2H14v-2h6zM32 12l10 5-1 2-10-5zM30 16l8 7-2 1-7-6z',
+    mat: 'M6 4h44v18H6zM14 9v8h28V9zM17 11h22v4H17z'
 };
+
+/** What only lies on the floor: made of nothing, and nothing pushes it. */
+const FLAT = new Set(['goal', 'mat']);
+/** Made of what they are made of. */
+const LAMPS = new Set(['bulb', 'spotlight']);
 
 const COLORS = ['#f5b700', '#e0443a', '#2f7de1', '#0fa573', '#8b5cf6', '#f4f6f9', '#5b6b80', '#2b2f3a'];
 const TURN = 45;
@@ -138,6 +236,9 @@ const PieceIcon = ({use}) => {
 };
 PieceIcon.propTypes = {use: PropTypes.string.isRequired};
 
+/** For what is too light to be seen on a button. */
+const ICON_COLORS = {bulb: '#f5b700', spotlight: '#46566e', mat: '#2b2f3a'};
+
 const ShapeIcon = ({kind}) => (
     <svg
         aria-hidden="true"
@@ -148,7 +249,7 @@ const ShapeIcon = ({kind}) => (
         <path
             className={styles.outline}
             d={ICONS[kind]}
-            fill={SHAPES[kind].color}
+            fill={ICON_COLORS[kind] || SHAPES[kind].color}
             fillRule="evenodd"
         />
     </svg>
@@ -258,8 +359,99 @@ Measure.propTypes = {
     value: PropTypes.number.isRequired
 };
 
+/** A slider with its value in words. */
+const Slider = ({label, max, step = 1, testId, text, value, onValue}) => {
+    const handleChange = useCallback(event => onValue(Number(event.target.value)), [onValue]);
+    return (
+        <label className={styles.jointAngle}>
+            {label}
+            <input
+                data-testid={testId}
+                max={max}
+                min="0"
+                step={step}
+                type="range"
+                value={value}
+                onChange={handleChange}
+            />
+            {text}
+        </label>
+    );
+};
+Slider.propTypes = {
+    label: PropTypes.string.isRequired,
+    max: PropTypes.number.isRequired,
+    onValue: PropTypes.func.isRequired,
+    step: PropTypes.number,
+    testId: PropTypes.string,
+    text: PropTypes.string.isRequired,
+    value: PropTypes.number.isRequired
+};
+
+/** What is printed on a mat. */
+const MatPicture = ({picture = MAT_PICTURE, onChangeItem, onPicture}) => {
+    const intl = useIntl();
+    const file = useRef(null);
+    const [isBad, setIsBad] = useState(false);
+    const isOwn = picture.startsWith('own.');
+    const handlePicture = useCallback(event => onChangeItem({picture: event.target.value}), [onChangeItem]);
+    const handleOpen = useCallback(() => file.current.click(), []);
+    const handleFile = useCallback(event => {
+        const [chosen] = event.target.files;
+        event.target.value = '';
+        if (!chosen) return;
+        readPicture(chosen).then(url => {
+            setIsBad(false);
+            onPicture(url);
+        }, () => setIsBad(true));
+    }, [onPicture]);
+    return (
+        <>
+            <label className={styles.selected}>
+                {intl.formatMessage(messages.picture)}
+                <select
+                    data-testid="simulation-picture"
+                    value={picture}
+                    onChange={handlePicture}
+                >
+                    {isOwn ? <option value={picture}>{intl.formatMessage(messages.ownPicture)}</option> : null}
+                    {PICTURES.map(name => (
+                        <option
+                            key={name}
+                            value={name}
+                        >
+                            {intl.formatMessage(pictures[name])}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <button
+                className={styles.action}
+                type="button"
+                onClick={handleOpen}
+            >
+                {intl.formatMessage(messages.ownPicture)}
+            </button>
+            <input
+                accept="image/*"
+                data-testid="simulation-picture-file"
+                hidden
+                ref={file}
+                type="file"
+                onChange={handleFile}
+            />
+            {isBad ? <span className={styles.tooMuch}>{intl.formatMessage(messages.badPicture)}</span> : null}
+        </>
+    );
+};
+MatPicture.propTypes = {
+    onChangeItem: PropTypes.func.isRequired,
+    onPicture: PropTypes.func.isRequired,
+    picture: PropTypes.string
+};
+
 /** The size of an object of the world, what it is made of, and whether it stays where it is. */
-const ShapeSettings = ({item, onChangeItem}) => {
+const ShapeSettings = ({item, onChangeItem, onPicture}) => {
     const intl = useIntl();
     const {kind, size} = readShapeUse(item.use);
     const {isFixed, limits, material} = SHAPES[kind];
@@ -270,6 +462,8 @@ const ShapeSettings = ({item, onChangeItem}) => {
     }, [kind, onChangeItem, size]);
     const handleMaterial = useCallback(event => onChangeItem({material: event.target.value}), [onChangeItem]);
     const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
+    const handleBrightness = useCallback(brightness => onChangeItem({brightness}), [onChangeItem]);
+    const {brightness = LAMP_LIGHT} = item;
     return (
         <>
             <div className={styles.measures}>
@@ -283,9 +477,22 @@ const ShapeSettings = ({item, onChangeItem}) => {
                     />
                 ))}
             </div>
-            {kind === 'goal' ? null : (
+            {kind === 'mat' ? <MatPicture
+                picture={item.picture}
+                onChangeItem={onChangeItem}
+                onPicture={onPicture}
+            /> : null}
+            {LAMPS.has(kind) ? <Slider
+                label={intl.formatMessage(messages.brightness)}
+                max={100}
+                testId="simulation-brightness"
+                text={intl.formatNumber(brightness / 100, {style: 'percent'})}
+                value={brightness}
+                onValue={handleBrightness}
+            /> : null}
+            {FLAT.has(kind) ? null : (
                 <>
-                    <label className={styles.selected}>
+                    {LAMPS.has(kind) ? null : <label className={styles.selected}>
                         <FormattedMessage
                             defaultMessage="Made of"
                             description="Label of the menu for the material of an object of the 3D world"
@@ -305,7 +512,7 @@ const ShapeSettings = ({item, onChangeItem}) => {
                                 </option>
                             ))}
                         </select>
-                    </label>
+                    </label>}
                     <label className={styles.fixed}>
                         <input
                             checked={typeof item.fixed === 'boolean' ? item.fixed : isFixed}
@@ -333,8 +540,15 @@ const ShapeSettings = ({item, onChangeItem}) => {
     );
 };
 ShapeSettings.propTypes = {
-    item: PropTypes.shape({fixed: PropTypes.bool, material: PropTypes.string, use: PropTypes.string}).isRequired,
-    onChangeItem: PropTypes.func.isRequired
+    item: PropTypes.shape({
+        brightness: PropTypes.number,
+        fixed: PropTypes.bool,
+        material: PropTypes.string,
+        picture: PropTypes.string,
+        use: PropTypes.string
+    }).isRequired,
+    onChangeItem: PropTypes.func.isRequired,
+    onPicture: PropTypes.func.isRequired
 };
 
 /** What can be done with the selected thing. */
@@ -370,6 +584,10 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     const handleColor = useCallback(color => onChange(changeItem(assembly, id, {color})), [assembly, id, onChange]);
     const handleChangeItem = useCallback(change => onEdit(changeItem(assembly, id, change), id),
         [assembly, id, onEdit]);
+    const handlePicture = useCallback(url => onEdit(showPicture(assembly, id, url), id), [assembly, id, onEdit]);
+    const handleScatter = useCallback(scatter => onChange(changeItem(assembly, id, {scatter})),
+        [assembly, id, onChange]);
+    const {scatter = 0} = item;
     const shape = readShapeUse(use);
     const canTip = !isJoined || jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1;
     const own = item.color || (shape ? (MATERIALS[item.material] || nothing).color || SHAPES[shape.kind].color :
@@ -452,7 +670,17 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
             {shape ? <ShapeSettings
                 item={item}
                 onChangeItem={handleChangeItem}
+                onPicture={handlePicture}
             /> : null}
+            {isJoined ? null : <Slider
+                label={intl.formatMessage(messages.scatter)}
+                max={MOST_SCATTER}
+                step={10}
+                testId="simulation-scatter"
+                text={scatter ? `± ${intl.formatNumber(scatter / 10, {style: 'unit', unit: 'centimeter'})}` : '–'}
+                value={scatter}
+                onValue={handleScatter}
+            />}
             {id.includes('+') ? (
                 <div className={styles.swatches}>
                     {COLORS.map(color => (
@@ -475,6 +703,7 @@ Selected.propTypes = {
         id: PropTypes.string,
         material: PropTypes.string,
         place: PropTypes.objectOf(PropTypes.any),
+        scatter: PropTypes.number,
         use: PropTypes.string
     }).isRequired,
     moduleOf: PropTypes.func.isRequired,
@@ -493,6 +722,8 @@ const BuildPanel = props => {
     const [isWorld, setIsWorld] = useState(false);
     const handlePieces = useCallback(() => setIsWorld(false), []);
     const handleWorld = useCallback(() => setIsWorld(true), []);
+    const {light = ROOM_LIGHT} = assembly;
+    const handleLight = useCallback(next => onChange(Object.assign({}, assembly, {light: next})), [assembly, onChange]);
     return (
         <div
             className={styles.buildPanel}
@@ -576,6 +807,14 @@ const BuildPanel = props => {
                     {intl.formatMessage(messages.objects)}
                 </button>
             </div>
+            {isWorld ? <Slider
+                label={intl.formatMessage(messages.room)}
+                max={100}
+                testId="simulation-room"
+                text={intl.formatNumber(light / 100, {style: 'percent'})}
+                value={light}
+                onValue={handleLight}
+            /> : null}
             <div
                 aria-label={intl.formatMessage(isWorld ? messages.objects : messages.pieces)}
                 className={styles.pieces}
@@ -596,7 +835,7 @@ const BuildPanel = props => {
 };
 
 BuildPanel.propTypes = {
-    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), light: PropTypes.number}).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
     items: PropTypes.arrayOf(PropTypes.shape({id: PropTypes.string, name: PropTypes.string})).isRequired,

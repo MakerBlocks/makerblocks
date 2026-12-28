@@ -39,7 +39,7 @@ export const UNSEEN_PARTS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Follow a wire, through resistors in its line, to a GPIO or a supply.
+ * Follow a wire, through resistors in its line, to a GPIO, a supply or the output of another part.
  * @param wiring - the diagram
  * @param wiring.nets - what is joined to what
  * @param ref - `<instance>:<pin>` to start at
@@ -64,6 +64,11 @@ function reachOf({ nets }: Wiring, ref: string, isStartSkipped = false): Reach {
       if (supply?.pin.volts !== undefined) return { volts: supply.pin.volts, ohms }
       const board = wired.find((pin) => pin.part.kind === 'board' && pin.pin.gpio !== undefined)
       if (board?.pin.gpio !== undefined && !isStartSkipped) return { gpio: board.pin.gpio, ohms }
+      for (const { instance, pin } of wired) {
+        const outs = Object.entries(MODULES[instance.part]?.behaviour?.outs ?? {})
+        const out = outs.find(([, name]) => name === pin.id)
+        if (out && !isStartSkipped) return { device: instance.id, pin: out[0], ohms }
+      }
     }
     for (const { instance, part, pin } of wired) {
       if (part.element !== 'resistor') continue

@@ -1,0 +1,12 @@
+# A VL53L0X laser distance sensor on its board, upright: it looks to the front.
+module: 1
+size: [25, 11, 4]
+shape:
+  - { box: [25, 11, 1.6], at: [0, 5.5, -1.2], color: '#4b2f86' }
+  - { box: [4.4, 2.4, 1], at: [0, 6.5, 0.1], color: '#16181d' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, -1.2], axis: [0, -1, 0] }
+  back: { kind: anchor, at: [0, 5.5, -2], axis: [0, 0, -1] }
+  eye: { kind: eye, at: [0, 6.5, 0.6], axis: [0, 0, 1] }
+seen: front
+behaviour: { is: laser, pins: { V+: VIN, GND: GND, SCL: SCL, SDA: SDA } }

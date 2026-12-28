@@ -19,6 +19,17 @@ interface ShapeKind {
 const box = ([w, h, d]: Vector, color: string): Body[] => [{ box: [w, h, d], at: [0, h / 2, 0], color }]
 const cylinder = ([w, h]: Vector, color: string): Body[] => [{ cylinder: [w, h], at: [0, h / 2, 0], color }]
 
+/** The middle of a spotlight's head, and the way it shines: 30 degrees down. */
+const SPOT_AT: Vector = [0, 104, 0]
+const SPOT_WAY: Vector = [0, -0.5, 0.866]
+const beside = (far: number): Vector => SPOT_AT.map((n, i) => n + SPOT_WAY[i] * far) as Vector
+
+/** Where the lamps give their light. */
+const LAMPS: Readonly<Record<string, Record<string, Spot>>> = {
+  bulb: { light: { kind: 'light', at: [0, 33, 0] } },
+  spotlight: { light: { kind: 'light', at: beside(18), axis: SPOT_WAY } },
+}
+
 /** Millimetres between two attach points, as on the building pieces. */
 const PITCH = 8
 
@@ -66,7 +77,46 @@ export const SHAPES: Readonly<Record<string, ShapeKind>> = {
     limits: [10, 1000],
     bodies: () => [],
   },
+  bulb: {
+    size: [30, 48, 30],
+    material: 'glass',
+    color: '#ffffff',
+    isFixed: false,
+    isLoose: false,
+    limits: [30, 48],
+    bodies: (_, color) => [
+      { sphere: 30, at: [0, 33, 0], color },
+      { cylinder: [16, 14], at: [0, 13, 0], color: '#aeb7c2' },
+      { cylinder: [28, 6], at: [0, 3, 0], color: '#5b6b80' },
+    ],
+  },
+  spotlight: {
+    size: [44, 120, 50],
+    material: 'plastic',
+    color: '#ffffff',
+    isFixed: false,
+    isLoose: false,
+    limits: [44, 120],
+    bodies: (_, color) => [
+      { cylinder: [22, 2], at: beside(16), axis: SPOT_WAY, color },
+      { cylinder: [28, 30], at: SPOT_AT, axis: SPOT_WAY, color: '#3a4150' },
+      { cylinder: [6, 96], at: [0, 52, -8], color: '#5b6b80' },
+      { cylinder: [44, 6], at: [0, 3, 0], color: '#5b6b80' },
+    ],
+  },
+  mat: {
+    size: [600, 1, 400],
+    material: 'rubber',
+    color: '#ffffff',
+    isFixed: true,
+    isLoose: true,
+    limits: [50, 2000],
+    bodies: ([w, , d], color) => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }],
+  },
 } // prettier-ignore
+
+/** Those that come in one size only. */
+const AS_MADE = new Set(['bulb', 'spotlight'])
 
 /** Round ones have one width, a ball one measure. */
 const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
@@ -77,7 +127,7 @@ const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
  * @returns which of width (0), height (1) and depth (2)
  */
 export const measuresOf = (kind: string): number[] =>
-  kind === 'sphere' ? [0] : AS_WIDE.has(kind) ? [0, 1] : [0, 1, 2]
+  AS_MADE.has(kind) ? [] : kind === 'sphere' ? [0] : AS_WIDE.has(kind) ? [0, 1] : kind === 'mat' ? [0, 2] : [0, 1, 2]
 
 /**
  * What a world object weighs.
@@ -89,7 +139,8 @@ export function weightOf(use: string, material?: string): number {
   const { kind, size } = readShapeUse(use) ?? { kind: 'goal', size: [0, 0, 0] }
   const [w, h, d] = size.map((n) => n / 10)
   const share: Record<string, number> = {
-    sphere: Math.PI / 6, cylinder: Math.PI / 4, pole: Math.PI / 4, pyramid: 1 / 3, ramp: 1 / 2, goal: 0,
+    sphere: Math.PI / 6, cylinder: Math.PI / 4, pole: Math.PI / 4, pyramid: 1 / 3, ramp: 1 / 2, goal: 0, mat: 0,
+    bulb: 0.45, spotlight: 0.12,
   } // prettier-ignore
   return w * h * d * (share[kind] ?? 1) * MATERIALS[material ?? SHAPES[kind].material].density
 }
@@ -101,10 +152,12 @@ export function weightOf(use: string, material?: string): number {
  * @returns whole millimetres within its limits
  */
 export function allowedSize(kind: string, size: Vector): Vector {
+  if (AS_MADE.has(kind)) return SHAPES[kind].size
   const [least, most] = SHAPES[kind].limits
   const [w, h, d] = size.map((n) => Math.min(most, Math.max(least, Math.round(n)))) as Vector
   if (kind === 'sphere') return [w, w, w]
   if (AS_WIDE.has(kind)) return [w, h, w]
+  if (kind === 'mat') return [w, 1, d]
   // whole numbers of attach points
   if (kind === 'base')
     return [Math.max(1, Math.round(w / PITCH)) * PITCH, h, Math.max(1, Math.round(d / PITCH)) * PITCH]
@@ -159,11 +212,11 @@ export function shapeModule(use: string): Module | undefined {
   const module: Module = {
     size,
     shape: bodies(size, color),
-    spots: kind === 'base' ? plateSpots(size) : {},
+    spots: kind === 'base' ? plateSpots(size) : (LAMPS[kind] ?? {}),
     modules: {},
     settings: {},
     isLoose,
-    ...(kind === 'goal' ? { isZone: true } : {}),
+    ...(kind === 'goal' || kind === 'mat' ? { isZone: true } : {}),
   }
   made.set(use, module)
   return module

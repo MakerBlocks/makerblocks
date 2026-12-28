@@ -16,16 +16,20 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => new Promise(resolve => server.close(resolve)));
 
-test('talk to the DevKit: the loudness is a bar on the OLED, and a clap is answered with a melody', async ({page}) => {
-    test.setTimeout(60000);
-    await recordSound(page);
-    const errors = await openEditor(page, server);
+const load = async (page, name) => {
     page.on('dialog', dialog => dialog.accept());
     await page.getByText('File', {exact: true}).click();
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('Load from your computer').click();
-    await (await chooser).setFiles(path.join(EXAMPLES, 'talk-to-the-devkit.sb3'));
+    await (await chooser).setFiles(path.join(EXAMPLES, name));
     await page.keyboard.press('Escape');
+};
+
+test('talk to the DevKit: the loudness is a bar on the OLED, and a clap is answered with a melody', async ({page}) => {
+    test.setTimeout(60000);
+    await recordSound(page);
+    const errors = await openEditor(page, server);
+    await load(page, 'talk-to-the-devkit.sb3');
     await expect(page.locator('.cm-content').first()).toContainText('i2s_mic.clap()', {timeout: 20000});
 
     // the board, the wiring and the arrangement came with it
@@ -77,6 +81,33 @@ test('talk to the DevKit: the loudness is a bar on the OLED, and a clap is answe
     expect(await page.evaluate(() => window.__played.length)).toBe(played);
     await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
     await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('follow the line: a car with two line sensors drives along the oval of its mat', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'follow-the-line.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('dcmotor.drive(40, 40)', {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    // the motor blocks are meant for the driver on their pins
+    const notes = await page.evaluate(() => window.__makerblocksTestHooks.ScratchBlocks.getMainWorkspace()
+        .getBlocksByType('esp32s3devkitc1_dcmotor_setup', false)
+        .map(block => block.getField('A').getTooltip()));
+    expect(notes).toHaveLength(2);
+    expect(notes.join()).not.toContain('Check the pins');
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    const eyes = ['tcrt5000-1', 'tcrt5000-2'].map(id => card(page, id).getByTestId('simulation-readout'));
+    for (const eye of eyes) await expect(eye).toContainText('of the light comes back', {timeout: 20000});
+    const motors = ['dc-motor-1', 'dc-motor-2'].map(id => card(page, id).getByTestId('simulation-readout'));
+    const volts = async () => Promise.all(motors.map(async motor => parseFloat(await motor.textContent())));
+    // straight on first; in the bend to the left the left wheel is slower. The wires of both motors are swapped.
+    await expect.poll(volts, {timeout: 20000, intervals: [50]}).toEqual([-2.4, -2.4]);
+    await expect.poll(volts, {timeout: 40000, intervals: [50]}).toEqual([-0.3, -2.7]);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
     await page.getByTestId('simulation-stop').click();
     expect(errors).toEqual([]);
 });

@@ -1,6 +1,17 @@
 import { makeBattery } from './battery'
 import { makeSoundSensor, type Ears } from './microphone'
+import { makeBridge, makeMotor } from './motors'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
+import type { Senses } from './senses'
+import {
+  makeColourSensor,
+  makeLaser,
+  makeLightSensor,
+  makeLineSensor,
+  makeMagnetSwitch,
+  makeMotionSensor,
+  makeSonar,
+} from './sensors'
 import { makeSh1106 } from './sh1106'
 import { makeAmplifier, makeSounder, type Sounds } from './sound'
 import type { DeviceSpec, DeviceState, Reach } from './types'
@@ -17,6 +28,8 @@ export interface Wires {
   readonly sound: Sounds
   /** Its microphones. */
   readonly ears: Ears
+  /** What there is to see around the board; null without a world. */
+  senses(): Senses | null
 }
 
 /** The half of a behaviour that runs beside the program. */
@@ -29,6 +42,16 @@ export interface Device {
   driven?(gpio: number, drive: { duty: number; frequency: number } | null): void
   /** The voltage the device puts on a GPIO, null where it leaves it alone. */
   puts?(gpio: number): number | null
+  /** The voltage of one of its outputs, by the name its behaviour gives it; null while it lets go of it. */
+  volts?(pin: string): number | null
+  /** When the level it puts on a pin changes next by itself, in simulated milliseconds; Infinity when it does not. */
+  due?(): number
+  /** The change of a pin that was due, once: also one that is over already when the board comes to look. */
+  takeEdge?(): { gpio: number; level: 0 | 1 }
+  /** Things in the world moved: for a sensor that notices movement also while nobody asks it. */
+  moved?(): void
+  /** The pulse it gives on a GPIO, once: from when to when it is high. That may lie before now, or after. */
+  takePulse?(gpio: number): { from: number; until: number } | null
   /** Whether it is still on its way to where the program sent it. */
   isMoving?(): boolean
   /** Bytes for a chain of colour lights. */
@@ -65,19 +88,26 @@ function isPowered(spec: DeviceSpec, wires: Wires): boolean {
 }
 
 /**
- * Joins its two ends while it is pressed.
+ * Joins its two ends while it is pressed, by the person or by something in the world.
  * @param spec - its settings and connections
  * @param wires - the pins
  * @returns the device
  */
 function makeSwitch(spec: DeviceSpec, wires: Wires): Device {
+  let isHeld = false
+  let state = { pressed: false }
+  const isPressed = () => isHeld || wires.senses()?.touches(spec.id) === true
   const device: Device = {
-    state: { pressed: false },
+    get state() {
+      const pressed = isPressed()
+      if (pressed !== state.pressed) state = { pressed }
+      return state
+    },
     set: (change) => {
-      Object.assign(device, { state: { pressed: change.pressed === true } })
+      isHeld = change.pressed === true
     },
     puts: (gpio) => {
-      if (device.state.pressed !== true) return null
+      if (!isPressed()) return null
       const other = gpioOf(spec.pins.A) === gpio ? spec.pins.B : spec.pins.A
       return wires.volts(other ?? null)
     },
@@ -316,5 +346,14 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   amplifier: makeAmplifier,
   sounder: makeSounder,
   microphone: (spec, wires) => wires.ears.microphone(spec, wires, isPowered(spec, wires)),
+  sonar: (spec, wires) => makeSonar(spec, wires, isPowered(spec, wires)),
+  laser: (spec, wires) => makeLaser(spec, wires, isPowered(spec, wires)),
+  'line-sensor': (spec, wires) => makeLineSensor(spec, wires, isPowered(spec, wires)),
+  'light-sensor': (spec, wires) => makeLightSensor(spec, wires, isPowered(spec, wires)),
+  'colour-sensor': (spec, wires) => makeColourSensor(spec, wires, isPowered(spec, wires)),
+  'motion-sensor': (spec, wires) => makeMotionSensor(spec, wires, isPowered(spec, wires)),
+  'magnet-switch': (spec, wires) => makeMagnetSwitch(spec, wires, isPowered(spec, wires)),
+  bridge: makeBridge,
+  motor: makeMotor,
   'sound-sensor': (spec, wires) => makeSoundSensor(spec, wires, isPowered(spec, wires)),
 }

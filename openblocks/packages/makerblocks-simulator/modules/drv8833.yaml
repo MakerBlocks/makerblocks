@@ -1,0 +1,14 @@
+# Adafruit's DRV8833 board: two motors, each on two PWM inputs. Both inputs low: the motor runs out; both high: it brakes.
+module: 1
+size: [26.7, 5, 17.8]
+shape:
+  - { box: [26.7, 1.6, 17.8], at: [0, 0.8, 0], color: '#1b4f9c' }
+  - { box: [5, 1.2, 4.4], at: [0, 2.2, 0], color: '#20242c' }
+  - { box: [20.3, 2.5, 2.5], at: [0, 2.9, 7.3], color: '#3a3f4b' }
+  - { box: [15.2, 2.5, 2.5], at: [0, 2.9, -7.3], color: '#3a3f4b' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  is: bridge
+  pins: { VM: VM, GND: GND, SLP: SLP, A1: AIN1, A2: AIN2, B1: BIN1, B2: BIN2 }
+  outs: { AO1: AOUT1, AO2: AOUT2, BO1: BOUT1, BO2: BOUT2 }

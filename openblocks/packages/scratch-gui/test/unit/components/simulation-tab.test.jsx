@@ -24,7 +24,7 @@ const world = {
     nameOf: id => id
 };
 const now = () => 1500;
-const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
+const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], drawn: {}};
 const show = props => {
     const handlers = Object.fromEntries(['onAssembly', 'onBack', 'onChooseBoard', 'onFeed', 'onIn3d', 'onPause', 'onRedo',
         'onRun', 'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
@@ -183,7 +183,7 @@ describe('the Simulation tab', () => {
         const moved = {
             poses: {},
             turnings: {'servo-1': {angle: 41.7, load: 1, isBlocked: true}},
-            goals: {'goal+1': ['sphere+1']},
+            goals: {'goal+1': {'sphere+1': 3240}},
             rate: 0.6
         };
         const props = {
@@ -200,9 +200,103 @@ describe('the Simulation tab', () => {
             isIn3d: true,
             view: Object.assign({}, view, {status: 'ended', world: moved})
         }));
-        expect(over.getByTestId('simulation-goals').textContent).toBe('In goal+1: sphere+1');
+        expect(over.getByTestId('simulation-goals').textContent).toBe('In goal+1: sphere+1 after 3.2 sec');
         fireEvent.click(over.getByTestId('simulation-back'));
         expect(over.handlers.onBack).toHaveBeenCalledTimes(1);
+    });
+
+    test('a sensor: what it reads in the world, a reading set by hand, and one without power', () => {
+        const part = (is, state, settings = {}) => {
+            const device = {id: 'it-1', module: 'tcrt5000', name: 'It 1', is, settings, pins: {}};
+            const shown = show({
+                circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {devices: [device]}),
+                view: Object.assign({}, view, {status: 'running', states: state ? {'it-1': state} : {}})
+            });
+            const card = shown.container.querySelector('[data-device="it-1"]');
+            return Object.assign(shown, {
+                source: shown.getByTestId('simulation-sensor-source'),
+                said: () => Array.from(card.querySelectorAll('[data-testid="simulation-readout"] span'))
+                    .map(span => span.textContent)
+                    .join('')
+            });
+        };
+        const world3d = {source: 'world', beam: null, why: null};
+        const said = (is, reading) => {
+            const shown = part(is, Object.assign({}, world3d, {reading}));
+            const text = shown.said();
+            shown.unmount();
+            return text;
+        };
+        expect(said('sonar', 123)).toBe('12.3 cm');
+        expect(said('laser', null)).toBe('Nothing in range');
+        expect(said('line-sensor', 0.04)).toBe('4% of the light comes back');
+        expect(said('light-sensor', 1200)).toBe('1,200 lx');
+        expect(said('motion-sensor', true)).toBe('Something moves');
+        expect(said('magnet-switch', false)).toBe('No magnet near');
+
+        const before = part('sonar', null);
+        expect(before.said()).toBe('');
+        fireEvent.change(before.source, {target: {value: 'hand'}});
+        expect(before.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'hand', reading: 200});
+        before.unmount();
+
+        const hand = {source: 'hand', beam: null, why: null};
+        const light = part('light-sensor', Object.assign({}, hand, {reading: 100}));
+        const slider = light.getByLabelText('Reading of It 1');
+        expect(slider.value).toBe('2');
+        fireEvent.change(slider, {target: {value: '3'}});
+        expect(light.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'hand', reading: 1000});
+        fireEvent.change(slider, {target: {value: '0'}});
+        expect(light.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'hand', reading: 0});
+        fireEvent.change(light.source, {target: {value: 'world'}});
+        expect(light.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'world'});
+        light.unmount();
+
+        const color = part('colour-sensor', Object.assign({}, hand, {reading: '#00ff00'}));
+        fireEvent.change(color.getByLabelText('Reading of It 1'), {target: {value: '#0000ff'}});
+        expect(color.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'hand', reading: '#0000ff'});
+        color.unmount();
+
+        const moves = part('motion-sensor', Object.assign({}, hand, {reading: false}));
+        fireEvent.click(moves.getByLabelText('Something moves'));
+        expect(moves.handlers.onSet).toHaveBeenLastCalledWith('it-1', {source: 'hand', reading: true});
+        moves.unmount();
+
+        const dead = part('sonar', {source: 'world', reading: null, beam: null, why: 'power'});
+        expect(dead.container.textContent).toContain('It 1 measures nothing: it has no power.');
+    });
+
+    test('a motor and its driver: how fast, blocked, and why it stands still', () => {
+        const devices = [
+            {id: 'motor-1', module: 'dc-motor', name: 'Motor 1', is: 'motor', settings: {}, pins: {}},
+            {id: 'driver-1', module: 'drv8833', name: 'Driver 1', is: 'bridge', settings: {}, pins: {}}
+        ];
+        const text = (motor, driver, turning) => {
+            const shown = show({
+                circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {devices}),
+                view: Object.assign({}, view, {
+                    status: 'running',
+                    states: {'motor-1': motor, 'driver-1': driver},
+                    world: {poses: {}, turnings: {'motor-1': turning}, goals: {}, rate: 1}
+                })
+            });
+            const said = shown.container.textContent;
+            shown.unmount();
+            return said;
+        };
+        const on = {volts: [4.8, null], why: null};
+        const free = {angle: 90, load: 0, isBlocked: false};
+        const turns = text({volts: -4.8, share: -0.8, rpm: -160, why: null}, on, free);
+        expect(turns).toContain('-4.8 V, up to 160 turns a minute');
+        expect(turns).not.toContain('Blocked');
+        expect(text({volts: 4.8, share: 0.8, rpm: 160, why: null}, on, Object.assign({}, free, {isBlocked: true})))
+            .toContain('Blocked: it is not strong enough');
+        const off = {volts: null, share: 0, rpm: 0, why: null};
+        expect(text(off, on, free)).toContain('No voltage');
+        expect(text(Object.assign({}, off, {why: 'pin'}), on, free)).toContain('a pin is too weak for a motor');
+        expect(text(Object.assign({}, off, {why: 'unwired'}), on, free)).toContain('Motor 1 does not turn');
+        expect(text(off, {volts: [null, null], why: 'power'}, free)).toContain('Driver 1 has no power');
+        expect(text(off, {volts: [null, null], why: 'asleep'}, free)).toContain('Driver 1 is switched off');
     });
 
     test('a board seen from the front: what is not seen there has a control of its own', () => {

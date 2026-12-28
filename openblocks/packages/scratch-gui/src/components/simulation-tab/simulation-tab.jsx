@@ -14,6 +14,7 @@ import CircuitNotes from './circuit-notes.jsx';
 import ownDevices from './device-names';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
 import {HEARING} from '../../lib/simulation/use-microphone';
 import {SOUNDING} from '../../lib/simulation/use-sound';
@@ -56,6 +57,11 @@ const messages = defineMessages({
         defaultMessage: 'Controls of the parts',
         description: 'Label of the buttons under the 3D view that open the control of a simulated part'
     },
+    reached: {
+        id: 'gui.simulation.reached',
+        defaultMessage: '{thing} after {time}',
+        description: 'Over the 3D view: a thing in a goal, and when it got there, such as "Ball (1) after 3.2 sec"'
+    },
     position: {
         id: 'gui.simulation.position',
         defaultMessage: 'Position of {name}',
@@ -64,6 +70,13 @@ const messages = defineMessages({
 });
 
 const SPEEDS = [0.1, 0.5, 1, 2, 10, Infinity];
+
+const formatSeconds = (intl, time) => intl.formatNumber(time / 1000, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    style: 'unit',
+    unit: 'second'
+});
 
 const RunTime = ({now, isRunning}) => {
     const intl = useIntl();
@@ -79,12 +92,7 @@ const RunTime = ({now, isRunning}) => {
             data-testid="simulation-time"
             title={intl.formatMessage(messages.time)}
         >
-            {intl.formatNumber(now() / 1000, {
-                minimumFractionDigits: 1,
-                maximumFractionDigits: 1,
-                style: 'unit',
-                unit: 'second'
-            })}
+            {formatSeconds(intl, now())}
         </span>
     );
 };
@@ -230,6 +238,15 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     turning={turnings[device.id]}
                 /> : null}
                 {device.is === 'led' ? <LedReadout state={state} /> : null}
+                {device.is === 'motor' ? <MotorReadout
+                    state={state}
+                    turning={turnings[device.id]}
+                /> : null}
+                {SENSING.includes(device.is) ? <SensorCard
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
                 {SOUNDING.includes(device.is) ? <SoundReadout
                     device={device}
                     sound={sound}
@@ -525,8 +542,10 @@ const SimulationTab = props => {
     const goals = moved ? world.assembly.items.filter(({id}) => moved.goals[id]).map(({id, use}) => ({
         id,
         use,
-        inside: world.assembly.items.filter(item => moved.goals[id].includes(item.id))
-            .map(item => world.nameOf(item.id, item.use))
+        inside: world.assembly.items.filter(item => item.id in moved.goals[id]).map(item => intl.formatMessage(
+            messages.reached,
+            {thing: world.nameOf(item.id, item.use), time: formatSeconds(intl, moved.goals[id][item.id])}
+        ))
     })) : [];
     return (
         <div className={styles.simulationTab}>
@@ -672,6 +691,7 @@ const SimulationTab = props => {
                         assembly={world.assembly}
                         canRedo={world.canRedo}
                         canUndo={world.canUndo}
+                        drawn={view.drawn}
                         isBuilding={isBuilding}
                         moduleOf={world.moduleOf}
                         nameOf={world.nameOf}
@@ -808,6 +828,7 @@ SimulationTab.propTypes = {
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,
     view: PropTypes.shape({
+        drawn: PropTypes.objectOf(PropTypes.array),
         error: PropTypes.string,
         floating: PropTypes.arrayOf(PropTypes.number),
         paused: PropTypes.bool,
@@ -816,7 +837,7 @@ SimulationTab.propTypes = {
         text: PropTypes.string,
         /** Where everything got to, when something can move */
         world: PropTypes.shape({
-            goals: PropTypes.objectOf(PropTypes.arrayOf(PropTypes.string)),
+            goals: PropTypes.objectOf(PropTypes.objectOf(PropTypes.number)),
             rate: PropTypes.number,
             turnings: PropTypes.objectOf(PropTypes.object)
         })
