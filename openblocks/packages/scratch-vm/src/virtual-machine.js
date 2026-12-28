@@ -672,6 +672,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
         this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
         this.runtime.emit(Runtime.WIRING_CHANGED, this.runtime.wiring);
+        // OpenBlock / MakerBlocks: and so does what was built with it in the Simulation tab
+        this.runtime.assembly = (projectJSON.makerblocks && projectJSON.makerblocks.assembly) || null;
+        this.emit('ASSEMBLY_LOADED', this.runtime.assembly);
         // OpenBlock / MakerBlocks: and so does the kit it was made from
         this.runtime.kit = require('./devices/kit').recordedKit(projectJSON);
         this.emit('KIT_CHANGED', this.runtime.kit);
@@ -1022,6 +1025,15 @@ class VirtualMachine extends EventEmitter {
     setWiring (diagram) {
         this.runtime.wiring = diagram;
         this.runtime.emit(Runtime.WIRING_CHANGED, diagram);
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
+     * OpenBlock / MakerBlocks: something was moved or built in the Simulation tab.
+     * @param {?object} assembly - where everything sits (`Assembly` of `@makerblocks/simulator`), or null for nothing
+     */
+    setAssembly (assembly) {
+        this.runtime.assembly = assembly;
         this.runtime.emitProjectChanged();
     }
 
