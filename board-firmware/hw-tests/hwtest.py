@@ -151,6 +151,18 @@ BOARDS = {
         "psram": True,  # not on an N8 module: natmod's check of a full heap is left out there too
         "split": None,
     },
+    "ws169": {
+        "name": "Waveshare S3 LCD 1.69",
+        "kind": "esp32",
+        "match": "Waveshare ESP32-S3-Touch-LCD-1.69",
+        "board_id": "waveshare-s3-touch-lcd-169",
+        "arch": "xtensawin",
+        "display": "display-240x280",
+        "pin": 2,  # header pin IO2: nothing may be connected
+        "absent_pin": 1,  # the battery's voltage, not on the header
+        "sen55_i2c": None,  # a default I2C, the board's own bus (SDA IO11, SCL IO10)
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",

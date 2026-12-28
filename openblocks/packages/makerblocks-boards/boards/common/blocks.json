@@ -2689,6 +2689,269 @@
       }
     },
     {
+      "id": "movement",
+      "name": "Motion sensor",
+      "color1": "#D65C2E",
+      "color2": "#B84C23",
+      "color3": "#963D1B",
+      "blocks": [
+        {
+          "opcode": "shaken",
+          "blockType": "boolean",
+          "text": "board is shaken?",
+          "notes": "It looks for up to 0.08 seconds.",
+          "python": {
+            "code": "makerblocks_motion.shaken()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_motion"]
+          }
+        },
+        {
+          "opcode": "tilted",
+          "blockType": "boolean",
+          "text": "board [STATE]?",
+          "arguments": {
+            "STATE": {
+              "type": "string",
+              "menu": "states",
+              "default": "left"
+            }
+          },
+          "notes": "Tilted is 30 degrees or more. A board held upright in front of you is tilted back.",
+          "python": {
+            "code": "makerblocks_motion.tilted('${STATE:field}')",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_motion"]
+          }
+        },
+        "---",
+        {
+          "opcode": "acceleration",
+          "blockType": "reporter",
+          "text": "acceleration [AXIS]",
+          "arguments": {
+            "AXIS": {
+              "type": "string",
+              "menu": "axes",
+              "default": "x"
+            }
+          },
+          "notes": "In thousandths of g: 1000 is the pull of the earth.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_motion.acceleration('${AXIS:field}')",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_motion"]
+          }
+        }
+      ],
+      "menus": {
+        "states": {
+          "items": [
+            {
+              "text": "is tilted to the left",
+              "value": "left"
+            },
+            {
+              "text": "is tilted to the right",
+              "value": "right"
+            },
+            {
+              "text": "is tilted forward",
+              "value": "forward"
+            },
+            {
+              "text": "is tilted back",
+              "value": "back"
+            },
+            {
+              "text": "lies face up",
+              "value": "faceup"
+            },
+            {
+              "text": "lies face down",
+              "value": "facedown"
+            }
+          ]
+        },
+        "axes": {
+          "items": [
+            {
+              "text": "x",
+              "value": "x"
+            },
+            {
+              "text": "y",
+              "value": "y"
+            },
+            {
+              "text": "z",
+              "value": "z"
+            },
+            {
+              "text": "strength",
+              "value": "strength"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "clock",
+      "name": "Clock",
+      "color1": "#5B7083",
+      "color2": "#4A5C6C",
+      "color3": "#3A4956",
+      "blocks": [
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "clock as text [FORMAT]",
+          "arguments": {
+            "FORMAT": {
+              "type": "string",
+              "menu": "formats",
+              "default": "time"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_clock.text('${FORMAT:field}')",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_clock"]
+          }
+        },
+        {
+          "opcode": "part",
+          "blockType": "reporter",
+          "text": "clock [PART]",
+          "arguments": {
+            "PART": {
+              "type": "string",
+              "menu": "parts",
+              "default": "hour"
+            }
+          },
+          "notes": "The weekday is a number: 1 is Monday.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_clock.get('${PART:field}')",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_clock"]
+          }
+        },
+        "---",
+        {
+          "opcode": "isSet",
+          "blockType": "boolean",
+          "text": "clock is set?",
+          "notes": "A new board has no time, and the clock loses it when its battery runs empty.",
+          "python": {
+            "code": "makerblocks_clock.is_set()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_clock"]
+          }
+        },
+        {
+          "opcode": "set",
+          "blockType": "command",
+          "text": "set clock to year [YEAR] month [MONTH] day [DAY] hour [HOUR] minute [MINUTE]",
+          "arguments": {
+            "YEAR": {
+              "type": "number",
+              "default": "2027"
+            },
+            "MONTH": {
+              "type": "number",
+              "default": "1"
+            },
+            "DAY": {
+              "type": "number",
+              "default": "1"
+            },
+            "HOUR": {
+              "type": "number",
+              "default": "12"
+            },
+            "MINUTE": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "python": {
+            "code": "makerblocks_clock.set(${YEAR=2027}, ${MONTH=1}, ${DAY=1}, ${HOUR=0}, ${MINUTE=0})\n",
+            "imports": ["import makerblocks_clock"]
+          }
+        },
+        {
+          "opcode": "setFromInternet",
+          "blockType": "command",
+          "text": "set clock from the internet, UTC + [HOURS] hours",
+          "arguments": {
+            "HOURS": {
+              "type": "number",
+              "default": "0"
+            }
+          },
+          "notes": "The board has to be on a Wi-Fi network. HOURS is your time zone: 9 for Japan, -5 for New York in winter.",
+          "python": {
+            "code": "makerblocks_clock.set_from_internet(${HOURS=0})\n",
+            "imports": ["import makerblocks_clock"]
+          }
+        }
+      ],
+      "menus": {
+        "formats": {
+          "items": [
+            {
+              "text": "time",
+              "value": "time"
+            },
+            {
+              "text": "time with seconds",
+              "value": "seconds"
+            },
+            {
+              "text": "date",
+              "value": "date"
+            }
+          ]
+        },
+        "parts": {
+          "items": [
+            {
+              "text": "hour",
+              "value": "hour"
+            },
+            {
+              "text": "minute",
+              "value": "minute"
+            },
+            {
+              "text": "second",
+              "value": "second"
+            },
+            {
+              "text": "day",
+              "value": "day"
+            },
+            {
+              "text": "month",
+              "value": "month"
+            },
+            {
+              "text": "year",
+              "value": "year"
+            },
+            {
+              "text": "weekday (1 = Monday)",
+              "value": "weekday"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "sdcard",
       "name": "SD card",
       "color1": "#CF8B17",

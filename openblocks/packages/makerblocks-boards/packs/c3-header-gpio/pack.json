@@ -14,6 +14,7 @@
     "esp32-s3-devkitc-1",
     "freenove-esp32-s3-wroom-lite",
     "yd-esp32-s3",
+    "waveshare-s3-touch-lcd-169",
     "spotpear-s3-lcd-128-box"
   ],
   "requires": {

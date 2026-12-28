@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <g fill="#c1ccda"><rect x="232" y="52" width="8" height="24" rx="2"/><rect x="232" y="112" width="8" height="24" rx="2"/><rect x="232" y="172" width="8" height="24" rx="2"/></g>
+  <rect x="12" y="10" width="216" height="232" rx="30" fill="#122338" stroke="#c1ccda" stroke-width="2"/>
+  <rect x="26" y="24" width="188" height="188" rx="22" fill="#1d3554"/>
+  <text x="120" y="112" font-family="sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle">10:08</text>
+  <text x="120" y="142" font-family="sans-serif" font-size="13" fill="#c1ccda" text-anchor="middle">240 x 280</text>
+  <path d="M76 170H164" fill="none" stroke="#43e0bb" stroke-width="5" stroke-linecap="round"/>
+  <g font-family="sans-serif" font-size="9" fill="#c1ccda" text-anchor="end"><text x="224" y="67">PWR</text><text x="224" y="127">BOOT</text><text x="224" y="187">RST</text></g>
+</svg>
