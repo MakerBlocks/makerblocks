@@ -1,0 +1,275 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.modal-content {
+    width: min(36rem, calc(100vw - 2rem));
+    margin: min(100px, 10vh) auto 0;
+}
+
+/* It scrolls between the title and the buttons, which stay in view. */
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: calc(100vh - min(100px, 10vh) - 9.5rem);
+    padding: 1.25rem 1.5rem;
+    overflow-y: auto;
+    background: $ui-white;
+    font-size: .875rem;
+    line-height: 1.4;
+}
+
+.body p {
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.body input[type="checkbox"] {
+    flex: none;
+    margin: 0;
+}
+
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: .75rem 1.5rem 1rem;
+    border-top: 1px solid $ui-black-transparent;
+    background: $ui-white;
+}
+
+.button,
+.ok-button {
+    padding: .625rem 1rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: .25rem;
+    background: $ui-white;
+    color: $text-primary;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ok-button {
+    border-color: $looks-secondary;
+    background: $looks-secondary;
+    color: $ui-white;
+}
+
+.button:disabled,
+.ok-button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.file-input {
+    display: none;
+}
+
+.address-form {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+}
+
+.address-label {
+    font-weight: 600;
+}
+
+.address-row {
+    display: flex;
+    gap: .5rem;
+}
+
+.address {
+    flex: 1;
+    min-width: 0;
+    padding: .5rem .75rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    color: $text-primary;
+    font-size: .875rem;
+}
+
+.recents,
+.rows,
+.notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recent,
+.link {
+    max-width: 100%;
+    padding: .25rem 0;
+    overflow: hidden;
+    border: none;
+    background: none;
+    color: $motion-tertiary;
+    font-size: .875rem;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.recent:hover,
+.link:hover {
+    text-decoration: underline;
+}
+
+.link {
+    flex: none;
+}
+
+.error {
+    padding: .5rem .75rem;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+}
+
+.archive {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.archive-name {
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.list,
+.sprite {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.all {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 0 .75rem;
+}
+
+.sprite-name {
+    margin: .25rem 0 0;
+    font-size: .875rem;
+    font-weight: bold;
+}
+
+.rows {
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+}
+
+.row {
+    padding: .625rem .75rem;
+}
+
+.row + .row {
+    border-top: 1px solid $ui-black-transparent;
+}
+
+.row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+}
+
+.pick {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.row-disabled .shape {
+    opacity: .5;
+}
+
+/* The colours of Scratch's My Blocks category */
+.shape {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+    padding: .375rem .75rem;
+    border: 1px solid #ff3355;
+    border-radius: .25rem;
+    background: #ff6680;
+    color: $ui-white;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.input {
+    padding: .125rem .625rem;
+    border-radius: 1rem;
+    background: #ff3355;
+}
+
+.boolean {
+    padding: .125rem .875rem;
+    border-radius: 0;
+    clip-path: polygon(.625rem 0, calc(100% - .625rem) 0, 100% 50%, calc(100% - .625rem) 100%, .625rem 100%, 0 50%);
+}
+
+.clash {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    max-width: 100%;
+}
+
+.badge {
+    flex: none;
+    padding: .125rem .5rem;
+    border-radius: 1rem;
+    background: $looks-light-transparent;
+    font-size: .75rem;
+}
+
+.select {
+    min-width: 0;
+    max-width: 14rem;
+    padding: .25rem .375rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font-size: .8125rem;
+}
+
+.notes {
+    margin: .375rem 0 0;
+    padding-inline-start: 1.6rem;
+    font-size: .8125rem;
+}
+
+.note {
+    margin-top: .125rem;
+    color: $text-primary-transparent;
+    overflow-wrap: anywhere;
+}
+
+.warning,
+.problem {
+    position: relative;
+    margin-top: .25rem;
+    padding: .25rem .5rem;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+    color: $text-primary;
+}
