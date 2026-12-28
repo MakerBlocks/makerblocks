@@ -105,6 +105,8 @@ def tone_part(samples, freq, rate):
 def microphone():
     import mic
 
+    mic.stop()
+    time.sleep_ms(5000)  # the longer it was off, the further its zero line swings
     first = mb.mic_level()  # right after the microphone is switched on, while its zero line still settles
     time.sleep_ms(500)
     mic.read(8192)

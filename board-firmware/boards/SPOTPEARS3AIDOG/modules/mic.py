@@ -12,7 +12,7 @@ I2S_ID = 1
 SCK = 5
 WS = 4
 SD = 6
-SETTLE_MS = 100  # the first samples after the clock starts are not sound yet
+SETTLE_MS = 250  # after a pause the zero line first swings over the whole range; by then the filter can follow it
 
 _i2s = None
 _rate = 0
