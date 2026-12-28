@@ -314,6 +314,8 @@ class FakeBoard:
         if name == "sound_led.py":
             self.sound_led = args
             return 0, "RESULT led (True, '20 writes')\nRESULT led_with_uart (False, 'OSError(-261,)')\nDONE\n"
+        if name == "sd_card.py":
+            return 0, "RESULT card (None, 'no card in the slot')\nRESULT empty_slot (True, 'asked again: False, 28 ms')\nDONE\n"
         if name == "socket_events.py":
             return 0, "RESULT sleeping 8\nRESULT busy 95\nRESULT loop_kept_percent 99\nRESULT switched_off None\nDONE\n"
         if name == "fsstate.py":
@@ -433,6 +435,14 @@ def test_sound_led_opens_the_uart_of_the_box(capsys):
     assert dev.sound_led == {"uart": [1, 3, 4]}
     assert "PASS sound_led.led: 20 writes" in out
     assert "FAIL sound_led.led_with_uart: OSError(-261,)" in out
+
+
+def test_sd_without_a_card_is_a_skip(capsys):
+    dev = FakeBoard(machine=BOX_MACHINE, board="spotpear-s3-lcd-128-box", features=("display-240x240",))
+    assert session("box", dev, no_reset=True).run(["sd"]) == 0
+    out = capsys.readouterr().out
+    assert "SKIP sd.card: no card in the slot" in out
+    assert "PASS sd.empty_slot: asked again: False, 28 ms" in out
 
 
 def test_sound_led_is_skipped_on_the_other_boards(capsys):

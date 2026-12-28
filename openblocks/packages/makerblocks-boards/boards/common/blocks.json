@@ -2689,6 +2689,119 @@
       }
     },
     {
+      "id": "sdcard",
+      "name": "SD card",
+      "color1": "#CF8B17",
+      "color2": "#B97A12",
+      "color3": "#9E680F",
+      "blocks": [
+        {
+          "opcode": "ready",
+          "blockType": "boolean",
+          "text": "SD card in the slot?",
+          "notes": "It looks each time. A card has to be FAT32; exFAT, as cards over 32 GB come, is not read.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_sd.ready()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        "---",
+        {
+          "opcode": "addLine",
+          "blockType": "command",
+          "text": "add line [TEXT] to SD card file [NAME]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            },
+            "NAME": {
+              "type": "string",
+              "default": "log.txt"
+            }
+          },
+          "python": {
+            "code": "makerblocks_sd.add_line(${NAME}, ${TEXT})\n",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "text in SD card file [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "log.txt"
+            }
+          },
+          "notes": "Empty when there is no such file.",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_sd.text(${NAME})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        {
+          "opcode": "exists",
+          "blockType": "boolean",
+          "text": "is there an SD card file [NAME]?",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "log.txt"
+            }
+          },
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_sd.exists(${NAME})",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        {
+          "opcode": "names",
+          "blockType": "reporter",
+          "text": "names of the files on the SD card",
+          "gives": "array",
+          "disableMonitor": true,
+          "python": {
+            "code": "makerblocks_sd.names()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        {
+          "opcode": "delete",
+          "blockType": "command",
+          "text": "delete SD card file [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "log.txt"
+            }
+          },
+          "python": {
+            "code": "makerblocks_sd.delete(${NAME})\n",
+            "imports": ["import makerblocks_sd"]
+          }
+        },
+        "---",
+        {
+          "opcode": "eject",
+          "blockType": "command",
+          "text": "finish with the SD card, so that it can be taken out",
+          "python": {
+            "code": "makerblocks_sd.eject()\n",
+            "imports": ["import makerblocks_sd"]
+          }
+        }
+      ]
+    },
+    {
       "id": "pictures",
       "name": "Pictures",
       "color1": "#7D5BD9",

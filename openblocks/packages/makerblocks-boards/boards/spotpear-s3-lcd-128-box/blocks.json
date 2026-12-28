@@ -716,6 +716,9 @@
       ]
     },
     {
+      "include": "common:sdcard"
+    },
+    {
       "id": "power",
       "name": "Power",
       "color1": "#59C059",

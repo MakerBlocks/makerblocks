@@ -38,7 +38,7 @@ const boardOpcodes = () => {
 }
 
 /** The categories that need a network, a second board or a file: tried by their own tests, not by a demo project. */
-const WITHOUT_DEMO = ['network', 'messages', 'json', 'qr', 'pictures', 'image']
+const WITHOUT_DEMO = ['network', 'messages', 'json', 'qr', 'pictures', 'image', 'sdcard']
 
 const isCore = (opcode) => CORE_TYPES.has(opcode) || CORE_PREFIXES.some((prefix) => opcode.startsWith(prefix))
 

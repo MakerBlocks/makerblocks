@@ -25,8 +25,12 @@ A round box with a 1.28" touch screen.
   a battery, one button, an LED.
 - Seven pins: P14, P9, TX, RX, P13, P11, P10.
 - Wi-Fi, Bluetooth, ESP-NOW.
+- The micro-SD card has to be FAT32. Cards over 32 GB come as exFAT, which the board does not read: format them as FAT32
+  first. The SD card blocks add lines to text files (a log of measurements, for example) and read them. Sound and
+  picture files on the card start with `/sd/`, for example `/sd/hello.wav`. Use the block that finishes with the card
+  before you take it out.
 - Blocks: Pins, Engines, Display, Sprites, Animation, Touch (taps and gestures), Sensors, Sound, Sound files,
-  Microphone, Power (battery), Board, Network, Messages, JSON, QR code, Pictures, Images, Timers,
+  Microphone, SD card, Power (battery), Board, Network, Messages, JSON, QR code, Pictures, Images, Timers,
   Console.
 
 ## 1.43 AMOLED (SpotPear S3-1.43 AMOLED)

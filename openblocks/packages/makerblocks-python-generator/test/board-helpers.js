@@ -71,15 +71,17 @@ export function pythonModuleNames(file) {
 }
 
 /**
- * The firmware API of the AMOLED board: the names of `makerblocks.py` plus, per frozen module, its names.
+ * The firmware API of a board (default the AMOLED): the names of `makerblocks.py` plus, per frozen module, its names.
+ * @param {string} board - the folder of `board-firmware/boards/`
  * @returns {?{makerblocks: Set<string>, modules: Map<string, Set<string>>}} null when the firmware tree is absent
  */
-export function firmwareApi() {
-  const makerblocksFile = path.join(FIRMWARE_MODULES_DIR, 'makerblocks.py')
+export function firmwareApi(board = 'SPOTPEARS3AMOLED143') {
+  const dir = path.resolve(FIRMWARE_MODULES_DIR, '../..', board, 'modules')
+  const makerblocksFile = path.join(dir, 'makerblocks.py')
   if (!fs.existsSync(makerblocksFile)) return null
   const modules = new Map()
-  for (const file of fs.readdirSync(FIRMWARE_MODULES_DIR)) {
-    if (file.endsWith('.py')) modules.set(file.slice(0, -3), pythonModuleNames(path.join(FIRMWARE_MODULES_DIR, file)))
+  for (const file of fs.readdirSync(dir)) {
+    if (file.endsWith('.py')) modules.set(file.slice(0, -3), pythonModuleNames(path.join(dir, file)))
   }
   return { makerblocks: modules.get('makerblocks'), modules }
 }

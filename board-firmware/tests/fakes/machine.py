@@ -373,6 +373,12 @@ class SDCard:
     def info(self):
         return (4 * 1024 * 1024 * 1024, 512)
 
+    def readblocks(self, n, buf):
+        return 0 if SDCard.present else -5
+
+    def deinit(self):
+        self.kw["deinit"] = True
+
 
 class Timer:
     ONE_SHOT = 0

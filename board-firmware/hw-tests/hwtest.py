@@ -71,6 +71,7 @@ BOARDS = {
         "pin": 1,
         "sen55_i2c": [1, 3, 4],  # no default I2C: makerblocks_engines.enable_i2c(1, 3, 4) first
         "sound_led": [1, 3, 4],  # the UART (number, TX, RX) open while the LED is written
+        "sd": True,
         "split": "box_split.py",
     },
     "amoled": {
@@ -113,6 +114,7 @@ BOARDS = {
         "absent_pin": 11,  # as on the SuperMini: the board has IO0 to IO8 but no IO11
         "sen55_i2c": None,  # a default I2C (IO7/IO8)
         "split": None,
+        "sd": True,
         "media": True,
     },
     "microbit": {
@@ -122,7 +124,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "media", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "sd", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -751,6 +753,21 @@ class Session:
             ok, detail = value if isinstance(value, tuple) else (False, value)
             r.check("sound_led." + key, ok, detail)
         r.check("sound_led.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_sd(self):
+        """Text files on the micro-SD card (device/sd_card.py)."""
+        r = self.report
+        if not self.prof.get("sd"):
+            r.line("SKIP", "sd", "the %s has no card slot" % self.prof["name"])
+            return
+        rc, out = self.dev.run_script("sd_card.py", timeout=60)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            if ok is None:
+                r.line("SKIP", "sd." + key, detail)
+            else:
+                r.check("sd." + key, ok, detail)
+        r.check("sd.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_media(self):
         """The screen, touch, camera, SD card, speaker and microphone (device/media.py); what is not connected is

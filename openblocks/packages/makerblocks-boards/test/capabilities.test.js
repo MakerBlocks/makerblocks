@@ -469,3 +469,31 @@ describe('the merge with a probe, tooltips and the upload gate', () => {
     expect(missingOpcodes(null, ['x'])).toEqual([])
   })
 })
+
+describe('blocks of one name in several categories', () => {
+  const box = getBundledBoard('spotpear-s3-lcd-128-box')
+  const check = (api) =>
+    checkCapabilities({
+      board: { ...board, id: box.id, deviceId: 'box', manifest: box.manifest, blocks: box.blocks, api: box.api },
+      packs: [],
+      live: { apiState: 'compatible', api, features: box.manifest.features },
+      now: NOW,
+    }).blocks
+
+  test('every block of the board is in the report', () => {
+    const all = box.blocks.categories.flatMap((c) =>
+      c.blocks.filter((b) => b !== '---').map((b) => `box_${c.id}_${b.opcode}`),
+    )
+    const report = check(box.api)
+    expect(all.filter((opcode) => !report[opcode])).toEqual([])
+  })
+
+  test('each is checked by its own calls', () => {
+    const modules = { ...box.api.modules }
+    delete modules.makerblocks_sd
+    const report = check({ ...box.api, modules })
+    expect(report.box_sdcard_text.state).toBe('missing')
+    expect(report.box_json_text.state).toBe('ok')
+    expect(report.box_network_text.state).toBe('ok')
+  })
+})
