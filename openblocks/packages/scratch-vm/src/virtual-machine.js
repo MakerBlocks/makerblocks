@@ -2136,6 +2136,54 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * MakerBlocks: the project's My Blocks, of every sprite and the stage (docs/design-my-blocks-archive.md).
+     * @returns {Array.<object>} `listMyBlocks` of serialization/my-blocks.js
+     */
+    listMyBlocks () {
+        const {listMyBlocks, projectSources} = require('./serialization/my-blocks');
+        return listMyBlocks(projectSources(this.runtime), this.runtime);
+    }
+
+    /**
+     * MakerBlocks: save some of the project's My Blocks, and those they use, as an .sb3.
+     * @param {Array.<string>} ids - their ids (`listMyBlocks`)
+     * @returns {Promise<Blob>} the file
+     */
+    exportMyBlocks (ids) {
+        return require('./serialization/my-blocks-export').exportMyBlocks(this.runtime, ids);
+    }
+
+    /**
+     * MakerBlocks: read an .sb3 or .sprite3 and list its My Blocks. The project is not changed.
+     * @param {ArrayBuffer} input - the file
+     * @returns {Promise<object>} `readArchive` of serialization/my-blocks-import.js
+     */
+    readMyBlocks (input) {
+        return require('./serialization/my-blocks-import').readArchive(this, input);
+    }
+
+    /**
+     * MakerBlocks: what a choice of an archive's My Blocks brings into the sprite being edited.
+     * @param {object} archive - `readMyBlocks`
+     * @param {Object.<string, string>} choices - entry id -> `add`, `replace` or `rename`
+     * @returns {object} `planImport` of serialization/my-blocks-import.js
+     */
+    planMyBlocks (archive, choices) {
+        return require('./serialization/my-blocks-import').planImport(this, archive, choices);
+    }
+
+    /**
+     * MakerBlocks: load what the chosen My Blocks need, and make their blocks and variables for the sprite being
+     * edited. The editor puts them on its workspace, where they can be undone.
+     * @param {object} archive - `readMyBlocks`
+     * @param {Object.<string, string>} choices - entry id -> `add`, `replace` or `rename`
+     * @returns {Promise<object>} `prepareImport` of serialization/my-blocks-import.js
+     */
+    prepareMyBlocks (archive, choices) {
+        return require('./serialization/my-blocks-import').prepareImport(this, archive, choices);
+    }
+
+    /**
      * Called when costumes are dragged from editing target to another target.
      * Sets the newly added costume as the current costume.
      * @param {!number} costumeIndex Index of the costume of the editing target to share.

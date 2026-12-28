@@ -12,6 +12,14 @@ const {
 const sideOf = entry => ({deviceId: entry.deviceId, blocks: entry.blocks, manifest: entry.manifest});
 
 /**
+ * Which blocks of one board exist, exactly, on another.
+ * @param {object} from - a board's registry entry
+ * @param {object} to - another board's registry entry
+ * @returns {object} `matchingBlocks` of `@makerblocks/boards`: the opcodes that move and where their pins sit
+ */
+const matchingBlocksOf = (from, to) => matchingBlocks(sideOf(from), sideOf(to));
+
+/**
  * The text of a block as the summary names it, `[ARGUMENT]`s included (the text a language pack translates).
  * @param {object} entry - the board's registry entry
  * @param {string} opcode - the block's full opcode (or a hat's)
@@ -82,6 +90,60 @@ const wiringChanges = (diagram, fit, catalogue) => {
 };
 
 /**
+ * Give the blocks of one board that exist, exactly, on another that board's opcodes, and their pin values its pins.
+ * @param {object} blocks - block id -> block; the blocks that move are changed in place
+ * @param {object} from - the old board's registry entry
+ * @param {object} to - the new board's registry entry
+ * @param {object} match - `matchingBlocksOf(from, to)`
+ * @param {object} [options] - what else is known
+ * @param {Map.<string, string>} [options.pads] - old pad name -> new pad name, for the pads whose wires moved
+ * @param {Set.<string>} [options.wired] - the old board's pad names that had a wire
+ * @param {function(object): void} [options.onChange] - called with each block before it is changed
+ * @returns {{moved: number, notMoved: Array.<string>, pins: Array.<{block: string, pin: string}>}} how many blocks
+ * moved, the opcodes of the old board's blocks that did not, and the pins the new board does not have
+ */
+const moveBlocks = (blocks, from, to, match, {pads = new Map(), wired = new Set(), onChange = () => {}} = {}) => {
+    const notMoved = [];
+    const pins = [];
+
+    const movePin = (field, opcode) => {
+        if (!field || parsePartReference(String(field.value))) return;
+        const result = movePinValue(String(field.value), from.manifest, to.manifest, pads, wired);
+        field.value = result.value;
+        if (!result.moved) pins.push({block: blockText(from, opcode), pin: result.value});
+    };
+
+    /** Block id -> its opcode on the old board, for the blocks that moved. */
+    const changed = new Map();
+    // The blocks first, then the menu shadows of those that moved: a shadow belongs to its block.
+    Object.values(blocks).forEach(block => {
+        if (block.shadow || boardOfOpcode(block.opcode, [from.deviceId]) !== from.deviceId) return;
+        const next = match.opcodes.get(block.opcode);
+        if (!next) {
+            notMoved.push(block.opcode);
+            return;
+        }
+        onChange(block);
+        const opcode = block.opcode;
+        block.opcode = next;
+        changed.set(block.id, opcode);
+        (match.pinArguments.get(opcode) || []).forEach(name => movePin(block.fields && block.fields[name], opcode));
+    });
+    Object.values(blocks).forEach(block => {
+        if (!block.shadow || !changed.has(block.parent)) return;
+        const next = match.opcodes.get(block.opcode);
+        if (!next) return;
+        onChange(block);
+        const opcode = block.opcode;
+        block.opcode = next;
+        if (match.pinShadows.has(opcode)) {
+            movePin(block.fields && block.fields[match.pinShadows.get(opcode)], changed.get(block.parent));
+        }
+    });
+    return {moved: changed.size, notMoved, pins};
+};
+
+/**
  * Change the project's board from one to another: the blocks, the pin values, the wiring diagram. The device
  * itself is loaded by the caller.
  * @param {Runtime} runtime - the runtime whose targets and diagram change
@@ -91,7 +153,7 @@ const wiringChanges = (diagram, fit, catalogue) => {
  * board), and what undoes it (`restoreProject`)
  */
 const switchProject = function (runtime, from, to) {
-    const match = matchingBlocks(sideOf(from), sideOf(to));
+    const match = matchingBlocksOf(from, to);
     const diagram = runtime.wiring;
     const wiring = fitWiring(diagram, to);
     const pads = wiring ? wiring.fit.pads : new Map();
@@ -101,51 +163,24 @@ const switchProject = function (runtime, from, to) {
     const notMoved = new Map();
     const pinsNotMoved = [];
 
-    const movePin = (field, opcode) => {
-        if (!field || parsePartReference(String(field.value))) return;
-        const result = movePinValue(String(field.value), from.manifest, to.manifest, pads, wired);
-        field.value = result.value;
-        if (!result.moved) pinsNotMoved.push({block: blockText(from, opcode), pin: result.value});
-    };
-
     runtime.targets.filter(target => target.isOriginal).forEach(target => {
-        const blocks = target.blocks._blocks;
-        /** Block id -> its opcode on the old board, for the blocks that moved. */
-        const changed = new Map();
-        const record = block => changes.push({
-            targetId: target.id,
-            blockId: block.id,
-            opcode: block.opcode,
-            fields: JSON.parse(JSON.stringify(block.fields || {}))
+        const result = moveBlocks(target.blocks._blocks, from, to, match, {
+            pads,
+            wired,
+            onChange: block => changes.push({
+                targetId: target.id,
+                blockId: block.id,
+                opcode: block.opcode,
+                fields: JSON.parse(JSON.stringify(block.fields || {}))
+            })
         });
-        // The blocks first, then the menu shadows of those that moved: a shadow belongs to its block.
-        Object.values(blocks).forEach(block => {
-            if (block.shadow || boardOfOpcode(block.opcode, [from.deviceId]) !== from.deviceId) return;
-            const next = match.opcodes.get(block.opcode);
-            if (!next) {
-                const text = blockText(from, block.opcode);
-                notMoved.set(text, (notMoved.get(text) || 0) + 1);
-                return;
-            }
-            record(block);
-            const opcode = block.opcode;
-            block.opcode = next;
-            changed.set(block.id, opcode);
-            moved++;
-            (match.pinArguments.get(opcode) || []).forEach(name => movePin(block.fields && block.fields[name], opcode));
+        moved += result.moved;
+        result.notMoved.forEach(opcode => {
+            const text = blockText(from, opcode);
+            notMoved.set(text, (notMoved.get(text) || 0) + 1);
         });
-        Object.values(blocks).forEach(block => {
-            if (!block.shadow || !changed.has(block.parent)) return;
-            const next = match.opcodes.get(block.opcode);
-            if (!next) return;
-            record(block);
-            const opcode = block.opcode;
-            block.opcode = next;
-            if (match.pinShadows.has(opcode)) {
-                movePin(block.fields && block.fields[match.pinShadows.get(opcode)], changed.get(block.parent));
-            }
-        });
-        if (changed.size) target.blocks.resetCache();
+        pinsNotMoved.push(...result.pins);
+        if (result.moved) target.blocks.resetCache();
     });
 
     const diagramChanges = wiring && wiring.fit.diagram !== diagram ?
@@ -185,6 +220,8 @@ const restoreProject = function (runtime, record) {
 };
 
 module.exports = {
+    matchingBlocksOf,
+    moveBlocks,
     restoreProject,
     switchProject
 };
