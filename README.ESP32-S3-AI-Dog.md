@@ -23,7 +23,7 @@ the XiaoZhi voice-assistant firmware. This file is the wiring reference for the 
 | Tail | a fifth servo on IO12; nothing tells whether it is fitted | known |
 | Audio out | **NS4168** mono class-D amplifier with an I2S input, no codec and no MCLK: IO7 = SDATA, IO15 = BCLK, IO16 = LRCLK, left slot | checked: the microphone hears its tones. A small speaker: 500 Hz comes out mostly as its overtones, 300 Hz hardly |
 | Microphone | an **I2S microphone** on its own port: BCLK IO5, LRCLK IO4, data IO6, 32-bit left slots | checked. After a pause its zero line first swings over the whole range, so the driver drops the first 250 ms; the speaker above volume 10 is more than it can take |
-| Lights | **WS2812** on IO8 (the lamp, a chain of up to four; the dog's own firmware has a setting for how many), one on IO48 (the status LED) | IO8 checked. On the dog seen, IO48 lights nothing |
+| Lights | **WS2812** on IO8 (the lamp, a chain of up to four; the dog's own firmware has a setting for how many), one on IO48 (the status LED) | both checked. The status LED sits inside the body: easy to miss |
 | Fan | optional: PWM on IO9 (PCB 1.2) or IO19 (PCB 1.0 and 1.1, also USB D-) | known; the board setting *Fan*; *TO VERIFY*: whether USB survives on PCB 1.0/1.1 |
 | Battery | Li-ion cell, 3.0–4.2 V; VBAT through a 100 kΩ / 100 kΩ divider with 100 nF to IO2 (ADC1 channel 1), so the pin sees VBAT/2 | reads 3.80 V on a dog on USB, 3.72 V while it plays loudly; *TO VERIFY*: against a multimeter |
 | Charging | the owner's firmware makes IO1 an input with a pull-up but never reads it | *TO VERIFY*: whether a charge-status line is there |
