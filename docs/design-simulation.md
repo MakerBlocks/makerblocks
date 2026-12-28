@@ -91,6 +91,10 @@ the size and distance of the wheels and is marked "estimated". One with legs sho
   nodes of a `.glb` can be a module's spots. There is a limit on size, and sensors see a simplified outline.
 - Animated objects follow the simulated clock, so they pause with it and every run is the same. A robot moves by its motors only.
 - A goal zone says whether the robot got there, for tests and classroom tasks.
+- Walls and obstacles are what sensors see. One function answers all of them: a ray from a place in a direction gives the distance,
+  the colour and the object it meets. A distance sensor sends a small cone of rays, a lidar a sweep around, a line or colour sensor
+  a short one downwards; a lamp is seen by a light sensor when no object is between them.
+- A surface can be hard to detect: soft for ultrasound, black or glass for a laser.
 
 ## Movement
 
@@ -170,6 +174,13 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 4. The world: walls, floor pictures, light. Pybit, measured, with distance and line sensors.
 5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world.
 6. Capacitors and coils; MakeCode C++; webcam, faces and hands.
+
+## For lessons, later
+
+Two or more boards that talk by radio or Wi-Fi; graphs and data logging (early: it is small); wheel encoders and a heading for
+feedback control; sound to hear and a microphone level; tasks that check themselves, with a goal, a time limit and hints; a recorded
+run to step through and to compare with the real robot; a battery that runs down; everything reachable by keyboard and without 3D.
+Not compared with a curriculum yet.
 
 ## Open
 
