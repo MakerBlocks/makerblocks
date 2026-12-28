@@ -20,6 +20,8 @@ export interface Device {
   driven?(gpio: number, drive: { duty: number; frequency: number } | null): void
   /** The voltage the device puts on a GPIO, null where it leaves it alone. */
   puts?(gpio: number): number | null
+  /** Whether it is still on its way to where the program sent it. */
+  isMoving?(): boolean
   /** Bytes for a chain of colour lights. */
   pixels?(gpio: number, perLight: number, bytes: Uint8Array): void
   i2c?: {
@@ -170,6 +172,7 @@ function makeServo(spec: DeviceSpec, wires: Wires): Device {
   const speed = numberOf(spec.settings.speed, 600)
   const device: Device = {
     state: { from: 90, to: 90, since: 0, speed, held: false },
+    isMoving: () => servoAngle(device.state, wires.now()) !== device.state.to,
     driven: (gpio, drive) => {
       if (gpioOf(spec.pins.SIG) !== gpio) return
       const now = wires.now()

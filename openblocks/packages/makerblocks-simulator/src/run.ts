@@ -61,14 +61,18 @@ export async function runProgram(
       `import makerblocks_settings\nmakerblocks_settings.set(${JSON.stringify(id)}, ${JSON.stringify(value)})`,
     )
   }
+  // A servo arrives also when the program that sent it is over, or stopped by an error.
+  const arrive = () => micropython.runPythonAsync('import time, _sim\nwhile _sim.moving():\n  time.sleep_ms(10)')
   machine.clock.restart()
   try {
     await micropython.runPythonAsync(start)
     // A board goes on answering interrupts and timers after the last line of its program.
     await micropython.runPythonAsync('import time, _sim\nwhile _sim.listening():\n  time.sleep_ms(50)')
+    await arrive()
     return { error: null, reset: machine.resetAsked }
   } catch (error) {
     const text = String((error as Error).message || error).trim()
+    await arrive()
     if (/(^|\n)SystemExit\b/.test(text)) return { error: null, reset: machine.resetAsked }
     return { error: text.replace(/\n\s*File "<stdin>", line \d+, in <module>/, ''), reset: false }
   }

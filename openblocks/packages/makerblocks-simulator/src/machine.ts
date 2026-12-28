@@ -215,6 +215,9 @@ export class Machine {
     reset: () => {
       this.resetAsked = true
     },
+    // whether something still turns; a restart ends the pulses that make it turn
+    moving: (): boolean =>
+      !this.resetAsked && Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true),
     // whether something can still call the program: a timer, or a pin it watches
     listening: (): boolean =>
       !this.resetAsked && (this.#timers.size > 0 || Array.from(this.#pins.values()).some((pin) => pin.watched)),

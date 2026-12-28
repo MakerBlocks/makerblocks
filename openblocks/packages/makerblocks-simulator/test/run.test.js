@@ -172,6 +172,26 @@ describe('devices', () => {
     expect(servoAngle(unpowered.states.s, 1e6)).toBe(90)
   })
 
+  test('a servo arrives when the program is over, also after an error', async () => {
+    const servo = {
+      id: 's',
+      is: 'servo',
+      settings: { speed: 600 },
+      pins: { SIG: gpio(5), 'V+': volts(5), GND: volts(0) },
+    }
+    const turn = 'from machine import PWM, Pin\nPWM(Pin(5), freq=50, duty_ns=833333)'
+    for (const [program, error] of [
+      [turn, null],
+      [`${turn}\nnope`, expect.stringContaining('NameError')],
+    ]) {
+      const { states, end } = await run(circuitWith([servo]), program)
+      expect(end.error).toEqual(error)
+      expect(servoAngle(states.s, end.t)).toBeCloseTo(30, 0)
+      expect(end.t).toBeGreaterThanOrEqual(99)
+      expect(end.t).toBeLessThan(200)
+    }
+  })
+
   test('an OLED shows what an SSD1306 driver writes; one on other pins does not answer', async () => {
     const oled = {
       id: 'o',
