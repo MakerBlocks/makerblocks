@@ -13,6 +13,7 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 | `MAKERGOC3SUPERMINI` | `boards/MAKERGOC3SUPERMINI/` | ESP32-C3FN4 (4 MB flash in the package) | none (blue LED on GPIO8, BOOT button on GPIO9) | the C3 MiniTV's C build with its own Python modules (no display; one button; 13 header pads); host-tested, and the image ran the `supermini` hardware suites on a C3 MiniTV; **not yet run on a SuperMini** |
 | `ESP32C3OLED042` | `boards/ESP32C3OLED042/` | ESP32-C3FH4 (4 MB flash in the package) | SSD1306-type 72×40 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | the ESP32-C3 board with a 0.42" OLED (ABrobot): the SuperMini's pads, LED, button and partition table with the C3 MiniTV's drawing and sprites; other I2C devices share the screen's bus as I2C #1 |
 | `ESP32C6DEVKIT` | `boards/ESP32C6DEVKIT/` | ESP32-C6 (8 MB flash) | none (RGB LED on GPIO8, BOOT button on GPIO9) | one image for Espressif's ESP32-C6-DevKitC-1 and MuseLab's nanoESP32-C6, which differ in the order of their header pins: 19 pins, two firmware slots, both USB-C sockets work as the console; ran the `c6` hardware suites on a nanoESP32-C6 (2026-12-27); **not run on a DevKitC-1**, and not released yet |
+| `ESP32S3DEVKIT` | `boards/ESP32S3DEVKIT/` | ESP32-S3 (8 MB flash used, octal PSRAM where there is one) | none (RGB LED on GPIO48 or GPIO38, BOOT button on GPIO0) | one image for Espressif's ESP32-S3-DevKitC-1 (not the version with the WROOM-2 module) Freenove's ESP32-S3 WROOM Lite (FNK0099) and VCC-GND's YD-ESP32-S3: 29 pins, two firmware slots, both USB sockets work as the console; ran the `s3` hardware suites on a Freenove board (N16R8, 2026-12-27); **not run on a DevKitC-1 or YD-ESP32-S3**, and not released yet |
 | `LILYGOTDONGLES3` | `boards/LILYGOTDONGLES3/` | ESP32-S3 (16 MB flash, no PSRAM; 8 MB octal on the S3 Plus) | ST7735 160×80 over SPI (`cmodules/gc9a01` with its own set-up commands, `lcd160.py`), or none | LilyGO T-Dongle S3: one image for the versions with and without a screen and the S3 Plus; ran the `dongle` hardware suites, and a secure web request with the screen, Wi-Fi and Bluetooth on, on a stick with a screen (2026-12-27); `board_init.c` sets the flash back to full speed where ESP-IDF finds no PSRAM; **not run on the two other versions**, and not released yet |
 
 Hardware facts for the AMOLED board: `docs/amoled-143c-hardware.md`. Plan context: `../docs/README.MakerBlocksPlan.md`
@@ -49,6 +50,10 @@ board-firmware/
                             partitions.csv (two slots), board_init.c (download mode: the C6 has its flag elsewhere),
                             modules/{makerblocks.py (no display; one I2C, LED, BOOT), led.py (WS2812), ble_serial.py,
                             ota.py, makerblocks_board.py, ...}
+  boards/ESP32S3DEVKIT/     the ESP32-S3-DevKitC-1 and the boards made like it (no display): sdkconfig.board (8 MB
+                            flash, octal PSRAM where found), partitions.csv (two slots), board_init.c (flash speed
+                            without PSRAM), modules/{makerblocks.py (no display; pins, touch, LED, BOOT), led.py (WS2812
+                            on the pin of the board setting "led-pin"), makerblocks_board.py, ...}
   boards/LILYGOTDONGLES3/   the LilyGO T-Dongle S3, one image for all its versions: the BOX's partition table and panel driver,
                             sdkconfig.board (no PSRAM needed: smaller caches, more in flash), modules/{makerblocks.py,
                             lcd160.py (ST7735 commands, backlight), led.py (APA102), sd_slot.py, button.py,
@@ -808,6 +813,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `dongle_board`, `dongle_screen` | the T-Dongle S3 (`# board: LILYGOTDONGLES3`): `info()` and features, `psram` only with a large heap, the two pins as digital, I2C and UART, BOOT as button 1; the ST7735's size, gaps and set-up commands, the backlight, the image grid in the middle, the APA102's frames |
 | `oled042_board`, `oled042_screen` | the ESP32-C3 0.42" OLED (`# board: ESP32C3OLED042`): `info()` and features, the pads, the LED, the screen's I2C bus shared as I2C #1 and refused to anything else; the set-up stream, the column offset, the flush, the image grid, the micro:bit matrix in one colour, update mode's text in pages |
 | `c6_board` | the ESP32-C6 boards (`# board: ESP32C6DEVKIT`): `info()` and features, the 19 pins with the analog ones, the colour of the RGB LED, BOOT as button 1, the one hardware I2C, SPI and UART, MakeCode's buttons |
+| `s3_board` | the ESP32-S3 development boards (`# board: ESP32S3DEVKIT`): `info()` and features with and without PSRAM, the 29 pins with the analog and touch ones, the RGB LED's two pins, BOOT as button 1, the two hardware I2C, SPI and UART, MakeCode's buttons |
 | `dog_board_info`, `dog_oled`, `dog_legs`, `dog_makerblocks_api` | the AI Dog (work in progress; `# board: SPOTPEARS3AIDOG`): `info()` and features; the SSD1306 init stream, the SH1106 column offset, the 1-bit threshold of the flush (which colours light), clipping, page writes, `flush_ready` after an error; leg pulse widths, mirroring, duty, poses, walking, relax; the grid on 128x64, battery, the NS4168 I2S pins and tone levels |
 
 The same binary then runs upstream `tests/basics` (547 tests, 29 skipped by upstream's own rules on 1.29;

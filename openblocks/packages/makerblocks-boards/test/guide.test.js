@@ -54,6 +54,9 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'esp32-c3-oled-042': '## ESP32-C3 0.42" OLED',
       'esp32-c6-devkitc-1': '## ESP32-C6-DevKitC-1',
       'nanoesp32-c6': '## nanoESP32-C6',
+      'esp32-s3-devkitc-1': '## ESP32-S3-DevKitC-1',
+      'freenove-esp32-s3-wroom-lite': '## Freenove ESP32-S3 WROOM Lite',
+      'yd-esp32-s3': '## YD-ESP32-S3',
       'waveshare-esp32-p4-wifi6-dev-kit': '## ESP32-P4 WIFI6 DEV KIT',
       'bbc-microbit': '## BBC micro:bit',
     }
