@@ -6,18 +6,22 @@ export interface MicroPython {
   runPythonAsync(code: string): Promise<unknown>
 }
 
-export function loadMicroPython(options: {
-  heapsize?: number
-  pystack?: number
-  sim: {
-    ms(): number
-    due(): boolean
-    event(): number
-    wait(until: number): Promise<boolean>
-    yield(): Promise<void>
-  }
-  /** false: `stdout` and `stderr` get the bytes as they come. */
-  linebuffer: false
-  stdout: (bytes: Uint8Array) => void
-  stderr: (bytes: Uint8Array) => void
-}): Promise<MicroPython>
+export function loadMicroPython(
+  options: {
+    heapsize?: number
+    pystack?: number
+    sim: {
+      ms(): number
+      due(): boolean
+      event(): number
+      wait(until: number): Promise<boolean>
+      yield(): Promise<void>
+    }
+    /** false: `stdout` and `stderr` get the bytes as they come. */
+    linebuffer: false
+    stdout: (bytes: Uint8Array) => void
+    stderr: (bytes: Uint8Array) => void
+  },
+  /** The build with LVGL, for boards that draw with it. */
+  hasLvgl?: boolean,
+): Promise<MicroPython>

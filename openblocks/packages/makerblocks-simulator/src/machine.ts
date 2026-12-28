@@ -34,6 +34,8 @@ export class Machine {
   readonly #pulls: Record<number, number>
   readonly #events: number[] = []
   readonly #timers = new Map<number, { at: number; every: number }>()
+  /** Timers that only serve the screen: they do not keep a program going that is at its end. */
+  readonly #background = new Set<number>()
   readonly #floating = new Set<number>()
   #lastRest = performance.now()
   #noise = 1
@@ -212,6 +214,9 @@ export class Machine {
       if (ms > 0) this.#timers.set(id, { at: this.clock.now() + ms, every: isPeriodic ? ms : 0 })
       else this.#timers.delete(id)
     },
+    background: (id: number) => {
+      this.#background.add(id)
+    },
     reset: () => {
       this.resetAsked = true
     },
@@ -220,7 +225,9 @@ export class Machine {
       !this.resetAsked && Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true),
     // whether something can still call the program: a timer, or a pin it watches
     listening: (): boolean =>
-      !this.resetAsked && (this.#timers.size > 0 || Array.from(this.#pins.values()).some((pin) => pin.watched)),
+      !this.resetAsked &&
+      (Array.from(this.#timers.keys()).some((id) => !this.#background.has(id)) ||
+        Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {

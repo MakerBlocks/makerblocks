@@ -1,0 +1,26 @@
+The binding's rules for make, which our firmware does not use (its boards are built with CMake):
+- the functions are read from lvgl.h, as in mkrules_usermod.cmake; lvgl_private.h has no lv_init and other public ones;
+- the sources in a fixed order, so that the same build gives the same bytes.
+
+diff --git a/micropython.mk b/micropython.mk
+index 6aa6c3d..25d4ce9 100644
+--- a/micropython.mk
++++ b/micropython.mk
+@@ -90,7 +90,7 @@ $(LVGL_MPY): $(ALL_LVGL_SRC) $(LVGL_BINDING_DIR)/gen/gen_mpy.py
+ 		-I $(LVGL_BINDING_DIR)/pycparser/utils/fake_libc_include \
+ 		-I $(LVGL_BINDING_DIR)/stubs/include \
+ 		$(CFLAGS_USERMOD) \
+-		$(LVGL_DIR)/lvgl_private.h | $(LV_PP_FILTER) > $(LVGL_PP)
++		$(LVGL_DIR)/lvgl.h | $(LV_PP_FILTER) > $(LVGL_PP)
+ 	$(Q)$(PYTHON) $(LVGL_BINDING_DIR)/gen/gen_mpy.py -M lvgl -MP lv -MD $(LVGL_MPY_METADATA) -E $(LVGL_PP) $(LVGL_DIR)/lvgl.h > $@
+ 
+ .PHONY: LVGL_MPY
+@@ -100,7 +100,7 @@ CFLAGS_USERMOD += -Wno-unused-function
+ CFLAGS_EXTRA += -Wno-unused-function
+ 
+ # LVGL SRC
+-SRC_USERMOD_LIB_C += $(shell find $(LVGL_DIR)/src -type f -name "*.c")
++SRC_USERMOD_LIB_C += $(sort $(shell find $(LVGL_DIR)/src -type f -name "*.c"))
+ 
+ # LVGL GENERIC DRIVER
+ SRC_USERMOD_LIB_C += $(shell find $(LVGL_GENERIC_DRV_DIR) -type f -name "*.c")
