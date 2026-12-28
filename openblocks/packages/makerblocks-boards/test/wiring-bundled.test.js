@@ -39,6 +39,7 @@ describe('bundled parts', () => {
       'bme280',
       'bmp280-aht20',
       'breadboard',
+      'breadboard-half',
       'breadboard-rails',
       'button-module',
       'buzzer',

@@ -3,7 +3,7 @@
  * is on the canvas, with a title above it and the lists of parts and connections below, as one SVG that stands
  * on its own, and that SVG drawn into a PNG.
  */
-import {buildNets, formatParam, paramValue} from '@makerblocks/boards';
+import {buildNets, formatParam, joinSeat, paramValue} from '@makerblocks/boards';
 
 import {boundsOf} from './diagram';
 
@@ -57,7 +57,8 @@ const partLines = (diagram, catalogue) => {
 /**
  * The connections of a diagram as a list to work through with the soldering iron: one line per net, naming
  * every pin a wire ends on. A junction is not named, it only makes its wires one net; pins a part joins inside
- * itself (a breadboard row) are one net too, so a line reads from hole to hole.
+ * itself (a breadboard row) are one net too, so a line reads from hole to hole. Of a part in a breadboard every leg is
+ * named with its hole.
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {function(string): string} nameOfPin - a pin reference as the tab names it ("Servo 1 SIG")
@@ -70,7 +71,9 @@ const connectionLines = (diagram, catalogue, nameOfPin) => {
         return Boolean(pin && pin.part.id === 'junction');
     };
     const lines = new Map();
-    for (const wire of diagram.wires) {
+    const seated = (diagram.seats || []).flatMap(seat => joinSeat(seat, diagram.parts, catalogue))
+        .map(([from, to]) => ({id: from, from, to}));
+    for (const wire of [...diagram.wires, ...seated]) {
         const net = nets.netOf.get(wire.from) || nets.netOf.get(wire.to);
         // A wire whose ends name no known pin is a line of its own.
         const key = net ? net.id : wire.id;

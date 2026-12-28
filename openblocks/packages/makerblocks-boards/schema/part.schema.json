@@ -711,6 +711,10 @@
       "type": "boolean",
       "description": "The pads carry no names: the picture names them (a breadboard's holes)."
     },
+    "headerHoles": {
+      "type": "boolean",
+      "description": "The pads are holes for the legs of other parts (a breadboard's): they are drawn as holes, and a part put down with all its legs on them is joined to them."
+    },
     "header": {
       "description": "A row of pads in physical order. Where it sits is said with exactly one of \"side\", \"edge\", \"arc\" or \"at\".",
       "type": "object",
@@ -867,6 +871,9 @@
         },
         "unlabelled": {
           "$ref": "#/$defs/headerUnlabelled"
+        },
+        "holes": {
+          "$ref": "#/$defs/headerHoles"
         }
       }
     },

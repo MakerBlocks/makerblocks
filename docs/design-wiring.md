@@ -527,3 +527,23 @@ cautions:
 The first parts with cautions are `waveshare-epaper-driver-hat` (Rev 2.3) and `waveshare-epaper-driver-hat-rev2-2`: two
 parts, as their sockets differ (PWR is a ninth pin on Rev 2.3; on Rev 2.2 RST switches the power). Where Waveshare's wiki
 and its older manual give different switch positions for a panel, the wiki's is used and a further caution says so.
+
+## Breadboards (2026-12-29)
+
+A header with `holes: true` is a row of holes for other parts' legs. `breadboard` (170 holes) and `breadboard-half` (400 holes, two
+pairs of rails) have them, on the grid all parts' pads are on, with the groove as wide as a real one.
+
+- **A part goes into the holes** when it is put down (dragged, dropped from the parts list, pasted, moved with the keys, turned) and all
+  its legs meet free holes of one breadboard. It then has a seat, saved as `seats: [{part, into, hole}]`: the hole of its first pin.
+  Every leg is joined to its hole as if by a wire, so all checks and the names in the blocks see it (`seats.ts`: `joinSeat`, `seatFor`).
+- **A seat is made, never guessed:** a part of an older project that lies over a breadboard's holes stays unconnected until it is moved.
+- **The breadboard takes its parts along** when it is moved, turned or flipped. A part that is dragged comes out. A part turned in its
+  holes turns about its first leg.
+- **Under the pointer** everything joined to the hole lights up as strips, with the row and the names of row and column at the edges;
+  while a part is dragged, the strips its legs would go into. A hole has no information card, which would cover other holes.
+- **Drawing:** the holes at rest are one path. A part in a breadboard shows its name when it is pointed at or selected; one that is two
+  pitches wide loses its card, so the rows beside it stay in sight.
+- **Wires run over a breadboard,** between its holes where they can, and end in a dot of their colour.
+- **The saved picture** lists each leg with its hole.
+- **Not built:** boards whose pads are drawn two pitches apart (all dev boards here) need twice the columns, so of these only the
+  small ones fit; in the simulator's 3D view parts lie beside the breadboard.

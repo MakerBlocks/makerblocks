@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 210">
+  <rect x="0.4" y="0.4" width="329.2" height="209.2" rx="4" fill="#26344a" stroke="#3d4f6b" stroke-width="0.8"/>
+  <rect x="3" y="100.0" width="324" height="10" rx="5" fill="#18222f"/>
+  <rect x="3" y="107.6" width="324" height="2.4" rx="1.2" fill="#ffffff" fill-opacity="0.07"/>
+  <path d="M12 3.5H318" stroke="#f0565f" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M4 10h4M6 8v4" stroke="#f0565f" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M322 10h4M324 8v4" stroke="#f0565f" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M12 26.5H318" stroke="#4f9dff" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M4 20h4" stroke="#4f9dff" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M322 20h4" stroke="#4f9dff" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M12 183.5H318" stroke="#f0565f" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M4 190h4M6 188v4" stroke="#f0565f" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M322 190h4M324 188v4" stroke="#f0565f" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M12 206.5H318" stroke="#4f9dff" stroke-width="0.9" stroke-linecap="round"/>
+  <path d="M4 200h4" stroke="#4f9dff" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M322 200h4" stroke="#4f9dff" stroke-width="1.1" stroke-linecap="round"/>
+  <g font-family="sans-serif" font-size="5.4" fill="#9fb0c8" text-anchor="middle">
+    <text x="20" y="42.6">1</text>
+    <text x="20" y="172.4">1</text>
+    <text x="60" y="42.6">5</text>
+    <text x="60" y="172.4">5</text>
+    <text x="110" y="42.6">10</text>
+    <text x="110" y="172.4">10</text>
+    <text x="160" y="42.6">15</text>
+    <text x="160" y="172.4">15</text>
+    <text x="210" y="42.6">20</text>
+    <text x="210" y="172.4">20</text>
+    <text x="260" y="42.6">25</text>
+    <text x="260" y="172.4">25</text>
+    <text x="310" y="42.6">30</text>
+    <text x="310" y="172.4">30</text>
+    <text x="13.6" y="51.9">a</text>
+    <text x="316.4" y="51.9">a</text>
+    <text x="13.6" y="61.9">b</text>
+    <text x="316.4" y="61.9">b</text>
+    <text x="13.6" y="71.9">c</text>
+    <text x="316.4" y="71.9">c</text>
+    <text x="13.6" y="81.9">d</text>
+    <text x="316.4" y="81.9">d</text>
+    <text x="13.6" y="91.9">e</text>
+    <text x="316.4" y="91.9">e</text>
+    <text x="13.6" y="121.9">f</text>
+    <text x="316.4" y="121.9">f</text>
+    <text x="13.6" y="131.9">g</text>
+    <text x="316.4" y="131.9">g</text>
+    <text x="13.6" y="141.9">h</text>
+    <text x="316.4" y="141.9">h</text>
+    <text x="13.6" y="151.9">i</text>
+    <text x="316.4" y="151.9">i</text>
+    <text x="13.6" y="161.9">j</text>
+    <text x="316.4" y="161.9">j</text>
+  </g>
+</svg>

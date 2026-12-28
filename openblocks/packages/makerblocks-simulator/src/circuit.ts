@@ -33,6 +33,7 @@ export const UNSEEN_PARTS: ReadonlySet<string> = new Set([
   'resistor',
   'junction',
   'breadboard',
+  'breadboard-half',
   'breadboard-rails',
   'capacitor',
 ])

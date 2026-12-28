@@ -1,0 +1,1022 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A half-size breadboard (400 holes): the five holes of a column half are one wire, and so are the 25 of a rail. Column 1 is on the
+# left, rows a to e above the groove and f to j below it. Rail holes are t (top) or b (bottom), p (+) or n (-), and a number.
+part: 1
+id: breadboard-half
+name: Breadboard with rails
+kind: passive
+category: prototyping
+description: 400 holes. The five holes above or below the groove in one column are joined, and so is each + and - rail.
+art: art.svg
+outline: { shape: rect, width: 33, height: 21 }
+headers:
+  - {
+      id: a,
+      at: [2, 5],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          a1,
+          a2,
+          a3,
+          a4,
+          a5,
+          a6,
+          a7,
+          a8,
+          a9,
+          a10,
+          a11,
+          a12,
+          a13,
+          a14,
+          a15,
+          a16,
+          a17,
+          a18,
+          a19,
+          a20,
+          a21,
+          a22,
+          a23,
+          a24,
+          a25,
+          a26,
+          a27,
+          a28,
+          a29,
+          a30,
+        ],
+    }
+  - {
+      id: b,
+      at: [2, 6],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          b1,
+          b2,
+          b3,
+          b4,
+          b5,
+          b6,
+          b7,
+          b8,
+          b9,
+          b10,
+          b11,
+          b12,
+          b13,
+          b14,
+          b15,
+          b16,
+          b17,
+          b18,
+          b19,
+          b20,
+          b21,
+          b22,
+          b23,
+          b24,
+          b25,
+          b26,
+          b27,
+          b28,
+          b29,
+          b30,
+        ],
+    }
+  - {
+      id: c,
+      at: [2, 7],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          c1,
+          c2,
+          c3,
+          c4,
+          c5,
+          c6,
+          c7,
+          c8,
+          c9,
+          c10,
+          c11,
+          c12,
+          c13,
+          c14,
+          c15,
+          c16,
+          c17,
+          c18,
+          c19,
+          c20,
+          c21,
+          c22,
+          c23,
+          c24,
+          c25,
+          c26,
+          c27,
+          c28,
+          c29,
+          c30,
+        ],
+    }
+  - {
+      id: d,
+      at: [2, 8],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          d1,
+          d2,
+          d3,
+          d4,
+          d5,
+          d6,
+          d7,
+          d8,
+          d9,
+          d10,
+          d11,
+          d12,
+          d13,
+          d14,
+          d15,
+          d16,
+          d17,
+          d18,
+          d19,
+          d20,
+          d21,
+          d22,
+          d23,
+          d24,
+          d25,
+          d26,
+          d27,
+          d28,
+          d29,
+          d30,
+        ],
+    }
+  - {
+      id: e,
+      at: [2, 9],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          e1,
+          e2,
+          e3,
+          e4,
+          e5,
+          e6,
+          e7,
+          e8,
+          e9,
+          e10,
+          e11,
+          e12,
+          e13,
+          e14,
+          e15,
+          e16,
+          e17,
+          e18,
+          e19,
+          e20,
+          e21,
+          e22,
+          e23,
+          e24,
+          e25,
+          e26,
+          e27,
+          e28,
+          e29,
+          e30,
+        ],
+    }
+  - {
+      id: f,
+      at: [2, 12],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          f1,
+          f2,
+          f3,
+          f4,
+          f5,
+          f6,
+          f7,
+          f8,
+          f9,
+          f10,
+          f11,
+          f12,
+          f13,
+          f14,
+          f15,
+          f16,
+          f17,
+          f18,
+          f19,
+          f20,
+          f21,
+          f22,
+          f23,
+          f24,
+          f25,
+          f26,
+          f27,
+          f28,
+          f29,
+          f30,
+        ],
+    }
+  - {
+      id: g,
+      at: [2, 13],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          g1,
+          g2,
+          g3,
+          g4,
+          g5,
+          g6,
+          g7,
+          g8,
+          g9,
+          g10,
+          g11,
+          g12,
+          g13,
+          g14,
+          g15,
+          g16,
+          g17,
+          g18,
+          g19,
+          g20,
+          g21,
+          g22,
+          g23,
+          g24,
+          g25,
+          g26,
+          g27,
+          g28,
+          g29,
+          g30,
+        ],
+    }
+  - {
+      id: h,
+      at: [2, 14],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          h1,
+          h2,
+          h3,
+          h4,
+          h5,
+          h6,
+          h7,
+          h8,
+          h9,
+          h10,
+          h11,
+          h12,
+          h13,
+          h14,
+          h15,
+          h16,
+          h17,
+          h18,
+          h19,
+          h20,
+          h21,
+          h22,
+          h23,
+          h24,
+          h25,
+          h26,
+          h27,
+          h28,
+          h29,
+          h30,
+        ],
+    }
+  - {
+      id: i,
+      at: [2, 15],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          i1,
+          i2,
+          i3,
+          i4,
+          i5,
+          i6,
+          i7,
+          i8,
+          i9,
+          i10,
+          i11,
+          i12,
+          i13,
+          i14,
+          i15,
+          i16,
+          i17,
+          i18,
+          i19,
+          i20,
+          i21,
+          i22,
+          i23,
+          i24,
+          i25,
+          i26,
+          i27,
+          i28,
+          i29,
+          i30,
+        ],
+    }
+  - {
+      id: j,
+      at: [2, 16],
+      exit: any,
+      unlabelled: true,
+      holes: true,
+      pins:
+        [
+          j1,
+          j2,
+          j3,
+          j4,
+          j5,
+          j6,
+          j7,
+          j8,
+          j9,
+          j10,
+          j11,
+          j12,
+          j13,
+          j14,
+          j15,
+          j16,
+          j17,
+          j18,
+          j19,
+          j20,
+          j21,
+          j22,
+          j23,
+          j24,
+          j25,
+          j26,
+          j27,
+          j28,
+          j29,
+          j30,
+        ],
+    }
+  - { id: tp-1, at: [2, 1], exit: any, unlabelled: true, holes: true, pins: [tp1, tp2, tp3, tp4, tp5] }
+  - { id: tp-2, at: [8, 1], exit: any, unlabelled: true, holes: true, pins: [tp6, tp7, tp8, tp9, tp10] }
+  - { id: tp-3, at: [14, 1], exit: any, unlabelled: true, holes: true, pins: [tp11, tp12, tp13, tp14, tp15] }
+  - { id: tp-4, at: [20, 1], exit: any, unlabelled: true, holes: true, pins: [tp16, tp17, tp18, tp19, tp20] }
+  - { id: tp-5, at: [26, 1], exit: any, unlabelled: true, holes: true, pins: [tp21, tp22, tp23, tp24, tp25] }
+  - { id: tn-1, at: [2, 2], exit: any, unlabelled: true, holes: true, pins: [tn1, tn2, tn3, tn4, tn5] }
+  - { id: tn-2, at: [8, 2], exit: any, unlabelled: true, holes: true, pins: [tn6, tn7, tn8, tn9, tn10] }
+  - { id: tn-3, at: [14, 2], exit: any, unlabelled: true, holes: true, pins: [tn11, tn12, tn13, tn14, tn15] }
+  - { id: tn-4, at: [20, 2], exit: any, unlabelled: true, holes: true, pins: [tn16, tn17, tn18, tn19, tn20] }
+  - { id: tn-5, at: [26, 2], exit: any, unlabelled: true, holes: true, pins: [tn21, tn22, tn23, tn24, tn25] }
+  - { id: bp-1, at: [2, 19], exit: any, unlabelled: true, holes: true, pins: [bp1, bp2, bp3, bp4, bp5] }
+  - { id: bp-2, at: [8, 19], exit: any, unlabelled: true, holes: true, pins: [bp6, bp7, bp8, bp9, bp10] }
+  - { id: bp-3, at: [14, 19], exit: any, unlabelled: true, holes: true, pins: [bp11, bp12, bp13, bp14, bp15] }
+  - { id: bp-4, at: [20, 19], exit: any, unlabelled: true, holes: true, pins: [bp16, bp17, bp18, bp19, bp20] }
+  - { id: bp-5, at: [26, 19], exit: any, unlabelled: true, holes: true, pins: [bp21, bp22, bp23, bp24, bp25] }
+  - { id: bn-1, at: [2, 20], exit: any, unlabelled: true, holes: true, pins: [bn1, bn2, bn3, bn4, bn5] }
+  - { id: bn-2, at: [8, 20], exit: any, unlabelled: true, holes: true, pins: [bn6, bn7, bn8, bn9, bn10] }
+  - { id: bn-3, at: [14, 20], exit: any, unlabelled: true, holes: true, pins: [bn11, bn12, bn13, bn14, bn15] }
+  - { id: bn-4, at: [20, 20], exit: any, unlabelled: true, holes: true, pins: [bn16, bn17, bn18, bn19, bn20] }
+  - { id: bn-5, at: [26, 20], exit: any, unlabelled: true, holes: true, pins: [bn21, bn22, bn23, bn24, bn25] }
+pins:
+  a1: { type: passive }
+  a2: { type: passive }
+  a3: { type: passive }
+  a4: { type: passive }
+  a5: { type: passive }
+  a6: { type: passive }
+  a7: { type: passive }
+  a8: { type: passive }
+  a9: { type: passive }
+  a10: { type: passive }
+  a11: { type: passive }
+  a12: { type: passive }
+  a13: { type: passive }
+  a14: { type: passive }
+  a15: { type: passive }
+  a16: { type: passive }
+  a17: { type: passive }
+  a18: { type: passive }
+  a19: { type: passive }
+  a20: { type: passive }
+  a21: { type: passive }
+  a22: { type: passive }
+  a23: { type: passive }
+  a24: { type: passive }
+  a25: { type: passive }
+  a26: { type: passive }
+  a27: { type: passive }
+  a28: { type: passive }
+  a29: { type: passive }
+  a30: { type: passive }
+  b1: { type: passive }
+  b2: { type: passive }
+  b3: { type: passive }
+  b4: { type: passive }
+  b5: { type: passive }
+  b6: { type: passive }
+  b7: { type: passive }
+  b8: { type: passive }
+  b9: { type: passive }
+  b10: { type: passive }
+  b11: { type: passive }
+  b12: { type: passive }
+  b13: { type: passive }
+  b14: { type: passive }
+  b15: { type: passive }
+  b16: { type: passive }
+  b17: { type: passive }
+  b18: { type: passive }
+  b19: { type: passive }
+  b20: { type: passive }
+  b21: { type: passive }
+  b22: { type: passive }
+  b23: { type: passive }
+  b24: { type: passive }
+  b25: { type: passive }
+  b26: { type: passive }
+  b27: { type: passive }
+  b28: { type: passive }
+  b29: { type: passive }
+  b30: { type: passive }
+  c1: { type: passive }
+  c2: { type: passive }
+  c3: { type: passive }
+  c4: { type: passive }
+  c5: { type: passive }
+  c6: { type: passive }
+  c7: { type: passive }
+  c8: { type: passive }
+  c9: { type: passive }
+  c10: { type: passive }
+  c11: { type: passive }
+  c12: { type: passive }
+  c13: { type: passive }
+  c14: { type: passive }
+  c15: { type: passive }
+  c16: { type: passive }
+  c17: { type: passive }
+  c18: { type: passive }
+  c19: { type: passive }
+  c20: { type: passive }
+  c21: { type: passive }
+  c22: { type: passive }
+  c23: { type: passive }
+  c24: { type: passive }
+  c25: { type: passive }
+  c26: { type: passive }
+  c27: { type: passive }
+  c28: { type: passive }
+  c29: { type: passive }
+  c30: { type: passive }
+  d1: { type: passive }
+  d2: { type: passive }
+  d3: { type: passive }
+  d4: { type: passive }
+  d5: { type: passive }
+  d6: { type: passive }
+  d7: { type: passive }
+  d8: { type: passive }
+  d9: { type: passive }
+  d10: { type: passive }
+  d11: { type: passive }
+  d12: { type: passive }
+  d13: { type: passive }
+  d14: { type: passive }
+  d15: { type: passive }
+  d16: { type: passive }
+  d17: { type: passive }
+  d18: { type: passive }
+  d19: { type: passive }
+  d20: { type: passive }
+  d21: { type: passive }
+  d22: { type: passive }
+  d23: { type: passive }
+  d24: { type: passive }
+  d25: { type: passive }
+  d26: { type: passive }
+  d27: { type: passive }
+  d28: { type: passive }
+  d29: { type: passive }
+  d30: { type: passive }
+  e1: { type: passive }
+  e2: { type: passive }
+  e3: { type: passive }
+  e4: { type: passive }
+  e5: { type: passive }
+  e6: { type: passive }
+  e7: { type: passive }
+  e8: { type: passive }
+  e9: { type: passive }
+  e10: { type: passive }
+  e11: { type: passive }
+  e12: { type: passive }
+  e13: { type: passive }
+  e14: { type: passive }
+  e15: { type: passive }
+  e16: { type: passive }
+  e17: { type: passive }
+  e18: { type: passive }
+  e19: { type: passive }
+  e20: { type: passive }
+  e21: { type: passive }
+  e22: { type: passive }
+  e23: { type: passive }
+  e24: { type: passive }
+  e25: { type: passive }
+  e26: { type: passive }
+  e27: { type: passive }
+  e28: { type: passive }
+  e29: { type: passive }
+  e30: { type: passive }
+  f1: { type: passive }
+  f2: { type: passive }
+  f3: { type: passive }
+  f4: { type: passive }
+  f5: { type: passive }
+  f6: { type: passive }
+  f7: { type: passive }
+  f8: { type: passive }
+  f9: { type: passive }
+  f10: { type: passive }
+  f11: { type: passive }
+  f12: { type: passive }
+  f13: { type: passive }
+  f14: { type: passive }
+  f15: { type: passive }
+  f16: { type: passive }
+  f17: { type: passive }
+  f18: { type: passive }
+  f19: { type: passive }
+  f20: { type: passive }
+  f21: { type: passive }
+  f22: { type: passive }
+  f23: { type: passive }
+  f24: { type: passive }
+  f25: { type: passive }
+  f26: { type: passive }
+  f27: { type: passive }
+  f28: { type: passive }
+  f29: { type: passive }
+  f30: { type: passive }
+  g1: { type: passive }
+  g2: { type: passive }
+  g3: { type: passive }
+  g4: { type: passive }
+  g5: { type: passive }
+  g6: { type: passive }
+  g7: { type: passive }
+  g8: { type: passive }
+  g9: { type: passive }
+  g10: { type: passive }
+  g11: { type: passive }
+  g12: { type: passive }
+  g13: { type: passive }
+  g14: { type: passive }
+  g15: { type: passive }
+  g16: { type: passive }
+  g17: { type: passive }
+  g18: { type: passive }
+  g19: { type: passive }
+  g20: { type: passive }
+  g21: { type: passive }
+  g22: { type: passive }
+  g23: { type: passive }
+  g24: { type: passive }
+  g25: { type: passive }
+  g26: { type: passive }
+  g27: { type: passive }
+  g28: { type: passive }
+  g29: { type: passive }
+  g30: { type: passive }
+  h1: { type: passive }
+  h2: { type: passive }
+  h3: { type: passive }
+  h4: { type: passive }
+  h5: { type: passive }
+  h6: { type: passive }
+  h7: { type: passive }
+  h8: { type: passive }
+  h9: { type: passive }
+  h10: { type: passive }
+  h11: { type: passive }
+  h12: { type: passive }
+  h13: { type: passive }
+  h14: { type: passive }
+  h15: { type: passive }
+  h16: { type: passive }
+  h17: { type: passive }
+  h18: { type: passive }
+  h19: { type: passive }
+  h20: { type: passive }
+  h21: { type: passive }
+  h22: { type: passive }
+  h23: { type: passive }
+  h24: { type: passive }
+  h25: { type: passive }
+  h26: { type: passive }
+  h27: { type: passive }
+  h28: { type: passive }
+  h29: { type: passive }
+  h30: { type: passive }
+  i1: { type: passive }
+  i2: { type: passive }
+  i3: { type: passive }
+  i4: { type: passive }
+  i5: { type: passive }
+  i6: { type: passive }
+  i7: { type: passive }
+  i8: { type: passive }
+  i9: { type: passive }
+  i10: { type: passive }
+  i11: { type: passive }
+  i12: { type: passive }
+  i13: { type: passive }
+  i14: { type: passive }
+  i15: { type: passive }
+  i16: { type: passive }
+  i17: { type: passive }
+  i18: { type: passive }
+  i19: { type: passive }
+  i20: { type: passive }
+  i21: { type: passive }
+  i22: { type: passive }
+  i23: { type: passive }
+  i24: { type: passive }
+  i25: { type: passive }
+  i26: { type: passive }
+  i27: { type: passive }
+  i28: { type: passive }
+  i29: { type: passive }
+  i30: { type: passive }
+  j1: { type: passive }
+  j2: { type: passive }
+  j3: { type: passive }
+  j4: { type: passive }
+  j5: { type: passive }
+  j6: { type: passive }
+  j7: { type: passive }
+  j8: { type: passive }
+  j9: { type: passive }
+  j10: { type: passive }
+  j11: { type: passive }
+  j12: { type: passive }
+  j13: { type: passive }
+  j14: { type: passive }
+  j15: { type: passive }
+  j16: { type: passive }
+  j17: { type: passive }
+  j18: { type: passive }
+  j19: { type: passive }
+  j20: { type: passive }
+  j21: { type: passive }
+  j22: { type: passive }
+  j23: { type: passive }
+  j24: { type: passive }
+  j25: { type: passive }
+  j26: { type: passive }
+  j27: { type: passive }
+  j28: { type: passive }
+  j29: { type: passive }
+  j30: { type: passive }
+  tp1: { type: passive, label: '+' }
+  tp2: { type: passive, label: '+' }
+  tp3: { type: passive, label: '+' }
+  tp4: { type: passive, label: '+' }
+  tp5: { type: passive, label: '+' }
+  tp6: { type: passive, label: '+' }
+  tp7: { type: passive, label: '+' }
+  tp8: { type: passive, label: '+' }
+  tp9: { type: passive, label: '+' }
+  tp10: { type: passive, label: '+' }
+  tp11: { type: passive, label: '+' }
+  tp12: { type: passive, label: '+' }
+  tp13: { type: passive, label: '+' }
+  tp14: { type: passive, label: '+' }
+  tp15: { type: passive, label: '+' }
+  tp16: { type: passive, label: '+' }
+  tp17: { type: passive, label: '+' }
+  tp18: { type: passive, label: '+' }
+  tp19: { type: passive, label: '+' }
+  tp20: { type: passive, label: '+' }
+  tp21: { type: passive, label: '+' }
+  tp22: { type: passive, label: '+' }
+  tp23: { type: passive, label: '+' }
+  tp24: { type: passive, label: '+' }
+  tp25: { type: passive, label: '+' }
+  tn1: { type: passive, label: '-' }
+  tn2: { type: passive, label: '-' }
+  tn3: { type: passive, label: '-' }
+  tn4: { type: passive, label: '-' }
+  tn5: { type: passive, label: '-' }
+  tn6: { type: passive, label: '-' }
+  tn7: { type: passive, label: '-' }
+  tn8: { type: passive, label: '-' }
+  tn9: { type: passive, label: '-' }
+  tn10: { type: passive, label: '-' }
+  tn11: { type: passive, label: '-' }
+  tn12: { type: passive, label: '-' }
+  tn13: { type: passive, label: '-' }
+  tn14: { type: passive, label: '-' }
+  tn15: { type: passive, label: '-' }
+  tn16: { type: passive, label: '-' }
+  tn17: { type: passive, label: '-' }
+  tn18: { type: passive, label: '-' }
+  tn19: { type: passive, label: '-' }
+  tn20: { type: passive, label: '-' }
+  tn21: { type: passive, label: '-' }
+  tn22: { type: passive, label: '-' }
+  tn23: { type: passive, label: '-' }
+  tn24: { type: passive, label: '-' }
+  tn25: { type: passive, label: '-' }
+  bp1: { type: passive, label: '+' }
+  bp2: { type: passive, label: '+' }
+  bp3: { type: passive, label: '+' }
+  bp4: { type: passive, label: '+' }
+  bp5: { type: passive, label: '+' }
+  bp6: { type: passive, label: '+' }
+  bp7: { type: passive, label: '+' }
+  bp8: { type: passive, label: '+' }
+  bp9: { type: passive, label: '+' }
+  bp10: { type: passive, label: '+' }
+  bp11: { type: passive, label: '+' }
+  bp12: { type: passive, label: '+' }
+  bp13: { type: passive, label: '+' }
+  bp14: { type: passive, label: '+' }
+  bp15: { type: passive, label: '+' }
+  bp16: { type: passive, label: '+' }
+  bp17: { type: passive, label: '+' }
+  bp18: { type: passive, label: '+' }
+  bp19: { type: passive, label: '+' }
+  bp20: { type: passive, label: '+' }
+  bp21: { type: passive, label: '+' }
+  bp22: { type: passive, label: '+' }
+  bp23: { type: passive, label: '+' }
+  bp24: { type: passive, label: '+' }
+  bp25: { type: passive, label: '+' }
+  bn1: { type: passive, label: '-' }
+  bn2: { type: passive, label: '-' }
+  bn3: { type: passive, label: '-' }
+  bn4: { type: passive, label: '-' }
+  bn5: { type: passive, label: '-' }
+  bn6: { type: passive, label: '-' }
+  bn7: { type: passive, label: '-' }
+  bn8: { type: passive, label: '-' }
+  bn9: { type: passive, label: '-' }
+  bn10: { type: passive, label: '-' }
+  bn11: { type: passive, label: '-' }
+  bn12: { type: passive, label: '-' }
+  bn13: { type: passive, label: '-' }
+  bn14: { type: passive, label: '-' }
+  bn15: { type: passive, label: '-' }
+  bn16: { type: passive, label: '-' }
+  bn17: { type: passive, label: '-' }
+  bn18: { type: passive, label: '-' }
+  bn19: { type: passive, label: '-' }
+  bn20: { type: passive, label: '-' }
+  bn21: { type: passive, label: '-' }
+  bn22: { type: passive, label: '-' }
+  bn23: { type: passive, label: '-' }
+  bn24: { type: passive, label: '-' }
+  bn25: { type: passive, label: '-' }
+internal:
+  - [a1, b1, c1, d1, e1]
+  - [f1, g1, h1, i1, j1]
+  - [a2, b2, c2, d2, e2]
+  - [f2, g2, h2, i2, j2]
+  - [a3, b3, c3, d3, e3]
+  - [f3, g3, h3, i3, j3]
+  - [a4, b4, c4, d4, e4]
+  - [f4, g4, h4, i4, j4]
+  - [a5, b5, c5, d5, e5]
+  - [f5, g5, h5, i5, j5]
+  - [a6, b6, c6, d6, e6]
+  - [f6, g6, h6, i6, j6]
+  - [a7, b7, c7, d7, e7]
+  - [f7, g7, h7, i7, j7]
+  - [a8, b8, c8, d8, e8]
+  - [f8, g8, h8, i8, j8]
+  - [a9, b9, c9, d9, e9]
+  - [f9, g9, h9, i9, j9]
+  - [a10, b10, c10, d10, e10]
+  - [f10, g10, h10, i10, j10]
+  - [a11, b11, c11, d11, e11]
+  - [f11, g11, h11, i11, j11]
+  - [a12, b12, c12, d12, e12]
+  - [f12, g12, h12, i12, j12]
+  - [a13, b13, c13, d13, e13]
+  - [f13, g13, h13, i13, j13]
+  - [a14, b14, c14, d14, e14]
+  - [f14, g14, h14, i14, j14]
+  - [a15, b15, c15, d15, e15]
+  - [f15, g15, h15, i15, j15]
+  - [a16, b16, c16, d16, e16]
+  - [f16, g16, h16, i16, j16]
+  - [a17, b17, c17, d17, e17]
+  - [f17, g17, h17, i17, j17]
+  - [a18, b18, c18, d18, e18]
+  - [f18, g18, h18, i18, j18]
+  - [a19, b19, c19, d19, e19]
+  - [f19, g19, h19, i19, j19]
+  - [a20, b20, c20, d20, e20]
+  - [f20, g20, h20, i20, j20]
+  - [a21, b21, c21, d21, e21]
+  - [f21, g21, h21, i21, j21]
+  - [a22, b22, c22, d22, e22]
+  - [f22, g22, h22, i22, j22]
+  - [a23, b23, c23, d23, e23]
+  - [f23, g23, h23, i23, j23]
+  - [a24, b24, c24, d24, e24]
+  - [f24, g24, h24, i24, j24]
+  - [a25, b25, c25, d25, e25]
+  - [f25, g25, h25, i25, j25]
+  - [a26, b26, c26, d26, e26]
+  - [f26, g26, h26, i26, j26]
+  - [a27, b27, c27, d27, e27]
+  - [f27, g27, h27, i27, j27]
+  - [a28, b28, c28, d28, e28]
+  - [f28, g28, h28, i28, j28]
+  - [a29, b29, c29, d29, e29]
+  - [f29, g29, h29, i29, j29]
+  - [a30, b30, c30, d30, e30]
+  - [f30, g30, h30, i30, j30]
+  - [
+      tp1,
+      tp2,
+      tp3,
+      tp4,
+      tp5,
+      tp6,
+      tp7,
+      tp8,
+      tp9,
+      tp10,
+      tp11,
+      tp12,
+      tp13,
+      tp14,
+      tp15,
+      tp16,
+      tp17,
+      tp18,
+      tp19,
+      tp20,
+      tp21,
+      tp22,
+      tp23,
+      tp24,
+      tp25,
+    ]
+  - [
+      tn1,
+      tn2,
+      tn3,
+      tn4,
+      tn5,
+      tn6,
+      tn7,
+      tn8,
+      tn9,
+      tn10,
+      tn11,
+      tn12,
+      tn13,
+      tn14,
+      tn15,
+      tn16,
+      tn17,
+      tn18,
+      tn19,
+      tn20,
+      tn21,
+      tn22,
+      tn23,
+      tn24,
+      tn25,
+    ]
+  - [
+      bp1,
+      bp2,
+      bp3,
+      bp4,
+      bp5,
+      bp6,
+      bp7,
+      bp8,
+      bp9,
+      bp10,
+      bp11,
+      bp12,
+      bp13,
+      bp14,
+      bp15,
+      bp16,
+      bp17,
+      bp18,
+      bp19,
+      bp20,
+      bp21,
+      bp22,
+      bp23,
+      bp24,
+      bp25,
+    ]
+  - [
+      bn1,
+      bn2,
+      bn3,
+      bn4,
+      bn5,
+      bn6,
+      bn7,
+      bn8,
+      bn9,
+      bn10,
+      bn11,
+      bn12,
+      bn13,
+      bn14,
+      bn15,
+      bn16,
+      bn17,
+      bn18,
+      bn19,
+      bn20,
+      bn21,
+      bn22,
+      bn23,
+      bn24,
+      bn25,
+    ]
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Steckbrett mit Schienen'
+    description: '400 Löcher. Die fünf Löcher einer Spalte über oder unter der Rille sind verbunden, ebenso jede Schiene + und -.'
+  es:
+    name: 'Protoboard con rieles'
+    description: '400 agujeros. Los cinco agujeros de una columna, por encima o por debajo de la ranura, están unidos, y también cada riel + y -.'
+  ja:
+    name: '電源ラインつきブレッドボード'
+    description: '穴は400個です。みぞの上と下で、同じ列の5つの穴がつながっています。＋と－のラインもそれぞれつながっています。'
+  ko:
+    name: '전원 레일이 있는 브레드보드'
+    description: '구멍이 400개예요. 홈의 위와 아래에서 같은 열의 구멍 다섯 개가 이어져 있고, + 레일과 - 레일도 각각 이어져 있어요.'
+  zh-cn:
+    name: '带电源轨的面包板'
+    description: '400 个孔。凹槽上方或下方同一列的五个孔相连，每条 + 轨和 - 轨也各自相连。'
+  zh-tw:
+    name: '有電源軌的麵包板'
+    description: '400 個孔。凹槽上方或下方同一欄的五個孔相連，每條 + 軌和 - 軌也各自相連。'

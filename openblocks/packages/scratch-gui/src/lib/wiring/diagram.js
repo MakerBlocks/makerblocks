@@ -191,7 +191,21 @@ const movePart = (diagram, id, x, y) => withPart(diagram, id, () => ({x: Math.ro
 const instanceOf = ref => ref.slice(0, ref.indexOf(':'));
 
 /**
- * Moves several parts by the same step. A wire between two of them keeps its shape: its bend points move too.
+ * @param {object} diagram - the diagram
+ * @param {function(object): boolean} isLeft - whether a part leaves this seat in a breadboard
+ * @returns {object} a new diagram without those seats
+ */
+const withoutSeats = (diagram, isLeft) => {
+    const next = Object.assign({}, diagram);
+    if (!diagram.seats) return next;
+    next.seats = diagram.seats.filter(seat => !isLeft(seat));
+    if (!next.seats.length) delete next.seats;
+    return next;
+};
+
+/**
+ * Moves several parts by the same step. A wire between two of them keeps its shape: its bend points move too. A part
+ * that is moved without the breadboard it is in is lifted out of it.
  * @param {object} diagram - the diagram
  * @param {Array<string>} ids - the instances to move
  * @param {number} dx - pitches to the right
@@ -201,7 +215,7 @@ const instanceOf = ref => ref.slice(0, ref.indexOf(':'));
 const moveParts = (diagram, ids, dx, dy) => {
     const moved = new Set(ids);
     if (!moved.size || (!dx && !dy)) return diagram;
-    return Object.assign({}, diagram, {
+    return Object.assign(withoutSeats(diagram, seat => moved.has(seat.part) && !moved.has(seat.into)), {
         parts: diagram.parts.map(p => (moved.has(p.id) ? Object.assign({}, p, {x: p.x + dx, y: p.y + dy}) : p)),
         wires: diagram.wires.map(w => (w.via && moved.has(instanceOf(w.from)) && moved.has(instanceOf(w.to)) ?
             Object.assign({}, w, {via: w.via.map(([x, y]) => [x + dx, y + dy])}) :
@@ -247,36 +261,60 @@ const itemsIn = (diagram, catalogue, box) => {
 };
 
 /**
- * Turns a part a quarter turn clockwise about its centre.
+ * @param {object} diagram - the diagram
+ * @param {string} id - an instance
+ * @returns {Array<string>} the parts in its holes
+ */
+const partsIn = (diagram, id) => (diagram.seats || []).filter(seat => seat.into === id).map(seat => seat.part);
+
+/**
+ * Turns a part a quarter turn clockwise: about its centre, or in a breadboard's holes about its first leg. What is in
+ * its own holes is turned with it.
  * @param {object} diagram - the diagram
  * @param {object} catalogue - part definitions by id
  * @param {string} id - the instance to turn
  * @returns {object} the new diagram
  */
-const rotatePart = (diagram, catalogue, id) => withPart(diagram, id, p => {
+const rotatePart = (diagram, catalogue, id) => partsIn(diagram, id).reduce((next, seated) => (
+    withPart(next, seated, p => ({rotation: ((p.rotation || 0) + 90) % 360}))
+), withPart(diagram, id, p => {
     const part = catalogue[p.part];
     if (!part) return {};
     const rotation = ((p.rotation || 0) + 90) % 360;
     const before = layoutOf(part, p);
     const after = layoutOf(part, {rotation, flip: p.flip});
+    if (diagram.seats && diagram.seats.some(seat => seat.part === id)) {
+        const leg = part.headers[0].pins[0];
+        return {
+            rotation,
+            x: p.x + before.pins[leg].x - after.pins[leg].x,
+            y: p.y + before.pins[leg].y - after.pins[leg].y
+        };
+    }
     // Half a pitch is dropped towards zero both ways, so four turns bring the part back where it was.
     return {
         rotation,
         x: p.x + Math.trunc((before.width - after.width) / 2),
         y: p.y + Math.trunc((before.height - after.height) / 2)
     };
-});
+}));
 
 /**
- * Mirrors a part left to right, as if it were turned over.
+ * Mirrors a part left to right, as if it were turned over, with what is in its holes.
  * @param {object} diagram - the diagram
  * @param {string} id - the instance to flip
  * @returns {object} the new diagram
  */
 const flipPart = (diagram, id) => Object.assign({}, diagram, {
-    parts: diagram.parts.map(p => {
-        if (p.id !== id) return p;
+    parts: diagram.parts.map((p, _, parts) => {
+        const isSeated = partsIn(diagram, id).includes(p.id);
+        if (p.id !== id && !isSeated) return p;
         const flipped = Object.assign({}, p);
+        if (isSeated) {
+            // a mirrored part turns the other way round
+            const turn = parts.find(other => other.id === id).rotation || 0;
+            flipped.rotation = ((2 * turn) - (p.rotation || 0) + 360) % 360;
+        }
         if (p.flip) delete flipped.flip;
         else flipped.flip = true;
         return flipped;
@@ -373,7 +411,7 @@ const removePart = (diagram, id, catalogue = null) => {
             else delete joined.via;
         }
     }
-    const next = Object.assign({}, diagram, {
+    const next = Object.assign(withoutSeats(diagram, seat => seat.part === id || seat.into === id), {
         parts: diagram.parts.filter(p => p.id !== id),
         wires: diagram.wires
             .map(w => (joined && w === attached[0] ? joined : w))

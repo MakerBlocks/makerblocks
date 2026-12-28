@@ -6,6 +6,7 @@
  */
 import { buildNets, netAt, pinAt, splitRef, type NetPin } from './nets'
 import { joinPlug } from './plugs'
+import { joinSeat } from './seats'
 import type {
   Catalogue,
   Diagram,
@@ -250,6 +251,13 @@ export function fitBoardWires(diagram: Diagram, catalogue: Catalogue, rules: Rul
   }
   if (plugs.length) next.plugs = plugs
   else delete next.plugs
+  // The new board stays in a breadboard only when all its pads meet holes.
+  const seats = (diagram.seats ?? []).filter(
+    (seat) =>
+      seat.part !== BOARD_INSTANCE || joinSeat(seat, next.parts, catalogue).length === Object.keys(board.pins).length,
+  )
+  if (seats.length) next.seats = seats
+  else delete next.seats
   if (remembered.length) next.unattached = remembered
   else delete next.unattached
   return { diagram: next, pads, wired, unattached }

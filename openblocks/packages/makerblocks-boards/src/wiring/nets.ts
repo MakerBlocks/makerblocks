@@ -1,9 +1,11 @@
 /**
- * Electrical nets of a diagram: pins joined by wires, by a plug (a board in a socket, pin for pin) and pins a part
+ * Electrical nets of a diagram: pins joined by wires, by a plug (a board in a socket, pin for pin), by a seat
+ * (a leg in a breadboard's hole) and pins a part
  * joins inside itself (several GND pads, a breadboard rail), are one node. Checks run on nets, so a short through an intermediate part is still a short.
  */
 import { resolvePart } from './params'
 import { joinPlug, type PlugProblem } from './plugs'
+import { joinSeat } from './seats'
 import type { Catalogue, Diagram, DiagramPart, Net, PartDefinition, PartPin } from './types'
 
 /** A pin of a placed part with everything the checks read. */
@@ -130,6 +132,12 @@ export function buildNets(diagram: Diagram, catalogue: Catalogue): Nets {
     const join = joinPlug(plug, diagram.parts, catalogue)
     if ('reason' in join) badPlugs.push(join)
     else for (const [a, b] of join.pairs) if (pins.has(a) && pins.has(b)) union(a, b)
+  }
+
+  for (const seat of diagram.seats ?? []) {
+    for (const [leg, hole] of joinSeat(seat, diagram.parts, catalogue)) {
+      if (pins.has(leg) && pins.has(hole)) union(leg, hole)
+    }
   }
 
   const members = new Map<string, string[]>()

@@ -71,6 +71,7 @@ export {
 } from './code'
 export { joinPlug, placePlugged, plugHost, type PlugJoin, type PlugProblem } from './plugs'
 export { placedLayout, ROUTE_STEP, routeDiagram, type RouteOptions, type WireRoute } from './route'
+export { holesOf, joinSeat, placeSeated, seatFor, seatParts } from './seats'
 export {
   assertDiagram,
   assertPart,
@@ -104,6 +105,7 @@ export {
   type Diagram,
   type DiagramPart,
   type DiagramPlug,
+  type DiagramSeat,
   type DiagramUnattached,
   type DiagramWire,
   type Direction,

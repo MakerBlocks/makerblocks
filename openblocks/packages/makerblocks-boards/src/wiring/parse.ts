@@ -28,6 +28,7 @@ import {
   type Diagram,
   type DiagramPart,
   type DiagramPlug,
+  type DiagramSeat,
   type DiagramWire,
   type Level,
   type MatrixRule,
@@ -149,6 +150,7 @@ const HEADER_KEYS = [
   'step',
   'inset',
   'unlabelled',
+  'holes',
 ]
 const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
 const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options', 'optionNotes']
@@ -347,6 +349,10 @@ function checkHeader(c: Checker, path: string, raw: unknown, outline: PartOutlin
     if (exit) header.exit = exit
   }
   if (c.boolean(`${path}.unlabelled`, h.unlabelled, false)) header.unlabelled = true
+  if (c.boolean(`${path}.holes`, h.holes, false)) {
+    if (placement !== 'at') c.fail(`${path}.holes`, '"holes" goes with "at"')
+    header.holes = true
+  }
   if (h.offset !== undefined && placement !== 'side' && placement !== 'edge') {
     c.fail(`${path}.offset`, '"offset" goes with "side" or "edge"')
   }
@@ -1008,9 +1014,10 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
   return result.value
 }
 
-const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'plugs', 'unattached', 'definitions']
+const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'plugs', 'seats', 'unattached', 'definitions']
 const PLUG_KEYS = ['part', 'header', 'into']
 const SOCKET_KEYS = ['part', 'header']
+const SEAT_KEYS = ['part', 'into', 'hole']
 const UNATTACHED_KEYS = ['pin', 'was', 'board']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
 const DIAGRAM_PART_KEYS = [
@@ -1142,6 +1149,26 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
   }
   if (plugs.length) diagram.plugs = plugs
+  const seats: DiagramSeat[] = []
+  c.array('wiring.seats', d.seats, false)?.forEach((raw, i) => {
+    const path = `wiring.seats[${i}]`
+    const s = c.object(path, raw)
+    if (!s) return
+    c.onlyKeys(path, s, SEAT_KEYS)
+    const [part, into] = (['part', 'into'] as const).map((key) =>
+      c.string(`${path}.${key}`, s[key], true, INSTANCE_ID, 'expected letters, digits, _ or -'),
+    )
+    const hole = c.string(`${path}.hole`, s.hole, true, PIN_ID, 'expected a pin id')
+    if (!part || !into || hole === null) return
+    if (part === into) c.fail(`${path}.into`, 'a part cannot sit in itself')
+    else if (seats.some((other) => other.part === part)) c.fail(`${path}.part`, `"${part}" sits in holes twice`)
+    else seats.push({ part, into, hole })
+  })
+  // The parts with holes have no legs, so nothing that is sat in sits in something itself.
+  for (const seat of seats) {
+    if (seats.some((other) => other.part === seat.into)) c.fail('wiring.seats', `"${seat.into}" sits in holes itself`)
+  }
+  if (seats.length) diagram.seats = seats
   c.array('wiring.unattached', d.unattached, false)?.forEach((raw, i) => {
     const path = `wiring.unattached[${i}]`
     const u = c.object(path, raw)
