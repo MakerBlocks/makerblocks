@@ -177,6 +177,7 @@ export interface EspLoaderLike {
     calculateMD5Hash?: (image: Uint8Array) => string
   }): Promise<void>
   after(mode?: string): Promise<void>
+  writeReg?(addr: number, value: number, mask?: number): Promise<void>
   flashBegin(size: number, offset: number): Promise<number>
   flashFinish(reboot?: boolean): Promise<void>
 }
@@ -511,8 +512,21 @@ function requiredFlashBytes(manifest: FlashManifest, data: Uint8Array[]): number
 export function chipMatches(chip: string, expected: string | undefined): boolean {
   if (!expected) return true
   const norm = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-  const reported = norm(chip.split('(')[0])
+  // esptool-js calls a package it does not know "unknown ESP32-C6": the chip is the same.
+  const reported = norm(chip.split('(')[0].replace(/^unknown /, ''))
   return reported === norm(expected)
+}
+
+/**
+ * The ESP32-C6 keeps the flag `machine.bootloader()` sets (LP_AON_SYS_CFG_REG, LP_AON_FORCE_DOWNLOAD_BOOT) through every
+ * reset but a power-on: cleared here, or the board would wait for a flasher again instead of starting its firmware.
+ * @param loader the connected loader
+ * @param chip what `main()` said the chip is
+ */
+async function leaveDownloadMode(loader: EspLoaderLike, chip: string): Promise<void> {
+  if (!chipMatches(chip, 'esp32c6')) return
+  // A failure here must not turn a finished install into an error.
+  await loader.writeReg?.(0x600b1034, 0, 1 << 30).catch(() => undefined)
 }
 
 export async function flash(
@@ -551,7 +565,13 @@ export async function flash(
     write: (text: string) => options.onTerminal?.(text),
   }
   const loader = new ESPLoader({ transport, baudrate: options.baudRate ?? 921600, terminal, debugLogging: false })
-  let chip: string
+  let chip = ''
+  const hardReset = async (): Promise<void> => {
+    await leaveDownloadMode(loader, chip)
+    // esptool-js only drives RTS low here; assert it first so EN actually pulses.
+    await transport.setRTS(true)
+    await loader.after('hard_reset')
+  }
   try {
     log('Connecting to the device bootloader...')
     try {
@@ -567,8 +587,7 @@ export async function flash(
     if (expectedChip && !chipMatches(chip, expectedChip)) {
       // Nothing is written: the board is sent back to whatever it runs, then the caller hears why.
       log(`Refusing to flash: the manifest is built for ${expectedChip}.`)
-      await transport.setRTS(true)
-      await loader.after('hard_reset')
+      await hardReset()
       throw new ChipMismatchError(chip, expectedChip)
     }
     // Another revision of the same chip can have another ROM and memory map (the ESP32-P4 before v3.0).
@@ -579,8 +598,7 @@ export async function flash(
           `Refusing to flash: this chip is revision ${formatChipRevision(revision)}; ` +
             `the firmware needs ${formatChipRevision(manifest.minChipRevision)} or newer.`,
         )
-        await transport.setRTS(true)
-        await loader.after('hard_reset')
+        await hardReset()
         throw new ChipRevisionError(chip, revision, manifest.minChipRevision)
       }
       log(`Chip revision: ${formatChipRevision(revision)}`)
@@ -596,8 +614,7 @@ export async function flash(
         `Refusing to flash: this board has ${formatFlashBytes(detected)} of flash; ` +
           `the firmware needs ${formatFlashBytes(required)}.`,
       )
-      await transport.setRTS(true)
-      await loader.after('hard_reset')
+      await hardReset()
       throw new FlashSizeError(detected, required)
     } else {
       log(`Flash: ${formatFlashBytes(detected)}; the firmware needs ${formatFlashBytes(required)}.`)
@@ -627,11 +644,10 @@ export async function flash(
       calculateMD5Hash: md5Hex,
     })
     if (strategy.after === 'hard_reset') {
-      // esptool-js only drives RTS low here; assert it first so EN actually pulses.
-      await transport.setRTS(true)
-      await loader.after('hard_reset')
+      await hardReset()
     } else {
       // No EN line: FLASH_END with reboot makes the stub do a software system reset.
+      await leaveDownloadMode(loader, chip)
       await loader.flashBegin(0, 0)
       await loader.flashFinish(true)
     }

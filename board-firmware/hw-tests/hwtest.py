@@ -125,6 +125,19 @@ BOARDS = {
         "psram": False,
         "split": None,
     },
+    "c6": {
+        "name": "ESP32-C6 (DevKitC-1, nanoESP32-C6)",
+        "kind": "esp32",
+        "match": "ESP32-C6-DevKitC-1",
+        "board_id": "esp32-c6-devkitc-1",
+        "arch": "rv32imc",
+        "display": None,
+        "pin": 1,  # header pin IO1: nothing may be connected
+        "absent_pin": 12,  # a data line of the USB socket: no pin of the header's for a program
+        "sen55_i2c": None,  # a default I2C (IO6/IO7)
+        "psram": False,
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",

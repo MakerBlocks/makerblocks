@@ -1,0 +1,16 @@
+{
+    "deploy": [
+        "../deploy.md"
+    ],
+    "docs": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+    "features": [
+        "BLE",
+        "WiFi"
+    ],
+    "images": [],
+    "mcu": "esp32c6",
+    "product": "ESP32-C6-DevKitC-1 / nanoESP32-C6",
+    "thumbnail": "",
+    "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html",
+    "vendor": "Espressif"
+}

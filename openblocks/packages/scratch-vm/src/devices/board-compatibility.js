@@ -91,7 +91,7 @@ const imageNote = (info, api, expected) => {
  * `diagnosis` (device-link's recovery diagnosis when the probe could not be recovered: `unreadable-port`, `port-gone`)
  * @param {?object} descriptor - the firmware descriptor of the manifest (`version`, `apiVersion`, `board`), or null
  * @param {?object} link - the manifest's link descriptor (`toLinkDescriptor`: `board`, `name`, `identity`,
- * `bannerPrefix`), or null for a board that answers `makerblocks_board.info()`
+ * `bannerPrefix`, `firmwareBoard`), or null for a board that answers `makerblocks_board.info()`
  * @returns {object} `{state, reason, action, boardId, boardName, built, boardApi, manifestApi, firmwareVersion,
  * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, firmwareType, api}`
  */
@@ -106,8 +106,9 @@ const classifyBoard = (found, descriptor, link = null) => {
     const expectedVersion = (expected && expected.version) || null;
     const firmwareVersion = info ? info.firmwareVersion || null : null;
     const base = {
-        // The board's own id and product name, for the connect dialog to spot a board other than the selected one.
-        boardId: info ? info.board || null : null,
+        // The board's own id and product name, for the connect dialog to spot a board other than the selected one. Two
+        // boards with one firmware answer alike: then it is the selected one.
+        boardId: info ? (link && link.firmwareBoard === info.board && link.board) || info.board || null : null,
         boardName: info ? String(info.machine || '').replace(/\s*\(version [^)]+\)\s*$/, '') || null : null,
         built: info ? info.built || null : null,
         boardApi: api ? api.apiVersion || null : null,

@@ -1,0 +1,33 @@
+esp32-c6-devkitc-1 51c793e3bd 1.29.0 ['api', 'board', 'built', 'features', 'machine', 'micropython', 'version']
+features ['buttons-1', 'led', 'pins-19', 'pwm', 'adc', 'i2c', 'uart', 'spi', 'i2s', 'onewire', 'wifi', 'wifi-direct', 'espnow', 'ble', 'ble-direct', 'ota', 'bootloader-cmd', 'fat-vfs']
+pins as many as said True
+api esp32-c6-devkitc-1 True no drawing []
+led {'required': 1, 'params': [{'name': 'boolean'}], 'kwargs': False, 'varargs': False} {'required': 1, 'params': [{'name': 'color'}], 'kwargs': False, 'varargs': False}
+PIN_MAP [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (10, 10), (11, 11), (15, 15), (18, 18), (19, 19), (20, 20), (21, 21), (22, 22), (23, 23)] adc (0, 1, 2, 3, 4, 5, 6)
+PIN_NAMES ['IO0', 'IO1', 'IO10', 'IO11', 'IO15', 'IO18', 'IO19', 'IO2', 'IO20', 'IO21', 'IO22', 'IO23', 'IO3', 'IO4', 'IO5', 'IO6', 'IO7', 'IO8', 'IO9']
+set_pin 0 levels 1 0
+set_pin 11 levels 1 0
+set_pin 15 levels 1 0
+set_pin 18 levels 1 0
+set_pin 23 levels 1 0
+set_pin 12 refused
+set_pin 13 refused
+set_pin 14 refused
+set_pin 16 refused
+set_pin 17 refused
+set_pin 24 refused
+read_analog(6) full 4095
+read_analog(7) RuntimeError: pin 7 (GPIO7) has no ADC on this board; analog pins: [0, 1, 2, 3, 4, 5, 6]
+off False (0, 0, 0) on GPIO 8
+on True (32, 32, 32)
+colour (16, 32, 48)
+the same colour again (16, 32, 48)
+black is off False
+idle 0 0
+pressed 1 0 button 2 0
+released 1 0
+MakeCode's buttons (9, -1, -1)
+i2c(1) I2C 0 Pin(6) Pin(7)
+uart(1) UART 1
+uart 2: UART #2: this board has 1 UARTs
+spi #1 SPI 1 Pin(4) Pin(10) Pin(5)

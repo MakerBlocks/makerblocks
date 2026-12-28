@@ -1,0 +1,490 @@
+{
+  "manifestVersion": 1,
+  "id": "nanoesp32-c6",
+  "deviceId": "nanoesp32c6",
+  "name": "nanoESP32-C6",
+  "vendor": "MuseLab",
+  "status": "wip",
+  "description": "An ESP32-C6 board like Espressif's DevKitC-1 with its header pins in another order: Wi-Fi 6 and Bluetooth, an RGB LED and 19 pins, and no screen.",
+  "mcu": "ESP32-C6",
+  "icon": "icon.svg",
+  "tags": [
+    "microPython"
+  ],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://github.com/wuxx/nanoESP32-C6/blob/master/README_en.md",
+  "programMode": [
+    "upload"
+  ],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": [
+      "USB\\VID_303A&PID_1001",
+      "USB\\VID_1A86&PID_55D3"
+    ],
+    "probe": {
+      "bannerPrefix": "ESP32-C6-DevKitC-1 / nanoESP32-C6",
+      "board": "esp32-c6-devkitc-1"
+    },
+    "recovery": [
+      "reset-pulse",
+      "reacquire"
+    ]
+  },
+  "blocks": "blocks.json",
+  "blocksVersion": 1,
+  "python": {
+    "module": "makerblocks",
+    "imports": [
+      "from makerblocks import *"
+    ],
+    "setup": "import random\nimport math\nimport machine\n\n"
+  },
+  "pins": [
+    {
+      "name": "IO0",
+      "id": 0,
+      "gpio": 0,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO1",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO2",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO3",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO4",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO5",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO6",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "adc",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO7",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO8",
+      "function": "LED",
+      "id": 8,
+      "gpio": 8,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The on-board RGB LED; a strapping pin: keep it from being held low while the board starts"
+    },
+    {
+      "name": "IO9",
+      "function": "BOOT",
+      "id": 9,
+      "gpio": 9,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ],
+      "note": "The BOOT button: held while the board starts, it selects firmware download mode"
+    },
+    {
+      "name": "IO10",
+      "id": 10,
+      "gpio": 10,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO11",
+      "id": 11,
+      "gpio": 11,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO15",
+      "id": 15,
+      "gpio": 15,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO18",
+      "id": 18,
+      "gpio": 18,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO19",
+      "id": 19,
+      "gpio": 19,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO20",
+      "id": 20,
+      "gpio": 20,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO21",
+      "id": 21,
+      "gpio": 21,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO22",
+      "id": 22,
+      "gpio": 22,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    },
+    {
+      "name": "IO23",
+      "id": 23,
+      "gpio": 23,
+      "capabilities": [
+        "digital",
+        "pwm",
+        "i2c",
+        "uart",
+        "spi"
+      ]
+    }
+  ],
+  "features": [
+    "buttons-1",
+    "led",
+    "pins-19",
+    "gpio",
+    "pwm",
+    "adc",
+    "i2c",
+    "uart",
+    "spi",
+    "i2s",
+    "onewire",
+    "wifi",
+    "wifi-direct",
+    "espnow",
+    "ble",
+    "ble-direct",
+    "ota",
+    "bootloader-cmd",
+    "fat-vfs"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 6,
+        "scl": 7,
+        "freq": 100000,
+        "name": "header (SDA IO6, SCL IO7)"
+      }
+    ],
+    "onewire": {
+      "pins": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11,
+        15,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    }
+  },
+  "engines": {
+    "i2c": {
+      "count": 3,
+      "implicit": [
+        1
+      ],
+      "soft": 2
+    },
+    "uart": {
+      "count": 1
+    },
+    "spi": {
+      "count": 2,
+      "soft": 2
+    },
+    "pwm": {
+      "count": 6
+    },
+    "buzzer": {
+      "count": 2,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  },
+  "settings": [
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "board",
+      "reads": "wifi",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs and firmware without the cable.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "of": "ota-ssid",
+      "secret": true,
+      "label": "Wi-Fi Password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-bluetooth",
+      "type": "choice",
+      "scope": "board",
+      "reads": "bluetooth",
+      "label": "Programming over Bluetooth",
+      "description": "The board can be found over Bluetooth, and the editor can upload programs and firmware without the cable.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board is visible to the editor whenever it runs.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "Bluetooth stays free for the program. In update mode the board can still be found.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"off\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
+        }
+      ]
+    }
+  ]
+}

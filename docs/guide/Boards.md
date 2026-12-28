@@ -3,8 +3,8 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 
 # Boards
 
-The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED and the T-Dongle S3) run the MakerBlocks
-firmware, a MicroPython made for them; the editor installs and updates it from the connect dialog.
+The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards and the
+T-Dongle S3) run the MakerBlocks firmware, a MicroPython made for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
 **Settings > Board settings** has everything else about the board you chose:
@@ -103,6 +103,36 @@ A thumb-sized purple ESP32-C3 board with a tiny screen between its two rows of p
   release BO0, and connect again.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, Display, Sprites, Animation, LED, Sound (a buzzer on a pin),
   Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
+
+## ESP32-C6-DevKitC-1 (Espressif)
+
+Espressif's own board for the ESP32-C6, without a screen. It has the same firmware as the nanoESP32-C6 below.
+
+- ESP32-C6 with 8 MB of flash, an RGB LED (IO8), the BOOT button (IO9), a reset button.
+- Nineteen pins: IO0 to IO7, IO10, IO11, IO15 and IO18 to IO23 for anything (digital, PWM; IO0 to IO6 read analog), and
+  IO8 and IO9, which the LED and the button use. IO8 and IO9 decide how the board starts: nothing may hold them low,
+  or press BOOT, while it resets.
+- The pins marked TX and RX are the console, and 12 and 13 belong to the USB socket: programs cannot use them.
+- Two USB-C sockets, and both work with the editor: **USB** goes to the chip itself, **UART** through a serial chip.
+- One I2C bus, on any two pins; more I2C buses work in software, more slowly.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the board without the cable.
+- A new board runs Espressif's demo: choose the board in the device library and connect; the editor sees other
+  software and offers to install the MakerBlocks firmware. If it cannot reach the board, hold BOOT, press and release
+  RST, release BOOT, and connect again.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## nanoESP32-C6 (MuseLab)
+
+Much the same board as the ESP32-C6-DevKitC-1, by MuseLab: all of the above goes for it too, with these differences.
+
+- The pins are in **another order**: IO2 and IO3 are in the other row, and so are 12 and 13. Follow the names printed on
+  the board, and choose this board in the editor so that the wiring drawing is right.
+- Its USB-C sockets are marked **ESP32C6** (the chip itself) and **CH343** (the serial chip).
+- The firmware cannot tell the two boards apart. If the editor calls yours a DevKitC-1, choose the nanoESP32-C6 in the
+  device library.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
 
 ## T-Dongle S3 (LilyGO T-Dongle S3)
 

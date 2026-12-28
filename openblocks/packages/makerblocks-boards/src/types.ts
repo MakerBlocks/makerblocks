@@ -35,6 +35,11 @@ export interface BoardProbe {
    * version to compare. Absent: the board answers `makerblocks_board.info()`.
    */
   identity?: 'uname'
+  /**
+   * The bundled board whose firmware this one runs: the id `makerblocks_board.info()` answers with here. Two boards that
+   * differ in their header pins only share an image, which cannot tell them apart.
+   */
+  board?: string
 }
 
 /**
