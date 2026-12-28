@@ -171,7 +171,8 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 `containers/simulation-tab.jsx`, `lib/simulation`) shows it.
 
 - **Board:** ESP32-S3-DevKitC-1, with its colour light and BOOT button.
-- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen, buzzer, loudspeaker. The tab names the
+- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen, buzzer, loudspeaker, INMP441
+  microphone, sound sensor. The tab names the
   wired parts it does not simulate.
 - **Drawing:** each module from above, from its own shape and spots; the 3D view uses the same file.
 - **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
@@ -203,6 +204,29 @@ A passive buzzer and a loudspeaker are heard (`src/sound.ts`, `src/pdm-port.ts`;
 - **The card** shows the wave and the pitch. A loudspeaker straight on a pin is heard, with a warning of the current.
 - **Left out:** the loudspeaker's own tone colour; transistors and amplifiers between pin and loudspeaker (then it is silent and the
   tab says that its ends are not connected).
+
+### Microphone (2026-12-29)
+
+The INMP441, the usual I2S microphone board, is a part (`inmp441`) with blocks (`packs/drv-inmp441`, plain MicroPython on
+`machine.I2S`): loudness 0 to 100, louder than, a clap, record up to 10 seconds and play it on a sampled output.
+
+- **Boards:** the four ESP32-S3 development boards. The microphone has I2S controller 1, the PDM output 0; the C6 has one only.
+- **Loudness** is in decibels: 0 is about 34 dB (a quiet room), 100 about 94 dB, for a microphone as in its data sheet.
+- **A clap** is a sound that is loud at once and over within an eighth of a second. The program hears only while it asks: a quarter
+  of a second waits for it. After a longer pause what waits is dropped, so a melody the program plays is not taken for a clap, and
+  a program that waits longer than that in its loop misses claps.
+- **A recording** has 8,000 samples a second of 16 bits (16 KB a second) in pieces of 4 KB; when the memory is too small an error
+  says so.
+- **L/R** must be at ground: the blocks listen to the left channel. A pack's link names such pins (`ground` in blocks.json).
+- **In the simulator** (`src/microphone.ts`) `machine.I2S` is a pretend one: an input gives samples as the simulated time makes
+  them and drops the oldest when its buffer is full; an output takes its time and is not heard; it has no `irq`.
+- **What it hears** is chosen in the part's card: a test tone that swells and fades, quiet, a sound file (its first minute, again and
+  again), or the computer's own microphone; and a button claps. The sound sensor (KY-037, KY-038) hears the same: A0 swings
+  around half the supply, D0 is high while it is loud. Nobody has compared D0's direction with a real one, and a program that
+  waits for D0 with an interrupt gets none.
+- **The computer's microphone** is on only while a program runs whose microphone is set to it, with a note that says so; Stop
+  or leaving the tab lets it go. It needs https or localhost and the speed 1x. Its sound goes to the simulator's worker and
+  nowhere else, and nothing of it, nor of a sound file, is in the project.
 
 ## Built: the 3D view and the constructor (2026-12-29)
 

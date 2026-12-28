@@ -915,6 +915,26 @@
         "gui.simulation.dark.power": "{name} sigue apagada: no recibe corriente. Conecta VCC a 3V3 y GND a GND.",
         "gui.simulation.dark.swapped": "{name} sigue apagada: SDA y SCL están cambiados.",
         "gui.simulation.dark.unwired": "{name} sigue apagada: SDA o SCL no está conectado a la placa.",
+        "gui.simulation.deaf.channel": "{name} no oye nada: conecta L/R a GND.",
+        "gui.simulation.deaf.idle": "El programa no usa {name}. Usa el bloque que lo prepara.",
+        "gui.simulation.deaf.pins": "{name} no oye nada: el programa usa otros pines, no SCK {sck}, WS {ws} y SD {sd}.",
+        "gui.simulation.deaf.power": "{name} no oye nada: no tiene alimentación. Conecta VDD a 3V3 y GND a GND.",
+        "gui.simulation.deaf.unwired": "{name} no oye nada: SCK, WS o SD no está conectado a la placa.",
+        "gui.simulation.hears.choose": "Elegir un archivo…",
+        "gui.simulation.hears.clap": "Dar una palmada",
+        "gui.simulation.hears.file": "Un archivo de sonido",
+        "gui.simulation.hears.level": "Volumen en {name}",
+        "gui.simulation.hears.live": "Mi micrófono",
+        "gui.simulation.hears.noSound": "Este archivo no es un sonido que el navegador pueda reproducir.",
+        "gui.simulation.hears.quiet": "Silencio",
+        "gui.simulation.hears.source": "Lo que oye {name}",
+        "gui.simulation.hears.tone": "Tono de prueba",
+        "gui.simulation.live.asking": "Permite que el navegador use tu micrófono.",
+        "gui.simulation.live.insecure": "Tu micrófono solo funciona en una página con https o en localhost.",
+        "gui.simulation.live.missing": "No se encuentra ningún micrófono, o lo usa otro programa.",
+        "gui.simulation.live.on": "Tu micrófono está encendido. El sonido no sale de este navegador ni se guarda. Con «Detener» se apaga.",
+        "gui.simulation.live.refused": "El navegador no permite usar el micrófono. Puedes cambiarlo en los ajustes junto a la barra de direcciones.",
+        "gui.simulation.live.speed": "Tu micrófono solo se oye a la velocidad {speed}.",
         "gui.simulation.sound.current": "{name} pide más corriente de la que da un pin: un pin de verdad se dañaría. Usa un amplificador o un transistor.",
         "gui.simulation.sound.speed": "Solo hay sonido a la velocidad {speed}.",
         "gui.simulation.sound.unwired": "{name} no suena: hay que conectar sus dos extremos."
@@ -968,7 +988,8 @@
         "RX goes to the other part's TX.": "RX va al TX del otro componente.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK va a SCK, MOSI a MOSI y MISO a MISO en cada componente SPI.",
         "Every SPI part needs a CS pin of its own.": "Cada componente SPI necesita su propio pin CS.",
-        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "{a} perdió su cable al cambiar de placa: estaba en {was} de la {board}. Vuelve a conectarlo."
+        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "{a} perdió su cable al cambiar de placa: estaba en {was} de la {board}. Vuelve a conectarlo.",
+        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "SCK, WS y SD de un micrófono I2S van cada uno a un pin propio."
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "el pin {value} no existe en esta placa: {choices}",
@@ -1949,6 +1970,14 @@
         "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "960 KB para archivos, y LVGL para una pantalla que conectes a la placa. El firmware nuevo necesita el cable USB.",
         "Wireless updates": "Actualizaciones sin cable",
         "Standard": "Estándar",
-        "Wi-Fi SSID": "SSID de la Wi-Fi"
+        "Wi-Fi SSID": "SSID de la Wi-Fi",
+        "An INMP441 I2S microphone: how loud it is, a clap, and a recording of up to 10 seconds that a sound output plays.": "Un micrófono I2S INMP441: el volumen, una palmada y una grabación de hasta 10 segundos que reproduce una salida de sonido.",
+        "Microphone (INMP441)": "Micrófono (INMP441)",
+        "set up microphone SD [SD] SCK [SCK] WS [WS]": "preparar micrófono SD [SD] SCK [SCK] WS [WS]",
+        "microphone loudness": "volumen del micrófono",
+        "microphone louder than [LEVEL]?": "¿volumen del micrófono mayor que [LEVEL]?",
+        "clap heard?": "¿se oyó una palmada?",
+        "record [SECONDS] seconds": "grabar [SECONDS] segundos",
+        "play recording until done": "reproducir la grabación hasta que termine"
     }
 }

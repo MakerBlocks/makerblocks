@@ -26,12 +26,13 @@ const world = {
 const now = () => 1500;
 const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
 const show = props => {
-    const handlers = Object.fromEntries(['onAssembly', 'onChooseBoard', 'onIn3d', 'onPause', 'onRedo', 'onRun',
+    const handlers = Object.fromEntries(['onAssembly', 'onChooseBoard', 'onFeed', 'onIn3d', 'onPause', 'onRedo', 'onRun',
         'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<SimulationTab
         boardName="DevKit"
         circuit={buildCircuit('esp32-s3-devkitc-1', null)}
         isIn3d={false}
+        microphone="off"
         missing={[]}
         now={now}
         problems={[]}
@@ -127,6 +128,38 @@ describe('the Simulation tab', () => {
         const failed = show({view: Object.assign({}, view, {status: 'ended', text: 'one\n', error: 'NameError'})});
         expect(failed.getByTestId('simulation-console').textContent).toBe('one\nNameError');
         expect(failed.getByTestId('simulation-status').textContent).toBe('The program stopped with an error');
+    });
+
+    test('a microphone: what it hears, a clap, why it hears nothing, and the sign of the real one', () => {
+        const wires = {SCK: 'IO5', WS: 'IO4', SD: 'IO6'};
+        const pins = Object.fromEntries(Object.entries(wires).map(([pin, pad]) =>
+            [pin, {gpio: Number(pad.slice(2)), ohms: 0}]));
+        const circuit = Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {
+            devices: [{id: 'm', module: 'inmp441', name: 'Mic', is: 'microphone', settings: {}, pins}]
+        });
+        const heard = state => Object.assign({}, view, {status: 'running', states: {m: state}});
+        const {getByTestId, queryByTestId, handlers, unmount} = show({
+            circuit, view: heard({source: 'tone', level: 40, why: 'idle'})
+        });
+        expect(getByTestId('simulation-level').getAttribute('value')).toBe('40');
+        expect(queryByTestId('simulation-circuit-note')).toBeNull();
+        fireEvent.click(getByTestId('simulation-clap'));
+        expect(handlers.onFeed).toHaveBeenCalledWith('m', {clap: true});
+        expect(getByTestId('simulation-hears').value).toBe('tone');
+        fireEvent.change(getByTestId('simulation-hears'), {target: {value: 'live'}});
+        expect(handlers.onSet).toHaveBeenCalledWith('m', {source: 'live'});
+        unmount();
+        const note = props => {
+            const shown = show(Object.assign({circuit}, props));
+            const text = shown.queryAllByTestId('simulation-circuit-note').map(({textContent}) => textContent);
+            shown.unmount();
+            return text;
+        };
+        expect(note({view: heard({source: 'tone', why: 'pins'})})).toEqual([
+            'Mic hears nothing: the program uses other pins than SCK IO5, WS IO4 and SD IO6.'
+        ]);
+        expect(note({view: heard({source: 'live', why: null}), microphone: 'on'})[0]).toMatch(/^Your microphone is on/);
+        expect(note({microphone: 'on', speed: 2})[1]).toBe('Your microphone is heard at the speed 1× only.');
     });
 
     test('3D is a choice; without WebGL the parts are flat, and a note says why', async () => {

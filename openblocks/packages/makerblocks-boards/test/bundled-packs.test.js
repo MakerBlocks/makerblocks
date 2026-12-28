@@ -107,6 +107,21 @@ describe('loadBundledPacks', () => {
     }
   })
 
+  test('the microphone pack: its part, L/R to ground, and only blocks of its driver', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-inmp441')
+    const [link] = blocks.parts
+    const parts = bundledPartsFor(getBundledBoard('esp32-s3-devkitc-1').manifest)
+    const part = parts[link.part]
+    expect(part.pack).toBe(pack.id)
+    for (const pin of [...Object.values(link.pins), ...link.ground]) expect(Object.keys(part.pins)).toContain(pin)
+    for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
+      const [, name] = /^i2s_mic\.(\w+)\(/.exec(block.python.code)
+      expect(driver).toContain(`def ${name}(`)
+    }
+    // the sound output has the first I2S controller, so a board needs a second one
+    for (const id of pack.boards) expect(getBundledBoard(id).manifest.mcu).toBe('ESP32-S3')
+  })
+
   test('getBundledPack rejects unknown ids', () => {
     expect(() => getBundledPack('nope')).toThrow(/no bundled pack "nope"/)
   })

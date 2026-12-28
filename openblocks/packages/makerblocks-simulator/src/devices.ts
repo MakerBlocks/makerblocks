@@ -1,3 +1,4 @@
+import { makeSoundSensor, type Ears } from './microphone'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
 import { makeSounder, type Sounds } from './sound'
 import type { DeviceSpec, DeviceState, Reach } from './types'
@@ -12,6 +13,8 @@ export interface Wires {
   volts(reach: Reach): number | null
   /** What the board plays. */
   readonly sound: Sounds
+  /** Its microphones. */
+  readonly ears: Ears
 }
 
 /** The half of a behaviour that runs beside the program. */
@@ -307,4 +310,6 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   servo: makeServo,
   ssd1306: makeScreen,
   sounder: makeSounder,
+  microphone: (spec, wires) => wires.ears.microphone(spec, wires, isPowered(spec, wires)),
+  'sound-sensor': (spec, wires) => makeSoundSensor(spec, wires, isPowered(spec, wires)),
 }

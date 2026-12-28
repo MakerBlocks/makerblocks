@@ -10,8 +10,10 @@ import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
 import CircuitNotes from './circuit-notes.jsx';
+import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
+import {HEARING} from '../../lib/simulation/use-microphone';
 import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
 
@@ -149,7 +151,7 @@ LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, sound, states, onClose, onSet}) => {
+const DeviceCard = ({device, module, now, sound, states, onClose, onFeed, onSet}) => {
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const extent = extentOf(MODULES[module]);
@@ -206,6 +208,12 @@ const DeviceCard = ({device, module, now, sound, states, onClose, onSet}) => {
                     sound={sound}
                     state={state}
                 /> : null}
+                {HEARING.includes(device.is) ? <MicrophoneCard
+                    device={device}
+                    state={state}
+                    onFeed={onFeed}
+                    onSet={onSet}
+                /> : null}
             </div>
         </section>
     );
@@ -216,6 +224,7 @@ DeviceCard.propTypes = {
     now: PropTypes.func.isRequired,
     /** Closes the card, where it can be closed */
     onClose: PropTypes.func,
+    onFeed: PropTypes.func.isRequired,
     onSet: PropTypes.func.isRequired,
     sound: SOUND.isRequired,
     states: PropTypes.objectOf(PropTypes.object).isRequired
@@ -414,8 +423,9 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onChooseBoard, onIn3d, onPause, onRedo,
-        onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view, world} = props;
+    const {boardName, circuit, isIn3d, isRealtimeMode, microphone, missing, now, onAssembly, onChooseBoard, onFeed,
+        onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view,
+        world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -585,6 +595,7 @@ const SimulationTab = props => {
                                 sound={sound}
                                 states={view.states}
                                 onClose={handleToggleCard}
+                                onFeed={onFeed}
                                 onSet={onSet}
                             />
                         ))}
@@ -614,6 +625,7 @@ const SimulationTab = props => {
                             now={now}
                             sound={sound}
                             states={view.states}
+                            onFeed={onFeed}
                             onSet={onSet}
                         />
                     ))}
@@ -638,6 +650,7 @@ const SimulationTab = props => {
                 />
                 <CircuitNotes
                     circuit={circuit}
+                    microphone={microphone}
                     speed={speed}
                     view={view}
                 />
@@ -662,11 +675,15 @@ SimulationTab.propTypes = {
     }),
     isIn3d: PropTypes.bool.isRequired,
     isRealtimeMode: PropTypes.bool,
+    /** The computer's own microphone (`useMicrophone`) */
+    microphone: PropTypes.string.isRequired,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
     now: PropTypes.func.isRequired,
     /** Something was moved or built: the new assembly */
     onAssembly: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    /** Gives a device something for a moment */
+    onFeed: PropTypes.func.isRequired,
     onIn3d: PropTypes.func.isRequired,
     onPause: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,

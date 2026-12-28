@@ -19,4 +19,4 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 `npm run build`, `npm test` and `npm run lint` as in the other packages.
 
 A board is added in `scripts/bundle-boards.mjs`, `SIMULATED_BOARDS` and `modules/<board id>.yaml`. Boards with a screen of their own
-are not simulated yet. Wi-Fi, Bluetooth and sound do nothing: their modules are the stand-ins of the firmware's tests.
+are not simulated yet. Wi-Fi and Bluetooth do nothing: their modules are the stand-ins of the firmware's tests.

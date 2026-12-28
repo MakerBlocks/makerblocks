@@ -720,6 +720,8 @@ export interface PartLink {
   pins?: Record<string, string>
   /** Arguments of `pins` that may be `None`: the part's pin is wired to the part's supply then, or it has no such pin. */
   supply?: string[]
+  /** The part's pins that are wired to ground with it: one that chooses how the part works, as an I2S microphone's L/R. */
+  ground?: string[]
 }
 
 /** A `blocks.json` as written (may reference shared block sets). */
@@ -786,7 +788,7 @@ export interface BoardApi {
 }
 
 /** The buses a pack peripheral can sit on. */
-export type PackBus = 'i2c' | 'onewire' | 'gpio' | 'spi' | 'uart'
+export type PackBus = 'i2c' | 'onewire' | 'gpio' | 'spi' | 'uart' | 'i2s'
 
 export interface PackIdRegister {
   reg: number | string

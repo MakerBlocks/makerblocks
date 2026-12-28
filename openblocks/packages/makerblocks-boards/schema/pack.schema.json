@@ -93,7 +93,7 @@
             "type": "string"
           },
           "bus": {
-            "enum": ["i2c", "onewire", "gpio", "spi", "uart"]
+            "enum": ["i2c", "onewire", "gpio", "spi", "uart", "i2s"]
           },
           "addresses": {
             "type": "array",

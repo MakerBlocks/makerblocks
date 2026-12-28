@@ -708,7 +708,8 @@ one the pack has one such part. `params` maps arguments to the part's number par
 address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL, or the SPI bus its SCK and MOSI,
 are wired to, `pins` to its pins. `supply` lists the arguments of `pins` that may be `None`: that pin of the part is
 wired to its supply then. `alternatives` lists other parts the same block sets up (an older revision, which may lack
-a `supply` pin), and `variant` is the argument that chooses between them (its menu's values are the part ids). The editor keeps the block and the part in step, and greys out blocks that name a part no running
+a `supply` pin), and `variant` is the argument that chooses between them (its menu's values are the part ids). `ground` lists pins of the part
+that are wired to ground with it (a pin that chooses how the part works, as L/R of an I2S microphone). The editor keeps the block and the part in step, and greys out blocks that name a part no running
 setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
 
 Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block

@@ -36,7 +36,8 @@ const viewAfter = (view, messages) => {
  * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
  * floating}`), `speed`, `now()` the simulated time in milliseconds, and `run({circuit, program, files})`, `stop()`,
- * `pause(paused)`, `setSpeed(speed)`, `set(device, change)`
+ * `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and `feed(device, change)` for what lasts a moment: it is
+ * neither shown nor there in the next run
  */
 const useSimulation = sound => {
     const [view, setView] = useState(NOTHING_YET);
@@ -120,12 +121,16 @@ const useSimulation = sound => {
         }));
     }, []);
 
+    const feed = useCallback((device, change) => {
+        if (simulation.current) simulation.current.send({do: 'set', device, change});
+    }, []);
+
     useEffect(() => () => {
         if (simulation.current) simulation.current.stop();
         if (frame.current !== null) cancelAnimationFrame(frame.current);
     }, []);
 
-    return {view, speed, now, run, stop, pause, setSpeed, set};
+    return {view, speed, now, run, stop, pause, setSpeed, set, feed};
 };
 
 export {useSimulation as default, viewAfter};

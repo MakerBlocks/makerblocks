@@ -25,6 +25,7 @@ const PART_LINK_KEYS = [
   'bus',
   'pins',
   'supply',
+  'ground',
 ]
 const PIN_PROVIDER_KEYS = ['write', 'read', 'setup', 'imports']
 const PIN_ACCESS_KEYS = ['pin', 'does', 'level']
@@ -255,6 +256,9 @@ function checkPartLinks(c: Checker, value: unknown, categories: unknown[]): void
     c.array(`${path}.supply`, link.supply, false)?.forEach((name, j) => {
       if (typeof name !== 'string' || !Object.hasOwn(link.pins ?? {}, name))
         c.fail(`${path}.supply[${j}]`, 'expected an argument in "pins"')
+    })
+    c.array(`${path}.ground`, link.ground, false)?.forEach((pin, j) => {
+      c.string(`${path}.ground[${j}]`, pin)
     })
     // The key names the part among several, so it must be something the part is told apart by.
     if (typeof link.key === 'string') {

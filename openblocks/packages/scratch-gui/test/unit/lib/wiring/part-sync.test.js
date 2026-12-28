@@ -350,6 +350,30 @@ describe('the other packs with a setup block', () => {
     });
 });
 
+describe('a part with a pin that chooses how it works: the I2S microphone', () => {
+    test('its block places it wired, L/R to ground too; a wire to another pin changes the block', () => {
+        const s3 = getBundledBoard('esp32-s3-devkitc-1');
+        const pack = getBundledPack('drv-inmp441');
+        const [mic] = linksOf([{id: pack.id, blocks: pack.blocks}], s3.manifest.deviceId);
+        const empty = {version: 1, parts: [{id: 'board', part: s3.id, name: 'S3', x: 0, y: 0}], wires: []};
+        const on = {catalogue: bundledPartsFor(s3.manifest), manifest: s3.manifest, enabledI2c: {}, graveyard: new Map()};
+        const block = {id: 'm1', link: mic, active: true, values: {SD: '6', SCK: '5', WS: '4'}};
+        const next = diagramForBlocks(empty, on, new Map(), [block]);
+        const {id, part} = next.parts.find(p => p.block === 'm1');
+        expect(part).toBe('inmp441');
+        const wires = wiresOf(next, id);
+        expect(wires).toHaveLength(6);
+        ['3V3 VDD', 'GND GND', 'GND LR', 'IO6 SD', 'IO5 SCK', 'IO4 WS'].forEach(pair => {
+            const [pad, pin] = pair.split(' ');
+            expect(wires).toContain(`board:${pad} ${id}:${pin}`);
+        });
+        const moved = Object.assign({}, next, {wires: next.wires.map(w => JSON.parse(
+            JSON.stringify(w).replace('board:IO6', 'board:IO7')))});
+        expect(blockChangesForDiagram(next, moved, on, [mic], [block]))
+            .toEqual([{type: 'set', block: 'm1', values: {SD: '7'}}]);
+    });
+});
+
 describe('an SPI part: the e-Paper Driver HAT', () => {
     const s3 = getBundledBoard('esp32-s3-devkitc-1');
     const pack = getBundledPack('drv-epaper');

@@ -68,6 +68,7 @@ describe('bundled parts', () => {
       'hex-inverter',
       'ht16k33',
       'inductor',
+      'inmp441',
       'ir-receiver',
       'ir-transmitter',
       'joystick-module',
@@ -313,6 +314,23 @@ describe('parts the pin blocks drive', () => {
     expect(checkConnection(bt, parts, rules, { from: 'p:TXD', to: 'board:P1' }).verdicts[0].code).toBe(
       'NO-CAPABILITY',
     )
+  })
+
+  test('the I2S microphone: its wires go to any pin, L/R must be joined, 5 V is refused', () => {
+    const wires = [
+      ['p:SD', 'board:IO6'],
+      ['p:SCK', 'board:IO5'],
+      ['p:WS', 'board:IO4'],
+    ]
+    const S3 = 'esp32-s3-devkitc-1'
+    const powered = (more) => onBoard('inmp441', '3V3', [...wires, ...more], S3, ['VDD', 'GND'])
+    expect(found(powered([['p:LR', 'board:GND']]))).toEqual([])
+    expect(found(powered([]))).toEqual(['MUST-CONNECT'])
+    const onFive = checkConnection(onBoard('inmp441', '3V3', [], S3, ['GND', 'GND']), parts, rules, {
+      from: 'p:VDD',
+      to: 'board:5V',
+    })
+    expect(onFive.allowed).toBe(false)
   })
 
   test('a module with two outputs works with either one wired; the relay works with its contacts open', () => {

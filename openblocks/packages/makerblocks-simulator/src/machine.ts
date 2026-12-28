@@ -1,5 +1,6 @@
 import { Clock } from './clock'
 import { BEHAVIOURS, type Device } from './devices'
+import { Ears } from './microphone'
 import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
 
@@ -33,6 +34,8 @@ export class Machine {
   readonly sound = new Sounds({ now: () => this.clock.now(), speed: () => this.clock.speed }, () => {
     if (!this.#events.includes(SOUND_EVENT)) this.#events.push(SOUND_EVENT)
   })
+  /** The microphones, and what they hear. */
+  readonly ears = new Ears(() => this.clock.now())
   readonly #devices = new Map<string, Device>()
   readonly #wiredTo = new Map<number, Device[]>()
   readonly #pins = new Map<number, PinState>()
@@ -51,7 +54,8 @@ export class Machine {
   constructor(circuit: Circuit, speed = 1) {
     this.clock = new Clock(speed)
     this.#pulls = circuit.pulls
-    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach), sound: this.sound }
+    const { ears, sound } = this
+    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach), sound, ears }
     for (const spec of circuit.devices) {
       const device = BEHAVIOURS[spec.is](spec, wires)
       this.#devices.set(spec.id, device)

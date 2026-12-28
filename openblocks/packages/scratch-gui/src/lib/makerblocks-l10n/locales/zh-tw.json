@@ -915,6 +915,26 @@
         "gui.simulation.dark.power": "{name} 沒有顯示：它沒有供電。請把 VCC 接到 3V3，GND 接到 GND。",
         "gui.simulation.dark.swapped": "{name} 沒有顯示：SDA 和 SCL 接反了。",
         "gui.simulation.dark.unwired": "{name} 沒有顯示：SDA 或 SCL 沒有接到開發板。",
+        "gui.simulation.deaf.channel": "{name} 什麼也聽不到：請把 L/R 接到 GND。",
+        "gui.simulation.deaf.idle": "程式沒有使用 {name}。請使用設定它的積木。",
+        "gui.simulation.deaf.pins": "{name} 什麼也聽不到：程式使用的腳位不是 SCK {sck}、WS {ws} 和 SD {sd}。",
+        "gui.simulation.deaf.power": "{name} 什麼也聽不到：它沒有供電。請把 VDD 接到 3V3，GND 接到 GND。",
+        "gui.simulation.deaf.unwired": "{name} 什麼也聽不到：SCK、WS 或 SD 沒有接到開發板。",
+        "gui.simulation.hears.choose": "選擇檔案…",
+        "gui.simulation.hears.clap": "拍手",
+        "gui.simulation.hears.file": "聲音檔案",
+        "gui.simulation.hears.level": "{name} 處的響度",
+        "gui.simulation.hears.live": "我的麥克風",
+        "gui.simulation.hears.noSound": "瀏覽器無法播放這個檔案。",
+        "gui.simulation.hears.quiet": "安靜",
+        "gui.simulation.hears.source": "{name} 聽到的聲音",
+        "gui.simulation.hears.tone": "測試音",
+        "gui.simulation.live.asking": "請允許瀏覽器使用你的麥克風。",
+        "gui.simulation.live.insecure": "只有在 https 或 localhost 的頁面上才能使用你的麥克風。",
+        "gui.simulation.live.missing": "找不到麥克風，或者它正被其他程式使用。",
+        "gui.simulation.live.on": "你的麥克風已開啟。聲音只留在這個瀏覽器裡，不會被儲存。點選「停止」即可關閉。",
+        "gui.simulation.live.refused": "瀏覽器沒有允許使用麥克風。你可以在網址列旁的設定裡更改。",
+        "gui.simulation.live.speed": "只有在 {speed} 速度下才能聽到你的麥克風。",
         "gui.simulation.sound.current": "{name} 需要的電流超過腳位能提供的：真實的腳位會損壞。請使用放大器或電晶體。",
         "gui.simulation.sound.speed": "只有在 {speed} 速度下才有聲音。",
         "gui.simulation.sound.unwired": "{name} 沒有聲音：兩端都必須接上。"
@@ -968,7 +988,8 @@
         "RX goes to the other part's TX.": "RX 接另一個元件的 TX。",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每個 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
         "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。",
-        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更換開發板時 {a} 的導線斷開了：它原本接在 {board} 的 {was}。請重新連接。"
+        "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更換開發板時 {a} 的導線斷開了：它原本接在 {board} 的 {was}。請重新連接。",
+        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "I2S 麥克風的 SCK、WS 和 SD 各接一個單獨的腳位。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "這塊開發板上沒有腳位 {value}：{choices}",
@@ -1949,6 +1970,14 @@
         "960 KB for files, and LVGL for a screen you wire to the board. New firmware needs the USB cable.": "有 960 KB 的檔案空間，並帶有 LVGL，可用於接在開發板上的螢幕。新韌體需要 USB 線。",
         "Wireless updates": "無線更新",
         "Standard": "標準",
-        "Wi-Fi SSID": "Wi-Fi SSID"
+        "Wi-Fi SSID": "Wi-Fi SSID",
+        "An INMP441 I2S microphone: how loud it is, a clap, and a recording of up to 10 seconds that a sound output plays.": "INMP441 I2S 麥克風：測量響度、辨識拍手，並錄下最長 10 秒的聲音，由聲音輸出播放。",
+        "Microphone (INMP441)": "麥克風（INMP441）",
+        "set up microphone SD [SD] SCK [SCK] WS [WS]": "設定麥克風 SD [SD] SCK [SCK] WS [WS]",
+        "microphone loudness": "麥克風響度",
+        "microphone louder than [LEVEL]?": "麥克風響度大於 [LEVEL]？",
+        "clap heard?": "聽到拍手？",
+        "record [SECONDS] seconds": "錄音 [SECONDS] 秒",
+        "play recording until done": "播放錄音直到結束"
     }
 }

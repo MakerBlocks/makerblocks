@@ -1,6 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: what the Simulation tab says about single parts of the circuit (docs/design-simulation.md):
- * why a screen stays dark, and why a buzzer or loudspeaker is not heard.
+ * why a screen stays dark, a loudspeaker is not heard or a microphone hears nothing, and that the computer's own
+ * microphone is on.
  */
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -60,22 +61,89 @@ const soundMessages = defineMessages({
     }
 });
 
+const deafMessages = defineMessages({
+    power: {
+        id: 'gui.simulation.deaf.power',
+        defaultMessage: '{name} hears nothing: it has no power. Connect VDD to 3V3 and GND to GND.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    unwired: {
+        id: 'gui.simulation.deaf.unwired',
+        defaultMessage: '{name} hears nothing: SCK, WS or SD is not wired to the board.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    channel: {
+        id: 'gui.simulation.deaf.channel',
+        defaultMessage: '{name} hears nothing: connect L/R to GND.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound'
+    },
+    pins: {
+        id: 'gui.simulation.deaf.pins',
+        defaultMessage: '{name} hears nothing: the program uses other pins than SCK {sck}, WS {ws} and SD {sd}.',
+        description: 'Note on the Simulation tab: why a microphone gives the program no sound. sck, ws, sd: its pins'
+    },
+    idle: {
+        id: 'gui.simulation.deaf.idle',
+        defaultMessage: 'The program does not use {name}. Use the block that sets it up.',
+        description: 'Note on the Simulation tab about a microphone the program never read'
+    }
+});
+
+const liveMessages = defineMessages({
+    asking: {
+        id: 'gui.simulation.live.asking',
+        defaultMessage: 'Allow the browser to use your microphone.',
+        description: 'Note on the Simulation tab while the browser asks for the microphone of the computer'
+    },
+    on: {
+        id: 'gui.simulation.live.on',
+        defaultMessage: 'Your microphone is on. The sound stays in this browser and is not saved. ' +
+            'Stop switches it off.',
+        description: 'Note on the Simulation tab while a simulated microphone hears the microphone of the computer. ' +
+            'Stop: the button that ends the program'
+    },
+    refused: {
+        id: 'gui.simulation.live.refused',
+        defaultMessage: 'The browser does not allow the microphone. You can change that beside the address bar.',
+        description: 'Note on the Simulation tab after the person or the browser refused the microphone'
+    },
+    missing: {
+        id: 'gui.simulation.live.missing',
+        defaultMessage: 'There is no microphone, or another program uses it.',
+        description: 'Note on the Simulation tab when the microphone of the computer cannot be opened'
+    },
+    insecure: {
+        id: 'gui.simulation.live.insecure',
+        defaultMessage: 'Your microphone works on a page with https or on localhost only.',
+        description: 'Note on the Simulation tab on a page where browsers give no microphone'
+    },
+    speed: {
+        id: 'gui.simulation.live.speed',
+        defaultMessage: 'Your microphone is heard at the speed {speed} only.',
+        description: 'Note on the Simulation tab while the program runs slower or faster. speed: "1×"'
+    }
+});
+
 const pinName = reach => (reach && 'gpio' in reach ? `IO${reach.gpio}` : '–');
 
 /**
- * Why a screen shows nothing, once that is known: a program may take its time to switch one on.
- * @param {object} state - the screen's state
+ * Why a screen shows or a microphone hears nothing, once that is known: a program may take its time to set one up.
+ * @param {object} state - the part's state
  * @param {string} status - `status` of the run
- * @returns {?string} a key of darkMessages
+ * @returns {?string} a key of darkMessages or deafMessages
  */
-const darkReason = (state, status) => {
+const lateReason = (state, status) => {
     if (!state || state.on || !state.why || status === 'stopped') return null;
     return state.why === 'idle' && status !== 'ended' ? null : state.why;
 };
 
-const CircuitNotes = ({circuit, speed, view}) => {
+const CircuitNotes = ({circuit, microphone, speed, view}) => {
     const intl = useIntl();
     const notes = [];
+    if (microphone !== 'off') notes.push(intl.formatMessage(liveMessages[microphone]));
+    if (microphone === 'on' && speed !== 1) {
+        notes.push(intl.formatMessage(liveMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
+    }
     if (speed !== 1 && circuit.devices.some(({is}) => is === 'sounder')) {
         notes.push(intl.formatMessage(soundMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
     }
@@ -84,8 +152,19 @@ const CircuitNotes = ({circuit, speed, view}) => {
         if (is === 'sounder' && state && state.why && view.status !== 'stopped') {
             notes.push(intl.formatMessage(soundMessages[state.why], {name}));
         }
+        if (is === 'microphone') {
+            const deaf = lateReason(state, view.status);
+            if (deaf) {
+                notes.push(intl.formatMessage(deafMessages[deaf], {
+                    name,
+                    sck: pinName(pins.SCK),
+                    ws: pinName(pins.WS),
+                    sd: pinName(pins.SD)
+                }));
+            }
+        }
         if (is !== 'ssd1306') return;
-        const why = darkReason(state, view.status);
+        const why = lateReason(state, view.status);
         if (!why) return;
         notes.push(intl.formatMessage(darkMessages[why], {
             name,
@@ -107,6 +186,8 @@ const CircuitNotes = ({circuit, speed, view}) => {
 };
 CircuitNotes.propTypes = {
     circuit: PropTypes.shape({devices: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    /** The computer's own microphone (`useMicrophone`) */
+    microphone: PropTypes.string.isRequired,
     speed: PropTypes.number.isRequired,
     view: PropTypes.shape({states: PropTypes.objectOf(PropTypes.object), status: PropTypes.string}).isRequired
 };

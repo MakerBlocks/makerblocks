@@ -49,6 +49,7 @@ export async function runProgram(
   })
   micropython.registerJsModule('_sim', machine.python)
   micropython.registerJsModule('_sound', machine.sound.python)
+  micropython.registerJsModule('_mic', machine.ears.python)
   for (const [name, text] of Object.entries({ ...board, ...options.files, 'main.py': options.program })) {
     const folder = name.split('/').slice(0, -1).join('/')
     if (folder) micropython.FS.mkdirTree(`/${folder}`)

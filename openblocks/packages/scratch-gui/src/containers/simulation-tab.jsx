@@ -27,6 +27,7 @@ import {translateText} from '../lib/makerblocks-l10n';
 import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
 import simulationFiles from '../lib/simulation/simulation-files';
 import projectSoundFiles from '../lib/simulation/project-sounds';
+import useMicrophone from '../lib/simulation/use-microphone';
 import useSimulation from '../lib/simulation/use-simulation';
 import useSound from '../lib/simulation/use-sound';
 import {ensureBoard, layoutOf} from '../lib/wiring/diagram';
@@ -106,7 +107,9 @@ const SimulationTab = props => {
     const [missing, setMissing] = useState(NONE);
     const [refused, setRefused] = useState(null);
     const sound = useSound();
-    const {view, speed, now, run, stop, pause, setSpeed, set} = useSimulation(sound.player);
+    const simulation = useSimulation(sound.player);
+    const {view, speed, now, run, stop, pause, setSpeed, set, feed} = simulation;
+    const microphone = useMicrophone(circuit, simulation);
     const runAsked = useRef(0);
     const handleRun = useCallback(() => {
         // What stops an upload stops a run: a block whose part has no wire to the board has no pin to use.
@@ -135,6 +138,7 @@ const SimulationTab = props => {
             circuit={circuit}
             isIn3d={isIn3d}
             isRealtimeMode={isRealtimeMode}
+            microphone={microphone}
             missing={missing}
             now={now}
             problems={problems}
@@ -145,6 +149,7 @@ const SimulationTab = props => {
             world={world}
             onAssembly={onAssembly}
             onChooseBoard={onChooseBoard}
+            onFeed={feed}
             onIn3d={setIsIn3d}
             onPause={pause}
             onRedo={onRedo}

@@ -92,6 +92,7 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
       'drv-bme280',
       'drv-dht',
       'drv-epaper',
+      'drv-inmp441',
       'drv-sht3x',
       'drv-ssd1306',
       'drv-vl53l0x',

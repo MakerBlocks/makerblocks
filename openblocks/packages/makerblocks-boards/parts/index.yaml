@@ -71,8 +71,8 @@ groups:
     parts: [force-sensing-resistor, flex-sensor, ntc-thermistor, reed-switch, hall-sensor-a3144]
   - id: lights-and-sound
     name: Lights and sound
-    description: Colour light and a loudspeaker.
-    parts: [rgbled, speaker]
+    description: Colour light, a loudspeaker and a microphone.
+    parts: [rgbled, speaker, inmp441]
   - id: power
     name: Batteries and regulators
     description: Power for a circuit away from USB, and steady voltages from it.
@@ -161,7 +161,7 @@ i18n:
         description: 'Sensoren aus einem einzigen Bauteil, gelesen an einem Pin mit einem Widerstand.'
       lights-and-sound:
         name: 'Licht und Ton'
-        description: 'Farbiges Licht und ein Lautsprecher.'
+        description: 'Farbiges Licht, ein Lautsprecher und ein Mikrofon.'
       power:
         name: 'Batterien und Spannungsregler'
         description: 'Strom für eine Schaltung ohne USB und stabile Spannungen daraus.'
@@ -216,7 +216,7 @@ i18n:
         description: 'Sensores de una sola pieza, que se leen en un pin con una resistencia.'
       lights-and-sound:
         name: 'Luz y sonido'
-        description: 'Luz de colores y un altavoz.'
+        description: 'Luz de colores, un altavoz y un micrófono.'
       power:
         name: 'Pilas y reguladores'
         description: 'Alimentación para un circuito lejos del USB y tensiones estables a partir de ella.'
@@ -271,7 +271,7 @@ i18n:
         description: '部品1つだけのセンサーで、抵抗といっしょにピンで読みます。'
       lights-and-sound:
         name: '光と音'
-        description: 'カラーの光とスピーカーです。'
+        description: 'カラーの光、スピーカー、マイクです。'
       power:
         name: '電池とレギュレーター'
         description: 'USBなしで回路を動かす電源と、そこから作る安定した電圧です。'
@@ -326,7 +326,7 @@ i18n:
         description: '부품 하나로 된 센서로, 저항과 함께 핀으로 읽어요.'
       lights-and-sound:
         name: '빛과 소리'
-        description: '색깔 빛과 스피커예요.'
+        description: '색깔 빛, 스피커, 마이크예요.'
       power:
         name: '배터리와 레귤레이터'
         description: 'USB 없이 회로를 움직이는 전원과, 거기서 만드는 안정된 전압이에요.'
@@ -381,7 +381,7 @@ i18n:
         description: '只有一个元件的传感器，配合电阻用引脚读取。'
       lights-and-sound:
         name: '灯光和声音'
-        description: '彩色灯光和扬声器。'
+        description: '彩色灯光、扬声器和麦克风。'
       power:
         name: '电池和稳压器'
         description: '脱离 USB 给电路供电，并由此得到稳定的电压。'
@@ -437,7 +437,7 @@ i18n:
         description: '只有一個元件的感測器，搭配電阻用腳位讀取。'
       lights-and-sound:
         name: '燈光和聲音'
-        description: '彩色燈光和喇叭。'
+        description: '彩色燈光、喇叭和麥克風。'
 
       power:
         name: '電池和穩壓器'

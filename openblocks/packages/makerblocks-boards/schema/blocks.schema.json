@@ -113,6 +113,11 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "Arguments of pins that may be None: the part's pin is wired to the part's supply then."
+          },
+          "ground": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The part's pins that are wired to ground with it (a pin that chooses how the part works)."
           }
         }
       }
