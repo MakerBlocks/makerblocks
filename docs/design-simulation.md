@@ -228,6 +228,8 @@ The INMP441, the usual I2S microphone board, is a part (`inmp441`) with blocks (
   or leaving the tab lets it go. It needs https or localhost and the speed 1x. Its sound goes to the simulator's worker and
   nowhere else, and nothing of it, nor of a sound file, is in the project.
 
+An example with the OLED, the microphone and a buzzer is in `docs/examples/simulator`.
+
 ## Built: the 3D view and the constructor (2026-12-29)
 
 `src/assembly.ts` of the package says where everything is (no drawing, tested without a browser); `lib/simulation/world-scene.js`
