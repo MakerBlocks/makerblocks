@@ -1,6 +1,6 @@
 /**
  * OpenBlock / MakerBlocks: what the Simulation tab says about single parts of the circuit (docs/design-simulation.md):
- * why a screen stays dark.
+ * why a screen stays dark, and why a buzzer or loudspeaker is not heard.
  */
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -41,6 +41,25 @@ const darkMessages = defineMessages({
     }
 });
 
+const soundMessages = defineMessages({
+    unwired: {
+        id: 'gui.simulation.sound.unwired',
+        defaultMessage: '{name} is silent: both of its ends must be connected.',
+        description: 'Note on the Simulation tab about a buzzer or loudspeaker'
+    },
+    current: {
+        id: 'gui.simulation.sound.current',
+        defaultMessage: '{name} takes more current than a pin can give: a real pin would be damaged. ' +
+            'Use an amplifier or a transistor.',
+        description: 'Note on the Simulation tab about a loudspeaker wired straight to a pin'
+    },
+    speed: {
+        id: 'gui.simulation.sound.speed',
+        defaultMessage: 'There is sound at the speed {speed} only.',
+        description: 'Note on the Simulation tab while a circuit with a buzzer runs slower or faster. speed: "1×"'
+    }
+});
+
 const pinName = reach => (reach && 'gpio' in reach ? `IO${reach.gpio}` : '–');
 
 /**
@@ -54,12 +73,19 @@ const darkReason = (state, status) => {
     return state.why === 'idle' && status !== 'ended' ? null : state.why;
 };
 
-const CircuitNotes = ({circuit, view}) => {
+const CircuitNotes = ({circuit, speed, view}) => {
     const intl = useIntl();
     const notes = [];
+    if (speed !== 1 && circuit.devices.some(({is}) => is === 'sounder')) {
+        notes.push(intl.formatMessage(soundMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
+    }
     circuit.devices.forEach(({id, is, name, pins, settings}) => {
+        const state = view.states[id];
+        if (is === 'sounder' && state && state.why && view.status !== 'stopped') {
+            notes.push(intl.formatMessage(soundMessages[state.why], {name}));
+        }
         if (is !== 'ssd1306') return;
-        const why = darkReason(view.states[id], view.status);
+        const why = darkReason(state, view.status);
         if (!why) return;
         notes.push(intl.formatMessage(darkMessages[why], {
             name,
@@ -81,6 +107,7 @@ const CircuitNotes = ({circuit, view}) => {
 };
 CircuitNotes.propTypes = {
     circuit: PropTypes.shape({devices: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    speed: PropTypes.number.isRequired,
     view: PropTypes.shape({states: PropTypes.objectOf(PropTypes.object), status: PropTypes.string}).isRequired
 };
 

@@ -171,7 +171,7 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 `containers/simulation-tab.jsx`, `lib/simulation`) shows it.
 
 - **Board:** ESP32-S3-DevKitC-1, with its colour light and BOOT button.
-- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen. The tab names the
+- **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen, buzzer, loudspeaker. The tab names the
   wired parts it does not simulate.
 - **Drawing:** each module from above, from its own shape and spots; the 3D view uses the same file.
 - **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
@@ -188,6 +188,21 @@ LVGL, so the compatibility layer has a second `makerblocks_screens` for them tha
 (docs/design-driver-import.md, "Without LVGL"); the blocks that hand the drawing blocks to the OLED are not offered there. When a
 wired screen stays dark, the tab says why: no power, SDA or SCL not wired or swapped, a program on other pins or at another address
 (`src/screen-hint.ts`).
+
+### Sound (2026-12-29)
+
+A passive buzzer and a loudspeaker are heard (`src/sound.ts`, `src/pdm-port.ts`; on the page `lib/simulation/sound.js`):
+
+- **Where it comes from:** the voltage between the two ends. PWM is a square wave of its pitch and duty; a pin switched by hand
+  clicks; the sampled output (`makerblocks_pdm`) queues and plays its buffers at the simulated time, asks the program for more, and
+  makes its own tone. The project's sounds are encoded as for an upload and lie in `/assets/sounds`.
+- **To the page:** the worker works out 48,000 samples a second and sends them in pieces of about 20 ms with their simulated time.
+  The page puts each on the sound card's clock, 80 ms later, so that one ends where the next begins; a piece that comes too late
+  begins anew with a short fade.
+- **Only in real time:** at another speed the tab says so. Pause and Stop are silent at once. Mute is remembered in the browser.
+- **The card** shows the wave and the pitch. A loudspeaker straight on a pin is heard, with a warning of the current.
+- **Left out:** the loudspeaker's own tone colour; transistors and amplifiers between pin and loudspeaker (then it is silent and the
+  tab says that its ends are not connected).
 
 ## Built: the 3D view and the constructor (2026-12-29)
 

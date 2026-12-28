@@ -120,6 +120,43 @@ const typeProgram = async (page, lines) => {
         .fill(lines.join('\n'));
 };
 
+/**
+ * Keep what the page sends to the sound card in `window.__played`: `{at, samples}` per piece.
+ * @param {import('@playwright/test').Page} page - the page, before it is opened
+ * @returns {Promise<void>} once it is set up
+ */
+const recordSound = page => page.addInitScript(() => {
+    window.__played = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (at, ...rest) {
+        if (at) window.__played.push({at, samples: Array.from(this.buffer.getChannelData(0))});
+        return start.call(this, at, ...rest);
+    };
+});
+
+/**
+ * How strong a pitch is in what the page played.
+ * @param {import('@playwright/test').Page} page - the page
+ * @param {number} frequency - in Hz
+ * @returns {Promise<number>} its largest amplitude in 40 ms of sound that follow each other
+ */
+const pitchPlayed = (page, frequency) => page.evaluate(hertz => {
+    const turn = (2 * Math.PI * hertz) / 48000;
+    const samples = window.__played.flatMap(piece => piece.samples);
+    let most = 0;
+    for (let from = 0; from + 1920 <= samples.length; from += 960) {
+        let [re, im] = [0, 0];
+        for (let i = 0; i < 1920; i++) {
+            re += samples[from + i] * Math.cos(turn * i);
+            im += samples[from + i] * Math.sin(turn * i);
+        }
+        most = Math.max(most, Math.hypot(re, im) / 960);
+    }
+    return most;
+}, frequency);
+
 const card = (page, id) => page.locator(`[data-device="${id}"]`);
 
-module.exports = {addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, serveBuild, typeProgram, wire};
+module.exports = {
+    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
+};

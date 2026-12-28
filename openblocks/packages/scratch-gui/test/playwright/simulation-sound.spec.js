@@ -1,11 +1,12 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 const {
-    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, serveBuild, wire
+    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
 } = require('../helpers/simulation-page');
 
 /**
- * OpenBlock / MakerBlocks: what a simulated ESP32-S3-DevKitC-1 shows on a small OLED (docs/design-simulation.md).
+ * OpenBlock / MakerBlocks: what a simulated ESP32-S3-DevKitC-1 shows on a small OLED and plays on a buzzer or loudspeaker
+ * (docs/design-simulation.md).
  */
 
 /** @type {import('http').Server} */
@@ -86,6 +87,83 @@ test.describe('MakerBlocks: an OLED on the simulated DevKitC-1', () => {
         await wire(page, ['ssd1306'], {'ssd1306-1:SDA': 'IO8', 'ssd1306-1:SCL': 'IO9', 'ssd1306-1:GND': 'GND'});
         await page.getByTestId('simulation-run').click();
         await expect(note).toHaveText('ssd1306 1 stays dark: it has no power. Connect VCC to 3V3 and GND to GND.');
+        expect(errors).toEqual([]);
+    });
+});
+
+test.describe('MakerBlocks: the sound of the simulated DevKitC-1', () => {
+    test('a buzzer’s blocks are heard; mute, pause and stop', async ({page}) => {
+        await recordSound(page);
+        const errors = await openEditor(page, server);
+        await chooseDevKit(page);
+        await wire(page, ['buzzer'], {'buzzer-1:SIG': 'IO5', 'buzzer-1:GND': 'GND'});
+        await blocksOf(page, `${D}_buzzer_tone`);
+        const sounds = page.getByTestId('simulation-sound');
+        await typeProgram(page, [
+            'from makerblocks import *',
+            'import buzzer',
+            'buzzer.buzz_tone(5, 440, 300)',
+            'print("first")',
+            'buzzer.buzz_start(5, 1000)'
+        ]);
+        await openTab(page, 'simulation');
+        await expect(sounds).toHaveText('Silent');
+        await page.getByTestId('simulation-run').click();
+        await expect(page.getByTestId('simulation-console')).toContainText('first', {timeout: 20000});
+        await expect(sounds).toHaveText('1000 Hz');
+        await expect.poll(() => pitchPlayed(page, 1000)).toBeGreaterThan(0.3);
+        expect(await pitchPlayed(page, 440)).toBeGreaterThan(0.3);
+        expect(await pitchPlayed(page, 700)).toBeLessThan(0.1);
+
+        // the picture of the sound is not a flat line
+        const isWave = () => card(page, 'buzzer-1').locator('canvas')
+            .evaluate(canvas => {
+                const {data} = canvas.getContext('2d').getImageData(0, 0, canvas.width, 8);
+                return data.some(value => value > 0);
+            });
+        await expect.poll(isWave).toBe(true);
+        const mute = card(page, 'buzzer-1').getByTestId('simulation-mute');
+        await mute.click();
+        await expect(mute).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('simulation-mute').first()).toHaveAttribute('aria-pressed', 'true');
+
+        const count = () => page.evaluate(() => window.__played.length);
+        await page.getByTestId('simulation-pause').click();
+        await expect.poll(isWave).toBe(false);
+        const paused = await count();
+        await page.waitForTimeout(200);
+        expect(await count()).toBe(paused);
+        await page.getByTestId('simulation-pause').click();
+        await expect.poll(count).toBeGreaterThan(paused);
+        await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+        await page.getByTestId('simulation-speed').selectOption('2');
+        await expect(page.getByTestId('simulation-circuit-note')).toHaveText('There is sound at the speed 1× only.');
+        // the tone goes on after the last line, as on a board, until Stop
+        await page.getByTestId('simulation-stop').click();
+        await expect(page.getByTestId('simulation-run')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('a loudspeaker plays a sound of the project', async ({page}) => {
+        await recordSound(page);
+        const errors = await openEditor(page, server);
+        await chooseDevKit(page);
+        await wire(page, ['speaker'], {'speaker-1:P': 'IO5', 'speaker-1:N': 'GND'});
+        const name = await page.evaluate(() =>
+            window.__makerblocksTestHooks.vm.runtime.targets.find(target => !target.isStage).sprite.sounds[0].name);
+        await typeProgram(page, [
+            'from makerblocks import *',
+            'enable_pdm(1, 5)',
+            `sound_play('${name}', True)`,
+            'print("done", time.ticks_ms() > 300)'
+        ]);
+        await openTab(page, 'simulation');
+        await page.getByTestId('simulation-run').click();
+        await expect(page.getByTestId('simulation-sound')).toHaveText('Plays a sound', {timeout: 20000});
+        await expect(page.getByTestId('simulation-circuit-note')).toContainText('takes more current than a pin can give');
+        await expect(page.getByTestId('simulation-console')).toHaveText('done True\n', {timeout: 20000});
+        const loudest = await page.evaluate(() => Math.max(...window.__played.map(({samples}) => Math.max(...samples))));
+        expect(loudest).toBeGreaterThan(0.05);
         expect(errors).toEqual([]);
     });
 });

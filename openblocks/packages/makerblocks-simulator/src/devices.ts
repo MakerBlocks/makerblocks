@@ -1,4 +1,5 @@
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
+import { makeSounder, type Sounds } from './sound'
 import type { DeviceSpec, DeviceState, Reach } from './types'
 
 /** What the hardware can tell a device about the pins. */
@@ -9,6 +10,8 @@ export interface Wires {
    * @param reach - the end of a wire
    */
   volts(reach: Reach): number | null
+  /** What the board plays. */
+  readonly sound: Sounds
 }
 
 /** The half of a behaviour that runs beside the program. */
@@ -303,4 +306,5 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   pixels: makePixels,
   servo: makeServo,
   ssd1306: makeScreen,
+  sounder: makeSounder,
 }

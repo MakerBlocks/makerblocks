@@ -25,15 +25,16 @@ export const circuitWith = (devices, pulls = {}) => ({
  * @param {number} [options.speed] - simulated milliseconds per real one
  * @param {object} [options.files] - further modules: name -> text
  * @param {(send: object, message: object, result: object) => void} [options.act] - called with a function that sends to the worker, each message, and the result so far
- * @returns {Promise<object>} `{printed, end, states, log, floating}`
+ * @returns {Promise<object>} `{printed, end, states, log, floating, sounds}`
  */
 export const run = (circuit, program, { speed = Infinity, files = {}, act = () => {} } = {}) =>
   new Promise((resolve) => {
-    const result = { text: '', states: {}, log: [], floating: [] }
+    const result = { text: '', states: {}, log: [], floating: [], sounds: [] }
     const port = {
       onmessage: null,
       postMessage: (message) => {
         if (message.is === 'print') result.text += message.text
+        if (message.is === 'sound') result.sounds.push(message)
         if (message.is === 'floating') result.floating.push(message.gpio)
         if (message.is === 'states') {
           Object.assign(result.states, message.states)

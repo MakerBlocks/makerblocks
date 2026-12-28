@@ -20,6 +20,10 @@ export class Clock {
     return this.#paused
   }
 
+  get speed(): number {
+    return this.#speed
+  }
+
   /**
    * The simulated time.
    * @returns milliseconds since the program started

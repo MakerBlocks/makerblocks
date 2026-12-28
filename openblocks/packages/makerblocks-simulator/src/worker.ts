@@ -5,7 +5,7 @@ import type { DeviceState, FromWorker, ToWorker } from './types'
 
 /** What the worker talks through: `self` in a worker. */
 export interface Port {
-  postMessage(message: FromWorker): void
+  postMessage(message: FromWorker, transfer?: ArrayBuffer[]): void
   onmessage: ((event: { data: ToWorker }) => void) | null
 }
 
@@ -27,6 +27,9 @@ export function serveSimulator(port: Port): void {
     const show = () => {
       if (printed) port.postMessage({ is: 'print', t: mine.clock.now(), text: printed })
       printed = ''
+      for (const { device, t, samples } of mine.sound.take()) {
+        port.postMessage({ is: 'sound', t, device, samples }, [samples.buffer])
+      }
       const states = mine.states()
       const changed = Object.fromEntries(Object.entries(states).filter(([id, state]) => shown[id] !== state))
       if (Object.keys(changed).length === 0) return

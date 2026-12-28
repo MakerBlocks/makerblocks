@@ -1,5 +1,6 @@
 import { Clock } from './clock'
 import { BEHAVIOURS, type Device } from './devices'
+import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
 
 /** How long a program runs before it lets the page work, in real milliseconds. */
@@ -28,6 +29,10 @@ export class Machine {
   /** Called before the program waits and each time it lets the page work: the time to show what changed. */
   onRest: (() => void) | null = null
   resetAsked = false
+  /** What the buzzers and loudspeakers play. */
+  readonly sound = new Sounds({ now: () => this.clock.now(), speed: () => this.clock.speed }, () => {
+    if (!this.#events.includes(SOUND_EVENT)) this.#events.push(SOUND_EVENT)
+  })
   readonly #devices = new Map<string, Device>()
   readonly #wiredTo = new Map<number, Device[]>()
   readonly #pins = new Map<number, PinState>()
@@ -46,7 +51,7 @@ export class Machine {
   constructor(circuit: Circuit, speed = 1) {
     this.clock = new Clock(speed)
     this.#pulls = circuit.pulls
-    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach) }
+    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach), sound: this.sound }
     for (const spec of circuit.devices) {
       const device = BEHAVIOURS[spec.is](spec, wires)
       this.#devices.set(spec.id, device)
@@ -220,9 +225,10 @@ export class Machine {
     // whether something still turns; a restart ends the pulses that make it turn
     moving: (): boolean =>
       !this.resetAsked && Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true),
-    // whether something can still call the program: a timer, or a pin it watches
+    // whether something goes on without the program: a timer, a sound, or a pin it watches
     listening: (): boolean =>
-      !this.resetAsked && (this.#timers.size > 0 || Array.from(this.#pins.values()).some((pin) => pin.watched)),
+      !this.resetAsked &&
+      (this.#timers.size > 0 || this.sound.isPlaying() || Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {
@@ -247,6 +253,7 @@ export class Machine {
     due: () => this.clock.paused || performance.now() - this.#lastRest > SLICE,
     event: (): number => {
       const now = this.clock.now()
+      this.sound.tick()
       for (const [id, timer] of this.#timers) {
         if (timer.at > now) continue
         if (timer.every > 0) timer.at = Math.max(timer.at + timer.every, now - timer.every)
@@ -263,11 +270,14 @@ export class Machine {
     wait: async (until: number): Promise<boolean> => {
       for (;;) {
         const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
+        this.sound.tick()
+        const turn = Math.min(next, this.sound.due())
         // at least one turn for the page, now and then
         if (performance.now() - this.#lastRest > SLICE) await this.#rest()
         if (this.#events.length > 0) return false
-        this.clock.skipTo(next)
-        const left = this.clock.realUntil(next)
+        this.clock.skipTo(turn)
+        const left = this.clock.realUntil(turn)
+        if (left <= 0 && turn < next) continue
         if (left <= 0) return next >= until
         this.onRest?.()
         await new Promise<void>((resolve) => {

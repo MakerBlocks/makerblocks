@@ -35,6 +35,7 @@ const show = props => {
         missing={[]}
         now={now}
         problems={[]}
+        sound={{isMuted: false, onMute: jest.fn(), samplesOf: () => null}}
         speed={1}
         supported={['DevKit', 'Other']}
         view={view}

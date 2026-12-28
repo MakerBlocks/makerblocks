@@ -11,6 +11,7 @@ import {MODULES} from '@makerblocks/simulator';
 
 import CircuitNotes from './circuit-notes.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
 import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
 
@@ -37,7 +38,7 @@ const messages = defineMessages({
     },
     limits: {
         id: 'gui.simulation.limits',
-        defaultMessage: 'Wi-Fi, Bluetooth and sound do nothing here. A real board is slower and has less memory.',
+        defaultMessage: 'Wi-Fi and Bluetooth do nothing here. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
     },
     close: {
@@ -148,7 +149,7 @@ LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
+const DeviceCard = ({device, module, now, sound, states, onClose, onSet}) => {
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const extent = extentOf(MODULES[module]);
@@ -200,6 +201,11 @@ const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
                     state={state}
                 /> : null}
                 {device.is === 'led' ? <LedReadout state={state} /> : null}
+                {device.is === 'sounder' ? <SoundReadout
+                    device={device}
+                    sound={sound}
+                    state={state}
+                /> : null}
             </div>
         </section>
     );
@@ -211,6 +217,7 @@ DeviceCard.propTypes = {
     /** Closes the card, where it can be closed */
     onClose: PropTypes.func,
     onSet: PropTypes.func.isRequired,
+    sound: SOUND.isRequired,
     states: PropTypes.objectOf(PropTypes.object).isRequired
 };
 
@@ -408,7 +415,7 @@ OpenCard.propTypes = {
 
 const SimulationTab = props => {
     const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onChooseBoard, onIn3d, onPause, onRedo,
-        onRun, onSet, onSpeed, onStop, onUndo, problems, speed, supported, view, world} = props;
+        onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -505,6 +512,7 @@ const SimulationTab = props => {
                         ))}
                     </select>
                 </label>
+                {parts.some(({is}) => is === 'sounder') ? <MuteButton sound={sound} /> : null}
                 <RunTime
                     isRunning={isRunning && !view.paused}
                     now={now}
@@ -574,6 +582,7 @@ const SimulationTab = props => {
                                 key={device.id}
                                 module={device.module}
                                 now={now}
+                                sound={sound}
                                 states={view.states}
                                 onClose={handleToggleCard}
                                 onSet={onSet}
@@ -603,6 +612,7 @@ const SimulationTab = props => {
                             key={device.id}
                             module={device.module}
                             now={now}
+                            sound={sound}
                             states={view.states}
                             onSet={onSet}
                         />
@@ -628,6 +638,7 @@ const SimulationTab = props => {
                 />
                 <CircuitNotes
                     circuit={circuit}
+                    speed={speed}
                     view={view}
                 />
                 <Console
@@ -666,6 +677,8 @@ SimulationTab.propTypes = {
     onUndo: PropTypes.func.isRequired,
     /** Why Run did not start the program */
     problems: PropTypes.arrayOf(PropTypes.string).isRequired,
+    /** What is heard, and whether anything is (`useSound`) */
+    sound: SOUND.isRequired,
     speed: PropTypes.number.isRequired,
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,

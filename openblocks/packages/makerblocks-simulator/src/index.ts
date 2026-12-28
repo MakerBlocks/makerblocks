@@ -27,6 +27,7 @@ export {
 } from './assembly'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
+export { SOUND_RATE } from './sound'
 export { MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
 export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
 export { after, around, facing, NO_TURN, turned, undo, within, type Pose, type Turn, type Vector } from './vectors'
