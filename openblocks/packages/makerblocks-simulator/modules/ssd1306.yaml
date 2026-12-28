@@ -1,0 +1,9 @@
+# A 0.96" OLED of 128x64 pixels on its board.
+module: 1
+size: [27, 4, 27]
+shape:
+  - { box: [27, 1.6, 27], at: [0, 0.8, 0], color: '#1b4f9c' }
+  - { box: [26.7, 1.6, 19.3], at: [0, 2.4, 0], color: '#0d1117' }
+spots:
+  screen: { kind: surface, at: [0, 3.21, -2], size: [21.7, 10.9] }
+behaviour: { is: ssd1306, pins: { SCL: SCL, SDA: SDA, V+: VCC, GND: GND }, width: 128, height: 64 }

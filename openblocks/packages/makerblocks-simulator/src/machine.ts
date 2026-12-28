@@ -1,0 +1,303 @@
+import { Clock } from './clock'
+import { BEHAVIOURS, type Device } from './devices'
+import type { Circuit, DeviceState, Reach } from './types'
+
+/** How long a program runs before it lets the page work, in real milliseconds. */
+const SLICE = 8
+
+interface PinState {
+  output: boolean
+  level: 0 | 1
+  /** 2 up, 1 down, 0 none, as machine.Pin's constants */
+  pull: number
+  pwm: { duty: number; frequency: number } | null
+  watched: boolean
+  /** The level the program was last told of, for its interrupts. */
+  seen: 0 | 1 | null
+}
+
+const toHex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+const fromHex = (hex: string): Uint8Array =>
+  Uint8Array.from({ length: hex.length / 2 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
+
+/** The simulated hardware: the pins, what is wired to them, and the clock MicroPython runs by. */
+export class Machine {
+  readonly clock: Clock
+  /** GPIOs the program read while nothing gave them a level. */
+  onFloating: ((gpio: number) => void) | null = null
+  /** Called before the program waits and each time it lets the page work: the time to show what changed. */
+  onRest: (() => void) | null = null
+  resetAsked = false
+  readonly #devices = new Map<string, Device>()
+  readonly #wiredTo = new Map<number, Device[]>()
+  readonly #pins = new Map<number, PinState>()
+  readonly #pulls: Record<number, number>
+  readonly #events: number[] = []
+  readonly #timers = new Map<number, { at: number; every: number }>()
+  readonly #floating = new Set<number>()
+  #lastRest = performance.now()
+  #noise = 1
+  #wake: (() => void) | null = null
+
+  /**
+   * @param circuit - the hardware to pretend
+   * @param speed - simulated milliseconds per real one
+   */
+  constructor(circuit: Circuit, speed = 1) {
+    this.clock = new Clock(speed)
+    this.#pulls = circuit.pulls
+    const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach) }
+    for (const spec of circuit.devices) {
+      const device = BEHAVIOURS[spec.is](spec, wires)
+      this.#devices.set(spec.id, device)
+      for (const reach of Object.values(spec.pins)) {
+        if (!reach || !('gpio' in reach)) continue
+        const others = this.#wiredTo.get(reach.gpio) ?? []
+        if (!others.includes(device)) this.#wiredTo.set(reach.gpio, [...others, device])
+      }
+    }
+  }
+
+  /**
+   * What every device shows.
+   * @returns device id -> state
+   */
+  states(): Record<string, DeviceState> {
+    return Object.fromEntries(Array.from(this.#devices, ([id, device]) => [id, device.state]))
+  }
+
+  /**
+   * The person changed something: held a button, turned a knob.
+   * @param id - the device
+   * @param change - its new state
+   */
+  set(id: string, change: DeviceState): void {
+    this.#devices.get(id)?.set?.(change)
+    this.#look()
+  }
+
+  /**
+   * @param change - a new speed, or pause
+   * @param change.speed - simulated milliseconds per real one
+   * @param change.paused - whether the clock stands still
+   */
+  setClock(change: { speed?: number; paused?: boolean }): void {
+    this.clock.set(change)
+    this.#wake?.()
+  }
+
+  #pin(gpio: number): PinState {
+    let pin = this.#pins.get(gpio)
+    if (!pin) {
+      pin = { output: false, level: 0, pull: 0, pwm: null, watched: false, seen: null }
+      this.#pins.set(gpio, pin)
+    }
+    return pin
+  }
+
+  #volts(reach: Reach): number | null {
+    if (!reach) return null
+    if ('volts' in reach) return reach.volts
+    const pin = this.#pins.get(reach.gpio)
+    if (pin?.pwm) return pin.pwm.duty * 3.3
+    return pin?.output ? pin.level * 3.3 : null
+  }
+
+  /**
+   * The voltage a pin measures: what the devices put on it, then the pull resistors.
+   * @param gpio - the pin
+   * @returns volts, or null where nothing gives it a level
+   */
+  #input(gpio: number): number | null {
+    const pin = this.#pin(gpio)
+    if (pin.pwm) return pin.pwm.duty * 3.3
+    if (pin.output) return pin.level * 3.3
+    for (const device of this.#wiredTo.get(gpio) ?? []) {
+      const volts = device.puts?.(gpio) ?? null
+      if (volts !== null) return volts
+    }
+    if (gpio in this.#pulls) return this.#pulls[gpio]
+    if (pin.pull === 2) return 3.3
+    return pin.pull === 1 ? 0 : null
+  }
+
+  /** Tell the program of watched pins that changed. */
+  #look(): void {
+    for (const [gpio, pin] of this.#pins) {
+      if (!pin.watched) continue
+      const volts = this.#input(gpio)
+      if (volts === null) continue
+      const level = volts > 1.65 ? 1 : 0
+      if (pin.seen !== null && level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
+      pin.seen = level
+    }
+    if (this.#events.length > 0) this.#wake?.()
+  }
+
+  #drive(gpio: number): void {
+    const pin = this.#pin(gpio)
+    const steady = pin.output ? { duty: pin.level, frequency: 0 } : null
+    for (const device of this.#wiredTo.get(gpio) ?? []) device.driven?.(gpio, pin.pwm ?? steady)
+    this.#look()
+  }
+
+  /** What `machine.py` calls (the Python module `_sim`). */
+  readonly python = {
+    mode: (gpio: number, mode: number) => {
+      const pin = this.#pin(gpio)
+      pin.output = mode === 3 || mode === 7
+      this.#drive(gpio)
+    },
+    pull: (gpio: number, pull: number) => {
+      this.#pin(gpio).pull = pull
+      this.#look()
+    },
+    write: (gpio: number, level: number) => {
+      const pin = this.#pin(gpio)
+      if (pin.level === level && pin.output) return
+      pin.level = level ? 1 : 0
+      this.#drive(gpio)
+    },
+    read: (gpio: number): number => {
+      const volts = this.#input(gpio)
+      if (volts !== null) return volts > 1.65 ? 1 : 0
+      if (!this.#floating.has(gpio)) {
+        this.#floating.add(gpio)
+        this.onFloating?.(gpio)
+      }
+      return this.#random() & 1
+    },
+    analog: (gpio: number): number => {
+      const volts = this.#input(gpio)
+      if (volts === null) {
+        if (!this.#floating.has(gpio)) {
+          this.#floating.add(gpio)
+          this.onFloating?.(gpio)
+        }
+        return this.#random() & 0xffff
+      }
+      return Math.round((Math.min(3.3, Math.max(0, volts)) / 3.3) * 65535)
+    },
+    touch: (): number => 30000,
+    watch: (gpio: number, on: boolean) => {
+      const pin = this.#pin(gpio)
+      pin.watched = on
+      const volts = this.#input(gpio)
+      pin.seen = volts === null ? null : volts > 1.65 ? 1 : 0
+    },
+    pwm: (gpio: number, frequency: number, duty: number) => {
+      this.#pin(gpio).pwm = frequency > 0 ? { duty: duty / 65535, frequency } : null
+      this.#drive(gpio)
+    },
+    pixels: (gpio: number, perLight: number, hex: string) => {
+      const bytes = fromHex(hex)
+      for (const device of this.#wiredTo.get(gpio) ?? []) device.pixels?.(gpio, perLight, bytes)
+    },
+    i2c_scan: (scl: number, sda: number): string =>
+      Array.from(this.#devices.values(), (device) => device.i2c)
+        .filter((i2c) => i2c?.scl === scl && i2c.sda === sda)
+        .map((i2c) => i2c?.address)
+        .sort((a, b) => Number(a) - Number(b))
+        .join(' '),
+    i2c_write: (scl: number, sda: number, address: number, hex: string): boolean => {
+      const i2c = this.#onBus(scl, sda, address)
+      i2c?.write(fromHex(hex))
+      return Boolean(i2c)
+    },
+    i2c_read: (scl: number, sda: number, address: number, count: number): string | null => {
+      const i2c = this.#onBus(scl, sda, address)
+      return i2c ? toHex(i2c.read(count)) : null
+    },
+    timer: (id: number, ms: number, isPeriodic: boolean) => {
+      if (ms > 0) this.#timers.set(id, { at: this.clock.now() + ms, every: isPeriodic ? ms : 0 })
+      else this.#timers.delete(id)
+    },
+    reset: () => {
+      this.resetAsked = true
+    },
+  }
+
+  #onBus(scl: number, sda: number, address: number): Device['i2c'] {
+    for (const { i2c } of this.#devices.values()) {
+      if (i2c?.scl === scl && i2c.sda === sda && i2c.address === address) return i2c
+    }
+    return undefined
+  }
+
+  /**
+   * The same numbers on every run, so that a program behaves the same twice.
+   * @returns the next one
+   */
+  #random(): number {
+    this.#noise = (Math.imul(this.#noise, 1103515245) + 12345) & 0x7fffffff
+    return this.#noise >>> 8
+  }
+
+  /** What the interpreter calls (scripts/micropython/simulator.patch). */
+  readonly interpreter = {
+    ms: () => this.clock.now(),
+    due: () => this.clock.paused || performance.now() - this.#lastRest > SLICE,
+    event: (): number => {
+      const now = this.clock.now()
+      for (const [id, timer] of this.#timers) {
+        if (timer.at > now) continue
+        if (timer.every > 0) timer.at = Math.max(timer.at + timer.every, now - timer.every)
+        else this.#timers.delete(id)
+        this.#events.push(2000 + id)
+      }
+      return this.#events.shift() ?? -1
+    },
+    /**
+     * Ends at the time given, or earlier when something happened.
+     * @param until - the simulated time
+     * @returns whether the time was reached
+     */
+    wait: async (until: number): Promise<boolean> => {
+      for (;;) {
+        const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
+        // at least one turn for the page, now and then
+        if (performance.now() - this.#lastRest > SLICE) await this.#rest()
+        if (this.#events.length > 0) return false
+        this.clock.skipTo(next)
+        const left = this.clock.realUntil(next)
+        if (left <= 0) return next >= until
+        this.onRest?.()
+        await new Promise<void>((resolve) => {
+          const timeout = Number.isFinite(left) ? setTimeout(done, left) : undefined
+          const wake = done
+          function done() {
+            clearTimeout(timeout)
+            resolve()
+          }
+          this.#wake = wake
+        })
+        this.#wake = null
+        this.#lastRest = performance.now()
+      }
+    },
+    yield: async (): Promise<void> => {
+      await this.#rest()
+      while (this.clock.paused) {
+        await new Promise<void>((resolve) => {
+          this.#wake = resolve
+        })
+        this.#wake = null
+      }
+      this.#lastRest = performance.now()
+    },
+  }
+
+  /** Let messages in: a turn of the event loop, without the 4 ms a timer takes. */
+  async #rest(): Promise<void> {
+    this.onRest?.()
+    await new Promise<void>((resolve) => {
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = () => {
+        port1.close()
+        resolve()
+      }
+      port2.postMessage(null)
+    })
+    this.#lastRest = performance.now()
+  }
+}

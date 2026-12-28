@@ -1,0 +1,9 @@
+# A potentiometer: its knob turns 270 degrees.
+module: 1
+size: [17, 22, 17]
+shape:
+  - { cylinder: [17, 7], at: [0, 3.5, 0], color: '#c4ccd6' }
+  - { cylinder: [6, 15], at: [0, 14.5, 0], color: '#e8edf2' }
+spots:
+  shaft: { kind: knob, at: [0, 22, 0], axis: [0, 1, 0], turn: [-135, 135] }
+behaviour: { is: divider }

@@ -1,0 +1,8 @@
+# A hobby servo of the SG90's size. Its data sheet: 0.1 s for 60 degrees at 4.8 V; not measured.
+module: 1
+size: [22.8, 28.5, 12.2]
+shape:
+  - { box: [22.8, 22.7, 12.2], at: [0, 11.35, 0], color: '#2a6fdb' }
+spots:
+  spindle: { kind: spindle, at: [5.5, 28.5, 0], axis: [0, 1, 0] }
+behaviour: { is: servo, pins: { SIG: SIG, V+: V+, GND: GND }, pulse: [500, 2500], range: 180, speed: 600 }

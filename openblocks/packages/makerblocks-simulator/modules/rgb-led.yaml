@@ -1,0 +1,8 @@
+# A WS2812 colour LED (5050 size).
+module: 1
+size: [5, 1.6, 5]
+shape:
+  - { box: [5, 1.6, 5], at: [0, 0.8, 0], color: '#f4f6f9' }
+spots:
+  light: { kind: light, at: [0, 1.6, 0] }
+behaviour: { is: pixels, count: 1 }

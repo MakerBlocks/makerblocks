@@ -1,0 +1,4 @@
+# Built by scripts/build-wasm.sh.
+/wasm/micropython.*
+/src/generated
+/scripts/micropython

@@ -1,0 +1,9 @@
+# An LED with its resistor on a small board.
+module: 1
+size: [15, 9, 10]
+shape:
+  - { box: [15, 1.6, 10], at: [0, 0.8, 0], color: '#1b4f9c' }
+  - { cylinder: [5, 7], at: [4, 5, 0], color: '#e0443a' }
+spots:
+  light: { kind: light, at: [4, 7, 0] }
+behaviour: { is: led, pins: { A: SIG, K: GND }, volts: 2, full: 5, most: 30, ohms: 220 }

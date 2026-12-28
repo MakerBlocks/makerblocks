@@ -1,0 +1,296 @@
+diff --git a/ports/webassembly/api.js b/ports/webassembly/api.js
+index 8c23be5fd..c82b89687 100644
+--- a/ports/webassembly/api.js
++++ b/ports/webassembly/api.js
+@@ -35,12 +35,17 @@
+ // - stderr: same behaviour as stdout but for error output.
+ // - linebuffer: whether to buffer line-by-line to stdout/stderr.
+ export async function loadMicroPython(options) {
+-    const { pystack, heapsize, url, stdin, stdout, stderr, linebuffer } =
++    const { pystack, heapsize, url, stdin, stdout, stderr, linebuffer, sim, wasm } =
+         Object.assign(
+             { pystack: 2 * 1024, heapsize: 1024 * 1024, linebuffer: true },
+             options,
+         );
+-    let Module = {};
++    let Module = { sim };
++    // The compiled WebAssembly.Module, so that nothing is fetched from here.
++    Module.instantiateWasm = (imports, done) => {
++        WebAssembly.instantiate(wasm, imports).then((instance) => done(instance, wasm));
++        return {};
++    };
+     Module.locateFile = (path, scriptDirectory) =>
+         url || scriptDirectory + path;
+     Module._textDecoder = new TextDecoder();
+@@ -233,108 +238,3 @@ export async function loadMicroPython(options) {
+ }
+ 
+ globalThis.loadMicroPython = loadMicroPython;
+-
+-async function runCLI() {
+-    const fs = await import("fs");
+-    let heap_size = 128 * 1024;
+-    let contents = "";
+-    let repl = true;
+-
+-    for (let i = 2; i < process.argv.length; i++) {
+-        if (process.argv[i] === "-X" && i < process.argv.length - 1) {
+-            if (process.argv[i + 1].includes("heapsize=")) {
+-                heap_size = parseInt(process.argv[i + 1].split("heapsize=")[1]);
+-                const suffix = process.argv[i + 1].substr(-1).toLowerCase();
+-                if (suffix === "k") {
+-                    heap_size *= 1024;
+-                } else if (suffix === "m") {
+-                    heap_size *= 1024 * 1024;
+-                }
+-                ++i;
+-            }
+-        } else {
+-            contents += fs.readFileSync(process.argv[i], "utf8");
+-            repl = false;
+-        }
+-    }
+-
+-    if (process.stdin.isTTY === false) {
+-        contents = fs.readFileSync(0, "utf8");
+-        repl = false;
+-    }
+-
+-    const mp = await loadMicroPython({
+-        heapsize: heap_size,
+-        stdout: (data) => process.stdout.write(data),
+-        linebuffer: false,
+-    });
+-
+-    if (repl) {
+-        mp.replInit();
+-        process.stdin.setRawMode(true);
+-        process.stdin.on("data", (data) => {
+-            for (let i = 0; i < data.length; i++) {
+-                mp.replProcessCharWithAsyncify(data[i]).then((result) => {
+-                    if (result) {
+-                        process.exit();
+-                    }
+-                });
+-            }
+-        });
+-    } else {
+-        // If the script to run ends with a running of the asyncio main loop, then inject
+-        // a simple `asyncio.run` hook that starts the main task.  This is primarily to
+-        // support running the standard asyncio tests.
+-        if (contents.endsWith("asyncio.run(main())\n")) {
+-            const asyncio = mp.pyimport("asyncio");
+-            asyncio.run = async (task) => {
+-                await asyncio.create_task(task);
+-            };
+-        }
+-
+-        try {
+-            mp.runPython(contents);
+-        } catch (error) {
+-            if (error.name === "PythonError") {
+-                if (error.type === "SystemExit") {
+-                    // SystemExit, this is a valid exception to successfully end a script.
+-                } else {
+-                    // An unhandled Python exception, print in out.
+-                    console.error(error.message);
+-                }
+-            } else {
+-                // A non-Python exception.  Re-raise it.
+-                throw error;
+-            }
+-        }
+-    }
+-}
+-
+-// Check if Node is running (equivalent to ENVIRONMENT_IS_NODE).
+-if (
+-    typeof process === "object" &&
+-    typeof process.versions === "object" &&
+-    typeof process.versions.node === "string"
+-) {
+-    // Check if this module is run from the command line via `node micropython.mjs`.
+-    //
+-    // See https://stackoverflow.com/questions/6398196/detect-if-called-through-require-or-directly-by-command-line/66309132#66309132
+-    //
+-    // Note:
+-    // - `resolve()` is used to handle symlinks
+-    // - `includes()` is used to handle cases where the file extension was omitted when passed to node
+-
+-    if (process.argv.length > 1) {
+-        const path = await import("path");
+-        const url = await import("url");
+-
+-        const pathToThisFile = path.resolve(url.fileURLToPath(import.meta.url));
+-        const pathPassedToNode = path.resolve(process.argv[1]);
+-        const isThisFileBeingRunViaCLI =
+-            pathToThisFile.includes(pathPassedToNode);
+-
+-        if (isThisFileBeingRunViaCLI) {
+-            runCLI();
+-        }
+-    }
+-}
+diff --git a/ports/webassembly/library.js b/ports/webassembly/library.js
+index 6fcd9f2e2..5f2424f38 100644
+--- a/ports/webassembly/library.js
++++ b/ports/webassembly/library.js
+@@ -30,38 +30,17 @@ mergeInto(LibraryManager.library, {
+ 
+     mp_js_ticks_ms: () => Date.now() - MP_JS_EPOCH,
+ 
+-    mp_js_hook: () => {
+-        if (ENVIRONMENT_IS_NODE) {
+-            const mp_interrupt_char = Module.ccall(
+-                "mp_hal_get_interrupt_char",
+-                "number",
+-                [],
+-                [],
+-            );
+-            const fs = require("fs");
+-
+-            const buf = Buffer.alloc(1);
+-            try {
+-                const n = fs.readSync(process.stdin.fd, buf, 0, 1);
+-                if (n > 0) {
+-                    if (buf[0] === mp_interrupt_char) {
+-                        Module.ccall(
+-                            "mp_sched_keyboard_interrupt",
+-                            "null",
+-                            ["null"],
+-                            ["null"],
+-                        );
+-                    } else {
+-                        process.stdout.write(String.fromCharCode(buf[0]));
+-                    }
+-                }
+-            } catch (e) {
+-                if (e.code === "EAGAIN") {
+-                } else {
+-                    throw e;
+-                }
+-            }
+-        }
++    // The simulator (loadMicroPython's `sim` option)
++    mp_js_sim_ms: () => Module.sim.ms(),
++    mp_js_sim_due: () => +Module.sim.due(),
++    mp_js_sim_event: () => Module.sim.event(),
++    mp_js_sim_wait__async: true,
++    mp_js_sim_wait: function (until) {
++        return Asyncify.handleAsync(async () => +(await Module.sim.wait(until)));
++    },
++    mp_js_sim_yield__async: true,
++    mp_js_sim_yield: function () {
++        return Asyncify.handleAsync(() => Module.sim.yield());
+     },
+ 
+     mp_js_time_ms: () => Date.now(),
+diff --git a/ports/webassembly/mpconfigport.h b/ports/webassembly/mpconfigport.h
+index 63be05ff1..66ef38a5b 100644
+--- a/ports/webassembly/mpconfigport.h
++++ b/ports/webassembly/mpconfigport.h
+@@ -56,7 +56,9 @@
+ #define MICROPY_ENABLE_DOC_STRING   (1)
+ #define MICROPY_WARNINGS            (1)
+ #define MICROPY_ERROR_PRINTER       (&mp_stderr_print)
++#ifndef MICROPY_FLOAT_IMPL
+ #define MICROPY_FLOAT_IMPL          (MICROPY_FLOAT_IMPL_DOUBLE)
++#endif
+ #define MICROPY_USE_INTERNAL_ERRNO  (1)
+ #define MICROPY_USE_INTERNAL_PRINTF (0)
+ 
+diff --git a/ports/webassembly/mphalport.c b/ports/webassembly/mphalport.c
+index 3935068b9..6722cf118 100644
+--- a/ports/webassembly/mphalport.c
++++ b/ports/webassembly/mphalport.c
+@@ -26,6 +26,7 @@
+ 
+ #include <unistd.h>
+ #include "py/mphal.h"
++#include "py/runtime.h"
+ #include "library.h"
+ 
+ static void stderr_print_strn(void *env, const char *str, size_t len) {
+@@ -39,24 +40,62 @@ mp_uint_t mp_hal_stdout_tx_strn(const char *str, size_t len) {
+     return write(1, str, len);
+ }
+ 
+-void mp_hal_delay_ms(mp_uint_t ms) {
+-    uint32_t start = mp_hal_ticks_ms();
+-    while (mp_hal_ticks_ms() - start < ms) {
++// The simulator's clock and its events (library.js; the simulator package's src/machine.ts).
++extern double mp_js_sim_ms(void);
++extern int mp_js_sim_wait(double until);
++extern int mp_js_sim_due(void);
++extern void mp_js_sim_yield(void);
++extern int mp_js_sim_event(void);
++
++// What happened while the program let the page work (a pin changed, a timer ran out) is handed to `machine._event`, as an
++// interrupt would be. An event does not interrupt another one.
++static void sim_events(void) {
++    static bool busy;
++    int code;
++    while (!busy && (code = mp_js_sim_event()) >= 0) {
++        mp_map_elem_t *m = mp_map_lookup(&MP_STATE_VM(mp_loaded_modules_dict).map,
++            MP_OBJ_NEW_QSTR(qstr_from_str("machine")), MP_MAP_LOOKUP);
++        if (m != NULL) {
++            busy = true;
++            mp_call_function_1_protected(mp_load_attr(m->value, qstr_from_str("_event")), MP_OBJ_NEW_SMALL_INT(code));
++            busy = false;
++        }
++    }
++}
++
++static void sim_sleep(double ms) {
++    double until = mp_js_sim_ms() + ms;
++    while (!mp_js_sim_wait(until)) {
++        sim_events();
++        mp_handle_pending(MP_HANDLE_PENDING_CALLBACKS_AND_EXCEPTIONS);
+     }
++    sim_events();
++    mp_handle_pending(MP_HANDLE_PENDING_CALLBACKS_AND_EXCEPTIONS);
++}
++
++void mp_hal_delay_ms(mp_uint_t ms) {
++    sim_sleep(ms);
+ }
+ 
+ void mp_hal_delay_us(mp_uint_t us) {
+-    uint32_t start = mp_hal_ticks_us();
+-    while (mp_hal_ticks_us() - start < us) {
++    sim_sleep(us / 1000.0);
++}
++
++// The interpreter calls this often; only now and then does it ask whether it is time to let the page work.
++void mp_js_hook(void) {
++    static unsigned n;
++    if ((++n & 0x7f) == 0 && mp_js_sim_due()) {
++        mp_js_sim_yield();
++        sim_events();
+     }
+ }
+ 
+ mp_uint_t mp_hal_ticks_us(void) {
+-    return mp_js_ticks_ms() * 1000;
++    return (mp_uint_t)(uint64_t)(mp_js_sim_ms() * 1000);
+ }
+ 
+ mp_uint_t mp_hal_ticks_ms(void) {
+-    return mp_js_ticks_ms();
++    return (mp_uint_t)(uint64_t)mp_js_sim_ms();
+ }
+ 
+ mp_uint_t mp_hal_ticks_cpu(void) {
+diff --git a/ports/webassembly/proxy_c.c b/ports/webassembly/proxy_c.c
+index 4780723e1..ed9f20cae 100644
+--- a/ports/webassembly/proxy_c.c
++++ b/ports/webassembly/proxy_c.c
+@@ -206,7 +206,7 @@ void proxy_convert_mp_to_js_obj_cside(mp_obj_t obj, uint32_t *out) {
+         out[1] = mp_obj_get_int_truncated(obj); // TODO support big int
+     } else if (mp_obj_is_float(obj)) {
+         double_uint64_union_t x;
+-        x.d = mp_obj_get_float(obj);
++        x.d = (double)mp_obj_get_float(obj);
+         kind = PROXY_KIND_MP_FLOAT;
+         memcpy(&out[1], &x.i, sizeof(x));
+     } else if (mp_obj_is_str(obj)) {
