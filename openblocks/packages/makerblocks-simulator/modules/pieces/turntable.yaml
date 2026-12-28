@@ -1,0 +1,10 @@
+# A turntable: what sits on it is turned by hand to any angle.
+module: 1
+size: [16, 8, 16]
+shape:
+  - { cylinder: [16, 4], at: [0, 2, 0], color: '#5b6b80' }
+  - { cylinder: [13, 3], at: [0, 5.5, 0], color: '#c4ccd6' }
+  - { cylinder: [5, 1], at: [0, 7.5, 0], color: '#5b6b80' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  swivel: { kind: swivel, at: [0, 8, 0], axis: [0, 1, 0], turn: [-180, 180] }

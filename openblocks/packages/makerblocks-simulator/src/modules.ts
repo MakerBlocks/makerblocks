@@ -1,13 +1,24 @@
 import { parseYaml } from '@makerblocks/boards'
 import { BEHAVIOURS } from './devices'
 import type { Setting } from './types'
-
-export type Vector = [number, number, number]
+import type { Vector } from './vectors'
 
 /** A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle. */
-export type Body = { at: Vector; color: string } & ({ box: Vector } | { cylinder: [number, number] })
+export type Body = { at: Vector; color: string } & (
+  { box: Vector } | { cylinder: [number, number] } | { sphere: number }
+)
 
-export const SPOT_KINDS = ['surface', 'light', 'button', 'knob', 'spindle', 'eye', 'anchor', 'connector'] as const
+export const SPOT_KINDS = [
+  'surface',
+  'light',
+  'button',
+  'knob',
+  'spindle',
+  'swivel',
+  'eye',
+  'anchor',
+  'connector',
+] as const
 
 /** A named place on a module: a screen's surface, a light, a spindle. */
 export interface Spot {
@@ -15,9 +26,11 @@ export interface Spot {
   at: Vector
   axis?: Vector
   size?: [number, number]
-  /** The next one of several (the lights of a strip). */
+  /** The next one of several (the lights of a strip, the holes of a beam). */
   step?: Vector
-  /** How far a knob turns, in degrees. */
+  /** How many anchors there are in the row. */
+  count?: number
+  /** How far a knob or a swivel turns, in degrees. */
   turn?: [number, number]
 }
 
@@ -65,8 +78,8 @@ export function parseModule(id: string, text: string): Module {
   if (!isVector(raw.size)) fail('"size" must be three numbers')
   const shape = (raw.shape ?? []) as Body[]
   for (const body of shape) {
-    if (!isVector(body.at) || !('box' in body || 'cylinder' in body))
-      fail('a body needs "at" and "box" or "cylinder"')
+    if (!isVector(body.at) || !('box' in body || 'cylinder' in body || 'sphere' in body))
+      fail('a body needs "at" and "box", "cylinder" or "sphere"')
   }
   const spots = (raw.spots ?? {}) as Record<string, Spot>
   for (const [name, spot] of Object.entries(spots)) {
@@ -90,12 +103,38 @@ export function parseModule(id: string, text: string): Module {
   return { size: raw.size as Vector, shape, spots, behaviour, modules }
 }
 
-const files = import.meta.glob<string>('../modules/*.yaml', { query: '?raw', import: 'default', eager: true })
+const parseAll = (files: Record<string, string>): Record<string, Module> =>
+  Object.fromEntries(
+    Object.entries(files).map(([file, text]) => {
+      const id = file.replace(/^.*\/(.*)\.yaml$/, '$1')
+      return [id, parseModule(id, text)]
+    }),
+  )
 
-/** The modules that come with the simulator, by the id of the part or board they describe. */
-export const MODULES: Readonly<Partial<Record<string, Module>>> = Object.fromEntries(
-  Object.entries(files).map(([file, text]) => {
-    const id = file.replace(/^.*\/(.*)\.yaml$/, '$1')
-    return [id, parseModule(id, text)]
-  }),
+const pieces = parseAll(
+  import.meta.glob<string>('../modules/pieces/*.yaml', { query: '?raw', import: 'default', eager: true }),
 )
+
+/** The modules that come with the simulator, by the id of the part, board or building piece they describe. */
+export const MODULES: Readonly<Partial<Record<string, Module>>> = {
+  ...parseAll(import.meta.glob<string>('../modules/*.yaml', { query: '?raw', import: 'default', eager: true })),
+  ...pieces,
+}
+
+/** The constructor's building pieces: the ids of modules, in the order they are offered. */
+export const PIECES: readonly string[] = [
+  'beam-3',
+  'beam-5',
+  'beam-9',
+  'beam-15',
+  'plate-5x5',
+  'plate-9x5',
+  'plate-15x9',
+  'bracket',
+  'post',
+  'turntable',
+  'hinge',
+  'wheel',
+  'ball',
+  'housing',
+]

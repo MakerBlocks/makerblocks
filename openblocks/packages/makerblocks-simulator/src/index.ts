@@ -1,8 +1,35 @@
 /** Runs a board's program in the browser (docs/design-simulation.md). The part that runs in a worker is `./worker`. */
-export { buildCircuit, type WiredPart, type Wiring } from './circuit'
+export {
+  addPiece,
+  allowedRoll,
+  bestJoin,
+  colorItem,
+  EMPTY_ASSEMBLY,
+  fitAssembly,
+  freePlace,
+  groupOf,
+  joinedPose,
+  jointsOf,
+  moveItem,
+  posesOf,
+  readAssembly,
+  removeItem,
+  roomOf,
+  standItem,
+  takenJoints,
+  type Assembly,
+  type AssemblyItem,
+  type DriveOf,
+  type Joined,
+  type Joint,
+  type ModuleOf,
+  type Place,
+} from './assembly'
+export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
-export { MODULES, parseModule, type Body, type InnerModule, type Module, type Spot, type Vector } from './modules'
+export { MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
 export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
+export { after, around, facing, NO_TURN, turned, undo, within, type Pose, type Turn, type Vector } from './vectors'
 
 /** The boards that can be simulated. */
 export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1']

@@ -28,8 +28,14 @@ export interface Wiring {
 /** Below this a resistor in a line is not there to pull a pin to a supply. */
 const PULL_OHMS = 1000
 
-/** Parts that only join or hold others: nothing to simulate, nothing to say. */
-const SILENT = new Set(['resistor', 'junction', 'breadboard', 'breadboard-rails', 'capacitor'])
+/** Parts that only join or hold others: nothing to simulate, nothing to say, nothing to see. */
+export const UNSEEN_PARTS: ReadonlySet<string> = new Set([
+  'resistor',
+  'junction',
+  'breadboard',
+  'breadboard-rails',
+  'capacitor',
+])
 
 /**
  * Follow a wire, through resistors in its line, to a GPIO or a supply.
@@ -106,7 +112,7 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
     if (!wiring || part.part === board) continue
     const behaviour = MODULES[part.part]?.behaviour
     if (!behaviour) {
-      if (!SILENT.has(part.part)) notSimulated.push(part.name)
+      if (!UNSEEN_PARTS.has(part.part)) notSimulated.push(part.name)
       continue
     }
     const own = Array.from(wiring.nets.pins.values()).filter((pin) => pin.instance.id === part.id)

@@ -9,6 +9,8 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/devices.ts`            | the built-in behaviours a module chooses from                                                           |
 | `src/machine.ts`            | the pins, what drives them, I2C, timers, and the clock the interpreter waits by                         |
 | `src/circuit.ts`            | the devices and connections of a wiring diagram                                                         |
+| `modules/pieces/*.yaml`     | the constructor's building pieces                                                                       |
+| `src/assembly.ts`           | where the parts and pieces sit: joints, poses, edits, reading a project's                               |
 | `src/worker.ts`             | the half that runs in a Web Worker (`serveSimulator(self)`)                                             |
 | `python/`                   | `machine` and `neopixel` for the pretend hardware                                                       |
 | `scripts/bundle-boards.mjs` | gathers a board's Python files from `board-firmware`                                                    |

@@ -1,0 +1,465 @@
+import { PIECES, type Module, type Spot } from './modules'
+import {
+  add,
+  after,
+  around,
+  facing,
+  NO_TURN,
+  scale,
+  turned,
+  undo,
+  unit,
+  within,
+  type Pose,
+  type Turn,
+  type Vector,
+} from './vectors'
+
+// prettier-ignore
+
+/**
+ * Where an item is: standing free, or its anchor `by` on the spot `spot` of the item `to`, turned `roll` degrees around
+ * that spot's axis.
+ */
+export type Place = Pose | Joined
+export interface Joined {
+  to: string
+  spot: string
+  by: string
+  roll: number
+}
+
+/** A part of the wiring diagram (by its instance id) or a building piece. */
+export interface AssemblyItem {
+  id: string
+  /** The module it is. */
+  use: string
+  color?: string
+  place: Place
+}
+
+/** Where everything sits (docs/design-simulation.md): a project keeps it beside its wiring diagram. */
+export interface Assembly {
+  version: 1
+  items: AssemblyItem[]
+}
+
+/** The module of an id: a bundled one, or the box that stands for a part without one. */
+export type ModuleOf = (use: string) => Module | undefined
+
+/** How far a spindle or knob is turned now, in degrees. */
+export type DriveOf = (item: string, spot: Spot) => number
+
+/** A place on a module where something can be joined. */
+export interface Joint {
+  name: string
+  at: Vector
+  axis: Vector
+  spot: Spot
+}
+
+const JOINTS = new Set(['anchor', 'spindle', 'swivel', 'knob'])
+/** Every module can stand on something, also one whose file names no anchor. */
+const BASE: Spot = { kind: 'anchor', at: [0, 0, 0], axis: [0, -1, 0] }
+const NO_DRIVE: DriveOf = () => 0
+/** Around a joint, half a turn that brings the two axes face to face. */
+const FACE_TO_FACE: Turn = [0, 1, 0, 0]
+
+export const EMPTY_ASSEMBLY: Assembly = { version: 1, items: [] }
+
+const joints = new WeakMap<Module, Joint[]>()
+
+/**
+ * The places of a module where something can be joined. Those of a row are numbered from 1: `top.1`.
+ * @param module - whose places
+ * @returns its anchors, spindles, swivels and knobs
+ */
+export function jointsOf(module: Module): Joint[] {
+  const known = joints.get(module)
+  if (known) return known
+  const spots = Object.entries(module.spots).filter(([, { kind }]) => JOINTS.has(kind))
+  if (!spots.some(([, { kind }]) => kind === 'anchor')) spots.unshift(['base', BASE])
+  const list = spots.flatMap(([name, spot]) => {
+    const axis = unit(spot.axis ?? [0, 1, 0])
+    const { count, step = [0, 0, 0] } = spot
+    if (count === undefined) return [{ name, at: spot.at, axis, spot }]
+    return Array.from({ length: count }, (_, i) => ({
+      name: `${name}.${i + 1}`,
+      at: add(spot.at, scale(step, i)),
+      axis,
+      spot,
+    }))
+  })
+  joints.set(module, list)
+  return list
+}
+
+const jointOf = (module: Module | undefined, name: string): Joint | undefined =>
+  module && jointsOf(module).find((joint) => joint.name === name)
+
+/**
+ * Keep an angle in what a joint allows.
+ * @param joint - the joint that is turned
+ * @param roll - degrees
+ * @returns the angle, -180 to 180
+ */
+export function allowedRoll(joint: Joint, roll: number): number {
+  const round = ((((roll + 180) % 360) + 360) % 360) - 180
+  const [least, most] = joint.spot.kind === 'swivel' ? (joint.spot.turn ?? [-180, 180]) : [-180, 180]
+  return Math.min(most, Math.max(least, round))
+}
+
+/**
+ * Where an item is when one of its anchors sits on a joint of another.
+ * @param host - where the other item is
+ * @param joint - the other item's joint
+ * @param by - the item's own anchor
+ * @param roll - how far it is turned around the joint, in degrees
+ * @param drive - how far the joint itself is turned, in degrees
+ * @returns the item's pose
+ */
+export function joinedPose(host: Pose, joint: Joint, by: Joint, roll: number, drive = 0): Pose {
+  const place = within(host, { at: joint.at, turn: after(around(joint.axis, drive), facing(joint.axis)) })
+  const turn = after(after(after(place.turn, around([0, 0, 1], roll)), FACE_TO_FACE), undo(facing(by.axis)))
+  return { at: add(place.at, scale(turned(turn, by.at), -1)), turn }
+}
+
+/**
+ * How to join a piece so that it keeps the way it faces as far as it can.
+ * @param module - what is joined
+ * @param turn - the way it faces before
+ * @param grab - where it is held, in its own millimetres; of equally good anchors the nearest one is taken
+ * @param host - where the other item is
+ * @param joint - the other item's joint
+ * @param isFree - whether an anchor of the piece holds nothing yet
+ * @returns its anchor and the turn around the joint, or null when no anchor is free
+ */
+export function bestJoin(
+  module: Module,
+  turn: Turn,
+  grab: Vector,
+  host: Pose,
+  joint: Joint,
+  isFree: (anchor: string) => boolean = () => true,
+): { by: string; roll: number } | null {
+  let best: { by: string; roll: number } | null = null
+  let least = Infinity
+  for (const by of jointsOf(module)) {
+    if (by.spot.kind !== 'anchor' || !isFree(by.name)) continue
+    const away = Math.hypot(by.at[0] - grab[0], by.at[1] - grab[1], by.at[2] - grab[2])
+    for (const roll of [0, 90, 180, -90]) {
+      const now = joinedPose(host, joint, by, roll).turn
+      const change = Math.acos(Math.min(1, Math.abs(now.reduce((sum, n, i) => sum + n * turn[i], 0))))
+      // a different direction weighs more than any distance
+      const cost = Math.round(change * 100) * 1e4 + away
+      if (cost < least - 1e-6) {
+        least = cost
+        best = { by: by.name, roll }
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * Where every item is.
+ * @param assembly - what is joined to what
+ * @param moduleOf - what each item is
+ * @param driveOf - how far spindles and knobs are turned
+ * @returns item id -> pose
+ */
+export function posesOf(assembly: Assembly, moduleOf: ModuleOf, driveOf: DriveOf = NO_DRIVE): Map<string, Pose> {
+  const items = new Map(assembly.items.map((item) => [item.id, item]))
+  const poses = new Map<string, Pose>()
+  const poseOf = (item: AssemblyItem): Pose => {
+    const known = poses.get(item.id)
+    if (known) return known
+    const { place } = item
+    let pose: Pose = { at: [0, 0, 0], turn: NO_TURN }
+    poses.set(item.id, pose) // also ends a circle
+    if ('to' in place) {
+      const host = items.get(place.to)
+      const joint = host && jointOf(moduleOf(host.use), place.spot)
+      const by = jointOf(moduleOf(item.use), place.by)
+      if (host && joint && by) {
+        const drive = joint.spot.kind === 'spindle' || joint.spot.kind === 'knob' ? driveOf(host.id, joint.spot) : 0
+        pose = joinedPose(poseOf(host), joint, by, allowedRoll(joint, place.roll), drive)
+      }
+    } else {
+      pose = place
+    }
+    poses.set(item.id, pose)
+    return pose
+  }
+  for (const item of assembly.items) poseOf(item)
+  return poses
+}
+
+/**
+ * The room a module takes where it stands.
+ * @param module - what stands there
+ * @param pose - its place
+ * @returns the least and the most x, y and z
+ */
+export function roomOf(module: Module, pose: Pose): { least: Vector; most: Vector } {
+  const [width, height, depth] = module.size
+  const least: Vector = [Infinity, Infinity, Infinity]
+  const most: Vector = [-Infinity, -Infinity, -Infinity]
+  for (const x of [-width / 2, width / 2]) {
+    for (const y of [0, height]) {
+      for (const z of [-depth / 2, depth / 2]) {
+        const corner = add(pose.at, turned(pose.turn, [x, y, z]))
+        corner.forEach((n, i) => {
+          least[i] = Math.min(least[i], n)
+          most[i] = Math.max(most[i], n)
+        })
+      }
+    }
+  }
+  return { least, most }
+}
+
+const GAP = 12
+const DEEPEST = 60
+
+/**
+ * A free place on the floor, to the right of the middle, near the front and the back of a board.
+ * @param assembly - what is there
+ * @param moduleOf - what each item is
+ * @param module - what needs a place
+ * @returns where it stands
+ */
+export function freePlace(assembly: Assembly, moduleOf: ModuleOf, module: Module): Pose {
+  if (assembly.items.length === 0) return { at: [0, 0, 0], turn: NO_TURN }
+  const taken = [...posesOf(assembly, moduleOf)].flatMap(([id, pose]) => {
+    const used = moduleOf(assembly.items.find((item) => item.id === id)?.use ?? '')
+    return used ? [roomOf(used, pose)] : []
+  })
+  const [width, , depth] = module.size
+  const isFree = (x: number, z: number) =>
+    taken.every(
+      ({ least, most }) =>
+        x - width / 2 >= most[0] + GAP ||
+        x + width / 2 <= least[0] - GAP ||
+        z - depth / 2 >= most[2] + GAP ||
+        z + depth / 2 <= least[2] - GAP,
+    )
+  const last = Math.max(-DEEPEST / 2 + depth / 2, DEEPEST - depth / 2)
+  for (let x = width / 2; ; x += 4) {
+    for (let z = -DEEPEST / 2 + depth / 2; z <= last; z += 4) {
+      if (isFree(x, z)) return { at: [x, 0, z], turn: NO_TURN }
+    }
+  }
+}
+
+/**
+ * An item with everything that is joined to it.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @returns the ids, the item's first
+ */
+export function groupOf(assembly: Assembly, id: string): string[] {
+  const group = [id]
+  for (const at of group) {
+    for (const { id: other, place } of assembly.items) {
+      if ('to' in place && place.to === at && !group.includes(other)) group.push(other)
+    }
+  }
+  return group
+}
+
+/**
+ * The joints that hold something: `<item>:<joint>`.
+ * @param assembly - what is joined to what
+ * @returns both ends of every join
+ */
+export function takenJoints(assembly: Assembly): Set<string> {
+  return new Set(
+    assembly.items.flatMap(({ id, place }) =>
+      'to' in place ? [`${place.to}:${place.spot}`, `${id}:${place.by}`] : [],
+    ),
+  )
+}
+
+const withItems = (assembly: Assembly, items: AssemblyItem[]): Assembly => ({ ...assembly, items })
+
+/**
+ * Put an item somewhere else; what is joined to it goes along.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param place - its new place
+ * @returns the new assembly; the same one when the item would be joined to itself
+ */
+export function moveItem(assembly: Assembly, id: string, place: Place): Assembly {
+  if ('to' in place && groupOf(assembly, id).includes(place.to)) return assembly
+  return withItems(
+    assembly,
+    assembly.items.map((item) => (item.id === id ? { ...item, place } : item)),
+  )
+}
+
+/**
+ * Put what an item belongs to on the floor: up when a part of it is below, down when all of it is above.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param moduleOf - what each item is
+ * @returns the new assembly; the same one when it stands already
+ */
+export function standItem(assembly: Assembly, id: string, moduleOf: ModuleOf): Assembly {
+  const items = new Map(assembly.items.map((item) => [item.id, item]))
+  let root = items.get(id)
+  while (root && 'to' in root.place && items.has(root.place.to)) root = items.get(root.place.to)
+  if (!root || 'to' in root.place) return assembly
+  const poses = posesOf(assembly, moduleOf)
+  const lowest = groupOf(assembly, root.id).map((member) => {
+    const module = moduleOf(items.get(member)?.use ?? '')
+    const pose = poses.get(member)
+    return module && pose ? roomOf(module, pose).least[1] : Infinity
+  })
+  const above = Math.min(...lowest)
+  if (!Number.isFinite(above) || Math.abs(above) < 1e-6) return assembly
+  const { at, turn } = root.place
+  return moveItem(assembly, root.id, { at: [at[0], at[1] - above, at[2]], turn })
+}
+
+/**
+ * Add a building piece.
+ * @param assembly - what is joined to what
+ * @param use - which one
+ * @param place - where it goes
+ * @returns the new assembly, and the piece's id
+ */
+export function addPiece(assembly: Assembly, use: string, place: Place): { assembly: Assembly; id: string } {
+  const ids = new Set(assembly.items.map((item) => item.id))
+  let n = 1
+  // "+" is in no part's id, so a part placed later cannot have the same one
+  while (ids.has(`${use}+${n}`)) n++
+  const id = `${use}+${n}`
+  return { assembly: withItems(assembly, [...assembly.items, { id, use, place }]), id }
+}
+
+/**
+ * Give an item another colour.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param color - `#rrggbb`
+ * @returns the new assembly
+ */
+export function colorItem(assembly: Assembly, id: string, color: string): Assembly {
+  return withItems(
+    assembly,
+    assembly.items.map((item) => (item.id === id ? { ...item, color } : item)),
+  )
+}
+
+/**
+ * Take items out. What was joined to them stays where it was.
+ * @param assembly - what is joined to what
+ * @param isLeft - which items stay
+ * @param moduleOf - what each item is
+ * @param poses - where the items are
+ * @returns the new assembly
+ */
+function without(
+  assembly: Assembly,
+  isLeft: (item: AssemblyItem) => boolean,
+  moduleOf: ModuleOf,
+  poses: Map<string, Pose>,
+): Assembly {
+  const left = new Map(assembly.items.filter(isLeft).map((item) => [item.id, item]))
+  const items = [...left.values()].map((item) => {
+    if (!('to' in item.place)) return item
+    const host = left.get(item.place.to)
+    const { spot, by } = item.place
+    if (host && jointOf(moduleOf(host.use), spot) && jointOf(moduleOf(item.use), by)) return item
+    return { ...item, place: poses.get(item.id) ?? { at: [0, 0, 0] as Vector, turn: NO_TURN } }
+  })
+  return items.length === assembly.items.length && items.every((item, i) => item === assembly.items[i])
+    ? assembly
+    : withItems(assembly, items)
+}
+
+/**
+ * Remove a building piece. What was joined to it stays where it was.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param moduleOf - what each item is
+ * @param poses - where the items are
+ * @returns the new assembly
+ */
+export function removeItem(
+  assembly: Assembly,
+  id: string,
+  moduleOf: ModuleOf,
+  poses = posesOf(assembly, moduleOf),
+): Assembly {
+  return without(assembly, (item) => item.id !== id, moduleOf, poses)
+}
+
+/**
+ * Make an assembly fit the wiring diagram: a new part gets a free place, one that is gone leaves.
+ * @param assembly - what is joined to what
+ * @param wired - the diagram's parts and their modules, the board first
+ * @param moduleOf - what each item is
+ * @returns the assembly; the same one when nothing had to change
+ */
+export function fitAssembly(assembly: Assembly, wired: { id: string; use: string }[], moduleOf: ModuleOf): Assembly {
+  const uses = new Map(wired.map(({ id, use }) => [id, use]))
+  const poses = posesOf(assembly, moduleOf)
+  const isPiece = ({ id, use }: AssemblyItem) => id.includes('+') && PIECES.includes(use)
+  let fitted = assembly
+  if (assembly.items.some(({ id, use }) => uses.has(id) && uses.get(id) !== use)) {
+    fitted = withItems(
+      assembly,
+      assembly.items.map((item) => ({ ...item, use: uses.get(item.id) ?? item.use })),
+    )
+  }
+  fitted = without(fitted, (item) => isPiece(item) || uses.has(item.id), moduleOf, poses)
+  for (const { id, use } of wired) {
+    const module = moduleOf(use)
+    if (!module || fitted.items.some((item) => item.id === id)) continue
+    fitted = withItems(fitted, [...fitted.items, { id, use, place: freePlace(fitted, moduleOf, module) }])
+  }
+  return fitted
+}
+
+/** More than this is no construction of a person but a broken or hostile file. */
+const MOST_ITEMS = 1000
+const isNumbers = (value: unknown, count: number): boolean =>
+  Array.isArray(value) &&
+  value.length === count &&
+  value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5)
+const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w.+-]{1,80}$/.test(value)
+
+/**
+ * Read the assembly of a project.
+ * @param raw - what the file has
+ * @returns the assembly, or null when it is not one
+ */
+export function readAssembly(raw: unknown): Assembly | null {
+  const { version, items: list } = (raw ?? {}) as Partial<Assembly>
+  if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
+  const items: AssemblyItem[] = []
+  const hosts = new Map<string, string>()
+  for (const item of list as ({ id?: unknown; use?: unknown; color?: unknown; place?: Place | null } | null)[]) {
+    const { id, use, color, place } = item ?? {}
+    if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
+    const tint = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {}
+    if ('to' in place) {
+      const { to, spot, by, roll } = place
+      if (!isName(to) || !isName(spot) || !isName(by) || !isNumbers([roll], 1)) return null
+      hosts.set(id, to)
+      items.push({ id, use, ...tint, place: { to, spot, by, roll } })
+    } else {
+      const { at, turn } = place
+      if (!isNumbers(at, 3) || !isNumbers(turn, 4) || Math.abs(Math.hypot(...turn) - 1) > 0.01) return null
+      hosts.set(id, '')
+      items.push({ id, use, ...tint, place: { at, turn } })
+    }
+  }
+  for (const id of hosts.keys()) {
+    let steps = 0
+    for (let at = hosts.get(id); at; at = hosts.get(at)) if (++steps > items.length) return null
+  }
+  return { version: 1, items }
+}

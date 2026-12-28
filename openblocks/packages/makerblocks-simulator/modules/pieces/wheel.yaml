@@ -1,0 +1,9 @@
+# A wheel of 40 mm; its hub snaps to a spindle. It does not drive anything yet.
+module: 1
+size: [40, 10, 40]
+shape:
+  - { cylinder: [40, 9], at: [0, 5, 0], color: '#2b2f3a' }
+  - { cylinder: [28, 10], at: [0, 5, 0], color: '#e8edf2' }
+spots:
+  hub: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  face: { kind: anchor, at: [0, 10, 0], axis: [0, 1, 0] }

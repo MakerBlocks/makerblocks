@@ -1,0 +1,10 @@
+# A hinge: what sits at its side swings up and down, by hand.
+module: 1
+size: [16, 14, 12]
+shape:
+  - { box: [16, 3, 8], at: [0, 1.5, 0], color: '#5b6b80' }
+  - { box: [8, 11, 8], at: [0, 8.5, 0], color: '#5b6b80' }
+  - { box: [5, 5, 2], at: [0, 9, 5], color: '#c4ccd6' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  swivel: { kind: swivel, at: [0, 9, 6], axis: [0, 0, 1], turn: [-120, 120] }

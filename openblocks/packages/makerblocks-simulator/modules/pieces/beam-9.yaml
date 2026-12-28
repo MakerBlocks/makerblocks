@@ -1,0 +1,12 @@
+# A beam with 9 holes, 8 mm apart; something snaps to each side of a hole and to both ends.
+module: 1
+size: [72, 8, 8]
+shape:
+  - { box: [72, 8, 8], at: [0, 4, 0], color: '#f5b700' }
+spots:
+  top: { kind: anchor, at: [-32, 8, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 9 }
+  bottom: { kind: anchor, at: [-32, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 9 }
+  front: { kind: anchor, at: [-32, 4, 4], axis: [0, 0, 1], step: [8, 0, 0], count: 9 }
+  back: { kind: anchor, at: [-32, 4, -4], axis: [0, 0, -1], step: [8, 0, 0], count: 9 }
+  left: { kind: anchor, at: [-36, 4, 0], axis: [-1, 0, 0] }
+  right: { kind: anchor, at: [36, 4, 0], axis: [1, 0, 0] }

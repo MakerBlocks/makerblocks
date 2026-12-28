@@ -1,0 +1,11 @@
+# An angle bracket: joins two pieces at a right angle.
+module: 1
+size: [24, 24, 8]
+shape:
+  - { box: [24, 3, 8], at: [0, 1.5, 0], color: '#5b6b80' }
+  - { box: [3, 21, 8], at: [-10.5, 13.5, 0], color: '#5b6b80' }
+spots:
+  bottom: { kind: anchor, at: [-4, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 2 }
+  top: { kind: anchor, at: [-4, 3, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 2 }
+  side: { kind: anchor, at: [-12, 12, 0], axis: [-1, 0, 0], step: [0, 8, 0], count: 2 }
+  inside: { kind: anchor, at: [-9, 12, 0], axis: [1, 0, 0], step: [0, 8, 0], count: 2 }
