@@ -4725,6 +4725,47 @@
       ]
     },
     {
+      "id": "breadboard-half",
+      "name": "Breadboard with rails",
+      "title": "Electronic part",
+      "description": "400 holes. The five holes above or below the groove in one column are joined, and so is each + and - rail.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/breadboard-half/part.yaml"
+      },
+      "category": "prototyping",
+      "kind": "part",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "breadboard-half",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "breadboard-half",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/breadboard-half"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "breadboard-rails",
       "name": "Breadboard rails",
       "title": "Breadboard power rails",
@@ -12034,20 +12075,14 @@
       ]
     },
     {
-      "id": "hcsr04",
+      "id": "hc-sr04",
       "name": "HC-SR04",
       "title": "Ultrasonic distance sensor",
-      "description": "CircuitPython library for controlling HC-SR04 ultrasonic range sensors. A CircuitPython library for the HC-SR04 ultrasonic range sensor.",
+      "description": "Measures how far away something is, 2 to 400 cm, with sound you cannot hear. Boards marked HC-SR04P or RCWL-1601 and newer HC-SR04 work from 3.3 V.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_HCSR04/0.4.26/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_HCSR04/0.4.26/adafruit_hcsr04.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/hc-sr04/part.yaml"
       },
       "category": "sensors",
       "kind": "module",
@@ -12063,15 +12098,23 @@
         "0x60"
       ],
       "keywords": [
-        "distance"
+        "distance",
+        "sound"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "hc-sr04",
       "boards": {
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_hcsr04 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "hc-sr04",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/hc-sr04"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_hcsr04",
@@ -12164,10 +12207,9 @@
       ],
       "routes": [
         {
-          "kind": "makecode",
-          "source": 1,
+          "kind": "part",
+          "source": 0,
           "targets": [
-            "bbc-microbit",
             "esp32"
           ]
         },
@@ -12200,6 +12242,59 @@
           "source": 5,
           "targets": [
             "bbc-microbit",
+            "esp32"
+          ]
+        },
+        {
+          "kind": "makecode",
+          "source": 6,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hc-sr04-5v",
+      "name": "Distance sensor (HC-SR04, 5 V)",
+      "title": "Distance sensor",
+      "description": "The classic HC-SR04: measures how far away something is, 2 to 400 cm. It needs 5 V, and its ECHO pin gives 5 V, too much for a 3.3 V board without a level shifter.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/hc-sr04-5v/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "distance"
+      ],
+      "status": "ready",
+      "part": "hc-sr04-5v",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Its blocks are for the ESP32 boards only.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "hc-sr04-5v",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/hc-sr04-5v"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
             "esp32"
           ]
         }
@@ -13996,6 +14091,52 @@
           "source": 0,
           "targets": [
             "bbc-microbit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inmp441",
+      "name": "Microphone (INMP441, I2S)",
+      "title": "Microphone",
+      "description": "Hears sound and sends it as numbers over three wires (I2S). 3.3 V only. L/R to ground.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/inmp441/part.yaml"
+      },
+      "category": "sound",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "i2s"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "microphone",
+        "sound"
+      ],
+      "status": "ready",
+      "part": "inmp441",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Its blocks are for the ESP32 boards only.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "inmp441",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/inmp441"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
           ]
         }
       ]
@@ -32170,22 +32311,16 @@
     },
     {
       "id": "tcs34725",
-      "name": "TCS34725",
+      "name": "Colour sensor (TCS34725)",
       "title": "Colour sensor",
-      "description": "CircuitPython library for TCS34725 color sensor. CircuitPython module for the TCS34725 color sensor. Ported from the `micropython-adafruit-tcs34725 <https://github.com/adafruit/micropython-adafruit-tcs34725>`_ module by Radomir Dopieralski",
+      "description": "Sees the colour of what is in front of it, over I2C. Its white LED lights things up: hold it close, about a finger wide.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_TCS34725/3.3.29/pyproject.toml",
-        "also": [
-          {
-            "field": "docstring",
-            "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_TCS34725/3.3.29/adafruit_tcs34725.py"
-          }
-        ]
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/tcs34725/part.yaml"
       },
       "category": "sensors",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "TCS34725"
       ],
@@ -32196,15 +32331,23 @@
         "0x29"
       ],
       "keywords": [
-        "colour"
+        "colour",
+        "led"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "tcs34725",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_tcs34725 uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "tcs34725",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/tcs34725"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_tcs34725",
@@ -32218,7 +32361,15 @@
           "version": "3.3.29"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "team-bp-bplab",
@@ -35244,9 +35395,10 @@
       "status": "ready",
       "part": "waveshare-epaper-driver-hat",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "no",
         "esp32": "yes"
       },
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
         {
           "kind": "makerblocks",
@@ -35260,7 +35412,6 @@
           "kind": "part",
           "source": 0,
           "targets": [
-            "bbc-microbit",
             "esp32"
           ]
         }
@@ -35290,9 +35441,10 @@
       "status": "ready",
       "part": "waveshare-epaper-driver-hat-rev2-2",
       "boards": {
-        "bbc-microbit": "yes",
+        "bbc-microbit": "no",
         "esp32": "yes"
       },
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
         {
           "kind": "makerblocks",
@@ -35306,7 +35458,6 @@
           "kind": "part",
           "source": 0,
           "targets": [
-            "bbc-microbit",
             "esp32"
           ]
         }

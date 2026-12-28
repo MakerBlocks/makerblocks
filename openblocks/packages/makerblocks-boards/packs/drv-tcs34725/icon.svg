@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Colour sensor</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="28" y="36" width="92" height="104" rx="8" fill="#122338"/>
+  <rect x="58" y="48" width="32" height="20" rx="4" fill="#fff6c9"/>
+  <rect x="54" y="82" width="40" height="40" rx="4" fill="#c1ccda"/>
+  <path d="M60 88h14v14H60z" fill="#e0483e"/>
+  <path d="M74 88h14v14H74z" fill="#3fa34d"/>
+  <path d="M60 102h14v14H60z" fill="#3f6fd8"/>
+  <path d="M74 102h14v14H74z" fill="#f4f6fb"/>
+  <path d="M132 88h44M164 76l12 12-12 12" fill="none" stroke="#0fbd8c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#ffffff" stroke-width="3"><circle cx="212" cy="62" r="20" fill="#e0483e"/><circle cx="250" cy="62" r="20" fill="#f0b429"/><circle cx="212" cy="112" r="20" fill="#3fa34d"/><circle cx="250" cy="112" r="20" fill="#3f6fd8"/></g>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">TCS34725</text>
+</svg>

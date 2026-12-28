@@ -458,7 +458,18 @@ Packs with a setup block: the I/O expander (`set up expander [N] at address [ADD
 key N), the five I2C sensor and display packs (`set up BME280 on I2C [ENGINE]` and the like, key the bus;
 the block makes the driver object that the other blocks of the pack use), and the e-paper HAT (`set up e-paper [N]
 HAT Rev [HAT] panel [PANEL] on SPI [ENGINE] CS … DC … RST … BUSY … PWR …`, key N, both HAT revisions; the panel is a setting of
-the part, and has to be chosen).
+the part, and has to be chosen), the I2S microphone, the TCS34725 colour sensor (key the bus) and the HC-SR04 distance
+sensor (`set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]`, key N): the block places the version that works from
+3.3 V, and the classic 5 V one (`alternatives`) gets the same block when it is placed. Its ECHO gives 5 V, so the
+checker refuses a wire from it to a pin of the board; behind a level shifter or a divider the pin is not one the part
+is wired to straight, so the block's ECHO argument has to be set by hand, and setting it draws a straight wire as well,
+which the checker then reports and which has to be deleted.
+
+**A motor driver has no link.** `set up motor [N] on pins [A] [B]` (pack `drv-dc-motor`) sets up one motor, and a
+DRV8833, L298N, L293D or TB6612 drives two: a placed part belongs to one setup block, so the second motor's block would
+place a second driver. The driver parts name no pack either: a part's pins are offered in its own pack's menus only, and
+boards without the pack would lose them. The block's pin menus say what is wired to each pin ("IO5 : AIN1@DRV8833 motor
+driver 1").
 
 **A device on pins is numbered (agreed 2026-12-21).** Every pack whose blocks named a pin has a setup block
 that chooses the pin and numbers the device; the other blocks name it by that number, so rewiring changes

@@ -90,11 +90,14 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
       'c3-header-neopixel',
       'c3-header-servo',
       'drv-bme280',
+      'drv-dc-motor',
       'drv-dht',
       'drv-epaper',
+      'drv-hcsr04',
       'drv-inmp441',
       'drv-sht3x',
       'drv-ssd1306',
+      'drv-tcs34725',
       'drv-vl53l0x',
       'pxt-pca8574-pcf8574',
     ])
@@ -150,6 +153,53 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
       expect(lines.filter(usesDriver).length).toBe(blockCount + constructions)
     })
   }
+})
+
+describe('the distance sensor, colour sensor and motor packs', () => {
+  const block = (type, fields, inputs = '') =>
+    `<block type="${DEVICE}_${type}">${Object.entries(fields)
+      .map(([name, value]) => `<field name="${name}">${value}</field>`)
+      .join('')}${inputs}`
+  const number = (name, value) =>
+    `<value name="${name}"><shadow type="math_number"><field name="NUM">${value}</field></shadow></value>`
+  const chain = (blocks) => blocks.reduceRight((rest, open) => `${open}${rest && `<next>${rest}</next>`}</block>`, '')
+  const program = (...blocks) => {
+    definePacks()
+    return generate(
+      packGenerator(),
+      xml(`<block type="event_when${DEVICE}begin" x="40" y="40"><next>${chain(blocks)}</next></block>`),
+    )
+  }
+  const print = (value) =>
+    `${block('console_consolePrint', {})}<value name="TEXT"><shadow type="text"><field name="TEXT"></field></shadow>${value}</block></value>`
+
+  test('every choice of their menus is the word the driver knows', () => {
+    const colours = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'white', 'black']
+    const code = program(
+      ...colours.map((name) => print(block('colour_sees', { ENGINE: '1', COLOUR: name }))),
+      print(block('colour_value', { ENGINE: '1', CHANNEL: 'brightness' })),
+      block('dcmotor_stop', { N: '1', HOW: 'coast' }),
+      ...['forward', 'backward', 'left', 'right'].map((way) =>
+        block('dcmotor_steer', { DIRECTION: way }, number('SPEED', 60)),
+      ),
+    )
+    for (const name of colours) expect(code).toContain(`print(_colour_1.sees('${name}'))\n`)
+    expect(code).toContain("print(_colour_1.value('brightness'))\n")
+    expect(code).toContain("dcmotor.stop(1, 'coast')\n")
+    for (const way of ['forward', 'backward', 'left', 'right'])
+      expect(code).toContain(`dcmotor.steer('${way}', 60)\n`)
+  })
+
+  test('two distance sensors are two objects', () => {
+    const code = program(
+      block('sonar_setup', { N: '1', TRIG: '1', ECHO: '4' }),
+      block('sonar_setup', { N: '2', TRIG: '5', ECHO: '2' }),
+      print(block('sonar_distance', { N: '2' })),
+    )
+    expect(code).toContain('_hcsr04_1 = hcsr04.HCSR04(1, 4)\n')
+    expect(code).toContain('_hcsr04_2 = hcsr04.HCSR04(5, 2)\n')
+    expect(code).toContain('print(_hcsr04_2.distance())\n')
+  })
 })
 
 describe('a wired project', () => {

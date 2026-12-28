@@ -1,0 +1,33 @@
+no motor 1: use its setup block first
+PWM on 5 1000 Hz
+PWM on 4 1000 Hz
+set up 5:0% 4:0%
+turn 50: 5:50% 4:0%
+turn -50: 5:0% 4:50%
+turn 100: 5:100% 4:0%
+turn -100: 5:0% 4:100%
+turn 250: 5:100% 4:0%
+turn -250: 5:0% 4:100%
+turn 0: 5:0% 4:0%
+turn 30: 5:30% 4:0%
+turn 0.4: 5:0% 4:0%
+brake: 5:100% 4:100%
+turn 20: 5:20% 4:0%
+coast: 5:0% 4:0%
+PWM on 7 1000 Hz
+PWM on 6 1000 Hz
+forward: 5:60% 4:0% 7:60% 6:0%
+backward: 5:0% 4:60% 7:0% 6:60%
+left: 5:0% 4:60% 7:60% 6:0%
+right: 5:60% 4:0% 7:0% 6:60%
+motor 2 the other way, at once: 5:60% 4:0% 7:60% 6:0%
+forward: 5:60% 4:0% 7:0% 6:60%
+drive 80 -20: 5:80% 4:0% 7:20% 6:0%
+stop driving: 5:100% 4:100% 7:100% 6:100%
+PWM off 7
+PWM off 6
+PWM on 15 1000 Hz
+PWM on 16 1000 Hz
+motor 2 on other pins: 15:0% 16:0%
+turn 40: 15:40% 16:0%
+pins in use: [4, 5, 15, 16]

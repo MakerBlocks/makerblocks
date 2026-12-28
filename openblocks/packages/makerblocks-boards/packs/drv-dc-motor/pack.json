@@ -1,0 +1,29 @@
+{
+  "packVersion": 2,
+  "id": "drv-dc-motor",
+  "name": "DC motors",
+  "description": "DC motors on a motor driver (DRV8833, L298N, L293D, TB6612): forward and backward at any speed, brake, and drive a robot with two wheels.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "makergo-esp32c3-supermini",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3"
+  ],
+  "requires": {
+    "features": ["gpio", "pwm"]
+  },
+  "peripherals": [
+    {
+      "id": "dc-motor",
+      "name": "DC motor on a motor driver",
+      "bus": "gpio"
+    }
+  ],
+  "driver": "dcmotor.py",
+  "blocks": "blocks.json"
+}

@@ -1,0 +1,39 @@
+{
+  "packVersion": 2,
+  "id": "drv-tcs34725",
+  "name": "Colour sensor (TCS34725)",
+  "description": "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "waveshare-s3-touch-lcd-169"
+  ],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["i2c"]
+  },
+  "peripherals": [
+    {
+      "id": "tcs34725",
+      "name": "TCS34725",
+      "bus": "i2c",
+      "addresses": ["0x29"],
+      "idRegister": {
+        "reg": "0x92",
+        "len": 1,
+        "expect": ["0x44", "0x4D"]
+      }
+    }
+  ],
+  "driver": "tcs34725.py",
+  "blocks": "blocks.json"
+}

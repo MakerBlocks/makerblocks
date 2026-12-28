@@ -1,0 +1,132 @@
+{
+  "categories": [
+    {
+      "id": "sonar",
+      "name": "Distance sensor",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "TRIG": {
+              "type": "string",
+              "menu": "pins",
+              "default": "1"
+            },
+            "ECHO": {
+              "type": "string",
+              "menu": "pins",
+              "default": "4"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import hcsr04"],
+            "instance": {
+              "name": "hcsr04",
+              "key": "N",
+              "code": "hcsr04.HCSR04(${TRIG:field}, ${ECHO:field})"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "distance",
+          "blockType": "reporter",
+          "text": "distance sensor [N] distance (cm)",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.distance()",
+            "order": "ATOMIC",
+            "imports": ["import hcsr04"],
+            "instance": {
+              "name": "hcsr04",
+              "key": "N"
+            }
+          }
+        },
+        {
+          "opcode": "isNearer",
+          "blockType": "boolean",
+          "text": "distance sensor [N] sees something nearer than [CM] cm?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "CM": {
+              "type": "number",
+              "default": "20"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.is_nearer(${CM=20})",
+            "order": "ATOMIC",
+            "imports": ["import hcsr04"],
+            "instance": {
+              "name": "hcsr04",
+              "key": "N"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins:digital"
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "sonar",
+      "setup": "setup",
+      "part": "hc-sr04",
+      "alternatives": ["hc-sr04-5v"],
+      "key": "N",
+      "params": {
+        "N": "sensor"
+      },
+      "pins": {
+        "TRIG": "TRIG",
+        "ECHO": "ECHO"
+      }
+    }
+  ]
+}

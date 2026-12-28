@@ -66,6 +66,8 @@ describe('bundled parts', () => {
       'freenove-esp32-s3-wroom-lite',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
+      'hc-sr04',
+      'hc-sr04-5v',
       'hex-inverter',
       'ht16k33',
       'inductor',
@@ -130,6 +132,7 @@ describe('bundled parts', () => {
       'tb6612',
       'tca9548a',
       'tcrt5000',
+      'tcs34725',
       'tilt-switch',
       'tm1637',
       'toggle-switch',
@@ -332,6 +335,84 @@ describe('parts the pin blocks drive', () => {
       to: 'board:5V',
     })
     expect(onFive.allowed).toBe(false)
+  })
+
+  test('the ultrasonic sensor: from 3.3 V it is wired straight, and fed 5 V its ECHO warns', () => {
+    const wires = [
+      ['p:TRIG', 'board:IO1'],
+      ['p:ECHO', 'board:IO4'],
+    ]
+    const S3 = 'esp32-s3-devkitc-1'
+    // READ-NOTES: how to tell it from the 5 V one
+    expect(found(onBoard('hc-sr04', '3V3', wires, S3))).toEqual(['READ-NOTES'])
+    expect(found(onBoard('hc-sr04', '5V', wires, S3))).toEqual(['PULLUP-VOLTAGE', 'READ-NOTES'])
+  })
+
+  test('the classic 5 V ultrasonic sensor: ECHO on a pin is refused; a divider or a level shifter is right', () => {
+    const S3 = 'esp32-s3-devkitc-1'
+    const trig = ['p:TRIG', 'board:IO1']
+    const straight = checkConnection(onBoard('hc-sr04-5v', '5V', [trig], S3), parts, rules, {
+      from: 'p:ECHO',
+      to: 'board:IO4',
+    })
+    expect(straight.allowed).toBe(false)
+    expect(straight.verdicts[0].message).toBe('Part ECHO puts 5 V on this wire, but Board IO4 only tolerates 3.6 V.')
+    const between = (more, wires) => {
+      const d = onBoard('hc-sr04-5v', '5V', [trig, ...wires], S3)
+      return found({
+        ...d,
+        parts: [...d.parts, ...more.map(([id, part], i) => ({ id, part, name: id, x: 60, y: i * 9 }))],
+      })
+    }
+    const divider = [
+      ['r1', 'resistor'],
+      ['r2', 'resistor'],
+    ]
+    expect(
+      between(divider, [
+        ['p:ECHO', 'r1:A'],
+        ['r1:B', 'board:IO4'],
+        ['r2:A', 'board:IO4'],
+        ['r2:B', 'board:GND'],
+      ]),
+    ).toEqual(['READ-NOTES'])
+    expect(
+      between(
+        [['ls', 'level-shifter']],
+        [
+          ['p:ECHO', 'ls:HV1'],
+          ['ls:LV1', 'board:IO4'],
+          ['ls:LV', 'board:3V3'],
+          ['ls:HV', 'board:5V'],
+          ['ls:GND', 'board:GND'],
+        ],
+      ).filter((code) => code !== 'DRIVER-ON-SHARED-LINE'),
+    ).toEqual(['READ-NOTES'])
+    expect(found(onBoard('hc-sr04-5v', '3V3', [trig], S3))).toContain('UNDER-VOLTAGE')
+  })
+
+  test('the colour sensor works with I2C and power alone, and clashes with a VL53L0X on the same bus', () => {
+    const S3 = 'esp32-s3-devkitc-1'
+    const wires = [
+      ['p:SDA', 'board:IO8'],
+      ['p:SCL', 'board:IO9'],
+    ]
+    const alone = onBoard('tcs34725', '3V3', wires, S3, ['VIN', 'GND'])
+    expect(found(alone)).toEqual([])
+    const both = {
+      ...alone,
+      parts: [...alone.parts, { id: 'laser', part: 'vl53l0x', name: 'Laser', x: 60, y: 0 }],
+      wires: [
+        ...alone.wires,
+        ...[
+          ['board:3V3', 'laser:VIN'],
+          ['board:GND', 'laser:GND'],
+          ['board:IO8', 'laser:SDA'],
+          ['board:IO9', 'laser:SCL'],
+        ].map(([from, to], i) => ({ id: `x${i}`, from, to })),
+      ],
+    }
+    expect(found(both)).toEqual(['I2C-ADDRESS-CLASH'])
   })
 
   test('a module with two outputs works with either one wired; the relay works with its contacts open', () => {
