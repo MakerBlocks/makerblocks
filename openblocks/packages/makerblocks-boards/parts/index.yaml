@@ -13,8 +13,8 @@ groups:
     parts: [led, resistor, push-button, buzzer, breadboard, junction]
   - id: sensors
     name: Sensors
-    description: Temperature, pressure, humidity and distance.
-    parts: [bmp280-aht20, ds18b20, lm35-tmp36, bme280, sht3x, dht, vl53l0x]
+    description: Temperature, pressure, humidity, distance and colour.
+    parts: [bmp280-aht20, ds18b20, lm35-tmp36, bme280, sht3x, dht, vl53l0x, hc-sr04, hc-sr04-5v, tcs34725]
   - id: modules
     name: Ready-made modules
     description: Parts with their resistors already on the board.
@@ -134,7 +134,7 @@ i18n:
         description: 'Was du für die ersten Schaltungen brauchst.'
       sensors:
         name: 'Sensoren'
-        description: 'Temperatur, Druck, Luftfeuchtigkeit und Entfernung.'
+        description: 'Temperatur, Druck, Luftfeuchtigkeit, Entfernung und Farbe.'
       displays:
         name: 'Anzeigen'
         description: 'Kleine Bildschirme zum Zeichnen, Zahlenanzeigen und LED-Matrizen.'
@@ -189,7 +189,7 @@ i18n:
         description: 'Lo que necesitan los primeros circuitos.'
       sensors:
         name: 'Sensores'
-        description: 'Temperatura, presión, humedad y distancia.'
+        description: 'Temperatura, presión, humedad, distancia y color.'
       displays:
         name: 'Pantallas'
         description: 'Pantallas pequeñas para dibujar, displays de números y matrices de LED.'
@@ -244,7 +244,7 @@ i18n:
         description: '最初の回路に必要なものです。'
       sensors:
         name: 'センサー'
-        description: '温度・気圧・湿度・距離。'
+        description: '温度・気圧・湿度・距離・色。'
       displays:
         name: 'ディスプレイ'
         description: '絵や文字をかける小さな画面、数字の表示器、LEDマトリクスです。'
@@ -299,7 +299,7 @@ i18n:
         description: '첫 회로에 필요한 것들이에요.'
       sensors:
         name: '센서'
-        description: '온도, 기압, 습도, 거리.'
+        description: '온도, 기압, 습도, 거리, 색.'
       displays:
         name: '디스플레이'
         description: '그림을 그리는 작은 화면, 숫자 디스플레이, LED 매트릭스예요.'
@@ -354,7 +354,7 @@ i18n:
         description: '搭建最初几个电路要用的元件。'
       sensors:
         name: '传感器'
-        description: '温度、气压、湿度和距离。'
+        description: '温度、气压、湿度、距离和颜色。'
       displays:
         name: '显示屏'
         description: '可以画图的小屏幕、数码管和 LED 点阵。'
@@ -409,7 +409,7 @@ i18n:
         description: '製作最初幾個電路要用的元件。'
       sensors:
         name: '感測器'
-        description: '溫度、氣壓、濕度和距離。'
+        description: '溫度、氣壓、濕度、距離和顏色。'
       displays:
         name: '顯示器'
         description: '可以畫圖的小螢幕、七段顯示器和 LED 點陣。'

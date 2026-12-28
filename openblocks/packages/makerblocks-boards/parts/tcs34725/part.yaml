@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A TCS34725 colour sensor board with a white LED: Adafruit's 1334 and the many boards with the same seven pins. Pins
+# and circuit read from Adafruit's Eagle board (Adafruit-TCS34725-Color-Sensor-Breakout-PCB): VIN 3.3 to 5 V into a
+# 3.3 V regulator, whose output is the pin 3V3; SDA and SCL level-shifted, 10 kΩ to VIN, so they stand at VIN; the LED
+# (4150 K) is on unless the pin LED is low; INT is the chip's own open-drain pin without a pull-up. Copies may have
+# another order: wire them by their printed names. The chip (data sheet TAOS135): I2C address 0x29, fixed, 0.24 mA;
+# the LED's current is not known. The VL53L0X has the same address.
+part: 1
+id: tcs34725
+name: Colour sensor (TCS34725)
+kind: module
+category: sensors
+description: 'Sees the colour of what is in front of it, over I2C. Its white LED lights things up: hold it close, about a finger wide.'
+art: art.svg
+pack: drv-tcs34725
+onboard: [i2c-pullups, regulator, level-shifter]
+i2c:
+  addresses: [0x29]
+headers:
+  - { id: J1, side: left, pins: [VIN, GND, '3V3', SCL, SDA, INT, LED] }
+pins:
+  VIN: { type: power-in, needs: [3.3, 5.5] }
+  GND: { type: ground }
+  '3V3': { type: power-out, volts: 3.3, note: "The sensor board's own 3.3 V, for small parts. Leave it free." }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.5 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.5 }
+  INT: { type: open-drain, mustConnect: false, note: 'Can report bright or dark light. The blocks do not use it.' }
+  LED:
+    { type: in, mustConnect: false, note: 'The white LED: on while nothing is connected, off when joined to ground.' }
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Farbsensor (TCS34725)'
+    description: 'Erkennt über I2C die Farbe von dem, was vor ihm ist. Seine weiße LED leuchtet es an: Halte ihn nah daran, etwa einen Finger breit.'
+  es:
+    name: 'Sensor de color (TCS34725)'
+    description: 'Ve por I2C el color de lo que tiene delante. Su LED blanco lo ilumina: acércalo, a un dedo de distancia más o menos.'
+  ja:
+    name: 'カラーセンサー（TCS34725）'
+    description: '前にあるものの色をI2Cで知らせます。白いLEDで照らすので、指1本分くらいまで近づけてください。'
+  ko:
+    name: '컬러 센서(TCS34725)'
+    description: '앞에 있는 물체의 색을 I2C로 알려 줘요. 흰색 LED로 비추니까 손가락 하나 너비만큼 가까이 대세요.'
+  zh-cn:
+    name: '颜色传感器（TCS34725）'
+    description: '通过 I2C 识别前方物体的颜色。它用白色 LED 照亮物体，请靠近到大约一指宽。'
+  zh-tw:
+    name: '顏色感測器（TCS34725）'
+    description: '透過 I2C 辨識前方物體的顏色。它用白色 LED 照亮物體，請靠近到大約一指寬。'

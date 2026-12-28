@@ -1,6 +1,6 @@
 # board: ESP32S3DEVKIT
-# The drv-dc-motor pack's driver (openblocks/packages/makerblocks-boards/packs/drv-dc-motor/dcmotor.py) on pretend PWM pins:
-# both directions, the limits, braking and coasting, a motor mounted the other way round, and a robot with two wheels.
+# The drv-dc-motor pack's driver (openblocks/packages/makerblocks-boards/packs/drv-dc-motor/dcmotor.py) on pretend PWM
+# pins: both directions, the limits, braking and coasting, a motor mounted the other way round, and a robot with two wheels.
 import sys
 
 sys.path.append(__file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/drv-dc-motor")

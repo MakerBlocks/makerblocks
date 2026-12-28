@@ -1,6 +1,6 @@
 # board: ESP32S3DEVKIT
-# The drv-tcs34725 pack's driver (openblocks/packages/makerblocks-boards/packs/drv-tcs34725/tcs34725.py) against a pretend
-# chip that counts light as the data sheet says: the command byte, the times and gains, the colour names in bright and
+# The drv-tcs34725 pack's driver (openblocks/packages/makerblocks-boards/packs/drv-tcs34725/tcs34725.py) against a
+# pretend chip that counts light as the data sheet says: the command byte, the times and gains, the colour names in bright and
 # dim light, a lamp with a tint, and the errors a person with a wrong wire meets.
 import sys
 

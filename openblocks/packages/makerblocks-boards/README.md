@@ -565,6 +565,23 @@ takes the engine object of `enable I2C #n`; each driver is pure MicroPython on t
 `test/boards-audit.test.js` audits every one of them against the `api.json` of each board it applies to; the generator's
 `test/packs.test.js` keeps a golden program per pack (`test/fixtures/packs/`).
 
+### The distance sensor, colour sensor and motor packs
+
+Written by hand in plain MicroPython; `board-firmware/tests/pack_*.py` runs each driver against pretend hardware. None of
+them has been tried on real hardware yet.
+
+- **`drv-hcsr04`** (`hcsr04.py`): ultrasonic sensors on two pins. The distance is in cm and 400 when nothing is in range (or
+  no sensor answers), so that "nearer than" works in every case. It measures at most once in 60 ms, as the data sheet asks;
+  asked sooner, it gives the last distance. Two parts: `hc-sr04` works from 3.3 V, `hc-sr04-5v` is the classic one whose
+  ECHO gives 5 V.
+- **`drv-tcs34725`** (`tcs34725.py`): a colour sensor on an I2C bus. "sees [colour]" goes by hue and saturation, with a gain
+  that follows the light; red, green and blue are 0 to 100 with the strongest at 100, whatever the brightness; brightness
+  is logarithmic. The limits between the colours and the default white are calculated, so a program for a real sensor
+  starts best with "what it sees now is white" over white paper.
+- **`drv-dc-motor`** (`dcmotor.py`): motors 1 to 4 on two PWM pins each (1 kHz), through a DRV8833, or an L298N, L293D or
+  TB6612 whose enable pins are high. Motor 1 is a robot's left wheel and motor 2 its right one; "turns the other way round"
+  is for the motor that is mounted mirrored. It is for boards whose every header pin has PWM.
+
 ### The Pybit pack (docs/design-kits.md)
 
 `packs/pybit` drives Siyeenove's Pybit robot car on the micro:bit, written by hand from Siyeenove's MIT-licensed

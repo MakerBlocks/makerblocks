@@ -1,7 +1,7 @@
 # board: ESP32S3DEVKIT
 # The drv-hcsr04 pack's driver (openblocks/packages/makerblocks-boards/packs/drv-hcsr04/hcsr04.py) against a pretend
-# sensor on pretend time: the pulse on TRIG, the distance from the echo's length, nothing in range, the pause between two
-# measurements, and two sensors.
+# sensor on pretend time: the pulse on TRIG, the distance from the echo's length, nothing in range, the pause between
+# two measurements, and two sensors.
 import sys
 
 sys.path.append(__file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/drv-hcsr04")

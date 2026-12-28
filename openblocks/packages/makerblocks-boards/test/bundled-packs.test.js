@@ -122,6 +122,57 @@ describe('loadBundledPacks', () => {
     for (const id of pack.boards) expect(getBundledBoard(id).manifest.mcu).toBe('ESP32-S3')
   })
 
+  test('the distance sensor and motor packs: a board they are for has every pin their blocks start with', () => {
+    for (const [id, capability] of [
+      ['drv-hcsr04', 'digital'],
+      ['drv-dc-motor', 'pwm'],
+    ]) {
+      const { pack, blocks } = getBundledPack(id)
+      const setup = blocks.categories[0].blocks.find((block) => block.opcode === 'setup')
+      const defaults = Object.values(setup.arguments)
+        .filter((argument) => argument.menu === 'pins')
+        .map((argument) => argument.default)
+      expect(defaults).toHaveLength(2)
+      for (const board of pack.boards) {
+        const { pins } = getBundledBoard(board).manifest
+        for (const value of defaults) {
+          const pin = pins.find((p) => String(p.id) === value)
+          expect(pin?.capabilities, `${id} on ${board}, pin ${value}`).toContain(capability)
+        }
+      }
+    }
+  })
+
+  test('the distance sensor pack: one setup block for the 3.3 V sensor and the 5 V one', () => {
+    const { pack, blocks } = getBundledPack('drv-hcsr04')
+    const [link] = blocks.parts
+    const parts = bundledPartsFor(getBundledBoard('esp32-s3-devkitc-1').manifest)
+    for (const id of [link.part, ...link.alternatives]) {
+      expect(parts[id].pack).toBe(pack.id)
+      for (const pin of Object.values(link.pins)) expect(Object.keys(parts[id].pins)).toContain(pin)
+      expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
+    }
+  })
+
+  test('the colour sensor pack: the menu has every colour name of the driver and no other', () => {
+    const { blocks, driver } = getBundledPack('drv-tcs34725')
+    const { items } = blocks.categories[0].menus.colours
+    const hues = [...driver.match(/^HUES = (.*)$/m)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])
+    expect(items.map((item) => item.value).sort()).toEqual([...new Set([...hues, 'white', 'black'])].sort())
+  })
+
+  test('the motor pack calls only functions of its driver, on boards whose every pin has PWM', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-dc-motor')
+    for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
+      const [, name] = /^dcmotor\.(\w+)\(/.exec(block.python.code)
+      expect(driver).toContain(`def ${name}(`)
+    }
+    // the pin menu has to offer a pin wired to an L298N's IN1 (a digital input) as well as one wired to a DRV8833's AIN1
+    expect(blocks.categories[0].menus.pins.source).toBe('pins')
+    for (const board of pack.boards)
+      for (const pin of getBundledBoard(board).manifest.pins) expect(pin.capabilities, board).toContain('pwm')
+  })
+
   test('getBundledPack rejects unknown ids', () => {
     expect(() => getBundledPack('nope')).toThrow(/no bundled pack "nope"/)
   })

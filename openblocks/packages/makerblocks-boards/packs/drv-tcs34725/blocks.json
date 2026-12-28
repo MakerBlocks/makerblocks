@@ -1,0 +1,188 @@
+{
+  "categories": [
+    {
+      "id": "colour",
+      "name": "Colour sensor",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up colour sensor on I2C [ENGINE]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "",
+            "imports": ["import tcs34725"],
+            "instance": {
+              "name": "colour",
+              "code": "tcs34725.TCS34725(i2c(${ENGINE:field}))"
+            }
+          }
+        },
+        {
+          "opcode": "white",
+          "blockType": "command",
+          "text": "colour sensor on I2C [ENGINE]: what it sees now is white",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.white()\n",
+            "imports": ["import tcs34725"],
+            "instance": {
+              "name": "colour",
+              "code": "tcs34725.TCS34725(i2c(${ENGINE:field}))"
+            }
+          }
+        },
+        "---",
+        {
+          "opcode": "sees",
+          "blockType": "boolean",
+          "text": "colour sensor on I2C [ENGINE] sees [COLOUR]?",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "COLOUR": {
+              "type": "string",
+              "menu": "colours",
+              "default": "red"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.sees(${COLOUR:item})",
+            "order": "ATOMIC",
+            "imports": ["import tcs34725"],
+            "instance": {
+              "name": "colour",
+              "code": "tcs34725.TCS34725(i2c(${ENGINE:field}))"
+            }
+          }
+        },
+        {
+          "opcode": "value",
+          "blockType": "reporter",
+          "text": "colour sensor on I2C [ENGINE] [CHANNEL] (0-100)",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "CHANNEL": {
+              "type": "string",
+              "menu": "channels",
+              "default": "red"
+            }
+          },
+          "python": {
+            "code": "${INSTANCE}.value(${CHANNEL:item})",
+            "order": "ATOMIC",
+            "imports": ["import tcs34725"],
+            "instance": {
+              "name": "colour",
+              "code": "tcs34725.TCS34725(i2c(${ENGINE:field}))"
+            }
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        },
+        "colours": {
+          "items": [
+            {
+              "text": "red",
+              "value": "red",
+              "python": "'red'"
+            },
+            {
+              "text": "orange",
+              "value": "orange",
+              "python": "'orange'"
+            },
+            {
+              "text": "yellow",
+              "value": "yellow",
+              "python": "'yellow'"
+            },
+            {
+              "text": "green",
+              "value": "green",
+              "python": "'green'"
+            },
+            {
+              "text": "blue",
+              "value": "blue",
+              "python": "'blue'"
+            },
+            {
+              "text": "purple",
+              "value": "purple",
+              "python": "'purple'"
+            },
+            {
+              "text": "white",
+              "value": "white",
+              "python": "'white'"
+            },
+            {
+              "text": "black or nothing",
+              "value": "black",
+              "python": "'black'"
+            }
+          ]
+        },
+        "channels": {
+          "items": [
+            {
+              "text": "red",
+              "value": "red",
+              "python": "'red'"
+            },
+            {
+              "text": "green",
+              "value": "green",
+              "python": "'green'"
+            },
+            {
+              "text": "blue",
+              "value": "blue",
+              "python": "'blue'"
+            },
+            {
+              "text": "brightness",
+              "value": "brightness",
+              "python": "'brightness'"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "colour",
+      "setup": "setup",
+      "part": "tcs34725",
+      "key": "ENGINE",
+      "bus": "ENGINE"
+    }
+  ]
+}

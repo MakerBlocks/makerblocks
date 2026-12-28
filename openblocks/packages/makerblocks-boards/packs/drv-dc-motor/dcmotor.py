@@ -12,7 +12,7 @@ import machine
 
 from makerblocks import pin_gpio
 
-# Hz, as the board's own PWM blocks: all PWM of one frequency shares a timer of the chip, and servos (50 Hz) have another
+# Hz, as in the board's own PWM blocks: PWMs of one frequency share a timer of the chip; servos (50 Hz) have another
 FREQ = 1000
 HIGH = 65535
 
