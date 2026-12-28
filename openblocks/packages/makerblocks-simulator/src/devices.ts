@@ -1,3 +1,5 @@
+import { makeBattery } from './battery'
+import { makeSh1106 } from './sh1106'
 import type { DeviceSpec, DeviceState, Reach } from './types'
 
 /** What the hardware can tell a device about the pins. */
@@ -275,6 +277,8 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
 
 /** The built-in behaviours a module can choose from. */
 export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires) => Device>> = {
+  battery: makeBattery,
+  sh1106: makeSh1106,
   switch: makeSwitch,
   divider: makeDivider,
   led: makeLed,

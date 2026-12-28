@@ -27,9 +27,18 @@ export {
 } from './assembly'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
-export { MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
+export {
+  MODULES,
+  parseModule,
+  PIECES,
+  type Body,
+  type InnerModule,
+  type Module,
+  type Side,
+  type Spot,
+} from './modules'
 export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
 export { after, around, facing, NO_TURN, turned, undo, within, type Pose, type Turn, type Vector } from './vectors'
 
 /** The boards that can be simulated. */
-export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1']
+export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1', 'spotpear-s3-ai-dog']

@@ -32,6 +32,11 @@ export interface Spot {
   count?: number
   /** How far a knob or a swivel turns, in degrees. */
   turn?: [number, number]
+  /**
+   * What turns with a spindle, in the spot's own frame: z along its axis, y up (to the back when the axis points up or down) at
+   * a servo's 90 degrees, x to the right for someone the axis points at. Without it: a servo's horn.
+   */
+  arm?: Body[]
 }
 
 /** What an inner module's pin is joined to: a GPIO, a supply, or the GPIO a board setting names. */
@@ -52,7 +57,14 @@ export interface Module {
   /** The behaviour, its settings, and which of the part's pins are the behaviour's (the same names when not given). */
   behaviour?: { is: string; pins: Record<string, string>; settings: Record<string, Setting | number[]> }
   modules: Record<string, InnerModule>
+  /** The side a flat drawing shows; from above when not given. The left and right are the module's own (it faces z). */
+  seen?: Side
+  /** A board's settings that its firmware reads: id -> the value that stands for "nothing chosen". */
+  settings: Record<string, Setting>
 }
+
+export const SIDES = ['above', 'front', 'left', 'right'] as const
+export type Side = (typeof SIDES)[number]
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -72,16 +84,17 @@ export function parseModule(id: string, text: string): Module {
   }
   const raw: unknown = parseYaml(text, `module ${id}`)
   if (!isRecord(raw)) return fail('is not a list of keys')
-  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules'])
+  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules', 'seen', 'settings'])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)
   if (raw.module !== 1) fail('"module: 1" is missing')
   if (!isVector(raw.size)) fail('"size" must be three numbers')
   const shape = (raw.shape ?? []) as Body[]
-  for (const body of shape) {
+  const spots = (raw.spots ?? {}) as Record<string, Spot>
+  for (const body of [shape, ...Object.values(spots).map(({ arm }) => arm ?? [])].flat()) {
     if (!isVector(body.at) || !('box' in body || 'cylinder' in body || 'sphere' in body))
       fail('a body needs "at" and "box", "cylinder" or "sphere"')
   }
-  const spots = (raw.spots ?? {}) as Record<string, Spot>
+  if (raw.seen !== undefined && !SIDES.includes(raw.seen as Side)) fail(`cannot be seen from "${raw.seen as string}"`)
   for (const [name, spot] of Object.entries(spots)) {
     if (!SPOT_KINDS.includes(spot.kind) || !isVector(spot.at)) fail(`spot "${name}" needs a known "kind", and "at"`)
   }
@@ -100,7 +113,8 @@ export function parseModule(id: string, text: string): Module {
     if (typeof inner.use !== 'string' || !isVector(inner.at)) return fail(`module "${name}" needs "use" and "at"`)
     modules[name] = { use: inner.use, at: inner.at, name: inner.name ?? name, connect: inner.connect ?? {} }
   }
-  return { size: raw.size as Vector, shape, spots, behaviour, modules }
+  const settings = (raw.settings ?? {}) as Module['settings']
+  return { size: raw.size as Vector, shape, spots, behaviour, modules, seen: raw.seen as Side | undefined, settings }
 }
 
 const parseAll = (files: Record<string, string>): Record<string, Module> =>
