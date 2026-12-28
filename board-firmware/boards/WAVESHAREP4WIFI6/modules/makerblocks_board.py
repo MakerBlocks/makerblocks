@@ -6,7 +6,8 @@ import sys
 import json
 
 BOARD = "waveshare-esp32-p4-wifi6-dev-kit"
-FEATURES = ["buttons-1", "pins-26", "pwm", "adc", "i2c", "uart", "spi", "onewire", "fat-vfs"]
+FEATURES = ["buttons-1", "pins-23", "pwm", "adc", "i2c", "uart", "spi", "onewire", "wifi", "ble", "ble-direct",
+            "wifi-direct", "fat-vfs"]
 
 
 def version(machine=None):

@@ -2,8 +2,9 @@ name = "makerblocks"
 
 # The block API of the Waveshare ESP32-P4-WIFI6-DEV-KIT (ESP32-P4 v3.x, 40-pin header, BOOT button on GPIO35). The
 # sections that do not depend on the board are the other boards' word for word (API version, timers, pins, files,
-# engines). There is no LED to set and no radio: the on-board ESP32-C6 is not used. The pins come from the board's
-# schematic and pinout and from Waveshare's esp32_p4_platform board support package.
+# engines). There is no LED to set and no radio between boards (ESP-NOW): Wi-Fi and Bluetooth are on the on-board
+# ESP32-C6, whose link has none. The pins come from the board's schematic and pinout and from Waveshare's
+# esp32_p4_platform board support package.
 
 # Global imports for most makerblocks blocks
 # System/General imports
@@ -129,19 +130,21 @@ def sleep( ms ):
 # PIN Handlers
 #
 
-# The header's GPIOs, by name IO0..IO54; a Pins block's pin id is the GPIO number. The engine functions
+# The header's GPIOs, by name IO0..IO53; a Pins block's pin id is the GPIO number. The engine functions
 # (makerblocks_engines) take a name or the same id. Not in the map: GPIO37 and GPIO38 (header pins 8 and 10), the
-# console on the "USB TO UART" socket: a program that took them would cut the editor off.
+# console on the "USB TO UART" socket: a program that took them would cut the editor off; GPIO24 and GPIO25 (header
+# pins 27 and 28), the data lines of the second USB-C socket, which MicroPython keeps for that; and GPIO54 (header
+# pin 32), the reset line of the Wi-Fi and Bluetooth chip.
 # - IO7 (SDA) and IO8 (SCL) are the board's I2C bus, with its own pull-ups: the ES8311 audio chip (0x18), the
 #   DISPLAY and CAMERA connectors and the I2C socket are on it.
-# - IO53 also switches the speaker amplifier (high is on). IO24 and IO25 are the chip's full-speed USB lines.
+# - IO53 also switches the speaker amplifier (high is on), IO45 the SD card's power (high is off).
+# - IO32 and IO33 are on the I3C socket too, with 2.2 kOhm to 3.3 V; IO36 has 10 kOhm to 3.3 V.
 # Levels are plain (1 = pin high).
-PIN_MAP = {g: g for g in (0, 1, 2, 3, 4, 5, 6, 7, 8, 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 36, 45, 46, 47, 48, 53,
-                         54)}
+PIN_MAP = {g: g for g in (0, 1, 2, 3, 4, 5, 6, 7, 8, 20, 21, 22, 23, 26, 27, 32, 33, 36, 45, 46, 47, 48, 53)}
 PIN_NAMES = {g: "IO%d" % g for g in PIN_MAP.values()}
 PIN_INVERT = False
 # Header pins with an ADC channel (ESP32-P4: ADC1 is GPIO16..23, ADC2 GPIO49..54).
-ADC_PINS = (20, 21, 22, 23, 53, 54)
+ADC_PINS = (20, 21, 22, 23, 53)
 PWM_FREQ = 1000
 
 _pwm = {}  # gpio -> machine.PWM while a pin is under PWM

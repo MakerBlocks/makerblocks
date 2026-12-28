@@ -1,6 +1,12 @@
 include(boards/mpconfigboard_esp32p4_common.cmake)
 
-list(APPEND SDKCONFIG_DEFAULTS boards/WAVESHAREP4WIFI6/sdkconfig.board)
+# Wi-Fi and Bluetooth are on the board's ESP32-C6, reached over SDIO with Espressif's esp_hosted: MicroPython's settings
+# for that, then the board's own.
+list(APPEND SDKCONFIG_DEFAULTS
+    boards/sdkconfig.p4_wifi_common
+    boards/sdkconfig.p4_wifi_c6
+    boards/WAVESHAREP4WIFI6/sdkconfig.board
+)
 
 set(MICROPY_FROZEN_MANIFEST ${MICROPY_BOARD_DIR}/manifest.py)
 
@@ -24,6 +30,8 @@ list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblo
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_adpcm/micropython.cmake)
 # MakeCode extensions' C++ as native modules: the CODAL-shaped runtime and its function table.
 list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_codal/micropython.cmake)
+# The Wi-Fi and Bluetooth chip.
+list(APPEND USER_C_MODULES ${MAKERBLOCKS_BOARD_REAL_DIR}/../../cmodules/makerblocks_c6/micropython.cmake)
 
 # The LVGL binding, cloned into the MicroPython tree's user_modules/ by `make pin`.
 list(APPEND USER_C_MODULES ${CMAKE_SOURCE_DIR}/../../user_modules/lv_binding_micropython/micropython.cmake)

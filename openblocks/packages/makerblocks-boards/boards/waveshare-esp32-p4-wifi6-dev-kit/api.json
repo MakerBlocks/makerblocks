@@ -2345,6 +2345,867 @@
         "MIC_GAIN_STEPS"
       ]
     },
+    "ble_serial": {
+      "functions": {
+        "encode_info": {
+          "params": [
+            {
+              "name": "mode",
+              "default": "MODE_DIRECT"
+            },
+            {
+              "name": "max_payload",
+              "default": "MIN_PAYLOAD"
+            },
+            {
+              "name": "features",
+              "default": "DIRECT_FEATURES"
+            },
+            {
+              "name": "rx_buffer",
+              "default": "0"
+            },
+            {
+              "name": "tx_buffer",
+              "default": "0"
+            },
+            {
+              "name": "fw",
+              "default": "(0, 0, 0)"
+            },
+            {
+              "name": "board_id",
+              "default": "BOARD_ID_UNKNOWN"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_info": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "encode_line_coding": {
+          "params": [
+            {
+              "name": "baud",
+              "default": "115200"
+            },
+            {
+              "name": "stop_bits",
+              "default": "0"
+            },
+            {
+              "name": "parity",
+              "default": "0"
+            },
+            {
+              "name": "data_bits",
+              "default": "8"
+            },
+            {
+              "name": "flow",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_line_coding": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "validate_line_coding": {
+          "params": [
+            {
+              "name": "lc"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "encode_credits": {
+          "params": [
+            {
+              "name": "grant"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "decode_credits": {
+          "params": [
+            {
+              "name": "data"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "max_payload_for_mtu": {
+          "params": [
+            {
+              "name": "mtu"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "uuid128_bytes": {
+          "params": [
+            {
+              "name": "uuid_str"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "adv_payloads": {
+          "params": [
+            {
+              "name": "name"
+            },
+            {
+              "name": "service_uuid",
+              "default": "SERVICE_UUID"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "device_name": {
+          "params": [
+            {
+              "name": "board",
+              "default": "\"S3\""
+            },
+            {
+              "name": "mac",
+              "default": "None"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "start": {
+          "params": [
+            {
+              "name": "board",
+              "default": "\"S3\""
+            },
+            {
+              "name": "board_id",
+              "default": "BOARD_ID_S3AMOLED_DIRECT"
+            },
+            {
+              "name": "fw",
+              "default": "(0, 1, 0)"
+            },
+            {
+              "name": "ble",
+              "default": "None"
+            },
+            {
+              "name": "name",
+              "default": "None"
+            },
+            {
+              "name": "dupterm",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "stop": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "serial": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {
+        "BLESerial": {
+          "functions": {
+            "__init__": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "ble",
+                  "default": "None"
+                },
+                {
+                  "name": "name",
+                  "default": "None"
+                },
+                {
+                  "name": "board",
+                  "default": "\"S3\""
+                },
+                {
+                  "name": "board_id",
+                  "default": "BOARD_ID_UNKNOWN"
+                },
+                {
+                  "name": "fw",
+                  "default": "(0, 1, 0)"
+                },
+                {
+                  "name": "rx_ring",
+                  "default": "4096"
+                },
+                {
+                  "name": "tx_ring",
+                  "default": "4096"
+                },
+                {
+                  "name": "on_dtr",
+                  "default": "None"
+                },
+                {
+                  "name": "on_rts",
+                  "default": "None"
+                },
+                {
+                  "name": "timer",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "start": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "dupterm",
+                  "default": "True"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "stop": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "attach": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "detach": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "name": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "open": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "info_bytes": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "write": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "buf"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "any": {
+              "params": [
+                {
+                  "name": "self"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "readinto": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "buf"
+                }
+              ],
+              "required": 2,
+              "varargs": false,
+              "kwargs": false
+            },
+            "read": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "n",
+                  "default": "None"
+                }
+              ],
+              "required": 1,
+              "varargs": false,
+              "kwargs": false
+            },
+            "ioctl": {
+              "params": [
+                {
+                  "name": "self"
+                },
+                {
+                  "name": "op"
+                },
+                {
+                  "name": "arg"
+                }
+              ],
+              "required": 3,
+              "varargs": false,
+              "kwargs": false
+            }
+          },
+          "constants": []
+        }
+      },
+      "constants": [
+        "PROTOCOL_VERSION",
+        "NAME_PREFIX",
+        "UUID_BASE",
+        "SERVICE_UUID",
+        "LINE_STATUS_UUID",
+        "CTRL_LINES_UUID",
+        "STATUS_UUID",
+        "LINE_CODING_UUID",
+        "TXD_UUID",
+        "RXD_UUID",
+        "INFO_UUID",
+        "CREDITS_UUID",
+        "CHAR_UUIDS",
+        "MODE_BRIDGE",
+        "MODE_DIRECT",
+        "FEATURE_HAS_EN",
+        "FEATURE_HAS_BOOT",
+        "FEATURE_HAS_POWER",
+        "FEATURE_HAS_BREAK",
+        "FEATURE_CREDITS",
+        "FEATURE_LINE_CODING",
+        "FEATURE_HW_FLOW",
+        "FEATURE_NUS_COMPAT",
+        "FEATURE_BOOTLOADER_CMD",
+        "FEATURE_USB_CDC",
+        "FEATURE_CODE_REQUIRED",
+        "DIRECT_FEATURES",
+        "FEATURE_BITS",
+        "LS_RI",
+        "LS_CTS",
+        "LS_DSR",
+        "LS_DCD",
+        "LS_TARGET_POWERED",
+        "LS_TARGET_LINK_UP",
+        "LINE_STATUS_BITS",
+        "CTRL_DTR",
+        "CTRL_RTS",
+        "CTRL_BREAK",
+        "CTRL_POWER",
+        "CTRL_LINES_BITS",
+        "ST_ERROR",
+        "ST_DATA_READY",
+        "ST_TX_DONE",
+        "ST_RX_OVERFLOW",
+        "ST_TX_OVERFLOW",
+        "ST_UART_ERROR",
+        "ST_STICKY",
+        "STATUS_BITS",
+        "INFO_LENGTH",
+        "NONCE_LENGTH",
+        "LINE_CODING_LENGTH",
+        "LINE_CODING_MAX_LENGTH",
+        "BAUD_MIN",
+        "BAUD_MAX",
+        "DEFAULT_LINE_CODING",
+        "STOP_BITS_CODES",
+        "PARITY_CODES",
+        "DATA_BITS_VALID",
+        "FLOW_CODES",
+        "MIN_MTU",
+        "MIN_PAYLOAD",
+        "MAX_PAYLOAD_CAP",
+        "PREFERRED_MTU",
+        "CREDIT_REPLENISH_FRACTION",
+        "BOARD_ID_UNKNOWN",
+        "BOARD_ID_C3_DIRECT",
+        "BOARD_ID_S3BOX_DIRECT",
+        "BOARD_ID_S3AMOLED_DIRECT"
+      ]
+    },
+    "makerblocks_net": {
+      "functions": {
+        "config": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "save": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": true
+        },
+        "is_on": {
+          "params": [
+            {
+              "name": "key"
+            },
+            {
+              "name": "default",
+              "default": "False"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "name": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "bluetooth_name": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "code": {
+          "params": [
+            {
+              "name": "make",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "use_code": {
+          "params": [
+            {
+              "name": "on",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "station": {
+          "params": [
+            {
+              "name": "program",
+              "default": "True"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "begin": {
+          "params": [
+            {
+              "name": "ssid"
+            },
+            {
+              "name": "password",
+              "default": "\"\""
+            },
+            {
+              "name": "program",
+              "default": "True"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "join": {
+          "params": [
+            {
+              "name": "ssid"
+            },
+            {
+              "name": "password",
+              "default": "\"\""
+            },
+            {
+              "name": "timeout",
+              "default": "20"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "leave": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connected": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "address": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "start_ota_network": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot_login": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "hotspot_off": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "info": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "FILE"
+      ]
+    },
+    "makerblocks_msg": {
+      "functions": {
+        "listen": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "send": {
+          "params": [
+            {
+              "name": "text"
+            },
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "received": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "sender": {
+          "params": [
+            {
+              "name": "by",
+              "default": "WIFI"
+            }
+          ],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "WIFI",
+        "BLUETOOTH",
+        "PORT",
+        "MOST",
+        "MAX_BYTES",
+        "PART"
+      ]
+    },
+    "makerblocks_web": {
+      "functions": {
+        "error": {
+          "params": [],
+          "required": 0,
+          "varargs": false,
+          "kwargs": false
+        },
+        "set_limit": {
+          "params": [
+            {
+              "name": "size"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "fetch": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "text": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "lines": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "json": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "image": {
+          "params": [
+            {
+              "name": "address"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "save": {
+          "params": [
+            {
+              "name": "address"
+            },
+            {
+              "name": "path"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connect": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "host"
+            },
+            {
+              "name": "port"
+            }
+          ],
+          "required": 3,
+          "varargs": false,
+          "kwargs": false
+        },
+        "connected": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "send": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "line"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
+        "read_line": {
+          "params": [
+            {
+              "name": "n"
+            },
+            {
+              "name": "seconds",
+              "default": "5"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "close": {
+          "params": [
+            {
+              "name": "n"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        }
+      },
+      "classes": {},
+      "constants": [
+        "TIMEOUT",
+        "QUIET_MS",
+        "MOST"
+      ]
+    },
     "makerblocks_json": {
       "functions": {
         "error": {

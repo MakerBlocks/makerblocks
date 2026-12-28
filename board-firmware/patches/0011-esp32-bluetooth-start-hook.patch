@@ -1,0 +1,26 @@
+A Bluetooth chip of its own (the ESP32-C6 of the ESP32-P4 board, with esp_hosted). NimBLE's start of the link,
+ble_transport_ll_init() in esp_hosted, aborts when that chip does not answer, and since its firmware 2.5.2 the chip's
+Bluetooth controller has to be switched on first. A board that defines MICROPY_PORT_BLUETOOTH_START_HOOK (a function
+name) has it called before NimBLE starts; what it returns, an errno, is raised as OSError by BLE.active(True). Boards
+that do not define it build as before.
+
+diff --git a/ports/esp32/mpnimbleport.c b/ports/esp32/mpnimbleport.c
+--- a/ports/esp32/mpnimbleport.c
++++ b/ports/esp32/mpnimbleport.c
+@@ -46,6 +46,16 @@ static void ble_host_task(void *param) {
+ void mp_bluetooth_nimble_port_hci_init(void) {
+     // On ESP-IDF the standard nimble_port_init() function calls
+     // esp_nimble_init() which initialises the HCI
++
++    // MakerBlocks: a board whose Bluetooth is on another chip makes sure of it first (returns 0 or an errno).
++    #ifdef MICROPY_PORT_BLUETOOTH_START_HOOK
++    extern int MICROPY_PORT_BLUETOOTH_START_HOOK(void);
++    int err = MICROPY_PORT_BLUETOOTH_START_HOOK();
++    if (err != 0) {
++        mp_bluetooth_deinit();
++        mp_raise_OSError(err);
++    }
++    #endif
+ }
+ 
+ void mp_bluetooth_nimble_port_hci_deinit(void) {

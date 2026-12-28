@@ -129,6 +129,7 @@ BOARDS = {
         "sen55_i2c": None,  # a default I2C (IO7/IO8)
         "split": None,
         "sd": True,
+        "radio": True,
         "media": True,
     },
     "microbit": {
@@ -138,7 +139,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "sd", "media", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "sd", "radio", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -782,6 +783,24 @@ class Session:
             else:
                 r.check("sd." + key, ok, detail)
         r.check("sd.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_radio(self):
+        """Wi-Fi and Bluetooth on the P4 board's second chip (device/radio.py); a place without networks or Bluetooth
+        devices is skipped, not failed."""
+        r = self.report
+        if not self.prof.get("radio"):
+            r.line("SKIP", "radio", "the %s has its radio on the chip itself" % self.prof["name"])
+            return
+        # The chip sleeps until Wi-Fi or Bluetooth is first used after a hard reset.
+        self.dev.hard_reset(self.opts.settle)
+        rc, out = self.dev.run_script("radio.py", timeout=120)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            if ok is None:
+                r.line("SKIP", "radio." + key, detail)
+            else:
+                r.check("radio." + key, ok, detail)
+        r.check("radio.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_media(self):
         """The screen, touch, camera, SD card, speaker and microphone (device/media.py); what is not connected is

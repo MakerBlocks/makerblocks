@@ -5,7 +5,7 @@
   "name": "Waveshare ESP32-P4-WIFI6-DEV-KIT",
   "vendor": "Waveshare",
   "status": "wip",
-  "description": "A fast ESP32-P4 board (v3 chips) with connectors for a touch display and a Raspberry Pi camera, a speaker, a microphone, a microSD slot and 26 pins.",
+  "description": "A fast ESP32-P4 board (v3 chips) with connectors for a touch display and a Raspberry Pi camera, a speaker, a microphone, a microSD slot, Wi-Fi, Bluetooth and 23 pins.",
   "mcu": "ESP32-P4",
   "icon": "icon.svg",
   "tags": [
@@ -212,34 +212,6 @@
       ]
     },
     {
-      "name": "IO24",
-      "function": "USB D-",
-      "id": 24,
-      "gpio": 24,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
-      "note": "One of the chip's own USB lines"
-    },
-    {
-      "name": "IO25",
-      "function": "USB D+",
-      "id": 25,
-      "gpio": 25,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
-      "note": "One of the chip's own USB lines"
-    },
-    {
       "name": "IO26",
       "id": 26,
       "gpio": 26,
@@ -273,7 +245,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Also on the I3C socket, with a 2.2 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO33",
@@ -285,7 +258,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Also on the I3C socket, with a 2.2 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO36",
@@ -297,7 +271,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Has a 10 kΩ resistor to 3.3 V: reads high when nothing is connected"
     },
     {
       "name": "IO45",
@@ -309,7 +284,8 @@
         "i2c",
         "uart",
         "spi"
-      ]
+      ],
+      "note": "Switches the power of the SD card too: high turns the card off"
     },
     {
       "name": "IO46",
@@ -361,24 +337,11 @@
         "spi"
       ],
       "note": "Switches the speaker amplifier too: high is on"
-    },
-    {
-      "name": "IO54",
-      "id": 54,
-      "gpio": 54,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
     }
   ],
   "features": [
     "buttons-1",
-    "pins-26",
+    "pins-23",
     "gpio",
     "pwm",
     "adc",
@@ -393,6 +356,10 @@
     "camera",
     "audio-out",
     "audio-in",
+    "wifi",
+    "ble",
+    "ble-direct",
+    "wifi-direct",
     "fat-vfs",
     "lvgl"
   ],
@@ -441,8 +408,7 @@
         45,
         46,
         47,
-        48,
-        54
+        48
       ]
     }
   },
@@ -482,5 +448,129 @@
       "audio": true,
       "sampled": true
     }
-  }
+  },
+  "settings": [
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "board",
+      "reads": "wifi",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs without the cable. New firmware needs the cable.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "of": "ota-ssid",
+      "secret": true,
+      "label": "Wi-Fi Password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-bluetooth",
+      "type": "choice",
+      "scope": "board",
+      "reads": "bluetooth",
+      "label": "Programming over Bluetooth",
+      "description": "The board can be found over Bluetooth, and the editor can upload programs without the cable. New firmware needs the cable.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board is visible to the editor whenever it runs. It takes 3 seconds longer to start.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "Bluetooth stays free for the program. In update mode the board can still be found.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"off\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
+        }
+      ]
+    }
+  ]
 }
