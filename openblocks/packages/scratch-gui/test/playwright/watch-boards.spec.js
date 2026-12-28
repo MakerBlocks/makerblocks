@@ -12,6 +12,7 @@ test.beforeEach(async ({page}) => {
 });
 
 for (const {deviceId, name, pins} of [
+    {deviceId: 'lilygotwatch2020v3', name: 'LilyGO T-Watch 2020 V3', pins: null},
     {deviceId: 'lilygotwatchs3', name: 'LilyGO T-Watch S3', pins: null},
     {deviceId: 'wavesharetouchlcd169', name: 'Waveshare ESP32-S3-Touch-LCD-1.69', pins: {digital: 6, adc: 2, touch: 2, i2c: 8}}
 ]) {

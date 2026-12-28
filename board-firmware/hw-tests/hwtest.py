@@ -175,6 +175,18 @@ BOARDS = {
         "sen55_i2c": None,
         "split": None,
     },
+    "twatch2020": {
+        "name": "LilyGO T-Watch 2020 V3",
+        "kind": "esp32",
+        "match": "LilyGO T-Watch 2020 V3",
+        "board_id": "lilygo-t-watch-2020-v3",
+        "arch": "xtensawin",
+        "display": "display-240x240",
+        "pin": None,  # no pins to connect anything to
+        "absent_pin": 1,
+        "sen55_i2c": None,
+        "split": None,
+    },
     "earm": {
         "name": "siyeenove eArm",
         "kind": "esp32",

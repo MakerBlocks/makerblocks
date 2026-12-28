@@ -1462,6 +1462,7 @@
         "A joystick is plugged in here: do not use the pin for anything else while it is": "ここにはジョイスティックがつながっています。つないでいる間は、このピンをほかのことに使わないでください",
         "One of the arm's servos is plugged in here: do not use the pin for anything else while it is": "ここにはアームのサーボがつながっています。つないでいる間は、このピンをほかのことに使わないでください",
         "From the battery: live only while the switch is on.": "バッテリーから。スイッチが入っている間だけ電気が来ます。",
+        "vibrate for [MS] ms": "[MS] ミリ秒振動する",
         "A thumb-sized ESP32-C3 board with Wi-Fi and Bluetooth, a blue LED and 13 pins, and no screen.": "Wi-Fi と Bluetooth、青色 LED、13 本のピンを備えた、親指サイズの ESP32-C3 ボード。画面はありません。",
         "Strapping pin: keep it from being held low while the board starts": "ストラッピングピン：ボードの起動中に Low に保たないでください",
         "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts": "ボード上の LED（ピンが Low のときに点灯）。ストラッピングピン：ボードの起動中に Low に保たないでください",

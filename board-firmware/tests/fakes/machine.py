@@ -53,13 +53,15 @@ class Pin:
     PULL_DOWN = 1
     IRQ_RISING = 1
     IRQ_FALLING = 2
+    DRIVE_0 = 0
 
     levels = {}  # pin id -> level shared by every Pin instance of that id
     created = []  # (id, mode, pull)
     handlers = {}  # id -> (trigger, handler)
 
-    def __init__(self, id, mode=-1, pull=-1, value=None, hold=None):
+    def __init__(self, id, mode=-1, pull=-1, value=None, hold=None, drive=None):
         self.id = id
+        self.drive = drive
         self.mode = mode
         self.pull = pull
         self.hold = hold

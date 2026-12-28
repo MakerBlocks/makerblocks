@@ -36,6 +36,11 @@
 #define SOC_I2S_NUM I2S_LL_GET(INST_NUM)
 #endif
 
+// The original ESP32's PDM transmitter has no DAC line mode: its one mode stands in for it.
+#ifndef I2S_PDM_TX_SLOT_DAC_DEFAULT_CONFIG
+#define I2S_PDM_TX_SLOT_DAC_DEFAULT_CONFIG I2S_PDM_TX_SLOT_DEFAULT_CONFIG
+#endif
+
 #define PDM_BUF_FRAMES 256
 #define PDM_DESC_NUM 8
 #define PDM_BUF_BYTES (PDM_BUF_FRAMES * 2)

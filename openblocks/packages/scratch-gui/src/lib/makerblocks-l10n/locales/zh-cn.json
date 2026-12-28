@@ -1462,6 +1462,7 @@
         "A joystick is plugged in here: do not use the pin for anything else while it is": "此处接有摇杆：接着时不要将该引脚用于其他用途",
         "One of the arm's servos is plugged in here: do not use the pin for anything else while it is": "此处接有机械臂的舵机：接着时不要将该引脚用于其他用途",
         "From the battery: live only while the switch is on.": "来自电池：仅在开关打开时有电。",
+        "vibrate for [MS] ms": "振动 [MS] 毫秒",
         "A thumb-sized ESP32-C3 board with Wi-Fi and Bluetooth, a blue LED and 13 pins, and no screen.": "拇指大小的 ESP32-C3 开发板，带 Wi-Fi 和蓝牙、一个蓝色 LED 和 13 个引脚，没有屏幕。",
         "Strapping pin: keep it from being held low while the board starts": "启动配置引脚：开发板启动时不能被拉低",
         "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts": "板载 LED（引脚为低电平时点亮）；启动配置引脚：开发板启动时不能被拉低",

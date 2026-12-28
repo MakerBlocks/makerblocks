@@ -108,6 +108,10 @@ describe.skipIf(!hasGxx)('the CODAL headers on the host', () => {
     ])
   })
 
+  test("maps NRF_P0 to the original ESP32's GPIO registers, where the pins' own ones start later", () => {
+    expect(run('nrf-gpio', 'esp32')).toEqual(run('nrf-gpio', 'esp32s3'))
+  })
+
   test('runs the nRF timers in microseconds and the clocks as started', () => {
     expect(run('nrf-timer')).toEqual([
       'HFCLKSTARTED=1 HFCLKSTAT=10001',
