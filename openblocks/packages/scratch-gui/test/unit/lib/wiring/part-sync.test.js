@@ -414,15 +414,16 @@ describe('the distance sensor and the colour sensor', () => {
         expect(next.wires.filter(w => `${w.from} ${w.to}`.includes('far:ECHO'))).toHaveLength(1);
     });
 
-    test('a colour sensor block places its sensor on the board\'s I2C bus', () => {
-        const colour = linkOf('drv-tcs34725');
-        const next = diagramForBlocks({version: 1, parts: [dev], wires: []}, on, new Map(),
-            [{id: 'c1', link: colour, active: true, values: {ENGINE: '1'}}]);
-        const {id, part} = next.parts.find(p => p.block === 'c1');
-        expect(part).toBe('tcs34725');
-        expect(wiresOf(next, id).sort()).toEqual([
-            `board:3V3 ${id}:VIN`, `board:GND ${id}:GND`, `board:IO8 ${id}:SDA`, `board:IO9 ${id}:SCL`
-        ].sort());
+    test('a colour sensor or VL53L0X block places its sensor on the board\'s I2C bus', () => {
+        for (const [pack, sensor] of [['drv-tcs34725', 'tcs34725'], ['drv-vl53l0x', 'vl53l0x']]) {
+            const next = diagramForBlocks({version: 1, parts: [dev], wires: []}, on, new Map(),
+                [{id: 'c1', link: linkOf(pack), active: true, values: {ENGINE: '1'}}]);
+            const {id, part} = next.parts.find(p => p.block === 'c1');
+            expect(part).toBe(sensor);
+            expect(wiresOf(next, id).sort()).toEqual([
+                `board:3V3 ${id}:VIN`, `board:GND ${id}:GND`, `board:IO8 ${id}:SDA`, `board:IO9 ${id}:SCL`
+            ].sort());
+        }
     });
 });
 

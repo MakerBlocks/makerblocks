@@ -99,6 +99,12 @@ test('the distance and colour sensors: their blocks, their Python, and the parts
     expect(pageErrors).toEqual([]);
 });
 
+test('the VL53L0X, whose driver is fetched, is among the packs for the board', async ({page}) => {
+    await openDevKit(page);
+    await page.getByTitle('Add Extension').click();
+    await expect(page.locator('button[data-pack-id="drv-vl53l0x"]')).toBeVisible();
+});
+
 test('the motors: their blocks and Python, and pin menus that name what is wired to a pin', async ({page}) => {
     const pageErrors = await openDevKit(page);
     await addPack(page, 'drv-dc-motor');

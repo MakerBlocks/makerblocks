@@ -6,6 +6,8 @@ import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   bundledPartsFor,
+  compatModules,
+  compatTarget,
   getBundledBoard,
   getBundledPack,
   loadBundledPacks,
@@ -151,6 +153,26 @@ describe('loadBundledPacks', () => {
       expect(parts[id].pack).toBe(pack.id)
       for (const pin of Object.values(link.pins)) expect(Object.keys(parts[id].pins)).toContain(pin)
       expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
+    }
+  })
+
+  test('the VL53L0X pack: the ESP32-S3 and C6 development boards have what its fetched driver needs', () => {
+    const { pack } = getBundledPack('drv-vl53l0x')
+    for (const id of [
+      'esp32-c6-devkitc-1',
+      'nanoesp32-c6',
+      'esp32-s3-devkitc-1',
+      'esp32-s3-n8r2',
+      'freenove-esp32-s3-wroom-lite',
+      'yd-esp32-s3',
+    ]) {
+      expect(pack.boards).toContain(id)
+      const { manifest } = getBundledBoard(id)
+      expect(manifest.features, id).toEqual(expect.arrayContaining(pack.requires.features))
+      expect(Object.keys(compatModules(compatTarget(manifest))), id).toEqual(
+        expect.arrayContaining(pack.fetch.compat),
+      )
+      expect(bundledPartsFor(manifest).vl53l0x.pack, id).toBe(pack.id)
     }
   })
 
