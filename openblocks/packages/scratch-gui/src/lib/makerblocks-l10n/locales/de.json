@@ -932,7 +932,16 @@
         "gui.boardMenu.updateAvailable": "Eine Aktualisierung ist verfügbar",
         "gui.changeFirmware.reflash": "Neu flashen",
         "gui.changeFirmware.keepsFiles": "Die Dateien auf dem Board bleiben, auch dein Programm.",
-        "gui.changeFirmware.reflashKeeps": "„Neu flashen“ schreibt dieselbe Version noch einmal, zum Beispiel wenn das Board Probleme macht. Die Dateien auf dem Board bleiben, auch dein Programm."
+        "gui.changeFirmware.reflashKeeps": "„Neu flashen“ schreibt dieselbe Version noch einmal, zum Beispiel wenn das Board Probleme macht. Die Dateien auf dem Board bleiben, auch dein Programm.",
+        "gui.simulation.device.battery": "Akku",
+        "gui.simulation.device.lamp": "Lampe",
+        "gui.simulation.device.legBackLeft": "Bein hinten links",
+        "gui.simulation.device.legBackRight": "Bein hinten rechts",
+        "gui.simulation.device.legFrontLeft": "Bein vorne links",
+        "gui.simulation.device.legFrontRight": "Bein vorne rechts",
+        "gui.simulation.device.statusLight": "Statuslicht",
+        "gui.simulation.voltage": "Spannung von {name}",
+        "gui.simulation.volts": "{volts} V"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} muss frei bleiben. {a.note}",

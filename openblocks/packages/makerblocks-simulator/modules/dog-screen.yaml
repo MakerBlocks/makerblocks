@@ -1,0 +1,9 @@
+# The AI Dog's face: a 1.3" OLED of 128x64 pixels behind a dark window. Its glass sits the other way up (`turned`).
+module: 1
+seen: front
+size: [33, 19, 0.6]
+shape:
+  - { box: [33, 19, 0.6], at: [0, 9.5, 0.3], color: '#0d1117' }
+spots:
+  screen: { kind: surface, at: [0, 9.5, 0.65], axis: [0, 0, 1], size: [29.4, 14.7] }
+behaviour: { is: sh1106, width: 128, height: 64, turned: true }

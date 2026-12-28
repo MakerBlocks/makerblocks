@@ -932,7 +932,16 @@
         "gui.boardMenu.updateAvailable": "有可用更新",
         "gui.changeFirmware.reflash": "重新烧录",
         "gui.changeFirmware.keepsFiles": "开发板上的文件会保留，包括你的程序。",
-        "gui.changeFirmware.reflashKeeps": "“重新烧录”会再次写入同一版本，例如在开发板工作不正常时使用。开发板上的文件会保留，包括你的程序。"
+        "gui.changeFirmware.reflashKeeps": "“重新烧录”会再次写入同一版本，例如在开发板工作不正常时使用。开发板上的文件会保留，包括你的程序。",
+        "gui.simulation.device.battery": "电池",
+        "gui.simulation.device.lamp": "灯",
+        "gui.simulation.device.legBackLeft": "左后腿",
+        "gui.simulation.device.legBackRight": "右后腿",
+        "gui.simulation.device.legFrontLeft": "左前腿",
+        "gui.simulation.device.legFrontRight": "右前腿",
+        "gui.simulation.device.statusLight": "状态灯",
+        "gui.simulation.voltage": "{name}的电压",
+        "gui.simulation.volts": "{volts} V"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} 必须空着，不能连接。{a.note}",

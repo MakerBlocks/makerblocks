@@ -108,6 +108,9 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
       pins,
     })
   }
+  for (const [id, none] of Object.entries(MODULES[board]?.settings ?? {})) {
+    if (id in settings && settings[id] !== none) used[id] = String(settings[id])
+  }
   for (const part of wiring?.parts ?? []) {
     if (!wiring || part.part === board) continue
     const behaviour = MODULES[part.part]?.behaviour

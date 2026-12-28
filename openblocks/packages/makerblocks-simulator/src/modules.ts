@@ -45,8 +45,8 @@ export interface Spot {
   /** How far a knob or a swivel turns, in degrees. */
   turn?: [number, number]
   /**
-   * What turns with a spindle, in its frame: z along the axis, y up (to the back when the axis points up or down). A
-   * servo's horn when not given.
+   * What turns with a spindle, in the spot's own frame: z along its axis, y up (to the back when the axis points up or down) at
+   * a servo's 90 degrees, x to the right for someone the axis points at. Without it: a servo's horn.
    */
   arm?: Body[]
   /** An anchor that takes the turn of the spindle it sits on: it moves the module's jaws, the module itself stays. */
@@ -85,6 +85,10 @@ export interface Module {
   isLoose?: boolean
   /** Only marks a place: nothing touches it. */
   isZone?: boolean
+  /** The side a flat drawing shows; from above when not given. The left and right are the module's own (it faces z). */
+  seen?: Side
+  /** A board's settings that its firmware reads: id -> the value that stands for "nothing chosen". */
+  settings: Record<string, Setting>
 }
 
 /** The arm on a servo's spindle, in the spindle's frame: how it is drawn, and what it hits. */
@@ -92,6 +96,9 @@ export const HORN: readonly Body[] = [
   { box: [4, 14, 1.8], at: [0, 7, -0.9], color: '#f4f6f9' },
   { cylinder: [6, 1.8], at: [0, 0, -0.9], axis: [0, 0, 1], color: '#f4f6f9' },
 ]
+
+export const SIDES = ['above', 'front', 'left', 'right'] as const
+export type Side = (typeof SIDES)[number]
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -111,16 +118,17 @@ export function parseModule(id: string, text: string): Module {
   }
   const raw: unknown = parseYaml(text, `module ${id}`)
   if (!isRecord(raw)) return fail('is not a list of keys')
-  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules', 'jaws'])
+  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules', 'seen', 'settings', 'jaws'])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)
   if (raw.module !== 1) fail('"module: 1" is missing')
   if (!isVector(raw.size)) fail('"size" must be three numbers')
   const shape = (raw.shape ?? []) as Body[]
-  for (const body of shape) {
+  const spots = (raw.spots ?? {}) as Record<string, Spot>
+  for (const body of [shape, ...Object.values(spots).map(({ arm }) => arm ?? [])].flat()) {
     if (!isVector(body.at) || !['box', 'cylinder', 'cone', 'sphere'].some((kind) => kind in body))
       fail('a body needs "at" and "box", "cylinder", "cone" or "sphere"')
   }
-  const spots = (raw.spots ?? {}) as Record<string, Spot>
+  if (raw.seen !== undefined && !SIDES.includes(raw.seen as Side)) fail(`cannot be seen from "${raw.seen as string}"`)
   for (const [name, spot] of Object.entries(spots)) {
     if (!SPOT_KINDS.includes(spot.kind) || !isVector(spot.at)) fail(`spot "${name}" needs a known "kind", and "at"`)
   }
@@ -144,7 +152,9 @@ export function parseModule(id: string, text: string): Module {
     if (!isVector(jaw.axis) || typeof jaw.travel !== 'number' || !Array.isArray(jaw.shape))
       fail('a jaw needs "shape", "axis" and "travel"')
   }
-  return { size: raw.size as Vector, shape, spots, behaviour, modules, ...(jaws ? { jaws } : {}) }
+  const settings = (raw.settings ?? {}) as Module['settings']
+  const seen = raw.seen as Side | undefined
+  return { size: raw.size as Vector, shape, spots, behaviour, modules, seen, settings, ...(jaws ? { jaws } : {}) }
 }
 
 const parseAll = (files: Record<string, string>): Record<string, Module> =>

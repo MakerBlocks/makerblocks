@@ -932,7 +932,16 @@
         "gui.boardMenu.updateAvailable": "アップデートがあります",
         "gui.changeFirmware.reflash": "再書き込み",
         "gui.changeFirmware.keepsFiles": "プログラムを含むボード上のファイルは残ります。",
-        "gui.changeFirmware.reflashKeeps": "「再書き込み」は同じバージョンをもう一度書き込みます。ボードの調子が悪いときなどに使います。プログラムを含むボード上のファイルは残ります。"
+        "gui.changeFirmware.reflashKeeps": "「再書き込み」は同じバージョンをもう一度書き込みます。ボードの調子が悪いときなどに使います。プログラムを含むボード上のファイルは残ります。",
+        "gui.simulation.device.battery": "バッテリー",
+        "gui.simulation.device.lamp": "ランプ",
+        "gui.simulation.device.legBackLeft": "左後ろ足",
+        "gui.simulation.device.legBackRight": "右後ろ足",
+        "gui.simulation.device.legFrontLeft": "左前足",
+        "gui.simulation.device.legFrontRight": "右前足",
+        "gui.simulation.device.statusLight": "ステータスライト",
+        "gui.simulation.voltage": "{name}の電圧",
+        "gui.simulation.volts": "{volts} V"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}には何もつながないでください。{a.note}",

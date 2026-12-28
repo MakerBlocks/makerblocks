@@ -32,6 +32,6 @@ export default eslintConfigScratch.defineConfig(
     'test-results/**',
 
     'src/generated/**',
-    'wasm/micropython.*',
+    'wasm/micropython*',
   ]),
 )

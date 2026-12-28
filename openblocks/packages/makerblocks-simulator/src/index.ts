@@ -28,7 +28,17 @@ export {
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
 export { MATERIALS, type Material } from './materials'
-export { HORN, MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
+export {
+  HORN,
+  MODULES,
+  parseModule,
+  PIECES,
+  type Body,
+  type InnerModule,
+  type Module,
+  type Side,
+  type Spot,
+} from './modules'
 export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
 export type { Turning } from './physics'
 export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
@@ -47,5 +57,5 @@ export {
 } from './vectors'
 
 /** The boards that can be simulated. */
-export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1']
+export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1', 'spotpear-s3-ai-dog']
 export { modulesWith, type World } from './world'

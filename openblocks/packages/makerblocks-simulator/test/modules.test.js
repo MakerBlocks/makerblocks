@@ -16,5 +16,12 @@ describe('modules', () => {
       'no behaviour "magic"',
     )
     expect(() => parseModule('x', 'module: 1\nsize: [1, 1, 1]\ncode: x')).toThrow('unknown key "code"')
+    expect(() => parseModule('x', 'module: 1\nsize: [1, 1, 1]\nseen: behind')).toThrow('cannot be seen from "behind"')
+    expect(() =>
+      parseModule(
+        'x',
+        'module: 1\nsize: [1, 1, 1]\nspots: { a: { kind: spindle, at: [0, 0, 0], arm: [{ box: [1, 1, 1] }] } }',
+      ),
+    ).toThrow('a body needs "at"')
   })
 })

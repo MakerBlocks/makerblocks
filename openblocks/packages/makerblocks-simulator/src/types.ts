@@ -25,7 +25,7 @@ export interface DeviceSpec {
 export interface Circuit {
   board: string
   devices: DeviceSpec[]
-  /** The board's settings that say where something is wired: setting id -> value. */
+  /** The board's settings that the program's modules read: setting id -> value. */
   settings: Record<string, string>
   /** GPIO -> the supply a resistor pulls it to. */
   pulls: Record<number, number>

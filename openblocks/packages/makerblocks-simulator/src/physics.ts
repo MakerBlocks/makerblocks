@@ -54,7 +54,7 @@ const quat = ([x, y, z, w]: Turn): string => [w, x, y, z].map((n) => n.toFixed(7
 const place = ({ at, turn }: Pose): string => `pos="${list(at)}" quat="${quat(turn)}"`
 // MuJoCo's round shapes stand along z, ours along y.
 const Y_TO_Z: Turn = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2]
-const NOTHING: Module = { size: [0, 0, 0], shape: [], spots: {}, modules: {} }
+const NOTHING: Module = { size: [0, 0, 0], shape: [], spots: {}, modules: {}, settings: {} }
 const clamp = (n: number, most: number): number => Math.min(most, Math.max(-most, n))
 
 /**

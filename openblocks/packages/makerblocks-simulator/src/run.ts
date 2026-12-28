@@ -35,18 +35,23 @@ export async function runProgram(
 ): Promise<RunResult> {
   const load = boardFiles[`./generated/boards/${options.board}.json`]
   if (!load) throw new Error(`simulator: no board "${options.board}"`)
-  const { default: board } = (await load()) as { default: Record<string, string> }
+  const { hasLvgl, files: board } = (
+    (await load()) as { default: { hasLvgl: boolean; files: Record<string, string> } }
+  ).default
   const decoder = new TextDecoder()
   const onOutput = (bytes: Uint8Array) => {
     options.onPrint(decoder.decode(bytes, { stream: true }))
   }
-  const micropython = await loadMicroPython({
-    heapsize: 4 * 1024 * 1024,
-    sim: machine.interpreter,
-    linebuffer: false,
-    stdout: onOutput,
-    stderr: onOutput,
-  })
+  const micropython = await loadMicroPython(
+    {
+      heapsize: 4 * 1024 * 1024,
+      sim: machine.interpreter,
+      linebuffer: false,
+      stdout: onOutput,
+      stderr: onOutput,
+    },
+    hasLvgl,
+  )
   micropython.registerJsModule('_sim', machine.python)
   for (const [name, text] of Object.entries({ ...board, ...options.files, 'main.py': options.program })) {
     const folder = name.split('/').slice(0, -1).join('/')
@@ -55,19 +60,24 @@ export async function runProgram(
   }
   // A plain traceback of main.py, without the lines of this start.
   const start =
-    'import sys\nsys.path[:] = ["/", "/lib"]\nexec(compile(open("/main.py").read(), "main.py", "exec"), globals())\n'
+    'import sys\nsys.path[:] = ["/", "/lib", ".frozen"]\nexec(compile(open("/main.py").read(), "main.py", "exec"), globals())\n'
   for (const [id, value] of Object.entries(options.settings ?? {})) {
     micropython.runPython(
       `import makerblocks_settings\nmakerblocks_settings.set(${JSON.stringify(id)}, ${JSON.stringify(value)})`,
     )
   }
   // A servo arrives also when the program that sent it is over, or stopped by an error.
-  const arrive = () => micropython.runPythonAsync('import time, _sim\nwhile _sim.moving():\n  time.sleep_ms(10)')
+  const arrive = () =>
+    micropython.runPythonAsync(
+      'import time, _sim, sim_screen\nsim_screen.finish()\nwhile _sim.moving():\n  time.sleep_ms(10)',
+    )
   machine.clock.restart()
   try {
     await micropython.runPythonAsync(start)
     // A board goes on answering interrupts and timers after the last line of its program.
-    await micropython.runPythonAsync('import time, _sim\nwhile _sim.listening():\n  time.sleep_ms(50)')
+    await micropython.runPythonAsync(
+      'import time, _sim, sim_screen\nwhile sim_screen.is_moving() or _sim.listening():\n  time.sleep_ms(50)',
+    )
     await arrive()
     return { error: null, reset: machine.resetAsked }
   } catch (error) {

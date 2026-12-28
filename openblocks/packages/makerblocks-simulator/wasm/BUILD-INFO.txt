@@ -1,3 +1,5 @@
 Built by scripts/build-wasm.sh; do not edit.
 emcc: emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)
 micropython: https://github.com/micropython/micropython.git (483a622c44df09ef52c32381fddf0a32d605b9fd) with scripts/micropython/simulator.patch
+lvgl: https://github.com/lvgl/lv_binding_micropython.git (032dda4b7e8419702a4b9c4c8748a4d85d51be61) with board-firmware/patches/lv_binding and
+  scripts/micropython/lv_binding.patch

@@ -3,6 +3,8 @@
 import _machine_base as _base
 from _machine_base import *
 
+import time
+
 import _sim
 from binascii import hexlify, unhexlify
 
@@ -238,6 +240,19 @@ class TouchPad:
 
     def config(self, *args):
         pass
+
+
+def lightsleep(ms=None):
+    """Nothing but the time wakes the board up here."""
+    if ms is None:
+        while True:
+            time.sleep_ms(1000)
+    time.sleep_ms(ms)
+
+
+def deepsleep(ms=None):
+    lightsleep(ms)
+    reset()
 
 
 def reset():

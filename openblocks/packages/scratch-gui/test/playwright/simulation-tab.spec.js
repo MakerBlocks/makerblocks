@@ -5,9 +5,9 @@ const path = require('path');
 const {test, expect} = require('@playwright/test');
 
 /**
- * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): a program for the ESP32-S3-DevKitC-1 runs in
- * MicroPython as WebAssembly, in a Web Worker, with the wiring diagram's parts as pretend hardware, flat or in 3D. A
- * browser starts no worker from a file, so the build is served over HTTP here.
+ * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): a program for the ESP32-S3-DevKitC-1 or the
+ * AI Dog runs in MicroPython as WebAssembly, in a Web Worker, with the wiring diagram's parts as pretend hardware, flat
+ * or in 3D. A browser starts no worker from a file, so the build is served over HTTP here.
  */
 const BUILD = path.resolve(__dirname, '../../build');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.wasm': 'application/wasm'};
@@ -75,18 +75,19 @@ const DIAGRAM = {
 };
 
 /**
- * Open the editor with the ESP32-S3-DevKitC-1 chosen.
+ * Open the editor with a board chosen.
  * @param {import('@playwright/test').Page} page - the editor page
+ * @param {string} [deviceId] - the board's device
  * @returns {Promise<Array<string>>} page errors collected so far
  */
-const openWithBoard = async page => {
+const openWithBoard = async (page, deviceId = 'esp32s3devkitc1') => {
     const pageErrors = [];
     page.on('pageerror', err => pageErrors.push(err.stack || err.message || String(err)));
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     await expect(page.getByText('Backpack', {exact: true})).toBeVisible();
     await page.getByText('No device selected').click();
     await page.getByTestId('choose-offline-board').click();
-    await page.locator('button#esp32s3devkitc1').first()
+    await page.locator(`button#${deviceId}`).first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     return pageErrors;
@@ -187,6 +188,45 @@ test.describe('MakerBlocks: the Simulation tab', () => {
             .first())
             .toBeVisible({timeout: 20000});
         await expect(page.getByTestId('simulation-console')).toHaveText('');
+        expect(errors).toEqual([]);
+    });
+
+    test('the AI Dog, a board that draws with LVGL: its blocks write on the screen and move a leg', async ({page}) => {
+        test.setTimeout(90000);
+        const errors = await openWithBoard(page, 'spotpears3aidog');
+        await page.evaluate(() => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const number = (name, n) =>
+                `<value name="${name}"><shadow type="math_number"><field name="NUM">${n}</field></shadow></value>`;
+            const text = '<value name="TEXT"><shadow type="text"><field name="TEXT">Woof</field></shadow></value>';
+            const colour = '<value name="COLOR"><shadow type="colour_picker">' +
+                '<field name="COLOUR">#ffffff</field></shadow></value>';
+            const xml = '<xml xmlns="http://www.w3.org/1999/xhtml">' +
+                '<block type="event_whenspotpears3aidogbegin" x="40" y="40"><next>' +
+                `<block type="spotpears3aidog_display_show">${text}${number('X', 10)}${number('Y', 20)}${colour}<next>` +
+                `<block type="spotpears3aidog_legs_setLeg">${number('ANGLE', 120)}</block>` +
+                '</next></block></next></block></xml>';
+            ScratchBlocks.Xml.domToWorkspace(ScratchBlocks.utils.xml.textToDom(xml), ScratchBlocks.getMainWorkspace());
+        });
+        await expect(page.locator('.cm-content').first()).toContainText('set_leg(1, 120)');
+        await openTab(page, 'simulation');
+        const leg = device(page, 'board/leg-front-left');
+        await expect(leg).toContainText('Front left leg');
+        await page.getByTestId('simulation-run').click();
+        // the leg's servo is turned the other way round on this side
+        await expect(leg.getByTestId('simulation-readout')).toHaveText('60°', {timeout: 30000});
+        // the f is the tallest letter of the word; its first one begins at x 10, with a pixel of space
+        await expect(device(page, 'board').getByTestId('simulated-screen'))
+            .toHaveAttribute('d', /^M42 22\.5h2M11 23\.5h1/);
+        await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end');
+        await expect(page.getByTestId('simulation-console')).toHaveText('');
+        await page.screenshot({path: test.info().outputPath('ai-dog-flat.png')});
+        // the same dog in 3D
+        await page.getByTestId('simulation-3d').click();
+        await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        await page.getByRole('button', {name: 'Battery', exact: true}).click();
+        await expect(device(page, 'board/battery').getByRole('slider')).toBeVisible();
+        await page.screenshot({path: test.info().outputPath('ai-dog-3d.png')});
         expect(errors).toEqual([]);
     });
 

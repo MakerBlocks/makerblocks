@@ -294,3 +294,18 @@ index 4780723e1..ed9f20cae 100644
          kind = PROXY_KIND_MP_FLOAT;
          memcpy(&out[1], &x.i, sizeof(x));
      } else if (mp_obj_is_str(obj)) {
+diff --git a/py/compile.c b/py/compile.c
+index 90704eaea..a179e117a 100644
+--- a/py/compile.c
++++ b/py/compile.c
+@@ -857,6 +857,10 @@ static bool compile_built_in_decorator(compiler_t *comp, size_t name_len, mp_par
+         *emit_options = MP_EMIT_OPT_NATIVE_PYTHON;
+     } else if (attr == MP_QSTR_viper) {
+         *emit_options = MP_EMIT_OPT_VIPER;
++    #else
++    } else if (attr == MP_QSTR_native || attr == MP_QSTR_viper) {
++        // the simulator: the same code as bytecode; its functions are in modules/sim_viper
++        *emit_options = MP_EMIT_OPT_BYTECODE;
+     #endif
+         #if MICROPY_EMIT_INLINE_ASM
+     #if MICROPY_DYNAMIC_COMPILER

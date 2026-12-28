@@ -932,7 +932,16 @@
         "gui.boardMenu.updateAvailable": "Hay una actualización",
         "gui.changeFirmware.reflash": "Volver a grabar",
         "gui.changeFirmware.keepsFiles": "Los archivos de la placa se conservan, incluido tu programa.",
-        "gui.changeFirmware.reflashKeeps": "«Volver a grabar» escribe de nuevo la misma versión, por ejemplo si la placa no funciona bien. Los archivos de la placa se conservan, incluido tu programa."
+        "gui.changeFirmware.reflashKeeps": "«Volver a grabar» escribe de nuevo la misma versión, por ejemplo si la placa no funciona bien. Los archivos de la placa se conservan, incluido tu programa.",
+        "gui.simulation.device.battery": "Batería",
+        "gui.simulation.device.lamp": "Lámpara",
+        "gui.simulation.device.legBackLeft": "Pata trasera izquierda",
+        "gui.simulation.device.legBackRight": "Pata trasera derecha",
+        "gui.simulation.device.legFrontLeft": "Pata delantera izquierda",
+        "gui.simulation.device.legFrontRight": "Pata delantera derecha",
+        "gui.simulation.device.statusLight": "Luz de estado",
+        "gui.simulation.voltage": "Voltaje de {name}",
+        "gui.simulation.volts": "{volts} V"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a} debe quedar sin conectar. {a.note}",

@@ -9,6 +9,8 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
+import BatterySlider from './battery-slider.jsx';
+import ownDevices from './device-names';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
@@ -208,6 +210,11 @@ const DeviceCard = ({device, module, now, states, turnings = nothing, onClose, o
                 data-testid="simulation-readout"
             >
                 {device.is === 'divider' ? <KnobSlider
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'battery' ? <BatterySlider
                     device={device}
                     state={state}
                     onSet={onSet}
@@ -493,7 +500,7 @@ const SimulationTab = props => {
     const isRunning = view.status === 'running' || view.status === 'starting';
     const board = {id: 'board', is: 'board', module: circuit.board, name: boardName};
     const parts = circuit.devices.filter(({id}) => !id.startsWith('board/'));
-    const things = [board, ...parts];
+    const things = [board, ...ownDevices(intl, circuit), ...parts];
     const isShownIn3d = isIn3d && has3d;
     const moved = view.world;
     const goals = moved ? world.assembly.items.filter(({id}) => moved.goals[id]).map(({id, use}) => ({

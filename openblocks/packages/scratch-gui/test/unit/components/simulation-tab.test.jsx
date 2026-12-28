@@ -141,6 +141,28 @@ describe('the Simulation tab', () => {
         expect(over.handlers.onBack).toHaveBeenCalledTimes(1);
     });
 
+    test('a board seen from the front: what is not seen there has a control of its own', () => {
+        const states = {
+            'board/leg-front-left': {from: 90, to: 45, since: 0, speed: 600},
+            'board/screen': {on: true, pixels: new Uint8Array(1024).fill(1), contrast: 255}
+        };
+        const {container, getByLabelText, handlers} = show({
+            circuit: buildCircuit('spotpear-s3-ai-dog', null),
+            view: Object.assign({}, view, {states})
+        });
+        const cards = Array.from(container.querySelectorAll('[data-device]')).map(card => card.dataset.device);
+        expect(cards).toEqual(['board', 'board/leg-front-left', 'board/leg-front-right', 'board/leg-back-left',
+            'board/leg-back-right', 'board/status-light', 'board/lamp', 'board/battery']);
+        const card = id => container.querySelector(`[data-device="${id}"]`);
+        expect(card('board').querySelector('[data-testid="simulated-screen"]')).not.toBeNull();
+        expect(card('board').querySelectorAll('polygon').length).toBeGreaterThan(20);
+        expect(card('board/leg-front-left').textContent).toBe('Front left leg45°');
+        expect(card('board/leg-front-left').querySelector('[data-angle="45"]')).not.toBeNull();
+        expect(card('board/battery').textContent).toBe('Battery3.90 V');
+        fireEvent.change(getByLabelText('Voltage of Battery'), {target: {value: '3.3'}});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/battery', {volts: 3.3});
+    });
+
     test('a screen’s lit pixels become runs', () => {
         const pixels = new Uint8Array(16);
         pixels.set([1, 1, 0, 2], 0);

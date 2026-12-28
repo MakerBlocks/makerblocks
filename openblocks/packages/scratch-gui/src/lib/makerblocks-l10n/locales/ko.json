@@ -932,7 +932,16 @@
         "gui.boardMenu.updateAvailable": "업데이트가 있어요",
         "gui.changeFirmware.reflash": "다시 플래시",
         "gui.changeFirmware.keepsFiles": "프로그램을 포함해 보드에 있는 파일은 그대로 남습니다.",
-        "gui.changeFirmware.reflashKeeps": "\"다시 플래시\"는 같은 버전을 한 번 더 씁니다. 보드가 이상하게 동작할 때 사용하세요. 프로그램을 포함해 보드에 있는 파일은 그대로 남습니다."
+        "gui.changeFirmware.reflashKeeps": "\"다시 플래시\"는 같은 버전을 한 번 더 씁니다. 보드가 이상하게 동작할 때 사용하세요. 프로그램을 포함해 보드에 있는 파일은 그대로 남습니다.",
+        "gui.simulation.device.battery": "배터리",
+        "gui.simulation.device.lamp": "램프",
+        "gui.simulation.device.legBackLeft": "왼쪽 뒷다리",
+        "gui.simulation.device.legBackRight": "오른쪽 뒷다리",
+        "gui.simulation.device.legFrontLeft": "왼쪽 앞다리",
+        "gui.simulation.device.legFrontRight": "오른쪽 앞다리",
+        "gui.simulation.device.statusLight": "상태 표시등",
+        "gui.simulation.voltage": "{name}의 전압",
+        "gui.simulation.volts": "{volts} V"
     },
     "findings": {
         "{a} must stay unconnected. {a.note}": "{a}에는 아무것도 연결하면 안 돼요. {a.note}",

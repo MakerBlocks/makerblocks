@@ -161,6 +161,7 @@ export function shapeModule(use: string): Module | undefined {
     shape: bodies(size, color),
     spots: kind === 'base' ? plateSpots(size) : {},
     modules: {},
+    settings: {},
     isLoose,
     ...(kind === 'goal' ? { isZone: true } : {}),
   }
