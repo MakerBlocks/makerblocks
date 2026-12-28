@@ -80,6 +80,9 @@ export interface CodePinUser {
   label: string
   /** The part's name on the diagram. */
   name: string
+  /** The part's id in the catalogue, and the pack it asks for. */
+  part: string
+  pack: string | null
 }
 
 export interface CodeWiring {
@@ -267,7 +270,14 @@ function pinUsers(
     for (const m of alongLine(nets, from)) {
       if (m.part.element === 'resistor' || joinsWires(m)) continue
       if (users.some((u) => u.instance === m.instance.id && u.pin === m.pin.id)) continue
-      users.push({ instance: m.instance.id, pin: m.pin.id, label: m.pin.label, name: m.instance.name })
+      users.push({
+        instance: m.instance.id,
+        pin: m.pin.id,
+        label: m.pin.label,
+        name: m.instance.name,
+        part: m.part.id,
+        pack: m.part.pack ?? null,
+      })
     }
     if (!users.length) delete out[value]
   }
@@ -286,12 +296,14 @@ function pinUsers(
 /**
  * What is wired to each board pin, by menu value: the names of the parts on its line, whatever they are.
  * @param code - the diagram as the Code tab reads it
+ * @param pack - the pack of a block, whose own parts are left out: the block is meant for them
  * @returns menu value -> the names of the parts wired to the pin
  */
-export function wiredPartNames(code: CodeWiring): Map<string, string[]> {
+export function wiredPartNames(code: CodeWiring, pack?: PlanBlockMeta['pack']): Map<string, string[]> {
   const names = new Map<string, string[]>()
   for (const [value, users] of Object.entries(code.users)) {
-    names.set(value, [...new Set(users.map((u) => u.name))])
+    const others = users.filter((u) => !pack || (u.pack !== pack.id && !pack.parts.includes(u.part)))
+    names.set(value, [...new Set(others.map((u) => u.name))])
   }
   // A part wired to a pin an I/O expander adds is named under that pin's reference.
   for (const p of code.pins) {
@@ -511,7 +523,6 @@ export function computeWiredPinPlan(
   const expanderByRef = new Map(code.expanderPins.map((x) => [x.ref, x]))
   // Expander instance -> the blocks that use one of its pins: its bus is checked once the engines are known.
   const expanderUses = new Map<string, string[]>()
-  const wiredTo = wiredPartNames(code)
   const mapped = blocks.map((block) => {
     const pinArgs = Object.hasOwn(meta, block.type) ? Object.keys(meta[block.type].pins) : []
     const fields = { ...block.fields }
@@ -521,7 +532,7 @@ export function computeWiredPinPlan(
         // A block that names a board pin a part is wired to, not the part: said, as the block may be for the part.
         // An enable block on the pins of a wired bus is what the bus needs.
         const value = fields[arg]
-        const parts = value ? (wiredTo.get(value) ?? []) : []
+        const parts = value ? (wiredPartNames(code, meta[block.type].pack).get(value) ?? []) : []
         const advice =
           value && !meta[block.type].provides
             ? wiredPinAdvice(pinOfValue(manifest, value)?.name ?? value, parts)

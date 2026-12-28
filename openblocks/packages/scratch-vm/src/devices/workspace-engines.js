@@ -65,7 +65,7 @@ const planBlocksOfTarget = (target, meta) => {
 const metaOf = (runtime, manifest, boardBlocks) => {
     const meta = planMeta(boardBlocks, manifest.deviceId);
     const packs = runtime && runtime.packs ? runtime.packs.forBoard(manifest.id) : [];
-    packs.forEach(pack => Object.assign(meta, planMeta(pack.blocks, manifest.deviceId)));
+    packs.forEach(pack => Object.assign(meta, planMeta(pack.blocks, manifest.deviceId, pack.pack)));
     return meta;
 };
 

@@ -21,6 +21,7 @@ const PACK_KEYS = [
   'peripherals',
   'driver',
   'blocks',
+  'parts',
   'provides',
   'translations',
   'targets',
@@ -127,6 +128,9 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
   c.string('pack.blocks', p.blocks)
+  c.array('pack.parts', p.parts, false)?.forEach((id, i) => {
+    c.string(`pack.parts[${i}]`, id, true, KEBAB_ID, 'expected a part id (kebab-case)')
+  })
   checkFetch(c, p.fetch, version, boards ?? [])
   const translations = c.object('pack.translations', p.translations, false)
   if (translations) {

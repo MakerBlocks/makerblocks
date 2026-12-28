@@ -49,7 +49,7 @@ const metaFor = (vm, board) => {
     const key = [deviceId, board.blocks, ...packs.map(p => p.blocks)];
     if (metaSource && metaSource.length === key.length && metaSource.every((v, i) => v === key[i])) return currentMeta;
     const meta = planMeta(board.blocks, deviceId);
-    packs.forEach(pack => Object.assign(meta, planMeta(pack.blocks, deviceId)));
+    packs.forEach(pack => Object.assign(meta, planMeta(pack.blocks, deviceId, pack.pack)));
     currentMeta = meta;
     metaSource = key;
     return meta;
@@ -238,7 +238,7 @@ const argumentAdvice = (manifest, code, meta, name, value) => {
     const advice = pinAdvice(manifest, value, use);
     if (meta.provides) return advice;
     const pin = pinOfValue(manifest, value);
-    const wired = wiredPinAdvice(pin ? pin.name : value, wiredPartNames(code).get(value) || []);
+    const wired = wiredPinAdvice(pin ? pin.name : value, wiredPartNames(code, meta.pack).get(value) || []);
     return wired ? advice.concat([wired]) : advice;
 };
 

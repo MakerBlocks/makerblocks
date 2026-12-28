@@ -243,6 +243,19 @@ describe('part references', () => {
 
 describe('the pin plan of a wired board', () => {
   const servoSetup = (pin) => ({ id: 'b1', type: type('servo', 'setup'), fields: { N: '1', PIN: pin } })
+  test('a pack’s block on the pin of its own part, or of one the pack names, is meant for it', () => {
+    const code = codeWiring(servoOn('IO6'), parts, rules)
+    const warningsOf = (pack) =>
+      computeWiredPinPlan(
+        [servoSetup('2')],
+        { ...meta, ...planMeta(servoPack.blocks, manifest.deviceId, pack) },
+        manifest,
+        code,
+      ).warnings?.b1 ?? []
+    expect(warningsOf(servoPack.pack)).toEqual([])
+    expect(warningsOf({ id: 'other', parts: ['servo'] })).toEqual([])
+    expect(warningsOf({ id: 'other' })).toEqual([expect.stringContaining('is wired to Servo 1')])
+  })
   test('a part reference claims the pin the part is wired to, wherever that is', () => {
     for (const [pin, value] of [
       ['IO6', '2'],

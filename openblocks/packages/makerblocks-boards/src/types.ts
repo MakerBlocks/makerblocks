@@ -854,6 +854,11 @@ export interface BlockPack {
   driver?: string
   /** `blocks.json` location, relative to `pack.json` unless absolute. */
   blocks: string
+  /**
+   * Part ids its blocks are for besides the parts that name this pack (`part.pack`): a motor driver has two motors, so
+   * no setup block belongs to it alone.
+   */
+  parts?: string[]
   /** Version 2: engines the pack adds (a sound output the Sound blocks can be routed to). */
   provides?: PackProvides
   /**

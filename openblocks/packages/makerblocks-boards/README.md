@@ -486,6 +486,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
   "version": "1.0.0", // optional, semver
   "icon": "icon.svg", // optional, relative to pack.json unless absolute
   "boards": ["spotpear-c3-minitv-144", "*"], // board ids, or "*" for any board
+  "parts": ["drv8833"], // optional: parts of the wiring diagram the blocks are for, besides those that name this pack
   "requires": {
     "api": ">=1.5", // optional: matched against the board's firmware.apiVersion (same major, at least this)
     "features": ["gpio"], // optional: from PACK_FEATURES (gpio wifi ble i2c i3c spi uart onewire pwm adc dac

@@ -39,6 +39,14 @@
       },
       "description": "board ids the pack applies to, or \"*\" for any board"
     },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "description": "part ids the blocks are for besides the parts that name this pack: their pins are what a block's pin arguments may hold"
+    },
     "requires": {
       "type": "object",
       "additionalProperties": false,

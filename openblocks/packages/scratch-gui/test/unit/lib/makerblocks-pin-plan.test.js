@@ -295,6 +295,9 @@ describe('what the board says about a pin', () => {
                 IO21,
                 'IO21 is wired to Servo 1 on the Wiring tab: check this block is meant for it'
             ]);
+            // a block of the servo's own pack is meant for it
+            const own = Object.assign({}, meta, {pack: {id: 'c3-header-servo', parts: []}});
+            expect(argumentAdvice(c3.manifest, code, own, 'PIN', '3').map(a => a.text)).toEqual([IO21]);
             expect(argumentAdvice(c3.manifest, code, meta, 'PIN', '1')).toEqual([]);
             expect(argumentAdvice(c3.manifest, code, meta, 'PIN', null)).toEqual([]);
             expect(argumentAdvice(c3.manifest, code, meta, 'PIN', 'None')).toEqual([]);

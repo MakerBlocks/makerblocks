@@ -14,6 +14,7 @@
     "freenove-esp32-s3-wroom-lite",
     "yd-esp32-s3"
   ],
+  "parts": ["drv8833", "l298n", "l293d", "tb6612"],
   "requires": {
     "features": ["gpio", "pwm"]
   },
