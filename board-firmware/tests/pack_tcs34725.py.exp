@@ -1,0 +1,36 @@
+nothing done yet: []
+start: [(0, 1), (1, 235), (0, 1), (15, 2), (0, 3)]
+white: [100, 100, 100, 78]
+red (255, 0, 0) [100, 0, 0, 72] ok
+red (200, 30, 30) [100, 2, 2, 68] ok
+red (255, 99, 71) [100, 13, 6, 73] ok
+orange (255, 165, 0) [100, 38, 0, 73] ok
+orange (255, 128, 0) [100, 22, 0, 73] ok
+orange (240, 120, 20) [100, 22, 1, 72] ok
+yellow (255, 255, 0) [100, 100, 0, 76] ok
+yellow (255, 215, 0) [100, 68, 0, 75] ok
+yellow (250, 220, 40) [100, 75, 2, 75] ok
+green (0, 255, 0) [0, 100, 0, 70] ok
+green (0, 128, 0) [0, 100, 0, 59] ok
+green (150, 205, 50) [50, 100, 5, 70] ok
+blue (0, 0, 255) [0, 0, 100, 69] ok
+blue (65, 105, 225) [7, 19, 100, 69] ok
+blue (30, 144, 255) [1, 28, 100, 71] ok
+purple (128, 0, 128) [100, 0, 100, 64] ok
+purple (153, 102, 255) [32, 13, 100, 72] ok
+purple (150, 50, 200) [53, 6, 100, 69] ok
+white (255, 255, 255) [100, 100, 100, 78] ok
+white (230, 230, 220) [100, 100, 90, 76] ok
+black (0, 0, 0) [0, 0, 0, 0] ok
+black (40, 40, 40) [0, 0, 0, 51] ok
+light x 0.33, gain 60, wrong: [('green', (0, 128, 0), 'black')]
+light x 30, gain 1, wrong: []
+dark: 0 0 black
+too bright: 100 1
+white paper in a warm, dim light: orange 59
+after white(): white [100, 100, 100]
+the colours there, wrong: []
+too dark for white: hold the colour sensor close to white paper
+no colour sensor at 0x29 (I2C devices: [])
+no colour sensor at 0x29 (I2C devices: ['0x3c'])
+the part at 0x29 is not a TCS34725 colour sensor
