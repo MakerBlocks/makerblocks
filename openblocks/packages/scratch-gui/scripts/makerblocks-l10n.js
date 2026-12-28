@@ -75,6 +75,7 @@ const bundledTexts = () => {
     const composed = new Set();
     for (const board of all) {
         add(board.manifest.description);
+        add(board.manifest.connection.updateButton);
         boards.settingTexts(board.manifest).forEach(add); // the Board settings dialog
         // A board with versions (the micro:bit V1 and V2) is read once per version: what a pin is used for
         // differs. A pin menu says it with the sentences "{pin} ({function})" and "{pin} ⚠" of english.json, so

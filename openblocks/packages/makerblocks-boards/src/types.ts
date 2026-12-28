@@ -65,6 +65,8 @@ export interface BoardConnection {
   filesystem?: 'flat'
   /** Recovery strategies this hardware supports; the link still checks each one works on the connection at hand. */
   recovery?: RecoveryStrategy[]
+  /** What to hold for the update mode when it is not the BOOT button, in words ("the crown"). */
+  updateButton?: string
 }
 
 export interface FirmwareImage {

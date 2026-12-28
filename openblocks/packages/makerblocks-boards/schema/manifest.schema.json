@@ -131,6 +131,10 @@
           },
           "description": "What the link may try when the board stops answering (docs/design-board-recovery.md): reset-pulse when the reset line is wired to the port's control signals, reacquire when the board re-enumerates on the bus after a reset. resync needs nothing and is always tried."
         },
+        "updateButton": {
+          "type": "string",
+          "description": "What to hold for 3 seconds for the update mode, on a board where it is not the BOOT button: the words that go into \"hold ... for 3 seconds\", translated like the board's description."
+        },
         "filesystem": {
           "enum": ["flat"],
           "description": "flat: no folders, no rename and no binascii on the board (the BBC micro:bit). The program is written straight into main.py; pack drivers and assets cannot be uploaded."

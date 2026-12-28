@@ -42,6 +42,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         'spotpear-s3-lcd-128-box',
         'yd-esp32-s3',
         'waveshare-s3-touch-lcd-169',
+        'lilygo-t-watch-s3',
       ],
       driver: 'mc_pybit.py',
       version: '1.0.2',

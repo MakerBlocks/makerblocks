@@ -12,6 +12,7 @@ test.beforeEach(async ({page}) => {
 });
 
 for (const {deviceId, name, pins} of [
+    {deviceId: 'lilygotwatchs3', name: 'LilyGO T-Watch S3', pins: null},
     {deviceId: 'wavesharetouchlcd169', name: 'Waveshare ESP32-S3-Touch-LCD-1.69', pins: {digital: 6, adc: 2, touch: 2, i2c: 8}}
 ]) {
     test(`the ${name}: its card, its categories, a clock and motion program, its pins`, async ({page}) => {

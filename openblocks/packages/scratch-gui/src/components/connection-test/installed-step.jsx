@@ -17,7 +17,7 @@ import NetworkPicker from '../network-picker/network-picker.jsx';
 import {TEST_WIFI, WifiTestResult, useWifiTest} from './connection-test.jsx';
 import styles from './connection-test.css';
 
-const Details = ({board, boardName, link}) => (
+const Details = ({board, boardName, button, link}) => (
     <div
         className={styles.details}
         data-testid="installed-details"
@@ -111,6 +111,7 @@ const Details = ({board, boardName, link}) => (
             </Row>
             {link.hotspot ? (
                 <Hotspot
+                    button={button}
                     password={link.hotspot[1]}
                     ssid={link.hotspot[0]}
                 />
@@ -118,7 +119,12 @@ const Details = ({board, boardName, link}) => (
         </dl>
     </div>
 );
-Details.propTypes = {board: PropTypes.object.isRequired, boardName: PropTypes.node, link: PropTypes.object.isRequired};
+Details.propTypes = {
+    board: PropTypes.object.isRequired,
+    boardName: PropTypes.node,
+    button: PropTypes.string,
+    link: PropTypes.object.isRequired
+};
 
 const SSID_LABEL = (
     <FormattedMessage
@@ -135,6 +141,7 @@ const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
     const checker = vm.runtime.capabilities;
     const {board} = versionColumns(checker ? checker.compatibility : null, null, null);
     const link = useBoardLink(vm);
+    const profile = vm.runtime.boards && vm.runtime.boards.get(deviceId);
     const {state, run} = useWifiTest(vm, deviceId, options);
     // the network's name and password are asked for when none is known, and again when the test says they are wrong
     const [asking, setAsking] = useState(false);
@@ -244,6 +251,7 @@ const InstalledStep = ({boardName, deviceId, options, vm, onFinish}) => {
                 <Details
                     boardName={boardName}
                     board={board}
+                    button={profile ? profile.manifest.connection.updateButton : null}
                     link={link}
                 />
             ) : null}

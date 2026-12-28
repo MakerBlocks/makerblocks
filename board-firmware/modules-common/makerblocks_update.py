@@ -96,18 +96,19 @@ def _count_start():
 
 
 def boot(name, button=0, ble=True, board_id=None, radio_sleeps=False):
-    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO; ble: False on a
-    board with memory for one radio at a time, which is programmed over Wi-Fi only (makerblocks_net.py); otherwise
-    Bluetooth programming is on unless wifi.ini (ota_bluetooth) or a file /ble.off says otherwise; board_id: the
-    board's number in the Bluetooth profile, 0 when it has none; radio_sleeps: True on a board whose radio is a chip of
-    its own that takes a while to wake: there Bluetooth programming is off until wifi.ini switches it on."""
+    """The last thing _boot.py does. name: the board's part of its Bluetooth name; button: BOOT's GPIO, or something with
+    value() on a board whose button is elsewhere; ble: False on a board with memory for one radio at a time, which is
+    programmed over Wi-Fi only (makerblocks_net.py); otherwise Bluetooth programming is on unless wifi.ini
+    (ota_bluetooth) or a file /ble.off says otherwise; board_id: the board's number in the Bluetooth profile, 0 when it
+    has none; radio_sleeps: True on a board whose radio is a chip of its own that takes a while to wake: there Bluetooth
+    programming is off until wifi.ini switches it on."""
     global active, _button, _timer, _started, _last_seen
     import makerblocks_net
 
     makerblocks_net._one_radio = not ble
     makerblocks_net._radio_sleeps = radio_sleeps
     makerblocks_net._bluetooth = name if ble else ""
-    _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP)
+    _button = machine.Pin(button, machine.Pin.IN, machine.Pin.PULL_UP) if isinstance(button, int) else button
     _started = _last_seen = time.ticks_ms()
     noted = store.get(_NOTE) is not None
     if noted:

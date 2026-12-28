@@ -12,6 +12,7 @@ import {HOTSPOT_ADDRESS} from '../../lib/board-link';
 import {copyEditorAddress, needsSecurePage} from '../../lib/makerblocks-browser';
 import {translateText} from '../../lib/makerblocks-l10n';
 import {ActionButton, BoardStep, CancelButton, FoldOut} from './board-steps.jsx';
+import UpdateButton from '../board-link/update-button.jsx';
 import BoardCode from './board-code.jsx';
 import WifiBoards from './wifi-boards.jsx';
 import styles from './connection-modal.css';
@@ -282,7 +283,7 @@ FailureNote.propTypes = {
 };
 
 /** What to do when a board is reached in no other way: it makes its own Wi-Fi network (its update mode). */
-const RecoveryMode = () => (
+const RecoveryMode = ({button}) => (
     <FoldOut
         label={(
             <FormattedMessage
@@ -308,7 +309,7 @@ const RecoveryMode = () => (
                         defaultMessage="Let the board start, then hold {button} for 3 seconds, within the first 6 seconds. Or switch the board off and on three times quickly." // eslint-disable-line @stylistic/max-len
                         description="Emergency recovery mode, step 1"
                         id="gui.connection.recovery.start"
-                        values={{button: <strong>{'BOOT'}</strong>}}
+                        values={{button: <UpdateButton name={button} />}}
                     />
                 </li>
                 <li>
@@ -344,6 +345,7 @@ const RecoveryMode = () => (
         </div>
     </FoldOut>
 );
+RecoveryMode.propTypes = {button: PropTypes.string};
 
 /**
  * This browser reaches no board: it has none of Web Serial, WebUSB or Web Bluetooth (TODO 24), or it would, but not
@@ -635,7 +637,7 @@ const ConnectPanel = props => {
                         onSelect={setWifi}
                         onSubmit={handleConnect}
                     />
-                    <RecoveryMode />
+                    <RecoveryMode button={props.updateButton} />
                 </React.Fragment>
             ) : null}
             {props.noBrowser ? <NoBrowserNote /> : null}
@@ -655,6 +657,7 @@ ConnectPanel.propTypes = {
     onDisconnect: PropTypes.func.isRequired,
     onReflash: PropTypes.func.isRequired,
     reach: PropTypes.oneOf(['direct', 'bridge', 'both']),
+    updateButton: PropTypes.string,
     ways: PropTypes.arrayOf(PropTypes.shape({kind: PropTypes.string, missing: PropTypes.string})).isRequired,
     wifiLast: PropTypes.object,
     wifiProblem: PropTypes.string

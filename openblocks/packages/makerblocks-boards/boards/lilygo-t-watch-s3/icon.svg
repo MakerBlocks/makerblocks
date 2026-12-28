@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="186" viewBox="0 0 300 186"><title>LilyGO T-Watch S3</title>
+  <g transform="translate(9 0)">
+  <path d="M96 0H176L182 44H90Z" fill="#2b2f36"/><path d="M90 142H182L176 186H96Z" fill="#2b2f36"/>
+  <g fill="#00000033"><rect x="130" y="8" width="12" height="4" rx="2"/><rect x="130" y="18" width="12" height="4" rx="2"/><circle cx="136" cy="160" r="3"/><circle cx="136" cy="172" r="3"/></g>
+  <rect x="190" y="82" width="12" height="22" rx="4" fill="#5a6472"/><path d="M194 84V102M198 84V102" stroke="#c4ccd6" stroke-width="1"/>
+  <rect x="80" y="36" width="112" height="114" rx="20" fill="#8d96a3"/><rect x="87" y="43" width="98" height="100" rx="14" fill="#0b1526"/>
+  <text x="136" y="86" font-family="sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">10:08</text>
+  <circle cx="112" cy="110" r="11" fill="#ff8c1a"/><rect x="130" y="99" width="22" height="22" rx="4" fill="#4c97ff"/><path d="M158 118V106M165 118V100M172 118V110" stroke="#43e0bb" stroke-width="4" stroke-linecap="round"/>
+  <path d="M106 132H166" stroke="#43e0bb" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -158,6 +158,15 @@ describe('nativeTarget', () => {
             chip: 'esp32s3',
             backend: 'xtensa'
         }],
+        [{id: 'lilygo-t-watch-s3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'lilygo-t-watch-s3',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
         [{id: 'waveshare-s3-touch-lcd-169'}, {abi: 1}, {
             state: 'ready',
             abi: 1,

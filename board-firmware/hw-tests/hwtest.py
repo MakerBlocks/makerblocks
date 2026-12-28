@@ -163,6 +163,18 @@ BOARDS = {
         "sen55_i2c": None,  # a default I2C, the board's own bus (SDA IO11, SCL IO10)
         "split": None,
     },
+    "twatchs3": {
+        "name": "LilyGO T-Watch S3",
+        "kind": "esp32",
+        "match": "LilyGO T-Watch S3",
+        "board_id": "lilygo-t-watch-s3",
+        "arch": "xtensawin",
+        "display": "display-240x240",
+        "pin": None,  # no pins to connect anything to
+        "absent_pin": 1,
+        "sen55_i2c": None,
+        "split": None,
+    },
     "p4": {
         "name": "ESP32-P4-WIFI6-DEV-KIT",
         "kind": "esp32",

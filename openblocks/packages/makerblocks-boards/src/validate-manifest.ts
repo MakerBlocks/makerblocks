@@ -81,7 +81,7 @@ const VARIANT_KEYS = [
 const API_NAME = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/
 const DISPLAY_KEYS = ['width', 'height', 'spriteBox', 'swapGB', 'monochrome']
 const SPRITE_BOX_KEYS = ['width', 'height']
-const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'filesystem']
+const CONNECTION_KEYS = ['transport', 'baudRate', 'pnpIds', 'probe', 'recovery', 'updateButton', 'filesystem']
 const PROBE_KEYS = ['bannerPrefix', 'identity', 'board']
 const FIRMWARE_KEYS = [
   'version',
@@ -241,6 +241,7 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         )
       }
     }
+    c.string('manifest.connection.updateButton', connection.updateButton, false)
     c.oneOf('manifest.connection.filesystem', connection.filesystem, ['flat'], false)
   }
 

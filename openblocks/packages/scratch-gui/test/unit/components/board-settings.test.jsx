@@ -506,6 +506,7 @@ describe('programming without the cable', () => {
             expect(said('bluetooth')).toBe('MakerBlocks-BOX128-1A2B');
             expect(said('code')).toBe('57646548');
             expect(said('hotspot')).toContain('MakerBlocks-1A2B, password 57646548, and has the address 192.168.4.1');
+            expect(said('hotspot')).toContain('Hold BOOT for 3 seconds');
             expect(screen.queryByTestId('board-link-later')).toBeNull();
 
             choose('ota-wifi', 'on');

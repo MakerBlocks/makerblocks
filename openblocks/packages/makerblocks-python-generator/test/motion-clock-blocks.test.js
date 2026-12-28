@@ -7,7 +7,10 @@ import { describe, expect, test } from 'vitest'
 import { boardGenerator, defineBoardHeadless, firmwareApi, pythonCalls } from './board-helpers.js'
 import { generate, xml } from './helpers.js'
 
-const BOARDS = [['waveshare-s3-touch-lcd-169', 'WAVESHARES3LCD169']]
+const BOARDS = [
+  ['waveshare-s3-touch-lcd-169', 'WAVESHARES3LCD169'],
+  ['lilygo-t-watch-s3', 'LILYGOTWATCHS3'],
+]
 
 const GOLDEN = {
   movement_shaken: 'makerblocks_motion.shaken()',
@@ -77,5 +80,41 @@ describe.each(BOARDS)('Motion sensor and Clock on the %s', (id, firmware) => {
     expect(code).toContain('import makerblocks_motion\n')
     expect(code).toContain('  if makerblocks_motion.shaken():\n    on_shaken()\n')
     expect(code).toContain("  if makerblocks_motion.tilted('facedown'):\n    on_facedown()\n")
+  })
+})
+
+describe('The T-Watch S3: the blocks of its own parts', () => {
+  const { deviceId, categories } = defineBoardHeadless('lilygo-t-watch-s3')
+  const api = firmwareApi('LILYGOTWATCHS3')
+  const entries = categories.flatMap((category) => category.blocks).filter((entry) => entry !== '---')
+  const python = (opcode) => {
+    const entry = entries.find(({ json }) => json.type === `${deviceId}_${opcode}`)
+    const inner =
+      entry.json.previousStatement === null
+        ? entry.xml
+        : `<block type="${deviceId}_console_consolePrint"><value name="TEXT">${entry.xml}</value></block>`
+    return generate(
+      boardGenerator('lilygo-t-watch-s3'),
+      xml(`<block type="event_when${deviceId}begin" x="0" y="0"><next>${inner}</next></block>`),
+    )
+  }
+
+  test.each([
+    ['board_vibrate', 'vibrate(200, 100)\n'],
+    ['audio_playWav', "play_wav('/assets/hello.wav')\n"],
+    ['power_isCharging', 'is_charging()'],
+    ['touch_gesture', 'ft6336.gesture_name(touch_get()[3])'],
+  ])('%s', (opcode, golden) => {
+    const code = python(opcode)
+    expect(code).toContain(golden)
+    if (golden.startsWith('ft6336')) expect(code).toContain('import ft6336\n')
+    if (!api) return
+    for (const { module, name } of pythonCalls(golden)) {
+      expect(api.modules.get(module || 'makerblocks').has(name), `${module}.${name}`).toBe(true)
+    }
+  })
+
+  test('there is nothing to connect: no pins, no engines, no microphone', () => {
+    expect(entries.filter(({ json }) => /_(pin|engines|microphone|sdcard)_/.test(json.type))).toEqual([])
   })
 })

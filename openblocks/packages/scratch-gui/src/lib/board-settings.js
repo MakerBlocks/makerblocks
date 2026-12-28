@@ -87,7 +87,7 @@ const boardSettingsView = (vm, draft = {}) => {
         boardName: board.manifest.name,
         deviceId: board.deviceId,
         connected: Boolean(connected),
-        reach: reachWith(settings, link, Boolean(connected)),
+        reach: reachWith(settings, link, Boolean(connected), board.manifest.connection.updateButton),
         settings: settings.filter(entry => entry.active !== false).map(entry => {
             const {setting} = entry;
             const module = setting.requires ? setting.requires.module : null;

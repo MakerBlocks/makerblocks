@@ -223,6 +223,7 @@ describe('the 16x16 show-image default', () => {
     expect(boards.map((board) => board.id).sort()).toEqual([
       'esp32-c3-oled-042',
       'lilygo-t-dongle-s3',
+      'lilygo-t-watch-s3',
       'spotpear-c3-minitv-144',
       'spotpear-s3-ai-dog',
       'spotpear-s3-amoled-143',
