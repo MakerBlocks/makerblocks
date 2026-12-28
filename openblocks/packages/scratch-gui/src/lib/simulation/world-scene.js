@@ -1,0 +1,494 @@
+/**
+ * OpenBlock / MakerBlocks: the 3D view of the Simulation tab, drawn with three.js (docs/design-simulation.md). It draws
+ * what it is given (items, poses, device states) and says what is under a point of the canvas; it decides nothing.
+ * One unit is a millimetre: x to the right, y up, z to the front. Loaded as a chunk of its own.
+ */
+import {
+    BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+    EdgesGeometry, Group, GridHelper, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4,
+    Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane,
+    PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace,
+    Vector2, Vector3, WebGLRenderer
+} from 'three';
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+import {MODULES, around, facing, jointsOf} from '@makerblocks/simulator';
+
+import {driveOf} from './drives';
+
+const BACKGROUND = '#e5ecf6';
+const FREE_MARK = '#0fa573';
+const CHOSEN_MARK = '#855CD6';
+/** How far a servo's arm reaches from its spindle, and how thick it is. */
+const ARM = 14;
+const ARM_THICK = 1.8;
+const SEEN = 1 / 2.2;
+
+/** The room around everything when nothing is there yet. */
+const LEAST_ROOM = 60;
+
+const placeAt = (object, pose) => {
+    object.position.fromArray(pose.at);
+    object.quaternion.fromArray(pose.turn);
+};
+
+/** A group whose z axis is the spot's axis and whose y axis is up, or to the back. */
+const spotGroup = spot => {
+    const group = new Group();
+    placeAt(group, {at: spot.at, turn: facing(spot.axis || [0, 1, 0])});
+    return group;
+};
+
+const solid = (geometry, color) => {
+    const mesh = new Mesh(geometry, new MeshStandardMaterial({color, roughness: 0.65, metalness: 0.05}));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+};
+
+const geometryOf = body => {
+    if (body.box) return new BoxGeometry(...body.box);
+    if (body.sphere) return new SphereGeometry(body.sphere / 2, 32, 20);
+    return new CylinderGeometry(body.cylinder[0] / 2, body.cylinder[0] / 2, body.cylinder[1], 40);
+};
+
+/** Dark discs at the anchors of a building piece: its holes. */
+const holesOf = module => {
+    const anchors = jointsOf(module).filter(({spot}) => spot.kind === 'anchor');
+    const holes = new InstancedMesh(new CircleGeometry(2.4, 20), new MeshBasicMaterial({color: '#2b2f3a'}),
+        anchors.length);
+    anchors.forEach(({at, axis}, i) => {
+        const matrix = new Matrix4().compose(
+            new Vector3(...at).addScaledVector(new Vector3(...axis), 0.05),
+            new Quaternion(...facing(axis)), new Vector3(1, 1, 1)
+        );
+        holes.setMatrixAt(i, matrix);
+    });
+    return holes;
+};
+
+/** One light of a module: a bright ball with a glow around it. */
+class Light {
+    constructor (group) {
+        this.ball = new Mesh(new SphereGeometry(1.7, 16, 12), new MeshBasicMaterial({transparent: true}));
+        this.glow = new Mesh(new SphereGeometry(4.5, 16, 12),
+            new MeshBasicMaterial({transparent: true, depthWrite: false}));
+        group.add(this.ball, this.glow);
+    }
+    show (color, strength) {
+        this.ball.visible = strength > 0;
+        this.glow.visible = strength > 0;
+        [this.ball, this.glow].forEach(mesh => mesh.material.color.setRGB(...color, SRGBColorSpace));
+        this.ball.material.opacity = strength;
+        this.glow.material.opacity = 0.3 * strength;
+    }
+}
+
+/**
+ * The spots of a module that show what its device does.
+ * @param {object} module - the module
+ * @param {Group} group - the module's group, which gets what is drawn
+ * @returns {Array<function(object, number): void>} what to call with the device's state and the time
+ */
+const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot => {
+    if (spot.kind === 'light') {
+        const count = (module.behaviour && module.behaviour.settings.count) || 1;
+        const step = new Vector3(...(spot.step || [0, 0, 0]));
+        const lights = Array.from({length: count}, (_, i) => {
+            const place = new Group();
+            place.position.fromArray(spot.at).addScaledVector(step, i);
+            group.add(place);
+            return new Light(place);
+        });
+        return [state => lights.forEach((light, i) => {
+            const rgb = state.colours && state.colours[i];
+            // a WS2812 at 20 of 255 is well visible
+            if (rgb) light.show(rgb.map(c => Math.pow(c / 255, SEEN)), rgb.some(c => c > 0) ? 1 : 0);
+            else light.show([1, 0.42, 0.33], Math.pow(state.brightness || 0, SEEN));
+        })];
+    }
+    if (spot.kind === 'button') {
+        const place = spotGroup(spot);
+        const cap = solid(new CylinderGeometry(spot.size[0] / 2, spot.size[0] / 2, 1.4, 24), '#2b2f3a');
+        cap.rotation.x = Math.PI / 2;
+        // larger than the cap: a finger's target
+        const target = new Mesh(new BoxGeometry(spot.size[0] + 4, spot.size[1] + 4, 2), new MeshBasicMaterial());
+        target.visible = false;
+        target.userData.spot = spot.kind;
+        place.add(cap, target);
+        group.add(place);
+        return [state => {
+            cap.position.z = state.pressed ? 0 : 0.7;
+            cap.material.color.set(state.pressed ? '#855CD6' : '#2b2f3a');
+        }];
+    }
+    if (spot.kind === 'surface') {
+        const {width, height} = module.behaviour.settings;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext('2d');
+        const texture = new CanvasTexture(canvas);
+        texture.magFilter = NearestFilter;
+        texture.colorSpace = SRGBColorSpace;
+        const screen = new Mesh(new PlaneGeometry(...spot.size), new MeshBasicMaterial({map: texture}));
+        const place = spotGroup(spot);
+        place.add(screen);
+        group.add(place);
+        let shown = null;
+        return [state => {
+            screen.visible = Boolean(state.on && state.pixels);
+            if (!screen.visible || state === shown) return;
+            shown = state;
+            const image = context.createImageData(width, height);
+            const strength = 0.45 + (0.55 * ((state.contrast || 0) / 255));
+            for (let i = 0; i < width * height; i++) {
+                const [x, y] = [i % width, Math.floor(i / width)];
+                const bit = state.pixels[((y >> 3) * width) + x] & (1 << (y & 7));
+                const lit = Boolean(bit) !== (state.inverted === true);
+                image.data.set(lit ? [191 * strength, 233 * strength, 255 * strength, 255] : [13, 17, 23, 255], i * 4);
+            }
+            context.putImageData(image, 0, 0);
+            texture.needsUpdate = true;
+        }];
+    }
+    if (spot.kind === 'knob' || spot.kind === 'spindle') {
+        const place = spotGroup(spot);
+        const turning = new Group();
+        place.add(turning);
+        group.add(place);
+        if (spot.kind === 'knob') {
+            const mark = solid(new BoxGeometry(1, 2.4, 0.6), '#575E75');
+            mark.position.set(0, 1.5, 0.1);
+            const target = new Mesh(new CylinderGeometry(5, 5, 17, 16), new MeshBasicMaterial());
+            target.rotation.x = Math.PI / 2;
+            target.position.z = -7;
+            target.visible = false;
+            target.userData.spot = spot.kind;
+            turning.add(mark);
+            place.add(target);
+        } else {
+            const arm = solid(new BoxGeometry(4, ARM, ARM_THICK), '#f4f6f9');
+            arm.position.set(0, ARM / 2, -ARM_THICK / 2);
+            const hub = solid(new CylinderGeometry(3, 3, ARM_THICK, 24), '#f4f6f9');
+            hub.rotation.x = Math.PI / 2;
+            hub.position.z = -ARM_THICK / 2;
+            turning.add(arm, hub);
+        }
+        return [(state, now) => {
+            turning.rotation.z = driveOf(state, spot, now) * Math.PI / 180;
+        }];
+    }
+    return [];
+});
+
+const dispose = object => object.traverse(node => {
+    if (node.geometry) node.geometry.dispose();
+    if (node.material) {
+        if (node.material.map) node.material.map.dispose();
+        node.material.dispose();
+    }
+    if (node.isInstancedMesh) node.dispose();
+});
+
+class WorldScene {
+    /**
+     * @param {HTMLCanvasElement} canvas - what to draw on
+     * @param {function(): void} onLook - the camera moved: draw again
+     * @throws {Error} where the browser has no WebGL
+     */
+    constructor (canvas, onLook) {
+        this.canvas = canvas;
+        this.renderer = new WebGLRenderer({canvas, antialias: true});
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = PCFSoftShadowMap;
+        this.scene = new Scene();
+        this.scene.background = new Color(BACKGROUND);
+        this.camera = new PerspectiveCamera(40, 1, 2, 6000);
+        this.camera.position.set(30, 250, 200);
+        this.controls = new OrbitControls(this.camera, canvas);
+        this.controls.enableDamping = false;
+        this.controls.minDistance = 30;
+        this.controls.maxDistance = 2500;
+        // not below the floor
+        this.controls.maxPolarAngle = Math.PI * 0.495;
+        this.controls.addEventListener('change', onLook);
+        this.sun = new DirectionalLight('#ffffff', 2.2);
+        this.sun.castShadow = true;
+        this.sun.shadow.mapSize.set(2048, 2048);
+        this.sun.shadow.bias = -0.0005;
+        this.sun.shadow.normalBias = 0.4;
+        const floor = new Mesh(new PlaneGeometry(4000, 4000), new ShadowMaterial({opacity: 0.18}));
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.1;
+        floor.receiveShadow = true;
+        const fine = new GridHelper(1000, 100, '#c3cfe0', '#d6dfec');
+        const coarse = new GridHelper(1000, 10, '#a9b8ce', '#b5c3d6');
+        fine.position.y = -0.3;
+        coarse.position.y = -0.2;
+        this.scene.add(new HemisphereLight('#ffffff', '#b9c4d6', 1.9), this.sun, this.sun.target, floor, fine, coarse);
+        /** item id -> `{key, group, shown: [{device, show}]}` */
+        this.items = new Map();
+        this.marks = new Group();
+        this.scene.add(this.marks);
+        this.raycaster = new Raycaster();
+        this.frame = null;
+    }
+
+    /**
+     * Which things there are. One that was there and looks the same is kept.
+     * @param {Array<{id: string, use: string, color: ?string, module: object, isPiece: boolean}>} items - the things
+     */
+    setItems (items) {
+        const left = new Set(this.items.keys());
+        items.forEach(({id, use, color, module, isPiece}) => {
+            left.delete(id);
+            const key = `${use} ${color || ''}`;
+            const old = this.items.get(id);
+            if (old && old.key === key && old.module === module) return;
+            if (old) this.remove(id);
+            const group = new Group();
+            group.userData.item = id;
+            group.userData.use = use;
+            const shown = [];
+            this.build(group, module, id, color, shown);
+            if (isPiece) group.add(holesOf(module));
+            this.scene.add(group);
+            this.items.set(id, {key, module, group, shown});
+        });
+        left.forEach(id => this.remove(id));
+    }
+
+    build (group, module, device, color, shown) {
+        const own = module.shape.length ? module.shape[0].color : null;
+        module.shape.forEach(body => {
+            const mesh = solid(geometryOf(body), color && body.color === own ? color : body.color);
+            mesh.position.fromArray(body.at);
+            group.add(mesh);
+        });
+        drawSpots(module, group).forEach(show => shown.push({device, show}));
+        group.userData.device = device;
+        Object.entries(module.modules).forEach(([name, inner]) => {
+            const child = new Group();
+            child.position.fromArray(inner.at);
+            this.build(child, MODULES[inner.use], `board/${name}`, null, shown);
+            group.add(child);
+        });
+    }
+
+    remove (id) {
+        const {group} = this.items.get(id);
+        this.scene.remove(group);
+        dispose(group);
+        this.items.delete(id);
+    }
+
+    /**
+     * Where everything is now, and what the devices show.
+     * @param {Map<string, object>} poses - item id -> pose
+     * @param {object} states - device id -> state
+     * @param {number} now - the simulated time
+     */
+    show (poses, states, now) {
+        this.items.forEach(({group, shown}, id) => {
+            const pose = poses.get(id);
+            group.visible = Boolean(pose);
+            if (pose) placeAt(group, pose);
+            shown.forEach(({device, show}) => show(states[device] || {}, now));
+        });
+    }
+
+    /**
+     * Rings at the places where something can be joined.
+     * @param {Array<{at: Array<number>, axis: Array<number>, isChosen: boolean}>} marks - the places in the world
+     */
+    setMarks (marks) {
+        dispose(this.marks);
+        this.marks.clear();
+        marks.forEach(({at, axis, isChosen}) => {
+            const ring = new Mesh(
+                new RingGeometry(isChosen ? 2.4 : 1.6, isChosen ? 4.4 : 3, 24),
+                new MeshBasicMaterial({
+                    color: isChosen ? CHOSEN_MARK : FREE_MARK,
+                    side: DoubleSide,
+                    depthTest: !isChosen
+                })
+            );
+            placeAt(ring, {at: at.map((n, i) => n + (axis[i] * 0.25)), turn: facing(axis)});
+            if (isChosen) ring.renderOrder = 1;
+            this.marks.add(ring);
+        });
+    }
+
+    /**
+     * Draw the edges of a box around the selected item.
+     * @param {?string} id - the item, or null for none
+     */
+    setSelected (id) {
+        if (this.frame) {
+            this.frame.removeFromParent();
+            dispose(this.frame);
+            this.frame = null;
+        }
+        const item = this.items.get(id);
+        if (!item) return;
+        const [width, height, depth] = item.module.size.map(n => n + 1.5);
+        const box = new BoxGeometry(width, height, depth);
+        this.frame = new LineSegments(new EdgesGeometry(box), new LineBasicMaterial({color: CHOSEN_MARK}));
+        box.dispose();
+        this.frame.position.y = item.module.size[1] / 2;
+        this.frame.raycast = () => {};
+        item.group.add(this.frame);
+    }
+
+    resize (width, height) {
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(width, height, false);
+        this.camera.aspect = width / Math.max(1, height);
+        this.camera.updateProjectionMatrix();
+    }
+
+    aim (x, y) {
+        const {width, height} = this.canvas.getBoundingClientRect();
+        this.camera.updateMatrixWorld();
+        this.raycaster.setFromCamera(new Vector2(((x / width) * 2) - 1, 1 - ((y / height) * 2)), this.camera);
+        return this.raycaster;
+    }
+
+    /**
+     * What is under a point of the canvas.
+     * @param {number} x - pixels from its left edge
+     * @param {number} y - pixels from its top edge
+     * @returns {?{item: string, use: string, device: string, spot: ?string, at: Array<number>}} the nearest thing: its
+     *   module, the device it belongs to, 'button' or 'knob' when it is one, and the place on the item in the item's
+     *   own millimetres
+     */
+    pick (x, y) {
+        const groups = [...this.items.values()].map(({group}) => group);
+        this.scene.updateMatrixWorld();
+        // the target of a button is not visible, and is hit all the same
+        const hits = this.aim(x, y).intersectObjects(groups, true)
+            .filter(({object}) => object.visible || object.userData.spot);
+        if (!hits.length) return null;
+        // a button's cap and body are hit just behind its target
+        const {object, point} = hits.find(hit => hit.object.userData.spot && hit.distance < hits[0].distance + 4) ||
+            hits[0];
+        let group = object;
+        let device = null;
+        while (!group.userData.item) {
+            if (!device && group.userData.device) device = group.userData.device;
+            group = group.parent;
+        }
+        return {
+            item: group.userData.item,
+            use: group.userData.use,
+            device: device || group.userData.device,
+            spot: object.userData.spot || null,
+            at: group.worldToLocal(point.clone()).toArray()
+        };
+    }
+
+    /**
+     * The place at a height that is under a point of the canvas.
+     * @param {number} x - pixels from its left edge
+     * @param {number} y - pixels from its top edge
+     * @param {number} height - millimetres above the floor
+     * @returns {?Array<number>} the place, or null above the horizon
+     */
+    placeUnder (x, y, height) {
+        const place = this.aim(x, y).ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
+        return place ? place.toArray() : null;
+    }
+
+    /**
+     * Where a place of the world is on the canvas.
+     * @param {Array<number>} at - the place
+     * @param {Array<number>} axis - the way it faces
+     * @returns {{x: number, y: number, away: number, isSeen: boolean}} pixels, its distance in millimetres, and whether
+     *   it is in front of the camera and turned to it
+     */
+    onCanvas (at, axis) {
+        const {width, height} = this.canvas.getBoundingClientRect();
+        const place = new Vector3(...at);
+        const look = this.camera.position.clone().sub(place);
+        const away = look.length();
+        const isTurned = look.dot(new Vector3(...axis)) > 0;
+        this.camera.updateMatrixWorld();
+        place.project(this.camera);
+        return {x: (place.x + 1) * width / 2, y: (1 - place.y) * height / 2, away, isSeen: isTurned && place.z < 1};
+    }
+
+    /**
+     * Move the camera, keeping its direction, so that a room fills the canvas.
+     * @param {Array<{least: Array<number>, most: Array<number>}>} rooms - what is to be seen
+     */
+    lookAt (rooms) {
+        const least = [0, 1, 2].map(i => Math.min(...rooms.map(room => room.least[i]), Infinity));
+        const most = [0, 1, 2].map(i => Math.max(...rooms.map(room => room.most[i]), -Infinity));
+        const middle = rooms.length ? new Vector3(...least.map((n, i) => (n + most[i]) / 2)) : new Vector3();
+        const size = rooms.length ? Math.max(LEAST_ROOM, Math.hypot(...most.map((n, i) => n - least[i]))) : LEAST_ROOM;
+        const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
+        const direction = this.camera.position.clone().sub(this.controls.target)
+            .normalize();
+        this.controls.target.copy(middle);
+        this.camera.position.copy(middle).addScaledVector(direction, size * 0.5 / half);
+        this.controls.update();
+    }
+
+    /**
+     * Turn the camera around what it looks at, or go nearer.
+     * @param {number} sideways - radians to the right
+     * @param {number} up - radians
+     * @param {number} [nearer] - the distance is multiplied by this
+     */
+    orbit (sideways, up, nearer = 1) {
+        const offset = this.camera.position.clone().sub(this.controls.target)
+            .applyQuaternion(new Quaternion(...around([0, 1, 0], sideways * 180 / Math.PI)))
+            .multiplyScalar(nearer);
+        const side = new Vector3(0, 1, 0).cross(offset)
+            .normalize();
+        offset.applyQuaternion(new Quaternion(...around(side.toArray(), -up * 180 / Math.PI)));
+        // the controls keep it above the floor and in reach
+        if (offset.clone().cross(new Vector3(0, 1, 0))
+            .length() < 1) return;
+        this.camera.position.copy(this.controls.target).add(offset);
+        this.controls.update();
+    }
+
+    render () {
+        // the sun stands over what is looked at, so its shadow has as many points as it can
+        const {target} = this.controls;
+        const reach = Math.min(600, Math.max(120, this.camera.position.distanceTo(target)));
+        this.sun.position.copy(target).add(new Vector3(-0.5 * reach, 1.4 * reach, 0.7 * reach));
+        this.sun.target.position.copy(target);
+        const {camera} = this.sun.shadow;
+        Object.assign(camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 4 * reach});
+        camera.updateProjectionMatrix();
+        this.renderer.render(this.scene, this.camera);
+    }
+
+    dispose () {
+        this.controls.dispose();
+        dispose(this.scene);
+        this.renderer.dispose();
+        this.renderer.forceContextLoss();
+    }
+}
+
+/**
+ * Where a joint of an item is, and the way it faces, in the world.
+ * @param {object} pose - the item's pose
+ * @param {{at: Array<number>, axis: Array<number>}} joint - the joint
+ * @returns {{at: Array<number>, axis: Array<number>}} the same in the world
+ */
+const jointInWorld = ({at, turn}, joint) => {
+    const rotation = new Quaternion(...turn);
+    return {
+        at: new Vector3(...joint.at).applyQuaternion(rotation)
+            .add(new Vector3(...at))
+            .toArray(),
+        axis: new Vector3(...joint.axis).applyQuaternion(rotation)
+            .toArray()
+    };
+};
+
+export {WorldScene as default, jointInWorld};

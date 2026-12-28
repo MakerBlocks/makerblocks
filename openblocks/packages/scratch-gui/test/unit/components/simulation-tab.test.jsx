@@ -1,24 +1,43 @@
 import React from 'react';
 import {fireEvent} from '@testing-library/react';
-import {buildCircuit} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, MODULES, buildCircuit} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import {litPath} from '../../../src/components/simulation-tab/module-view.jsx';
 import SimulationTab from '../../../src/components/simulation-tab/simulation-tab.jsx';
 
+// jsdom has no WebGL: what a browser without it does
+jest.mock('../../../src/lib/simulation/world-scene', () => ({
+    __esModule: true,
+    default: class {
+        constructor () {
+            throw new Error('Error creating WebGL context.');
+        }
+    }
+}));
+
+const world = {
+    assembly: EMPTY_ASSEMBLY,
+    canRedo: false,
+    canUndo: false,
+    moduleOf: use => MODULES[use],
+    nameOf: id => id
+};
 const now = () => 1500;
 const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
 const show = props => {
-    const handlers = Object.fromEntries(['onChooseBoard', 'onPause', 'onRun', 'onSet', 'onSpeed', 'onStop']
-        .map(name => [name, jest.fn()]));
+    const handlers = Object.fromEntries(['onAssembly', 'onChooseBoard', 'onIn3d', 'onPause', 'onRedo', 'onRun',
+        'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<SimulationTab
         boardName="DevKit"
         circuit={buildCircuit('esp32-s3-devkitc-1', null)}
+        isIn3d={false}
         missing={[]}
         now={now}
         speed={1}
         supported={['DevKit', 'Other']}
         view={view}
+        world={world}
         {...handlers}
         {...props}
     />), {handlers});
@@ -69,6 +88,19 @@ describe('the Simulation tab', () => {
         const failed = show({view: Object.assign({}, view, {status: 'ended', text: 'one\n', error: 'NameError'})});
         expect(failed.getByTestId('simulation-console').textContent).toBe('one\nNameError');
         expect(failed.getByTestId('simulation-status').textContent).toBe('The program stopped with an error');
+    });
+
+    test('3D is a choice; without WebGL the parts are flat, and a note says why', async () => {
+        const flat = show();
+        fireEvent.click(flat.getByTestId('simulation-3d'));
+        expect(flat.handlers.onIn3d).toHaveBeenCalledWith(true);
+        flat.unmount();
+        const {container, findByText, queryByTestId} = show({isIn3d: true});
+        expect(queryByTestId('simulation-world')).not.toBeNull();
+        await findByText(/cannot draw in 3D/);
+        expect(queryByTestId('simulation-world')).toBeNull();
+        expect(queryByTestId('simulation-3d')).toBeNull();
+        expect(container.querySelector('[data-device="board"]')).not.toBeNull();
     });
 
     test('a screen’s lit pixels become runs', () => {

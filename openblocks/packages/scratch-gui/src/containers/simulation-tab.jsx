@@ -1,10 +1,11 @@
 /**
  * OpenBlock / MakerBlocks: the Simulation tab's link to the rest of the editor (docs/design-simulation.md): the
  * hardware is the chosen board with the wiring diagram's parts and the board's settings, the program is the one of
- * the code panel, with the drivers an upload would bring. Leaving the tab ends the run.
+ * the code panel, with the drivers an upload would bring. Leaving the tab ends the run. Where the parts sit in the 3D
+ * view is kept with the project.
  */
 import PropTypes from 'prop-types';
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {connect} from 'react-redux';
 import VM from '@scratch/scratch-vm';
@@ -16,39 +17,88 @@ import {
     i2cAddress,
     loadBundledIndex
 } from '@makerblocks/boards';
-import {SIMULATED_BOARDS, buildCircuit} from '@makerblocks/simulator';
+import {MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly} from '@makerblocks/simulator';
 
+import pieceName from '../components/simulation-tab/piece-names';
 import SimulationTabComponent from '../components/simulation-tab/simulation-tab.jsx';
 import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import simulationFiles from '../lib/simulation/simulation-files';
 import useSimulation from '../lib/simulation/use-simulation';
-import {ensureBoard} from '../lib/wiring/diagram';
+import {ensureBoard, layoutOf} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary} from '../lib/wiring/library';
 import {usePreference} from '../lib/wiring/preferences';
+import {changeAssembly, redoAssembly, undoAssembly} from '../reducers/assembly';
 import {openDeviceLibrary} from '../reducers/modals';
 
 const SUPPORTED = SIMULATED_BOARDS.map(id => getBundledBoard(id).manifest.name);
 const NONE = [];
+/** Millimetres between two pads of a wiring diagram, and the height of a part nobody has made a module for. */
+const PITCH = 2.54;
+const BOX_HEIGHT = 6;
 
-const SimulationTab = ({code, deviceId, diagram, isRealtimeMode, onChooseBoard, vm}) => {
+/**
+ * A plain box for a part without a module, as large as its drawing on the Wiring tab.
+ * @param {object} part - the part's definition
+ * @returns {object} a module of @makerblocks/simulator
+ */
+const boxOf = part => {
+    const {width, height} = layoutOf(part);
+    const size = [Math.max(6, width * PITCH), BOX_HEIGHT, Math.max(6, height * PITCH)];
+    const shape = [{box: size, at: [0, BOX_HEIGHT / 2, 0], color: '#a9b4c4'}];
+    return {size, shape, spots: {}, modules: {}};
+};
+
+const SimulationTab = props => {
+    const {assembly, canRedo, canUndo, code, deviceId, diagram, isRealtimeMode, onAssembly, onChooseBoard, onRedo,
+        onUndo, source, vm} = props;
     const intl = useIntl();
     const [catalogues] = usePreference(CATALOGUES_KEY, NONE);
     const {variant} = useBoardVariant(vm, deviceId);
     const board = deviceId ? vm.runtime.boards.get(vm.runtime.analysisRealDeviceId(deviceId)) : null;
     const manifest = board ? board.manifest : null;
-    const circuit = useMemo(() => {
+    const wiring = useMemo(() => {
         if (!manifest || !SIMULATED_BOARDS.includes(manifest.id)) return null;
         const {catalogue} = buildLibrary(bundledPartsFor(manifest, variant), loadBundledIndex(), catalogues,
             diagram.definitions, intl.locale);
         const wired = ensureBoard(diagram, catalogue, manifest.id, bundledRules([]));
+        return {catalogue, wired};
+    }, [catalogues, diagram, intl.locale, manifest, variant]);
+    const circuit = useMemo(() => {
+        if (!wiring) return null;
+        const {catalogue, wired} = wiring;
         const settings = Object.fromEntries(vm.boardSettings().settings.map(({id, value}) => [id, value]));
         return buildCircuit(manifest.id, {
             parts: wired.parts,
             nets: buildNets(wired, catalogue),
             addressOf: part => (catalogue[part.part] ? i2cAddress(catalogue[part.part], part.config) : null)
         }, settings);
-    }, [catalogues, diagram, intl.locale, manifest, variant, vm]);
+    }, [manifest, vm, wiring]);
+    const things = useMemo(() => {
+        if (!wiring) return {wired: NONE, moduleOf: null, nameOf: null};
+        const {catalogue} = wiring;
+        const parts = wiring.wired.parts.filter(({part}) => catalogue[part] && !UNSEEN_PARTS.has(part));
+        const boxes = Object.fromEntries(parts.filter(({part}) => !MODULES[part])
+            .map(({part}) => [part, boxOf(catalogue[part])]));
+        const names = Object.fromEntries(parts.map(({id, name, part}) => [id,
+            part === manifest.id ? manifest.name : name]));
+        return {
+            wired: parts.map(({id, part}) => ({id, use: part})),
+            moduleOf: use => MODULES[use] || boxes[use],
+            nameOf: (id, use) => names[id] || pieceName(intl, use, id.slice(id.indexOf('+') + 1))
+        };
+    }, [intl, manifest, wiring]);
+    const world = useMemo(() => ({
+        assembly: things.moduleOf ? fitAssembly(assembly, things.wired, things.moduleOf) : assembly,
+        canRedo,
+        canUndo,
+        moduleOf: things.moduleOf,
+        nameOf: things.nameOf
+    }), [assembly, canRedo, canUndo, things]);
+    useEffect(() => {
+        if (source === 'user' && vm.runtime.assembly !== assembly) vm.setAssembly(assembly);
+    }, [assembly, source, vm]);
+    const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
     const [missing, setMissing] = useState(NONE);
     const {view, speed, now, run, stop, pause, setSpeed, set} = useSimulation();
     const handleRun = useCallback(() => {
@@ -60,23 +110,32 @@ const SimulationTab = ({code, deviceId, diagram, isRealtimeMode, onChooseBoard, 
         <SimulationTabComponent
             boardName={manifest ? manifest.name : null}
             circuit={circuit}
+            isIn3d={isIn3d}
             isRealtimeMode={isRealtimeMode}
             missing={missing}
             now={now}
             speed={speed}
             supported={SUPPORTED}
             view={view}
+            world={world}
+            onAssembly={onAssembly}
             onChooseBoard={onChooseBoard}
+            onIn3d={setIsIn3d}
             onPause={pause}
+            onRedo={onRedo}
             onRun={handleRun}
             onSet={set}
             onSpeed={setSpeed}
             onStop={stop}
+            onUndo={onUndo}
         />
     );
 };
 
 SimulationTab.propTypes = {
+    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), version: PropTypes.number}).isRequired,
+    canRedo: PropTypes.bool.isRequired,
+    canUndo: PropTypes.bool.isRequired,
     code: PropTypes.string.isRequired,
     deviceId: PropTypes.string,
     diagram: PropTypes.shape({
@@ -85,19 +144,30 @@ SimulationTab.propTypes = {
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
     isRealtimeMode: PropTypes.bool,
+    onAssembly: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    onRedo: PropTypes.func.isRequired,
+    onUndo: PropTypes.func.isRequired,
+    source: PropTypes.string.isRequired,
     vm: PropTypes.instanceOf(VM).isRequired
 };
 
 const mapStateToProps = state => ({
+    assembly: state.scratchGui.assembly.assembly,
+    canRedo: state.scratchGui.assembly.future.length > 0,
+    canUndo: state.scratchGui.assembly.past.length > 0,
     code: state.scratchGui.code.codeEditorValue,
     deviceId: state.scratchGui.device.deviceId,
     diagram: state.scratchGui.wiring.diagram,
-    isRealtimeMode: state.scratchGui.programMode ? state.scratchGui.programMode.isRealtimeMode : false
+    isRealtimeMode: state.scratchGui.programMode ? state.scratchGui.programMode.isRealtimeMode : false,
+    source: state.scratchGui.assembly.source
 });
 
 const mapDispatchToProps = dispatch => ({
-    onChooseBoard: () => dispatch(openDeviceLibrary())
+    onAssembly: assembly => dispatch(changeAssembly(assembly)),
+    onChooseBoard: () => dispatch(openDeviceLibrary()),
+    onRedo: () => dispatch(redoAssembly()),
+    onUndo: () => dispatch(undoAssembly())
 });
 
 export default errorBoundaryHOC('Simulation Tab')(

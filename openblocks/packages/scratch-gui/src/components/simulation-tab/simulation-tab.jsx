@@ -1,6 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): the program on a simulated board, the board
- * and each wired part as a 2D control, and a console. The container holds the run; this is what it looks like.
+ * and the wired parts in 3D or each as a 2D control, and a console. The container holds the run; this is what it looks
+ * like.
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
@@ -9,6 +10,7 @@ import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import WorldView from './world-view.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -36,6 +38,16 @@ const messages = defineMessages({
         id: 'gui.simulation.limits',
         defaultMessage: 'Wi-Fi, Bluetooth and sound do nothing here. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
+    },
+    close: {
+        id: 'gui.simulation.closeCard',
+        defaultMessage: 'Close {name}',
+        description: 'Accessibility label of the button that closes the control of a simulated part'
+    },
+    open: {
+        id: 'gui.simulation.openCards',
+        defaultMessage: 'Controls of the parts',
+        description: 'Label of the buttons under the 3D view that open the control of a simulated part'
     },
     position: {
         id: 'gui.simulation.position',
@@ -135,7 +147,9 @@ LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, states, onSet}) => {
+const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
+    const intl = useIntl();
+    const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const extent = extentOf(MODULES[module]);
     const scale = scaleOf(extent);
     const state = states[device.id] || {};
@@ -146,6 +160,16 @@ const DeviceCard = ({device, module, now, states, onSet}) => {
             data-device={device.id}
         >
             <h3 className={styles.cardTitle}>{device.name}</h3>
+            {onClose ? (
+                <button
+                    aria-label={intl.formatMessage(messages.close, {name: device.name})}
+                    className={styles.closeCard}
+                    type="button"
+                    onClick={handleClose}
+                >
+                    {'×'}
+                </button>
+            ) : null}
             <svg
                 className={styles.drawing}
                 height={extent.height * scale}
@@ -183,6 +207,8 @@ DeviceCard.propTypes = {
     device: PropTypes.shape({id: PropTypes.string, is: PropTypes.string, name: PropTypes.string}).isRequired,
     module: PropTypes.string.isRequired,
     now: PropTypes.func.isRequired,
+    /** Closes the card, where it can be closed */
+    onClose: PropTypes.func,
     onSet: PropTypes.func.isRequired,
     states: PropTypes.objectOf(PropTypes.object).isRequired
 };
@@ -343,10 +369,41 @@ NoSimulation.propTypes = {
     supported: PropTypes.arrayOf(PropTypes.string).isRequired
 };
 
+const OpenCard = ({device, isOpen, onToggle}) => {
+    const handleClick = useCallback(() => onToggle(device.id), [device.id, onToggle]);
+    return (
+        <button
+            aria-pressed={isOpen}
+            className={styles.openCard}
+            type="button"
+            onClick={handleClick}
+        >
+            {device.name}
+        </button>
+    );
+};
+OpenCard.propTypes = {
+    device: PropTypes.shape({id: PropTypes.string, name: PropTypes.string}).isRequired,
+    isOpen: PropTypes.bool.isRequired,
+    onToggle: PropTypes.func.isRequired
+};
+
 const SimulationTab = props => {
-    const {boardName, circuit, isRealtimeMode, missing, now, onChooseBoard, onPause, onRun, onSet, onSpeed, onStop,
-        speed, supported, view} = props;
+    const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onChooseBoard, onIn3d, onPause, onRedo,
+        onRun, onSet, onSpeed, onStop, onUndo, speed, supported, view, world} = props;
     const intl = useIntl();
+    const [isBuilding, setIsBuilding] = useState(false);
+    const [has3d, setHas3d] = useState(true);
+    const [open, setOpen] = useState([]);
+    const handleIn3d = useCallback(() => onIn3d(!isIn3d), [isIn3d, onIn3d]);
+    const handleBuild = useCallback(() => setIsBuilding(!isBuilding), [isBuilding]);
+    const handleUnavailable = useCallback(() => setHas3d(false), []);
+    const handleToggleCard = useCallback(id => {
+        setOpen(before => (before.includes(id) ? before.filter(other => other !== id) : before.concat(id)));
+    }, []);
+    const handleOpenCard = useCallback(id => {
+        setOpen(before => (before.includes(id) ? before : before.concat(id)));
+    }, []);
     const handlePause = useCallback(() => onPause(!view.paused), [onPause, view.paused]);
     const handleSpeed = useCallback(event => onSpeed(Number(event.target.value)), [onSpeed]);
     if (!circuit) {
@@ -357,8 +414,10 @@ const SimulationTab = props => {
         />);
     }
     const isRunning = view.status === 'running' || view.status === 'starting';
-    const board = {id: 'board', is: 'board', name: boardName};
+    const board = {id: 'board', is: 'board', module: circuit.board, name: boardName};
     const parts = circuit.devices.filter(({id}) => !id.startsWith('board/'));
+    const things = [board, ...parts];
+    const isShownIn3d = isIn3d && has3d;
     return (
         <div className={styles.simulationTab}>
             <div className={styles.toolbar}>
@@ -439,27 +498,109 @@ const SimulationTab = props => {
                 >
                     <Status view={view} />
                 </span>
+                <span className={styles.views}>
+                    {isShownIn3d ? (
+                        <button
+                            aria-pressed={isBuilding}
+                            className={styles.button}
+                            data-testid="simulation-build-button"
+                            type="button"
+                            onClick={handleBuild}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Build"
+                                description="Button that switches the 3D view between using the parts and building"
+                                id="gui.simulation.build"
+                            />
+                        </button>
+                    ) : null}
+                    {has3d ? (
+                        <button
+                            aria-pressed={isIn3d}
+                            className={styles.button}
+                            data-testid="simulation-3d"
+                            type="button"
+                            onClick={handleIn3d}
+                        >
+                            <FormattedMessage
+                                defaultMessage="3D"
+                                description="Button that switches the Simulation tab between 3D and flat controls"
+                                id="gui.simulation.in3d"
+                            />
+                        </button>
+                    ) : null}
+                </span>
             </div>
-            <div className={styles.devices}>
-                <DeviceCard
-                    device={board}
-                    module={circuit.board}
-                    now={now}
-                    states={view.states}
-                    onSet={onSet}
-                />
-                {parts.map(device => (
-                    <DeviceCard
-                        device={device}
-                        key={device.id}
-                        module={device.module}
+            {isShownIn3d ? (
+                <div className={styles.stage}>
+                    <WorldView
+                        assembly={world.assembly}
+                        canRedo={world.canRedo}
+                        canUndo={world.canUndo}
+                        isBuilding={isBuilding}
+                        moduleOf={world.moduleOf}
+                        nameOf={world.nameOf}
                         now={now}
                         states={view.states}
+                        onChange={onAssembly}
+                        onOpen={handleOpenCard}
+                        onRedo={onRedo}
                         onSet={onSet}
+                        onUnavailable={handleUnavailable}
+                        onUndo={onUndo}
                     />
-                ))}
-            </div>
+                    <div className={styles.cards}>
+                        {things.filter(({id}) => open.includes(id)).map(device => (
+                            <DeviceCard
+                                device={device}
+                                key={device.id}
+                                module={device.module}
+                                now={now}
+                                states={view.states}
+                                onClose={handleToggleCard}
+                                onSet={onSet}
+                            />
+                        ))}
+                    </div>
+                    <div
+                        aria-label={intl.formatMessage(messages.open)}
+                        className={styles.openCards}
+                        role="group"
+                    >
+                        {things.map(device => (
+                            <OpenCard
+                                device={device}
+                                isOpen={open.includes(device.id)}
+                                key={device.id}
+                                onToggle={handleToggleCard}
+                            />
+                        ))}
+                    </div>
+                </div>
+            ) : (
+                <div className={styles.devices}>
+                    {things.map(device => (
+                        <DeviceCard
+                            device={device}
+                            key={device.id}
+                            module={device.module}
+                            now={now}
+                            states={view.states}
+                            onSet={onSet}
+                        />
+                    ))}
+                </div>
+            )}
             <div className={styles.output}>
+                {isIn3d && !has3d ? (
+                    <p className={styles.note}>
+                        <FormattedMessage
+                            defaultMessage="This browser cannot draw in 3D, so each part is shown flat."
+                            description="Note on the Simulation tab in a browser without WebGL"
+                            id="gui.simulation.no3d"
+                        />
+                    </p>
+                ) : null}
                 <Notes
                     floating={view.floating}
                     isRealtimeMode={isRealtimeMode}
@@ -485,15 +626,21 @@ SimulationTab.propTypes = {
         devices: PropTypes.arrayOf(PropTypes.object),
         notSimulated: PropTypes.arrayOf(PropTypes.string)
     }),
+    isIn3d: PropTypes.bool.isRequired,
     isRealtimeMode: PropTypes.bool,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
     now: PropTypes.func.isRequired,
+    /** Something was moved or built: the new assembly */
+    onAssembly: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    onIn3d: PropTypes.func.isRequired,
     onPause: PropTypes.func.isRequired,
+    onRedo: PropTypes.func.isRequired,
     onRun: PropTypes.func.isRequired,
     onSet: PropTypes.func.isRequired,
     onSpeed: PropTypes.func.isRequired,
     onStop: PropTypes.func.isRequired,
+    onUndo: PropTypes.func.isRequired,
     speed: PropTypes.number.isRequired,
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,
@@ -504,6 +651,14 @@ SimulationTab.propTypes = {
         states: PropTypes.objectOf(PropTypes.object),
         status: PropTypes.string,
         text: PropTypes.string
+    }).isRequired,
+    /** Where everything sits, for the 3D view; not looked at without a circuit */
+    world: PropTypes.shape({
+        assembly: PropTypes.objectOf(PropTypes.any),
+        canRedo: PropTypes.bool,
+        canUndo: PropTypes.bool,
+        moduleOf: PropTypes.func,
+        nameOf: PropTypes.func
     }).isRequired
 };
 

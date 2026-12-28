@@ -173,7 +173,7 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 - **Board:** ESP32-S3-DevKitC-1, with its colour light and BOOT button.
 - **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen. The tab names the
   wired parts it does not simulate.
-- **Drawing:** each module from above, from its own shape and spots, so the 3D view can use the same file.
+- **Drawing:** each module from above, from its own shape and spots; the 3D view uses the same file.
 - **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
   parts in one line, dividers of plain resistors and transistors are not worked out.
 - **Program:** that of the code panel, with the text drivers of its extensions. A driver compiled for the board's processor is
@@ -182,12 +182,34 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
   board yet: servo speed is from a data sheet, module sizes are approximate.
 - The SSD1306 blocks are not offered for the DevKitC-1 (their pack lists another board); the screen was tested with typed code.
 
+## Built: the 3D view and the constructor (2026-12-29)
+
+`src/assembly.ts` of the package says where everything is (no drawing, tested without a browser); `lib/simulation/world-scene.js`
+draws it with three.js 0.187 (MIT), in a chunk that loads with the view; `components/simulation-tab/world-view.jsx` has the pointer
+and the keys, `build-panel.jsx` the pieces.
+
+- **Two ways to look:** 3D, or each part flat as before (a choice kept in the browser; also what a browser without WebGL gets). In
+  3D a click on a part opens its flat control beside the world. Buttons are pressed and knobs turned on the parts too.
+- **The assembly** is a list of items: the wired parts by their id in the diagram, and building pieces (`beam-5+1`; no part's id has a
+  `+`). An item stands free (a place and a turn) or is joined: its anchor `by` on the spot `spot` of the item `to`, turned by `roll`. It
+  is saved as `makerblocks.assembly` in the project and read back with a check. A new part gets a free place on the floor; when one
+  leaves the diagram, what sat on it stays where it was.
+- **What can be joined:** `anchor` spots (a row has `step` and `count`), a servo's `spindle`, a `knob`, and a `swivel`: a hinge or
+  turntable turned by hand within its limits. A module without anchors has one at its base. A servo so moves everything that sits on its
+  spindle.
+- **Pieces:** beams with 3, 5, 9 and 15 holes, plates, angle bracket, post, turntable, hinge, wheel, ball, open box; holes 8 mm apart, in
+  eight colours. They are module files as well (`modules/pieces`).
+- **Snapping** keeps the way a piece faces as far as it can. What was changed stands on the floor again with its lowest piece.
+- **Parts without a module** are plain boxes as large as their drawing.
+- **Left out so far:** wires in 3D; pieces go through each other; saving a construction as a module; joining without a pointer (moving,
+  turning and removing work with the keyboard); a wheel drives nothing; parts lie beside the board, also those plugged into a breadboard.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
    made from the modules. Then circuit steps 1 and 2.
 2. Displays; a picture or a video as the camera.
-3. The 3D view and the assembly; a board that is turned, with its motion sensor.
+3. The 3D view and the assembly (built); a board that is turned, with its motion sensor.
 4. The world: walls, floor pictures, light. Pybit, measured, with distance and line sensors.
 5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world.
 6. Capacitors and coils; MakeCode C++; webcam, faces and hands.

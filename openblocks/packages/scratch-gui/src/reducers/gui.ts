@@ -33,6 +33,7 @@ import workspaceMetricsReducer, {workspaceMetricsInitialState} from './workspace
 // OpenBlock / MakerBlocks hardware device layer
 import codeReducer, {codeInitialState} from './code';
 import deviceReducer, {deviceInitialState} from './device';
+import assemblyReducer, {assemblyInitialState} from './assembly';
 import wiringReducer, {wiringInitialState} from './wiring';
 import deviceDataReducer, {deviceDataInitialState} from './device-data';
 import hardwareConsoleReducer, {hardwareConsoleInitialState} from './hardware-console';
@@ -81,6 +82,7 @@ const buildInitialState = (config: GUIConfig) => ({
     code: codeInitialState,
     device: deviceInitialState,
     wiring: wiringInitialState,
+    assembly: assemblyInitialState,
     deviceData: deviceDataInitialState,
     hardwareConsole: hardwareConsoleInitialState,
     programMode: programModeInitialState
@@ -198,6 +200,7 @@ const guiReducer = combineReducers({
     code: codeReducer,
     device: deviceReducer,
     wiring: wiringReducer,
+    assembly: assemblyReducer,
     deviceData: deviceDataReducer,
     hardwareConsole: hardwareConsoleReducer,
     programMode: programModeReducer

@@ -23,6 +23,8 @@ import {buildDeviceCatalogue, loadDeviceCatalogue} from '../lib/boards/catalogue
 import {addBoardFromAddress} from '../lib/boards/startup-board'; // OpenBlock / MakerBlocks: ?boardurl=
 import {setDeviceId} from '../reducers/device'; // OpenBlock / MakerBlocks: ?boardurl=
 import {loadWiring} from '../reducers/wiring'; // OpenBlock / MakerBlocks: the Wiring tab's diagram
+import {readAssembly} from '@makerblocks/simulator'; // OpenBlock / MakerBlocks
+import {loadAssembly} from '../reducers/assembly'; // OpenBlock / MakerBlocks: what is built in the Simulation tab
 import {firmwareNoteCleared} from '../lib/makerblocks-capabilities'; // OpenBlock / MakerBlocks: the firmware note
 
 /*
@@ -76,6 +78,7 @@ const vmListenerHOC = function (WrappedComponent) {
             // OpenBlock / MakerBlocks
             this.props.vm.on('PROJECT_NEWER_THAN_EDITOR', this.props.onShowProjectNewerAlert);
             this.props.vm.on('WIRING_LOADED', this.props.onWiringLoaded); // OpenBlock / MakerBlocks
+            this.props.vm.on('ASSEMBLY_LOADED', this.props.onAssemblyLoaded); // OpenBlock / MakerBlocks
             // Populate the device library: bundled boards plus the boards cached in this browser
             loadDeviceCatalogue(this.props.vm)
                 .then(data => this.props.onSetDeviceData(data))
@@ -126,6 +129,7 @@ const vmListenerHOC = function (WrappedComponent) {
             // MakerBlocks
             this.props.vm.removeListener('PROJECT_NEWER_THAN_EDITOR', this.props.onShowProjectNewerAlert);
             this.props.vm.removeListener('WIRING_LOADED', this.props.onWiringLoaded); // OpenBlock / MakerBlocks
+            this.props.vm.removeListener('ASSEMBLY_LOADED', this.props.onAssemblyLoaded); // OpenBlock / MakerBlocks
 
             if (this.props.attachKeyboardEvents) {
                 document.removeEventListener('keydown', this.handleKeyDown);
@@ -260,6 +264,7 @@ const vmListenerHOC = function (WrappedComponent) {
                 onCloseFirmwareUpdateRequiredAlert, // OpenBlock / MakerBlocks
                 onShowProjectNewerAlert, // OpenBlock / MakerBlocks
                 onWiringLoaded, // OpenBlock / MakerBlocks
+                onAssemblyLoaded, // OpenBlock / MakerBlocks
                 onSetRealtimeMode,
                 onSetUploadMode,
                 onClearPeripheralName,
@@ -296,6 +301,7 @@ const vmListenerHOC = function (WrappedComponent) {
         onCloseFirmwareUpdateRequiredAlert: PropTypes.func.isRequired, // OpenBlock / MakerBlocks
         onShowProjectNewerAlert: PropTypes.func.isRequired, // OpenBlock / MakerBlocks
         onWiringLoaded: PropTypes.func.isRequired, // OpenBlock / MakerBlocks
+        onAssemblyLoaded: PropTypes.func.isRequired, // OpenBlock / MakerBlocks
         onSetRealtimeMode: PropTypes.func.isRequired,
         onSetUploadMode: PropTypes.func.isRequired,
         onClearPeripheralName: PropTypes.func.isRequired,
@@ -363,6 +369,8 @@ const vmListenerHOC = function (WrappedComponent) {
         onShowProjectNewerAlert: () => dispatch(showStandardAlert('projectNewerThanEditor')),
         // OpenBlock / MakerBlocks: a loaded project brings its wiring diagram, or none (docs/design-wiring.md)
         onWiringLoaded: diagram => dispatch(loadWiring(diagram)),
+        // OpenBlock / MakerBlocks: and what was built around its parts, read with the simulator's own check
+        onAssemblyLoaded: assembly => dispatch(loadAssembly(assembly && readAssembly(assembly))),
         onSetRealtimeMode: () => dispatch(setRealtimeMode()),
         onSetUploadMode: () => dispatch(setUploadMode()),
         onClearPeripheralName: () => dispatch(clearConnectionModalPeripheralName()),

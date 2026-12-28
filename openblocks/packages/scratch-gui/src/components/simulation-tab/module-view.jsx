@@ -253,7 +253,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
     const module = MODULES[id];
     const state = states[device] || nothing;
     const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
-    const top = body => body.at[1] + ((body.box ? body.box[1] : body.cylinder[1]) / 2);
+    const top = body => body.at[1] + ((body.box ? body.box[1] : (body.sphere || body.cylinder[1])) / 2);
     return (
         <g data-module={id}>
             {module.shape.slice().sort((a, b) => top(a) - top(b))
@@ -275,7 +275,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                         cy={body.at[2]}
                         fill={body.color}
                         key={i}
-                        r={body.cylinder[0] / 2}
+                        r={(body.sphere || body.cylinder[0]) / 2}
                     />
                 )))}
             {Object.entries(module.modules).map(([key, inner]) => (

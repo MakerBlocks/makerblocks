@@ -1,0 +1,71 @@
+import React from 'react';
+import {fireEvent} from '@testing-library/react';
+import {MODULES, NO_TURN, addPiece, EMPTY_ASSEMBLY} from '@makerblocks/simulator';
+
+import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
+import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
+
+const moduleOf = use => MODULES[use];
+const FREE = {at: [0, 4, 0], turn: NO_TURN};
+const build = (...places) => places.reduce((made, [use, place]) => addPiece(made, use, place).assembly, EMPTY_ASSEMBLY);
+
+const show = (assembly, selected) => {
+    const handlers = Object.fromEntries(['onAdd', 'onChange', 'onDragPiece', 'onDropPiece', 'onEdit', 'onRedo',
+        'onSelect', 'onUndo'].map(name => [name, jest.fn()]));
+    return Object.assign(renderWithIntl(<BuildPanel
+        assembly={assembly}
+        canRedo={false}
+        canUndo
+        items={assembly.items.map(({id}) => ({id, name: id}))}
+        moduleOf={moduleOf}
+        selected={selected}
+        {...handlers}
+    />), {handlers});
+};
+
+describe('the constructor’s panel', () => {
+    test('a click adds a piece; undo is offered, redo is not', () => {
+        const {getByRole, handlers} = show(EMPTY_ASSEMBLY, null);
+        fireEvent.click(getByRole('button', {name: 'Plate 9 × 5'}));
+        expect(handlers.onAdd).toHaveBeenCalledWith('plate-9x5');
+        expect(getByRole('button', {name: 'Undo'}).disabled).toBe(false);
+        expect(getByRole('button', {name: 'Redo'}).disabled).toBe(true);
+    });
+
+    test('a joined piece turns around its joint, takes its next free hole, and comes off', () => {
+        const joined = {to: 'beam-3+1', spot: 'top.1', by: 'bottom.1', roll: 0};
+        const assembly = build(['beam-3', FREE], ['beam-5', joined],
+            ['ball', {to: 'beam-5+1', spot: 'bottom.2', by: 'top', roll: 0}]);
+        const {getByRole, handlers, queryByRole} = show(assembly, 'beam-5+1');
+        const placeAfter = name => {
+            fireEvent.click(getByRole('button', {name}));
+            const [changed, id] = handlers.onEdit.mock.calls.pop();
+            return changed.items.find(item => item.id === id).place;
+        };
+        expect(placeAfter('Turn')).toEqual(Object.assign({}, joined, {roll: 45}));
+        expect(placeAfter('Next hole').by).toBe('bottom.3');
+        expect(placeAfter('Take off')).toHaveProperty('at');
+        expect(queryByRole('button', {name: 'Tip over'})).toBeNull();
+        fireEvent.click(getByRole('button', {name: 'Color #0fa573'}));
+        expect(handlers.onChange.mock.calls[0][0].items[1].color).toBe('#0fa573');
+        fireEvent.click(getByRole('button', {name: 'Remove'}));
+        expect(handlers.onChange.mock.calls[1][0].items.map(({id}) => id)).toEqual(['beam-3+1', 'ball+1']);
+    });
+
+    test('a hinge has a slider for its angle, within its limits', () => {
+        const assembly = build(['hinge', FREE], ['beam-3', {to: 'hinge+1', spot: 'swivel', by: 'left', roll: 0}]);
+        const {getByRole, handlers} = show(assembly, 'beam-3+1');
+        const slider = getByRole('slider', {name: /Angle of the joint/});
+        expect([slider.min, slider.max]).toEqual(['-120', '120']);
+        fireEvent.change(slider, {target: {value: '60'}});
+        expect(handlers.onEdit.mock.calls[0][0].items[1].place.roll).toBe(60);
+    });
+
+    test('a wired part is not removed or colored here', () => {
+        const part = {version: 1, items: [{id: 'servo-1', use: 'servo', place: FREE}]};
+        const {getByRole, queryByRole} = show(part, 'servo-1');
+        expect(getByRole('button', {name: 'Tip over'})).toBeTruthy();
+        expect(queryByRole('button', {name: 'Remove'})).toBeNull();
+        expect(queryByRole('button', {name: /^Color/})).toBeNull();
+    });
+});

@@ -6,8 +6,8 @@ const {test, expect} = require('@playwright/test');
 
 /**
  * OpenBlock / MakerBlocks: the Simulation tab (docs/design-simulation.md): a program for the ESP32-S3-DevKitC-1 runs in
- * MicroPython as WebAssembly, in a Web Worker, with the wiring diagram's parts as pretend hardware. A browser starts no
- * worker from a file, so the build is served over HTTP here.
+ * MicroPython as WebAssembly, in a Web Worker, with the wiring diagram's parts as pretend hardware, flat or in 3D. A
+ * browser starts no worker from a file, so the build is served over HTTP here.
  */
 const BUILD = path.resolve(__dirname, '../../build');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.wasm': 'application/wasm'};
@@ -32,11 +32,21 @@ test.beforeEach(async ({page}) => {
     await page.addInitScript(() => {
         try {
             localStorage.setItem('makerblocks.codePanel', 'shown');
+            // each part as a flat control; the 3D view has a test of its own
+            localStorage.setItem('makerblocks.wiring.simulation3d', 'false');
         } catch (e) {
             // a frame without storage
         }
     });
 });
+
+const useThe3dView = () => {
+    try {
+        localStorage.setItem('makerblocks.wiring.simulation3d', 'true');
+    } catch (e) {
+        // a frame without storage
+    }
+};
 
 const TABS = {code: 0, simulation: 4};
 const openTab = (page, tab) => page.getByRole('tablist').getByRole('tab')
@@ -177,6 +187,98 @@ test.describe('MakerBlocks: the Simulation tab', () => {
             .first())
             .toBeVisible({timeout: 20000});
         await expect(page.getByTestId('simulation-console')).toHaveText('');
+        expect(errors).toEqual([]);
+    });
+
+    test('in 3D: a button is pressed and a knob is turned on the parts', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, [
+            'from makerblocks import *',
+            'print("ready")',
+            'last = 0',
+            'while True:',
+            '    if get_button(1): print("pressed")',
+            '    value = read_analog(4) * 100 // 4095',
+            '    if value > last + 10: print("turned")',
+            '    last = value',
+            '    sleep(20)'
+        ].join('\n'));
+        const world = page.getByTestId('simulation-world');
+        await expect(world).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        await page.getByTestId('simulation-run').click();
+        const printed = page.getByTestId('simulation-console');
+        await expect(printed).toContainText('ready', {timeout: 20000});
+        const find = async wanted => {
+            const {x, y, width, height} = await world.boundingBox();
+            for (let down = 0.2; down < 0.85; down += 12 / height) {
+                for (let right = 0.15; right < 0.85; right += 12 / width) {
+                    await page.mouse.move(x + (right * width), y + (down * height));
+                    if (await world.getAttribute('data-over') === wanted) return;
+                }
+            }
+            throw new Error(`nothing in the world is ${wanted}`);
+        };
+        await find('board/boot:button');
+        await page.mouse.down();
+        await expect(printed).toContainText('pressed');
+        await page.mouse.up();
+        await find('potentiometer-1:knob');
+        await page.mouse.down();
+        await page.mouse.move(700, 300);
+        await page.mouse.move(1000, 300);
+        await page.mouse.up();
+        await expect(printed).toContainText('turned');
+        expect(errors).toEqual([]);
+    });
+
+    test('in 3D: a piece snaps to the servo and is saved with the project', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, 'print("ready")');
+        const world = page.getByTestId('simulation-world');
+        await expect(world).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        const items = () => page.evaluate(() => {
+            const {assembly} = window.__makerblocksTestHooks.vm.runtime;
+            return assembly && assembly.items.map(({id, place}) => [id, place.to || null, place.spot || null]);
+        });
+        // a part opens as a flat control
+        await page.getByRole('button', {name: 'Potentiometer 1', exact: true}).click();
+        await expect(device(page, 'potentiometer-1').getByRole('slider')).toBeVisible();
+        await page.getByRole('button', {name: 'Close Potentiometer 1'}).click();
+        await expect(device(page, 'potentiometer-1')).toHaveCount(0);
+        // drag a ball about until it sits on the servo's spindle
+        await page.getByTestId('simulation-build-button').click();
+        const {x, y, width, height} = await world.boundingBox();
+        await page.locator('[data-piece="ball"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-piece="ball"]').hover();
+        await page.mouse.down();
+        let joined = null;
+        for (let down = 0.25; down < 0.85 && joined !== 'servo-1:spindle'; down += 36 / height) {
+            for (let right = 230 / width; right < 0.85 && joined !== 'servo-1:spindle'; right += 36 / width) {
+                await page.mouse.move(x + (right * width), y + (down * height));
+                joined = await world.getAttribute('data-joined');
+            }
+        }
+        expect(joined).toBe('servo-1:spindle');
+        await page.mouse.up();
+        expect(await items()).toContainEqual(['ball+1', 'servo-1', 'spindle']);
+        // a click adds a piece beside the others; undo takes it back
+        const selected = page.getByTestId('simulation-build').getByRole('combobox');
+        await expect(selected).toHaveValue('ball+1');
+        await page.locator('[data-piece="post"]').click();
+        await expect(selected).toHaveValue('post+1');
+        await page.getByRole('button', {name: 'Undo', exact: true}).click();
+        expect((await items()).some(([id]) => id === 'post+1')).toBe(false);
+        // it comes back with the project
+        await page.evaluate(async () => {
+            const {vm} = window.__makerblocksTestHooks;
+            await vm.loadProject(vm.toJSON());
+        });
+        await openTab(page, 'simulation');
+        await page.locator('[data-testid="simulation-build-button"][aria-pressed="false"]').click();
+        await expect(selected.locator('option')).toContainText(['–', 'ESP32-S3-DevKitC-1', 'Ball (1)']);
+        expect(await items()).toContainEqual(['ball+1', 'servo-1', 'spindle']);
         expect(errors).toEqual([]);
     });
 });
