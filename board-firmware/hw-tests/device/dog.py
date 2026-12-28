@@ -3,6 +3,7 @@
 # lines, ok None for what a person has to look at, then DONE. Its one file is its own and is removed.
 # ARGS: {"sound": whether to play tones, "legs": whether the dog is held up and its legs may move}.
 import gc
+import machine
 import math
 import os
 import time
@@ -10,6 +11,8 @@ import time
 import makerblocks as mb
 
 REC = "/hwtest_rec.wav"
+GPIO_OUT_SEL = 0x60004554  # GPIO_FUNC0_OUT_SEL_CFG_REG of the ESP32-S3: which signal drives each pin
+GPIO_SIGNAL = 256  # the pin's own output
 try:
     ARGS
 except NameError:
@@ -149,6 +152,13 @@ def legs():
     import dog
 
     result("legs_at_rest", dog.powered() == [], "powered: %s" % dog.powered())
+    # A leg that is let go must not follow the next one: its pin leaves the PWM channel, which the next PWM gets. A
+    # duty of 0 has no pulses, so nothing moves here.
+    pins = [dog.SERVO_PINS[leg] for leg in dog.LEGS]
+    for pin in pins:
+        machine.PWM(machine.Pin(pin), freq=dog.SERVO_FREQ, duty_u16=0).deinit()
+    signals = [machine.mem32[GPIO_OUT_SEL + 4 * pin] & 0x1FF for pin in pins]
+    result("legs_let_go", signals == [GPIO_SIGNAL] * 4, "signals %s, %d is no PWM" % (signals, GPIO_SIGNAL))
     if not ARGS["legs"]:
         result("legs", None, "not moved")
         return

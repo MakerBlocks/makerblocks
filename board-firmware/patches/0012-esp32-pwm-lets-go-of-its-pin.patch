@@ -1,0 +1,69 @@
+A pin whose PWM was stopped stayed connected to the LEDC channel, and the next PWM gets the first free channel: its
+pulses came out of the old pin too. On the AI Dog every leg that had been let go moved with the next one (found
+2026-12-28 on the dog, read back from the GPIO matrix). pwm_deinit() now puts the pin back on its GPIO output, at the
+idle level, unless something else drives it by then. It also runs for every channel on a soft reset. Still so in
+upstream's master of that day. A candidate for upstream.
+
+diff --git a/ports/esp32/machine_pwm.c b/ports/esp32/machine_pwm.c
+--- a/ports/esp32/machine_pwm.c
++++ b/ports/esp32/machine_pwm.c
+@@ -98,6 +98,7 @@
+     int8_t pin;      // Which channel has which GPIO pin assigned? (-1 if not assigned)
+     int8_t timer;    // Which channel has which timer assigned? (-1 if not assigned)
+     bool lightsleep; // Is light sleep enable has been set for this pin
++    bool invert;     // MakerBlocks: the output is inverted
+ } chans_t;
+ 
+ // List of PWM channels
+@@ -152,6 +153,18 @@
+     return false;
+ }
+ 
++// The GPIO matrix signal of a channel.
++static int pwm_sig_out(int mode, int channel) {
++    #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0)
++    // IDF v6.1 restructured ledc_periph_signal: the per-channel signal index
++    // is now looked up through speed_mode[] and sig_out_idx[]. (6.0 keeps the
++    // old sig_out0_idx form.)
++    return ledc_periph_signal[0].speed_mode[mode].sig_out_idx[channel];
++    #else
++    return ledc_periph_signal[mode].sig_out0_idx + channel;
++    #endif
++}
++
+ // Deinit channel and timer if the timer is unused
+ static void pwm_deinit(int mode, int channel, int level) {
+     // Is valid channel?
+@@ -175,6 +188,14 @@
+         if (pin >= 0) {
+             // Disable LEDC output, and set idle level
+             check_esp_err(ledc_stop(mode, channel, level));
++            // MakerBlocks: take the pin off the channel, unless something else drives it by now. ledc_stop() leaves it
++            // connected, so the next PWM on this channel would come out of this pin too.
++            gpio_io_config_t io;
++            gpio_get_io_config(pin, &io);
++            if (io.sig_out == pwm_sig_out(mode, channel)) {
++                gpio_set_level(pin, level ^ chans[mode][channel].invert);
++                esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
++            }
+             if (chans[mode][channel].lightsleep) {
+                 // Enable SLP_SEL to change GPIO status automantically in lightsleep.
+                 check_esp_err(gpio_sleep_sel_en(pin));
+@@ -229,15 +250,8 @@
+     // This allows to read the pin level.
+     gpio_set_direction(self->pin, GPIO_MODE_INPUT_OUTPUT);
+     #endif
+-    #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0)
+-    // IDF v6.1 restructured ledc_periph_signal: the per-channel signal index
+-    // is now looked up through speed_mode[] and sig_out_idx[]. (6.0 keeps the
+-    // old sig_out0_idx form.)
+-    int ledc_sig_out = ledc_periph_signal[0].speed_mode[self->mode].sig_out_idx[self->channel];
+-    #else
+-    int ledc_sig_out = ledc_periph_signal[self->mode].sig_out0_idx + self->channel;
+-    #endif
+-    esp_rom_gpio_connect_out_signal(self->pin, ledc_sig_out, self->output_invert, 0);
++    chans[self->mode][self->channel].invert = self->output_invert;
++    esp_rom_gpio_connect_out_signal(self->pin, pwm_sig_out(self->mode, self->channel), self->output_invert, 0);
+ }
+ 
+ static void apply_duty(machine_pwm_obj_t *self) {
