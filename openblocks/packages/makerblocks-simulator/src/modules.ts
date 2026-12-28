@@ -181,4 +181,5 @@ export const PIECES: readonly string[] = [
   'wheel',
   'ball',
   'housing',
+  'gripper',
 ]

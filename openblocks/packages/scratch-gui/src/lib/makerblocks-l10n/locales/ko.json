@@ -383,6 +383,7 @@
         "gui.simulation.piece.ball": "공",
         "gui.simulation.piece.beam": "막대 {size}",
         "gui.simulation.piece.bracket": "ㄱ자 연결대",
+        "gui.simulation.piece.gripper": "집게",
         "gui.simulation.piece.hinge": "경첩",
         "gui.simulation.piece.housing": "열린 상자",
         "gui.simulation.piece.plate": "판 {size}",

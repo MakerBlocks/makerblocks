@@ -383,6 +383,7 @@
         "gui.simulation.piece.ball": "Bola",
         "gui.simulation.piece.beam": "Viga {size}",
         "gui.simulation.piece.bracket": "Escuadra",
+        "gui.simulation.piece.gripper": "Pinza",
         "gui.simulation.piece.hinge": "Bisagra",
         "gui.simulation.piece.housing": "Caja abierta",
         "gui.simulation.piece.plate": "Placa {size}",

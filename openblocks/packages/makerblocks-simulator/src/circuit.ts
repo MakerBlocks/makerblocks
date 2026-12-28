@@ -111,11 +111,13 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
   for (const part of wiring?.parts ?? []) {
     if (!wiring || part.part === board) continue
     const behaviour = MODULES[part.part]?.behaviour
+    const own = Array.from(wiring.nets.pins.values()).filter((pin) => pin.instance.id === part.id)
     if (!behaviour) {
-      if (!UNSEEN_PARTS.has(part.part)) notSimulated.push(part.name)
+      // a battery does all it does through its voltage
+      const isSupply = own.length > 0 && own.every(({ pin }) => pin.type === 'power-out' || pin.type === 'ground')
+      if (!UNSEEN_PARTS.has(part.part) && !isSupply) notSimulated.push(part.name)
       continue
     }
-    const own = Array.from(wiring.nets.pins.values()).filter((pin) => pin.instance.id === part.id)
     const names =
       Object.keys(behaviour.pins).length > 0
         ? behaviour.pins

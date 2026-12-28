@@ -317,6 +317,8 @@ export class Machine {
         // at least one turn for the page, now and then
         if (performance.now() - this.#lastRest > SLICE) await this.#rest()
         if (this.#events.length > 0) return false
+        // what the program just changed is seen by the world before the time jumps
+        if (this.clock.isEndless) this.#move()
         this.clock.skipTo(next)
         this.#move()
         if (this.clock.now() < next && this.clock.isEndless) continue

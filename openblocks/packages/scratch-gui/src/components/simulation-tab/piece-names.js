@@ -49,6 +49,11 @@ const messages = defineMessages({
         id: 'gui.simulation.piece.housing',
         defaultMessage: 'Open box',
         description: 'A building piece: a box without a lid, for a board'
+    },
+    gripper: {
+        id: 'gui.simulation.piece.gripper',
+        defaultMessage: 'Gripper',
+        description: 'A building piece: two jaws on a servo that take hold of something'
     }
 });
 

@@ -282,7 +282,7 @@ ${bodies.join('\n')}
       const shape = jaw.shape.map((body) => this.#geom(body, { at: [0, 0, 0], turn: NO_TURN }, pads, false))
       return (
         `<body name="${name}" ${place(pose)}>` +
-        `<joint name="${name}" type="slide" axis="${unit(jaw.axis).join(' ')}" limited="true" range="0 ${jaw.travel / 10}" armature="${ROTOR / perRadian ** 2 / 100}" frictionloss="${force * GEAR_FRICTION}"/>` +
+        `<joint name="${name}" type="slide" axis="${unit(jaw.axis).join(' ')}" limited="true" range="0 ${jaw.travel / 10}" armature="${ROTOR / perRadian ** 2}" frictionloss="${force * GEAR_FRICTION}"/>` +
         `${shape.join('')}</body>`
       )
     })
@@ -352,7 +352,7 @@ export class Physics {
       model = engine.MjModel.from_xml_string(writer.write(inEachOther))
     }
     this.#model = model
-    this.#data = new engine.MjData(model)
+    this.#data = this.#startOf(model)
     const jointAt = (name: string) => engine.mj_name2id(model, engine.mjtObj.mjOBJ_JOINT.value, name)
     this.#drives = writer.hinges.map((hinge, index) => {
       const joint = jointAt(hinge.joint)
@@ -360,14 +360,6 @@ export class Physics {
       const velocity = (model.jnt_dofadr as Int32Array)[joint]
       return { ...hinge, position, velocity, index, vain: 0, state: null }
     })
-    // jaws are half open while their servo is in the middle
-    for (let joint = 0; joint < model.njnt; joint++) {
-      const name = engine.mj_id2name(model, engine.mjtObj.mjOBJ_JOINT.value, joint)
-      if (!name.startsWith('jaw:')) continue
-      const most = (model.jnt_range as Float64Array)[joint * 2 + 1]
-      ;(this.#data.qpos as Float64Array)[(model.jnt_qposadr as Int32Array)[joint]] = most / 2
-    }
-    engine.mj_forward(model, this.#data)
     this.#bodies = world.assembly.items.flatMap(({ id }) => {
       const body = engine.mj_name2id(model, engine.mjtObj.mjOBJ_BODY.value, `item:${id}`)
       return body < 0 ? [] : [{ id, body }]
@@ -384,11 +376,25 @@ export class Physics {
       .map(({ id, body }) => ({ id, body, middle: [0, (moduleOf(uses.get(id) ?? '')?.size[1] ?? 0) / 2, 0] }))
   }
 
+  // Everything where it is before the program starts.
+  #startOf(model: MjModel): MjData {
+    const engine = this.#engine
+    const data = new engine.MjData(model)
+    // jaws are half open while their servo is in the middle
+    for (let joint = 0; joint < model.njnt; joint++) {
+      const name = engine.mj_id2name(model, engine.mjtObj.mjOBJ_JOINT.value, joint)
+      if (!name.startsWith('jaw:')) continue
+      const most = (model.jnt_range as Float64Array)[joint * 2 + 1]
+      ;(data.qpos as Float64Array)[(model.jnt_qposadr as Int32Array)[joint]] = most / 2
+    }
+    engine.mj_forward(model, data)
+    return data
+  }
+
   // Bodies that are in each other from the start.
   #overlaps(model: MjModel): string[] {
     const engine = this.#engine
-    const data = new engine.MjData(model)
-    engine.mj_forward(model, data)
+    const data = this.#startOf(model)
     const pairs = new Set<string>()
     const contacts = data.contact
     for (let i = 0; i < data.ncon; i++) {

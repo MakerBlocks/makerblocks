@@ -133,3 +133,33 @@ describe('a servo', () => {
     expect(at('servo-1')).not.toEqual([0, 0, 0])
   })
 })
+
+describe('a gripper', () => {
+  const gripper = [
+    free('base+1', shapeUse('base', [96, 6, 96]), [0, 0, 0]),
+    joined('servo-1', 'servo', 'base+1', 'top6.6', 'bottom'),
+    joined('gripper+1', 'gripper', 'servo-1', 'spindle', 'mount'),
+  ]
+
+  it('opens and closes its jaws with the angle of the servo', async () => {
+    await worldOf(...gripper)
+    for (const angle of [180, 0, 90]) {
+      goOn(1500, { 'servo-1': servo(angle) })
+      expect(Math.abs(physics.turnings()['servo-1'].angle - angle)).toBeLessThan(3)
+    }
+  })
+
+  it('stops at the ball between its jaws and holds it', async () => {
+    await worldOf(...gripper)
+    const [x, y, z] = at('gripper+1')
+    physics.delete()
+    await worldOf(...gripper, free('sphere+1', shapeUse('sphere', [18, 18, 18]), [x, y + 6, z]))
+    goOn(1500, { 'servo-1': servo(180) })
+    goOn(1500, { 'servo-1': servo(0) })
+    const { angle, load } = physics.turnings()['servo-1']
+    expect(angle).toBeGreaterThan(60)
+    expect(load).toBeGreaterThan(0.9)
+    const ball = at('sphere+1')
+    expect(Math.hypot(ball[0] - x, ball[2] - z)).toBeLessThan(5)
+  })
+})

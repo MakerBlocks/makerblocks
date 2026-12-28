@@ -383,6 +383,7 @@
         "gui.simulation.piece.ball": "球",
         "gui.simulation.piece.beam": "樑 {size}",
         "gui.simulation.piece.bracket": "直角支架",
+        "gui.simulation.piece.gripper": "夾爪",
         "gui.simulation.piece.hinge": "鉸鏈",
         "gui.simulation.piece.housing": "無蓋盒",
         "gui.simulation.piece.plate": "板 {size}",

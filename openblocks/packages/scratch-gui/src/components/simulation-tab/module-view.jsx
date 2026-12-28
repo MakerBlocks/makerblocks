@@ -257,9 +257,12 @@ const ModuleView = ({device, module: id, name, now, states, turnings = nothing, 
     const state = states[device] || nothing;
     const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
     const top = body => body.at[1] + ((body.box ? body.box[1] : (body.sphere || body.cylinder[1])) / 2);
+    // jaws are drawn half open
+    const bodies = module.shape.concat((module.jaws || []).flatMap(({axis, shape, travel}) => shape.map(body => (
+        Object.assign({}, body, {at: body.at.map((n, i) => n + (axis[i] * travel / 2))})))));
     return (
         <g data-module={id}>
-            {module.shape.slice().sort((a, b) => top(a) - top(b))
+            {bodies.sort((a, b) => top(a) - top(b))
                 .map((body, i) => (body.box ? (
                     <rect
                         className={styles.outline}

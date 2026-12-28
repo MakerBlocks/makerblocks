@@ -48,6 +48,16 @@ describe('buildCircuit', () => {
     expect(moved.settings).toEqual({ 'led-pin': '38' })
   })
 
+  test('a servo on a supply of its own, with the ground joined to the board', () => {
+    const wires = [`servo:SIG ${io(5)}`, 'servo:V+ supply:V+', 'servo:GND supply:GND']
+    const circuit = circuitOf({ servo: 'servo', supply: ['power-supply', { voltage: 5 }] }, [
+      ...wires,
+      `supply:GND ${GND}`,
+    ])
+    expect(deviceOf(circuit, 'servo').pins['V+']).toEqual({ volts: 5, ohms: 0 })
+    expect(circuit.notSimulated).toEqual([])
+  })
+
   test('a servo, a knob and a screen reach their pins and supplies', () => {
     const circuit = circuitOf({ servo: 'servo', knob: 'potentiometer', oled: ['ssd1306', { address: 0x3d }] }, [
       `servo:SIG ${io(5)}`,

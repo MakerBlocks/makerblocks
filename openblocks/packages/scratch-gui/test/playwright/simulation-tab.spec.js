@@ -363,4 +363,22 @@ test.describe('MakerBlocks: the Simulation tab', () => {
             .toMatchObject({id: 'block+2', use: 'block.100x30x30', material: 'steel'});
         expect(errors).toEqual([]);
     });
+
+    test('in 3D: a robot arm from a project file puts the ball in the box', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = [];
+        page.on('pageerror', error => errors.push(String(error)));
+        await page.goto(`http://127.0.0.1:${/** @type {any} */ (server.address()).port}/index.html`);
+        await page.getByText('Backpack', {exact: true}).waitFor();
+        const file = fs.readFileSync(path.resolve(__dirname, '../fixtures/robot-arm.sb3'));
+        await page.evaluate(bytes => window.__makerblocksTestHooks.vm.loadProject(new Uint8Array(bytes).buffer), [...file]);
+        await expect(page.getByText('ESP32-S3-DevKitC-1').first()).toBeVisible();
+        await openTab(page, 'simulation');
+        await page.locator('[data-testid=simulation-world][data-ready=true]').waitFor();
+        await page.getByTestId('simulation-run').click();
+        await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 60000});
+        await expect(page.getByTestId('simulation-goals')).toHaveText('In Goal (1): Ball (1)');
+        expect(errors).toEqual([]);
+    });
 });

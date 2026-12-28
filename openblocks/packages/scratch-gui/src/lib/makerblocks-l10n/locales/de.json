@@ -383,6 +383,7 @@
         "gui.simulation.piece.ball": "Kugel",
         "gui.simulation.piece.beam": "Balken {size}",
         "gui.simulation.piece.bracket": "Winkel",
+        "gui.simulation.piece.gripper": "Greifer",
         "gui.simulation.piece.hinge": "Scharnier",
         "gui.simulation.piece.housing": "Offene Box",
         "gui.simulation.piece.plate": "Platte {size}",

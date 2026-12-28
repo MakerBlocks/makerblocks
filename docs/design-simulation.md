@@ -221,6 +221,9 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
 - **The world's objects** (`src/shapes.ts`): box, ball, cylinder, pyramid, bar, pole, wall, ramp, base plate with places to snap to, and a goal
   that says what is in it. An item's `use` has the size (`block.30x30x30`); `material` (`src/materials.ts`: weight and grip) and
   `fixed` are optional. Loose ones lie on what is under them; walls, ramps and base plates are fixed to the table unless told otherwise.
+- **A gripper** (a piece) sits on a servo's spindle: 180 degrees opens its two jaws, less closes them, until they are stopped by what is
+  between them. `scratch-gui/test/fixtures/robot-arm.sb3` is a robot arm with four servos on a 5 V supply of their own; its blocks take a
+  ball from the table and put it in a box. The browser test loads that file and runs it.
 - **Run starts from the arrangement that was built.** "Back to the start", building and editing go back to it.
 - **Trials before this was built:** Rapier 0.21 sagged in the joints of an arm; MuJoCo held them. Two jaws that slide hold a ball, jaws that
   turn squeeze it out. A dog with the AI Dog's gait, one servo per leg, walks 2.5 to 3.5 cm a step and turns to the right side at any grip

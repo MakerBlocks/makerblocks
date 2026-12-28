@@ -383,6 +383,7 @@
         "gui.simulation.piece.ball": "ボール",
         "gui.simulation.piece.beam": "ビーム {size}",
         "gui.simulation.piece.bracket": "L字金具",
+        "gui.simulation.piece.gripper": "グリッパー",
         "gui.simulation.piece.hinge": "ちょうつがい",
         "gui.simulation.piece.housing": "ふたのない箱",
         "gui.simulation.piece.plate": "プレート {size}",
