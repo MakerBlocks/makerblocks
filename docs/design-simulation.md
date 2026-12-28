@@ -48,6 +48,50 @@ The wiring diagram says what is connected, not where it sits. The assembly is sa
 
 Part files get two facts: which way the part looks (`front`), and how the axes of a motion sensor lie on the board (`axes`).
 
+## Modules
+
+A board, a part, a robot and a user's own construction are all modules, and a module can be made of modules (decided 2026-12-28).
+Everything but the name is optional:
+
+| Layer | Says |
+|---|---|
+| Connections | its pins, and which pin of which inner module each one reaches |
+| Inner modules | which module, where it sits and which way it faces, in millimetres |
+| Mechanics | joints between inner modules: fixed, hinge (with limits), swivel, slider; what drives a joint (a servo's spindle) |
+| Shape | a 3D model or simple bodies, with named spots: surface (a screen), light, spindle, button, eye (a sensor), anchor, connector |
+| Behaviour | one of the built-in behaviours, with its settings |
+| Blocks | the id of the pack that has them, never a copy |
+
+Rules:
+
+- A fact has one home: a board's pins stay in `manifest.json`, a part's pins in `part.yaml`; a module points to them.
+- The drawings of the Wiring tab are not to scale, so a module has sizes of its own in millimetres: x to the right, y up, z to
+  the front.
+- A part without a shape is a box with its drawing on top.
+- As deep as a user can see, use or learn from; not every resistor.
+- Behaviour has two halves: the device beside the program in the worker (an I2C read is answered at once), and the view on the page.
+- A module from outside brings data only, never code: it chooses a behaviour and its settings.
+- A finished construction can be saved as a module and used again.
+- A module can have a fault on purpose (a bad contact), for lessons in finding it.
+- The boards' hardware tests should run on the simulated board too; where the results differ, the simulation is wrong.
+
+**First test:** the ESP32-S3-DevKitC-1 (chip, colour LED, button) with an OLED, a servo and a potentiometer. Second: the AI Dog.
+
+## The constructor
+
+Beams, plates, brackets, wheels and housings that snap together at their anchors; joints as above. Joints form a tree: a closed
+chain (a four-bar linkage) needs a solver and is left out. A construction with wheels has no measurements: its movement comes from
+the size and distance of the wheels and is marked "estimated". One with legs shows its poses only.
+
+## The world
+
+- Drawn in the editor: lines, boxes, spheres, cylinders, signs with a picture, lamps, a start and goal zones. The floor is a picture
+  for the paint editor.
+- Imported: glTF 2.0 binary (`.glb`), with textures and animation, for objects and shapes; `.stl` for shapes without either. Named
+  nodes of a `.glb` can be a module's spots. There is a limit on size, and sensors see a simplified outline.
+- Animated objects follow the simulated clock, so they pause with it and every run is the same. A robot moves by its motors only.
+- A goal zone says whether the robot got there, for tests and classroom tasks.
+
 ## Movement
 
 Each robot has a table of measurements in its kit or board: what it was told, and what the real one did.
@@ -119,7 +163,8 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 
 ## Order of work
 
-1. The run, its clock and controls, pins, buttons, LEDs, potentiometers, servos; popped-out 2D controls; circuit steps 1 and 2.
+1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
+   made from the modules. Then circuit steps 1 and 2.
 2. Displays; a picture or a video as the camera.
 3. The 3D view and the assembly; a board that is turned, with its motion sensor.
 4. The world: walls, floor pictures, light. Pybit, measured, with distance and line sensors.
