@@ -258,14 +258,19 @@ test('upload mode: two of three exported, added to a new project from the file a
     await page.getByTestId('my-blocks-recent').getByRole('button')
         .click();
     await expect(page.getByTestId('my-blocks-add')).toBeDisabled();
-    await page.getByRole('combobox', {name: 'jump ( ) times'}).selectOption('rename');
-    await page.getByRole('combobox', {name: 'beep'}).selectOption('replace');
+    await page.getByRole('combobox', {name: 'jump ( ) times'}).selectOption('replace');
+    await page.getByRole('combobox', {name: 'beep'}).selectOption('rename');
     await page.getByTestId('my-blocks-add').click();
-    await expect.poll(() => spriteState(page)).toMatchObject({
-        signatures: ['beep', 'jump %s times', 'jump 2 %s times'],
-        drawn: ['beep', 'jump %s times', 'jump 2 %s times'],
-        variables: {height: 7, log: ['start']}
-    });
+    const both = {
+        ...added,
+        signatures: ['beep', 'beep 2', 'jump %s times'],
+        drawn: ['beep', 'beep 2', 'jump %s times']
+    };
+    await expect.poll(() => spriteState(page)).toEqual(both);
+    await expect.poll(async () => functionOf(await python(page), 'jump')).toContain('beep_2()');
+    await undo(page);
+    await expect.poll(() => spriteState(page)).toEqual(added);
+    await expect.poll(async () => functionOf(await python(page), 'jump')).toBe(functionOf(byHand, 'jump'));
     expect(pageErrors).toEqual([]);
 });
 

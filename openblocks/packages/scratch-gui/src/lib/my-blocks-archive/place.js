@@ -140,7 +140,8 @@ const placeMyBlocks = (ScratchBlocks, workspace, vm, prepared) => {
     } catch (error) {
         Events.disable();
         try {
-            placed.filter(Boolean).forEach(block => block.dispose(false));
+            stacks.map(({id}) => workspace.getBlockById(id)).filter(Boolean)
+                .forEach(block => block.dispose(false));
         } finally {
             Events.enable();
         }
