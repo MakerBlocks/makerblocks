@@ -204,6 +204,38 @@ and the keys, `build-panel.jsx` the pieces.
 - **Left out so far:** wires in 3D; pieces go through each other; saving a construction as a module; joining without a pointer (moving,
   turning and removing work with the keyboard); a wheel drives nothing; parts lie beside the board, also those plugged into a breadboard.
 
+## Built: boards with LVGL, the AI Dog (2026-12-29)
+
+A board whose firmware draws with LVGL runs with LVGL itself: `makerblocks.py`, `makerblocks_draw.py` and the board's screen driver are
+the firmware's files, unchanged, and what they send over I2C is the picture.
+
+- **Two builds** by `scripts/build-wasm.sh`; the page loads the one the board needs. LVGL, its binding, our patches, fonts and picture
+  type are those the firmware pins, at the dog's 16 bits per pixel; the licences are in `wasm/LICENSES.txt`.
+
+  | | Without LVGL | With LVGL |
+  |---|---|---|
+  | `.wasm` | 621 KB, 204 KB gzip | 2214 KB, 637 KB gzip |
+  | Its loader | 106 KB, 27 KB gzip | 107 KB, 27 KB gzip |
+  | Start to the first printed line, Node (first run; later ones) | 53 ms; 9 ms | 64 ms; 7–10 ms |
+  | A click on Run to its end, for a program of one line, Chromium, local server | 94–129 ms | 134–176 ms |
+
+  Four runs each on a fast desktop computer that was busy with other work. `init_display()` takes 50–70 ms more.
+
+- **Code for the board's processor:** a function marked `viper` or `native` runs as bytecode, which gives the same result, slower.
+  Assembler (`asm_thumb`, `asm_xtensa`) does not run.
+- **LVGL's event loop** is a timer that never ends. It does not keep a finished program running; an animation does, until it is over.
+- **A module file** can also say: `seen`, the side of its flat drawing (`above`, `front`, `left`, `right`); `arm`, what turns with a
+  spindle; `settings`, the board settings its firmware reads, each with the value that stands for "nothing chosen".
+- **The AI Dog:** the SH1106 screen (132 columns of memory, the glass the other way up), four leg servos (`board/leg-front-left` and so
+  on), the status light, the two lights of the lamp, and the battery, whose voltage is set with a slider. What its front view does not
+  show has a control of its own. Its board settings for the screen are used.
+- **Measures:** the leg is measured (20 mm tall, 10 mm wide at the top, 3 mm at the toe). The hip is taken as the middle of the top
+  circle, 15 mm above the floor. The body, the places of the lights and the battery are estimated.
+- **Tried:** drawing, text, shapes that glide, sprites with costumes from files, pictures, poses, steps, waving, single legs, lights,
+  battery, light and deep sleep, an error in the program. Not compared with a real dog.
+- **Not simulated:** the microphone, the speaker, Wi-Fi, Bluetooth and the radio, which answer as in the firmware's tests; the touch
+  button, tail and fan that some versions of the dog have; the choice of an SSD1306 screen, which shows a shifted picture here.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
@@ -225,5 +257,5 @@ Not compared with a curriculum yet.
 
 - After step 2: the turned board or Pybit first?
 - Worlds: ready-made ones with objects to move, or worlds users build?
-- How LVGL screens are drawn: a stand-in for the calls our modules make, or LVGL itself compiled to WebAssembly.
+- Colour screens over SPI: LVGL runs, their controllers have no behaviour yet.
 - The AI assistant's trial run is a block interpreter of its own. Both should give the same result for the same test programs.
