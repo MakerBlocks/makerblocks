@@ -235,7 +235,10 @@ test('importing: the chosen My Blocks, those they use, their variables and comme
     ], 'the variable the project has is not made again');
     const walk = definitions.map(({xml}) => xml).find(xml => xml.includes('walk %s steps'));
     t.match(walk, /id="mine"/, 'it is used');
-    t.match(walk, /how it walks<\/comment>/);
+    const [added] = definitions.flatMap(({id, comments}) => comments.map(comment => [id, comment]));
+    t.match(added[1], {blockId: added[0], text: 'how it walks', width: 200, height: 100, minimized: false});
+    t.equal(added[1].id, `${added[0]}_comment`);
+    t.equal(added[1].x - Number(walk.match(/ x="(-?\d+)"/)[1]), 300, 'beside its block');
     t.notMatch(walk, /id="(w1|speed|path|go)"/, 'no id of the file is left');
     t.same(definitions.map(({replaces}) => replaces), [null, null]);
     t.equal(other.listMyBlocks().length, 0, 'the editor adds them');

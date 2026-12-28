@@ -7,7 +7,6 @@
 const {boardOfOpcode, loadBundledPacks} = require('@makerblocks/boards');
 
 const Blocks = require('../engine/blocks');
-const Comment = require('../engine/comment');
 const Variable = require('../engine/variable');
 const newBlockIds = require('../util/new-block-ids');
 const uid = require('../util/uid');
@@ -386,9 +385,10 @@ class VariableFinder {
  * @param {object} archive - `readArchive`
  * @param {Object.<string, string>} choices - see `planImport`
  * @returns {Promise<{definitions: Array.<object>, variables: Array.<object>, boards: Array.<string>}>} per definition
- * `{id, xml, replaces}` (the block's id, its stack as workspace XML, and the id of the definition it replaces); the
- * variables, lists and messages to make first (`{id, name, type, value, isLocal}`); and the device ids of the other
- * boards whose blocks came in
+ * `{id, xml, replaces, comments}` (the block's id, its stack as workspace XML, the id of the definition it replaces,
+ * and the comments on its blocks as `{id, blockId, text, x, y, width, height, minimized}`); the variables, lists and
+ * messages to make first (`{id, name, type, value, isLocal}`); and the device ids of the other boards whose blocks
+ * came in
  */
 const prepareImport = async (vm, archive, choices) => {
     const {runtime, extensionManager, editingTarget} = vm;
@@ -396,7 +396,6 @@ const prepareImport = async (vm, archive, choices) => {
     const mine = definitionsIn(editingTarget.blocks._blocks);
     const variables = new VariableFinder(vm);
     const container = new Blocks(runtime, true);
-    const comments = {};
 
     const stacks = Array.from(imported.values(), ({entry, proccode, replaces}) => {
         const source = archive.sources.find(({id}) => id === entry.sourceId);
@@ -436,15 +435,16 @@ const prepareImport = async (vm, archive, choices) => {
             field.value = name;
         });
         newBlockIds(blocks);
-        blocks.forEach((block, i) => {
+        const comments = blocks.flatMap((block, i) => {
             const comment = blockComments[i];
             delete block.comment;
-            if (!comment) return;
-            block.comment = `${block.id}_comment`;
-            comments[block.comment] = new Comment(block.comment, comment.text, comment.x, comment.y, comment.width,
-                comment.height, comment.minimized);
+            if (!comment || !comment.text) return [];
+            const {text, x, y, width, height, minimized} = comment;
+            // scratch-blocks names a block's comment like this
+            const id = `${block.id}_comment`;
+            return [{id, blockId: block.id, text, x, y, width, height, minimized: Boolean(minimized)}];
         });
-        return {id: blocks[0].id, blocks, replaces};
+        return {id: blocks[0].id, blocks, replaces, comments};
     });
 
     const allBlocks = Object.fromEntries(definitions.flatMap(({blocks}) => blocks).map(block => [block.id, block]));
@@ -464,8 +464,8 @@ const prepareImport = async (vm, archive, choices) => {
 
     Object.values(allBlocks).forEach(block => container.createBlock(block));
     return {
-        definitions: definitions.map(({id, replaces}) =>
-            ({id, replaces, xml: container.blockToXML(id, comments)})),
+        definitions: definitions.map(({id, replaces, comments}) =>
+            ({id, replaces, comments, xml: container.blockToXML(id)})),
         variables: variables.made,
         boards: unique(needs.filter(need => need.kind === 'board').map(need => need.id))
     };
