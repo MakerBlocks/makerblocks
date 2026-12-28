@@ -9,7 +9,7 @@ import startSimulation from './simulator';
 /** Characters the console keeps, as the hardware console does. */
 const MOST_PRINTED = 32768;
 
-const NOTHING_YET = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
+const NOTHING_YET = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], world: null};
 
 /**
  * What a run shows after more messages of the worker.
@@ -22,6 +22,7 @@ const viewAfter = (view, messages) => {
     messages.forEach(message => {
         if (message.is === 'running') next.status = 'running';
         if (message.is === 'states') Object.assign(next.states, message.states);
+        if (message.is === 'world') next.world = message;
         if (message.is === 'print') next.text = (next.text + message.text).slice(-MOST_PRINTED);
         if (message.is === 'floating') next.floating = next.floating.concat(message.gpio);
         if (message.is === 'ended') {
@@ -34,8 +35,9 @@ const viewAfter = (view, messages) => {
 
 /**
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
- * floating}`), `speed`, `now()` the simulated time in milliseconds, and `run({circuit, program, files})`, `stop()`,
- * `pause(paused)`, `setSpeed(speed)`, `set(device, change)`
+ * floating, world}`; `world` is where everything in the world got to, null while it is as it was built), `speed`,
+ * `now()` the simulated time in milliseconds, and `run({circuit, program, files, world})`, `stop()`, `goBack()` stops
+ * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`
  */
 const useSimulation = () => {
     const [view, setView] = useState(NOTHING_YET);
@@ -45,6 +47,7 @@ const useSimulation = () => {
     const frame = useRef(null);
     // What the person set, by device: a knob stays where it was turned from one run to the next.
     const inputs = useRef({});
+    const hasMoved = useRef(false);
     // The simulated time of the last message, and when that was.
     const clock = useRef({t: 0, at: 0, rate: 0});
 
@@ -66,16 +69,24 @@ const useSimulation = () => {
         setView(before => Object.assign(viewAfter(before, messages), {status: 'stopped', paused: false}));
     }, [now, setClock]);
 
-    const run = useCallback(({circuit, program, files}) => {
+    const goBack = useCallback(() => {
+        if (!hasMoved.current) return;
+        hasMoved.current = false;
+        stop();
+        setView(before => Object.assign({}, before, {world: null, states: Object.assign({}, inputs.current)}));
+    }, [stop]);
+
+    const run = useCallback(({circuit, program, files, world}) => {
         if (simulation.current) simulation.current.stop();
         waiting.current = [];
         setClock(0, 0);
         setView(Object.assign({}, NOTHING_YET, {status: 'starting', states: Object.assign({}, inputs.current)}));
-        const mine = startSimulation({circuit, program, files, speed}, message => {
+        const mine = startSimulation({circuit, program, files, speed, world}, message => {
             if (simulation.current !== mine) return;
             const {rate} = clock.current;
             if (message.is === 'running') setClock(0, Number.isFinite(speed) ? speed : 1);
             else setClock(message.t, message.is === 'ended' ? 0 : rate);
+            if (message.is === 'world') hasMoved.current = true;
             waiting.current.push(message);
             if (frame.current !== null) return;
             frame.current = requestAnimationFrame(() => {
@@ -116,7 +127,7 @@ const useSimulation = () => {
         if (frame.current !== null) cancelAnimationFrame(frame.current);
     }, []);
 
-    return {view, speed, now, run, stop, pause, setSpeed, set};
+    return {view, speed, now, run, stop, goBack, pause, setSpeed, set};
 };
 
 export {useSimulation as default, viewAfter};

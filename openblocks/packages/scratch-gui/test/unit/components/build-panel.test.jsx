@@ -1,11 +1,11 @@
 import React from 'react';
 import {fireEvent} from '@testing-library/react';
-import {MODULES, NO_TURN, addPiece, EMPTY_ASSEMBLY} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
 
-const moduleOf = use => MODULES[use];
+const moduleOf = modulesWith({});
 const FREE = {at: [0, 4, 0], turn: NO_TURN};
 const build = (...places) => places.reduce((made, [use, place]) => addPiece(made, use, place).assembly, EMPTY_ASSEMBLY);
 
@@ -67,5 +67,23 @@ describe('the constructor’s panel', () => {
         expect(getByRole('button', {name: 'Tip over'})).toBeTruthy();
         expect(queryByRole('button', {name: 'Remove'})).toBeNull();
         expect(queryByRole('button', {name: /^Color/})).toBeNull();
+    });
+
+    test('an object of the world: its size, material, weight, and whether it is fixed', () => {
+        const assembly = build(['block.30x30x30', FREE]);
+        const {getByRole, getByTestId, getByLabelText, handlers} = show(assembly, 'block+1');
+        const changed = () => handlers.onEdit.mock.calls.pop()[0].items[0];
+        expect(getByTestId('simulation-weight').textContent).toBe('Weighs 16 g');
+        fireEvent.change(getByLabelText('Height (mm)'), {target: {value: '2'}});
+        expect(handlers.onEdit).not.toHaveBeenCalled();
+        fireEvent.change(getByLabelText('Height (mm)'), {target: {value: '60'}});
+        expect(changed().use).toBe('block.30x60x30');
+        fireEvent.change(getByTestId('simulation-material'), {target: {value: 'steel'}});
+        expect(changed().material).toBe('steel');
+        fireEvent.click(getByRole('checkbox', {name: 'Fixed to the table'}));
+        expect(changed().fixed).toBe(true);
+        fireEvent.click(getByTestId('simulation-objects'));
+        fireEvent.click(getByRole('button', {name: 'Ramp'}));
+        expect(handlers.onAdd).toHaveBeenCalledWith('ramp.80x40x160');
     });
 });

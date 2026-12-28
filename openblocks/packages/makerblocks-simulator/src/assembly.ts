@@ -1,4 +1,6 @@
+import { MATERIALS } from './materials'
 import { PIECES, type Module, type Spot } from './modules'
+import { readShapeUse } from './shapes'
 import {
   add,
   after,
@@ -14,8 +16,6 @@ import {
   type Turn,
   type Vector,
 } from './vectors'
-
-// prettier-ignore
 
 /**
  * Where an item is: standing free, or its anchor `by` on the spot `spot` of the item `to`, turned `roll` degrees around
@@ -35,6 +35,10 @@ export interface AssemblyItem {
   /** The module it is. */
   use: string
   color?: string
+  /** What a world object is made of, one of `MATERIALS`; its kind says it when not given. */
+  material?: string
+  /** Whether it is fixed to the table; its kind says it when not given. */
+  fixed?: boolean
   place: Place
 }
 
@@ -77,6 +81,7 @@ const joints = new WeakMap<Module, Joint[]>()
 export function jointsOf(module: Module): Joint[] {
   const known = joints.get(module)
   if (known) return known
+  if (module.isLoose) return []
   const spots = Object.entries(module.spots).filter(([, { kind }]) => JOINTS.has(kind))
   if (!spots.some(([, { kind }]) => kind === 'anchor')) spots.unshift(['base', BASE])
   const list = spots.flatMap(([name, spot]) => {
@@ -94,7 +99,13 @@ export function jointsOf(module: Module): Joint[] {
   return list
 }
 
-const jointOf = (module: Module | undefined, name: string): Joint | undefined =>
+/**
+ * A place of a module by its name.
+ * @param module - whose place
+ * @param name - as in `jointsOf`
+ * @returns the joint, or undefined when the module has none of that name
+ */
+export const jointOf = (module: Module | undefined, name: string): Joint | undefined =>
   module && jointsOf(module).find((joint) => joint.name === name)
 
 /**
@@ -144,8 +155,11 @@ export function bestJoin(
 ): { by: string; roll: number } | null {
   let best: { by: string; roll: number } | null = null
   let least = Infinity
-  for (const by of jointsOf(module)) {
-    if (by.spot.kind !== 'anchor' || !isFree(by.name)) continue
+  const anchors = jointsOf(module).filter(({ spot, name }) => spot.kind === 'anchor' && isFree(name))
+  // what a servo works sits with that place on its spindle, and with another one elsewhere
+  const isDriven = joint.spot.kind === 'spindle' && anchors.some(({ spot }) => spot.isDrive)
+  for (const by of anchors) {
+    if (Boolean(by.spot.isDrive) !== isDriven) continue
     const away = Math.hypot(by.at[0] - grab[0], by.at[1] - grab[1], by.at[2] - grab[2])
     for (const roll of [0, 90, 180, -90]) {
       const now = joinedPose(host, joint, by, roll).turn
@@ -182,7 +196,8 @@ export function posesOf(assembly: Assembly, moduleOf: ModuleOf, driveOf: DriveOf
       const joint = host && jointOf(moduleOf(host.use), place.spot)
       const by = jointOf(moduleOf(item.use), place.by)
       if (host && joint && by) {
-        const drive = joint.spot.kind === 'spindle' || joint.spot.kind === 'knob' ? driveOf(host.id, joint.spot) : 0
+        const isTurned = (joint.spot.kind === 'spindle' && !by.spot.isDrive) || joint.spot.kind === 'knob'
+        const drive = isTurned ? driveOf(host.id, joint.spot) : 0
         pose = joinedPose(poseOf(host), joint, by, allowedRoll(joint, place.roll), drive)
       }
     } else {
@@ -332,23 +347,29 @@ export function standItem(assembly: Assembly, id: string, moduleOf: ModuleOf): A
 export function addPiece(assembly: Assembly, use: string, place: Place): { assembly: Assembly; id: string } {
   const ids = new Set(assembly.items.map((item) => item.id))
   let n = 1
-  // "+" is in no part's id, so a part placed later cannot have the same one
-  while (ids.has(`${use}+${n}`)) n++
-  const id = `${use}+${n}`
+  // "+" is in no part's id, so a part placed later cannot have the same one; a world object keeps its id when its size
+  // changes
+  const [kind] = use.split('.')
+  while (ids.has(`${kind}+${n}`)) n++
+  const id = `${kind}+${n}`
   return { assembly: withItems(assembly, [...assembly.items, { id, use, place }]), id }
 }
 
 /**
- * Give an item another colour.
+ * Give an item another colour, material or size, or fix it to the table.
  * @param assembly - what is joined to what
  * @param id - which one
- * @param color - `#rrggbb`
+ * @param change - what is different about it
  * @returns the new assembly
  */
-export function colorItem(assembly: Assembly, id: string, color: string): Assembly {
+export function changeItem(
+  assembly: Assembly,
+  id: string,
+  change: Partial<Pick<AssemblyItem, 'use' | 'color' | 'material' | 'fixed'>>,
+): Assembly {
   return withItems(
     assembly,
-    assembly.items.map((item) => (item.id === id ? { ...item, color } : item)),
+    assembly.items.map((item) => (item.id === id ? { ...item, ...change } : item)),
   )
 }
 
@@ -406,7 +427,8 @@ export function removeItem(
 export function fitAssembly(assembly: Assembly, wired: { id: string; use: string }[], moduleOf: ModuleOf): Assembly {
   const uses = new Map(wired.map(({ id, use }) => [id, use]))
   const poses = posesOf(assembly, moduleOf)
-  const isPiece = ({ id, use }: AssemblyItem) => id.includes('+') && PIECES.includes(use)
+  const isPiece = ({ id, use }: AssemblyItem) =>
+    id.includes('+') && (PIECES.includes(use) || readShapeUse(use) !== null)
   let fitted = assembly
   if (assembly.items.some(({ id, use }) => uses.has(id) && uses.get(id) !== use)) {
     fitted = withItems(
@@ -441,20 +463,25 @@ export function readAssembly(raw: unknown): Assembly | null {
   if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
-  for (const item of list as ({ id?: unknown; use?: unknown; color?: unknown; place?: Place | null } | null)[]) {
-    const { id, use, color, place } = item ?? {}
+  for (const item of list as (Partial<Record<keyof AssemblyItem, unknown>> | null)[]) {
+    const { id, use, color, material, fixed } = item ?? {}
+    const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
-    const tint = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {}
+    const own = {
+      ...(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {}),
+      ...(typeof material === 'string' && Object.hasOwn(MATERIALS, material) ? { material } : {}),
+      ...(typeof fixed === 'boolean' ? { fixed } : {}),
+    }
     if ('to' in place) {
       const { to, spot, by, roll } = place
       if (!isName(to) || !isName(spot) || !isName(by) || !isNumbers([roll], 1)) return null
       hosts.set(id, to)
-      items.push({ id, use, ...tint, place: { to, spot, by, roll } })
+      items.push({ id, use, ...own, place: { to, spot, by, roll } })
     } else {
       const { at, turn } = place
       if (!isNumbers(at, 3) || !isNumbers(turn, 4) || Math.abs(Math.hypot(...turn) - 1) > 0.01) return null
       hosts.set(id, '')
-      items.push({ id, use, ...tint, place: { at, turn } })
+      items.push({ id, use, ...own, place: { at, turn } })
     }
   }
   for (const id of hosts.keys()) {

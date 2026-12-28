@@ -7,8 +7,8 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, posesOf, removeItem, roomOf, standItem,
-    takenJoints, turned
+    MATERIALS, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, posesOf, removeItem, roomOf,
+    standItem, takenJoints, turned
 } from '@makerblocks/simulator';
 
 import {driveOf, isTurning} from '../../lib/simulation/drives';
@@ -45,9 +45,14 @@ const LOOKS = {
 
 const nothing = {};
 
+/** The servo that works the jaws of an item, if it has any and sits on one with the right place. */
+const driverOf = ({place}, module) => (
+    module.jaws && 'to' in place && (module.spots[place.by] || nothing).isDrive ? place.to : null
+);
+
 const WorldView = props => {
     const {assembly, canRedo, canUndo, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
-        onUnavailable, onUndo, states} = props;
+        onUnavailable, onUndo, states, world} = props;
     const intl = useIntl();
     const box = useRef(null);
     const canvas = useRef(null);
@@ -62,11 +67,14 @@ const WorldView = props => {
     const chosen = isBuilding && shown.items.some(({id}) => id === selected) ? selected : null;
 
     const latest = useRef(nothing);
-    latest.current = {assembly: shown, states, now, moduleOf};
+    // building is done where everything was at the start
+    latest.current = {assembly: shown, states, now, moduleOf, world: isBuilding ? null : world};
     const posesNow = useCallback((of = latest.current.assembly) => {
-        const time = latest.current.now();
-        return posesOf(of, latest.current.moduleOf,
-            (item, spot) => driveOf(latest.current.states[item] || nothing, spot, time));
+        const {moduleOf: modules, now: clock, states: shows, world: moved} = latest.current;
+        const time = clock();
+        const poses = posesOf(of, modules, (item, spot) => driveOf(shows[item] || nothing, spot, time));
+        if (moved) Object.entries(moved.poses).forEach(([id, pose]) => poses.set(id, pose));
+        return poses;
     }, []);
 
     const frame = useRef(null);
@@ -76,7 +84,7 @@ const WorldView = props => {
         frame.current = requestAnimationFrame(() => {
             frame.current = null;
             const time = latest.current.now();
-            scene.current.show(posesNow(), latest.current.states, time);
+            scene.current.show(posesNow(), latest.current.states, time, latest.current.world);
             scene.current.render();
             // while the time stands still nothing turns
             const goesOn = time !== drawnAt.current;
@@ -127,9 +135,12 @@ const WorldView = props => {
 
     useEffect(() => {
         if (!isReady) return;
-        scene.current.setItems(shown.items.flatMap(({id, use, color}) => {
+        scene.current.setItems(shown.items.flatMap(item => {
+            const {id, use, material} = item;
             const module = moduleOf(use);
-            return module ? [{id, use, color, module, isPiece: id.includes('+')}] : [];
+            const color = item.color || (MATERIALS[material] || nothing).color;
+            return module ?
+                [{id, use, color, module, isPiece: id.includes('+'), drivenBy: driverOf(item, module)}] : [];
         }));
         scene.current.setSelected(chosen);
         scene.current.setMarks(draft ? draft.marks : []);
@@ -140,8 +151,18 @@ const WorldView = props => {
     // whatever changed
     useEffect(draw);
 
-    /** An edit: what it changed stands on the floor again, and that is one step to undo. */
-    const edit = useCallback((next, id) => onChange(standItem(next, id, moduleOf)), [moduleOf, onChange]);
+    /** What lies loose lies on what is under it; everything else stands on the floor. */
+    const settle = useCallback((next, id) => {
+        const item = next.items.find(other => other.id === id);
+        const module = item && moduleOf(item.use);
+        if (!module || !module.isLoose || !scene.current) return standItem(next, id, moduleOf);
+        const {at, turn} = item.place;
+        const {least, most} = roomOf(module, item.place);
+        const height = module.isZone ? 0 : scene.current.topUnder(least, most, new Set([id]));
+        return moveItem(next, id, {at: [at[0], at[1] + height - least[1], at[2]], turn});
+    }, [moduleOf]);
+    /** An edit: one step to undo. */
+    const edit = useCallback((next, id) => onChange(settle(next, id)), [onChange, settle]);
 
     const pointOf = event => {
         const {left, top} = canvas.current.getBoundingClientRect();
@@ -178,9 +199,12 @@ const WorldView = props => {
             const held = turned(turn, grab);
             next = standItem(moveItem(base, id, {at: [0, 0, 0], turn}), id, moduleOf);
             const height = next.items.find(item => item.id === id).place.at[1];
-            const under = scene.current.placeUnder(x, y, height + held[1]);
+            // over something else, a loose thing is held as high as that
+            const hit = module.isLoose && !module.isZone ? scene.current.pick(x, y, group) : null;
+            const under = scene.current.placeUnder(x, y, (hit ? hit.world[1] : 0) + height + held[1]);
             if (!under) return;
             next = moveItem(next, id, {at: [under[0] - held[0], height, under[2] - held[2]], turn});
+            if (module.isLoose) next = settle(next, id);
         }
         setDraft({
             assembly: next,
@@ -188,7 +212,7 @@ const WorldView = props => {
             joined: join ? `${target.item}:${target.joint.name}` : null,
             marks: near.map(place => ({at: place.at, axis: place.axis, isChosen: Boolean(join) && place === target}))
         });
-    }, [moduleOf, posesNow]);
+    }, [moduleOf, posesNow, settle]);
 
     const endDrag = useCallback(isKept => {
         if (scene.current) scene.current.controls.enabled = true;
@@ -392,7 +416,13 @@ WorldView.propTypes = {
     /** The browser cannot draw in 3D */
     onUnavailable: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
-    states: PropTypes.objectOf(PropTypes.object).isRequired
+    states: PropTypes.objectOf(PropTypes.object).isRequired,
+    /** Where everything got to, when a program moved it: the `world` of lib/simulation/use-simulation.js */
+    world: PropTypes.shape({
+        goals: PropTypes.objectOf(PropTypes.arrayOf(PropTypes.string)),
+        poses: PropTypes.objectOf(PropTypes.object),
+        turnings: PropTypes.objectOf(PropTypes.object)
+    })
 };
 
 export default WorldView;

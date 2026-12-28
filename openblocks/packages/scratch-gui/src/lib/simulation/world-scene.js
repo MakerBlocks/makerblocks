@@ -4,23 +4,20 @@
  * One unit is a millimetre: x to the right, y up, z to the front. Loaded as a chunk of its own.
  */
 import {
-    BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide,
-    EdgesGeometry, Group, GridHelper, HemisphereLight, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4,
-    Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane,
-    PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace,
-    Vector2, Vector3, WebGLRenderer
+    BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight,
+    DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight, InstancedMesh,
+    LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter,
+    PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, RingGeometry, Scene,
+    ShadowMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {MODULES, around, facing, jointsOf} from '@makerblocks/simulator';
+import {HORN, MODULES, NO_TURN, around, facing, jointsOf, standing} from '@makerblocks/simulator';
 
-import {driveOf} from './drives';
+import {angleOf, driveOf} from './drives';
 
 const BACKGROUND = '#e5ecf6';
 const FREE_MARK = '#0fa573';
 const CHOSEN_MARK = '#855CD6';
-/** How far a servo's arm reaches from its spindle, and how thick it is. */
-const ARM = 14;
-const ARM_THICK = 1.8;
 const SEEN = 1 / 2.2;
 
 /** The room around everything when nothing is there yet. */
@@ -45,10 +42,69 @@ const solid = (geometry, color) => {
     return mesh;
 };
 
+/** Of a pyramid's or a ramp's corners, those of each flat side. */
+const SIDES = {
+    pyramid: [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
+    ramp: [[0, 1, 2, 3], [0, 1, 5, 4], [2, 3, 4, 5], [0, 3, 4], [1, 2, 5]]
+};
+
+/**
+ * A shape with flat sides, every side with its own edges.
+ * @param {'pyramid'|'ramp'} kind - which one; a ramp rises to the back
+ * @param {Array<number>} size - its width, height and depth
+ * @returns {BufferGeometry} it, around its middle
+ */
+const flatSided = (kind, size) => {
+    const [w, h, d] = size.map(n => n / 2);
+    const top = kind === 'pyramid' ? [[0, h, 0]] : [[-w, h, -d], [w, h, -d]];
+    const corners = [[-w, -h, -d], [w, -h, -d], [w, -h, d], [-w, -h, d], ...top].map(at => new Vector3(...at));
+    const middle = corners.reduce((sum, at) => sum.add(at), new Vector3()).divideScalar(corners.length);
+    const points = SIDES[kind].flatMap(side => {
+        const [a, b, c] = side.map(i => corners[i]);
+        const normal = b.clone().sub(a)
+            .cross(c.clone().sub(a));
+        // counter-clockwise from outside
+        const round = normal.dot(a.clone().sub(middle)) > 0 ? side : side.slice().reverse();
+        return round.slice(2).flatMap((_, i) => [round[0], round[i + 1], round[i + 2]]);
+    });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(points.flatMap(i => corners[i].toArray()), 3));
+    geometry.computeVertexNormals();
+    return geometry;
+};
+
 const geometryOf = body => {
     if (body.box) return new BoxGeometry(...body.box);
     if (body.sphere) return new SphereGeometry(body.sphere / 2, 32, 20);
+    if (body.cone) return new CylinderGeometry(body.cone[1] / 2, body.cone[0] / 2, body.cone[2], 40);
+    if (body.pyramid) return flatSided('pyramid', body.pyramid);
+    if (body.ramp) return flatSided('ramp', body.ramp);
     return new CylinderGeometry(body.cylinder[0] / 2, body.cylinder[0] / 2, body.cylinder[1], 40);
+};
+
+const meshOf = (body, color = body.color) => {
+    const mesh = solid(geometryOf(body), color);
+    placeAt(mesh, {at: body.at, turn: body.axis ? standing(body.axis) : NO_TURN});
+    return mesh;
+};
+
+/** A place that is only marked: its floor and its edges, brighter while something is in it. */
+const zoneOf = ([width, height, depth], color) => {
+    const group = new Group();
+    const floor = new Mesh(new PlaneGeometry(width, depth),
+        new MeshBasicMaterial({color, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false}));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.15;
+    const box = new BoxGeometry(width, height, depth);
+    const edges = new LineSegments(new EdgesGeometry(box), new LineBasicMaterial({color}));
+    box.dispose();
+    edges.position.y = height / 2;
+    edges.raycast = () => {};
+    group.add(floor, edges);
+    group.userData.light = isIn => {
+        floor.material.opacity = isIn ? 0.8 : 0.35;
+    };
+    return group;
 };
 
 /** Dark discs at the anchors of a building piece: its holes. */
@@ -87,7 +143,8 @@ class Light {
  * The spots of a module that show what its device does.
  * @param {object} module - the module
  * @param {Group} group - the module's group, which gets what is drawn
- * @returns {Array<function(object, number): void>} what to call with the device's state and the time
+ * @returns {Array<function(object, number, ?object): void>} what to call with the device's state, the time, and how far
+ *   its spindle got
  */
 const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot => {
     if (spot.kind === 'light') {
@@ -167,15 +224,10 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
             turning.add(mark);
             place.add(target);
         } else {
-            const arm = solid(new BoxGeometry(4, ARM, ARM_THICK), '#f4f6f9');
-            arm.position.set(0, ARM / 2, -ARM_THICK / 2);
-            const hub = solid(new CylinderGeometry(3, 3, ARM_THICK, 24), '#f4f6f9');
-            hub.rotation.x = Math.PI / 2;
-            hub.position.z = -ARM_THICK / 2;
-            turning.add(arm, hub);
+            turning.add(...(spot.arm || HORN).map(body => meshOf(body)));
         }
-        return [(state, now) => {
-            turning.rotation.z = driveOf(state, spot, now) * Math.PI / 180;
+        return [(state, now, got) => {
+            turning.rotation.z = driveOf(state, spot, now, got) * Math.PI / 180;
         }];
     }
     return [];
@@ -236,13 +288,14 @@ class WorldScene {
 
     /**
      * Which things there are. One that was there and looks the same is kept.
-     * @param {Array<{id: string, use: string, color: ?string, module: object, isPiece: boolean}>} items - the things
+     * @param {Array<{id: string, use: string, color: ?string, module: object, isPiece: boolean, drivenBy: ?string}>}
+     *   items - the things; `drivenBy` is the servo that works the jaws of one
      */
     setItems (items) {
         const left = new Set(this.items.keys());
-        items.forEach(({id, use, color, module, isPiece}) => {
+        items.forEach(({id, use, color, module, isPiece, drivenBy}) => {
             left.delete(id);
-            const key = `${use} ${color || ''}`;
+            const key = `${use} ${color || ''} ${drivenBy || ''}`;
             const old = this.items.get(id);
             if (old && old.key === key && old.module === module) return;
             if (old) this.remove(id);
@@ -251,7 +304,19 @@ class WorldScene {
             group.userData.use = use;
             const shown = [];
             this.build(group, module, id, color, shown);
-            if (isPiece) group.add(holesOf(module));
+            if (isPiece && !module.isLoose) group.add(holesOf(module));
+            if (module.isZone) group.add(zoneOf(module.size, color || '#0fa573'));
+            (module.jaws || []).forEach(({axis, travel, shape}) => {
+                const jaw = new Group();
+                const way = new Vector3(...axis).normalize();
+                jaw.add(...shape.map(body => meshOf(body)));
+                group.add(jaw);
+                shown.push({
+                    device: drivenBy,
+                    show: (state, now, got) => jaw.position.copy(way)
+                        .multiplyScalar(travel * angleOf(state, got, now) / 180)
+                });
+            });
             this.scene.add(group);
             this.items.set(id, {key, module, group, shown});
         });
@@ -261,9 +326,7 @@ class WorldScene {
     build (group, module, device, color, shown) {
         const own = module.shape.length ? module.shape[0].color : null;
         module.shape.forEach(body => {
-            const mesh = solid(geometryOf(body), color && body.color === own ? color : body.color);
-            mesh.position.fromArray(body.at);
-            group.add(mesh);
+            group.add(meshOf(body, color && body.color === own ? color : body.color));
         });
         drawSpots(module, group).forEach(show => shown.push({device, show}));
         group.userData.device = device;
@@ -287,13 +350,16 @@ class WorldScene {
      * @param {Map<string, object>} poses - item id -> pose
      * @param {object} states - device id -> state
      * @param {number} now - the simulated time
+     * @param {?object} [world] - how far the spindles got and what is in the goals, while things move by weight
      */
-    show (poses, states, now) {
+    show (poses, states, now, world = null) {
         this.items.forEach(({group, shown}, id) => {
             const pose = poses.get(id);
             group.visible = Boolean(pose);
             if (pose) placeAt(group, pose);
-            shown.forEach(({device, show}) => show(states[device] || {}, now));
+            shown.forEach(({device, show}) => show(states[device] || {}, now, world ? world.turnings[device] : null));
+            group.children.filter(({userData}) => userData.light)
+                .forEach(({userData}) => userData.light(Boolean(world && (world.goals[id] || []).length)));
         });
     }
 
@@ -358,12 +424,13 @@ class WorldScene {
      * What is under a point of the canvas.
      * @param {number} x - pixels from its left edge
      * @param {number} y - pixels from its top edge
+     * @param {Set<string>} [without] - items that are not looked at
      * @returns {?{item: string, use: string, device: string, spot: ?string, at: Array<number>}} the nearest thing: its
      *   module, the device it belongs to, 'button' or 'knob' when it is one, and the place on the item in the item's
-     *   own millimetres
+     *   own millimetres, and in the world
      */
-    pick (x, y) {
-        const groups = [...this.items.values()].map(({group}) => group);
+    pick (x, y, without = new Set()) {
+        const groups = this.groups(without);
         this.scene.updateMatrixWorld();
         // the target of a button is not visible, and is hit all the same
         const hits = this.aim(x, y).intersectObjects(groups, true)
@@ -383,8 +450,34 @@ class WorldScene {
             use: group.userData.use,
             device: device || group.userData.device,
             spot: object.userData.spot || null,
-            at: group.worldToLocal(point.clone()).toArray()
+            at: group.worldToLocal(point.clone()).toArray(),
+            world: point.toArray()
         };
+    }
+
+    groups (without) {
+        return [...this.items].filter(([id]) => !without.has(id)).map(([, {group}]) => group);
+    }
+
+    /**
+     * How high the things under a room reach: where something let go there comes to lie.
+     * @param {Array<number>} least - the room's least x, y and z
+     * @param {Array<number>} most - its most
+     * @param {Set<string>} without - items that are not looked at
+     * @returns {number} millimetres above the floor, 0 on the floor itself
+     */
+    topUnder (least, most, without) {
+        const groups = this.groups(without).filter(({userData}) => !this.items.get(userData.item).module.isZone);
+        const middle = least.map((n, i) => (n + most[i]) / 2);
+        const reach = [0, 2].map(i => (most[i] - least[i]) * 0.45);
+        this.scene.updateMatrixWorld();
+        const heights = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => {
+            const from = new Vector3(middle[0] + (x * reach[0]), 5000, middle[2] + (z * reach[1]));
+            this.raycaster.set(from, new Vector3(0, -1, 0));
+            const hit = this.raycaster.intersectObjects(groups, true).find(({object}) => object.visible);
+            return hit ? hit.point.y : 0;
+        });
+        return Math.max(0, ...heights);
     }
 
     /**

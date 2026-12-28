@@ -84,3 +84,21 @@ export const within = (outer: Pose, inner: Pose): Pose => ({
   at: add(outer.at, turned(outer.turn, inner.at)),
   turn: after(outer.turn, inner.turn),
 })
+
+/**
+ * A pose of the world given in another one: the opposite of `within`.
+ * @param outer - what it is seen from
+ * @param pose - where it is
+ * @returns its place there
+ */
+export const seenFrom = (outer: Pose, pose: Pose): Pose => ({
+  at: turned(undo(outer.turn), add(pose.at, scale(outer.at, -1))),
+  turn: after(undo(outer.turn), pose.turn),
+})
+
+/**
+ * The turn of something that stands along y and is to stand along another axis.
+ * @param axis - the direction, of any length
+ * @returns the turn
+ */
+export const standing = (axis: Vector): Turn => after(facing(unit(axis)), [Math.SQRT1_2, 0, 0, Math.SQRT1_2])

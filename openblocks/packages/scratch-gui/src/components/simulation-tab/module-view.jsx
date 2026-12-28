@@ -4,8 +4,9 @@
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {MODULES, servoAngle} from '@makerblocks/simulator';
+import {MODULES} from '@makerblocks/simulator';
 
+import {angleOf} from '../../lib/simulation/drives';
 import styles from './simulation-tab.css';
 
 /** How far a servo's arm reaches from its spindle, in millimetres. */
@@ -183,23 +184,24 @@ Knob.propTypes = SPOT;
  * The angle of a servo's spindle, frame by frame while it turns.
  * @param {object} state - the servo's state
  * @param {function(): number} now - the simulated time
+ * @param {?object} [turning] - how far it got, where the world moves by weight and force
  * @returns {number} degrees
  */
-const useServoAngle = (state, now) => {
+const useServoAngle = (state, now, turning = null) => {
     const [, setFrame] = useState(0);
-    const angle = servoAngle(state, now());
+    const angle = angleOf(state, turning, now());
     const to = typeof state.to === 'number' ? state.to : 90;
     useEffect(() => {
-        if (angle === to) return;
+        if (turning || angle === to) return;
         const frame = requestAnimationFrame(() => setFrame(n => n + 1));
         return () => cancelAnimationFrame(frame);
     });
     return angle;
 };
 
-const Spindle = ({now, spot, state}) => {
+const Spindle = ({now, spot, state, turning}) => {
     const [x, , y] = spot.at;
-    const angle = useServoAngle(state, now);
+    const angle = useServoAngle(state, now, turning);
     // counter-clockwise with a longer pulse, straight up at 90 degrees
     return (
         <g
@@ -220,6 +222,7 @@ const Spindle = ({now, spot, state}) => {
 };
 Spindle.propTypes = {
     now: PropTypes.func.isRequired,
+    turning: PropTypes.shape({angle: PropTypes.number}),
     ...SPOT
 };
 
@@ -249,7 +252,7 @@ Screen.propTypes = {
 const nothing = {};
 
 /** A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`. */
-const ModuleView = ({device, module: id, name, now, states, onSet}) => {
+const ModuleView = ({device, module: id, name, now, states, turnings = nothing, onSet}) => {
     const module = MODULES[id];
     const state = states[device] || nothing;
     const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
@@ -289,6 +292,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                         name={inner.name}
                         now={now}
                         states={states}
+                        turnings={turnings}
                         onSet={onSet}
                     />
                 </g>
@@ -323,6 +327,7 @@ const ModuleView = ({device, module: id, name, now, states, onSet}) => {
                         now={now}
                         spot={spot}
                         state={state}
+                        turning={turnings[device]}
                     />);
                 }
                 if (spot.kind === 'surface') {
@@ -344,7 +349,9 @@ ModuleView.propTypes = {
     name: PropTypes.string.isRequired,
     now: PropTypes.func.isRequired,
     onSet: PropTypes.func.isRequired,
-    states: PropTypes.objectOf(PropTypes.object).isRequired
+    states: PropTypes.objectOf(PropTypes.object).isRequired,
+    /** How far each servo got, where the world moves by weight and force */
+    turnings: PropTypes.objectOf(PropTypes.object)
 };
 
 /**

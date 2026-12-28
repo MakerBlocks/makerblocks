@@ -1,13 +1,14 @@
 # Design: the Simulation tab (2026-12-28)
 
 A tab where a program runs without the board: robots move, sensors can be turned and set, displays show what the program draws.
-Status: design, and one experiment (below). Nothing is in the editor yet.
+Status: built up to "The world moves" below; the rest is design. Not released.
 
 ## Decisions (2026-12-28, the user)
 
 1. **Two uses, equal in weight:** learning without a board, and checking and debugging a program before it is uploaded.
 2. **2D and 3D.** The world is 3D. Any sensor or display in it can be popped out as a 2D control.
-3. **Movement is measured, not computed from physics,** for every robot.
+3. **The world moves by weight and force** (2026-12-29; before that: measured movement only). A robot whose movement was measured
+   keeps its measurements, and they are what the physics is checked against.
 4. The camera sees the simulated world, or a picture, a video or the webcam in its place.
 
 ## How it works
@@ -109,7 +110,7 @@ Each robot has a table of measurements in its kit or board: what it was told, an
 
 Values between two measurements are interpolated. A robot nobody has measured says "not measured" and uses a standard value.
 An optional setting adds the spread the measurements had, so that programs meet robots that do not drive quite straight.
-Robots stop at walls; they do not push things or fall over. A physics engine is left out until that is wanted.
+What the table gives and what the physics gives are compared; where they differ, the measured robot is right.
 
 ## Circuits
 
@@ -201,8 +202,30 @@ and the keys, `build-panel.jsx` the pieces.
   eight colours. They are module files as well (`modules/pieces`).
 - **Snapping** keeps the way a piece faces as far as it can. What was changed stands on the floor again with its lowest piece.
 - **Parts without a module** are plain boxes as large as their drawing.
-- **Left out so far:** wires in 3D; pieces go through each other; saving a construction as a module; joining without a pointer (moving,
+- **Left out so far:** wires in 3D; saving a construction as a module; joining without a pointer (moving,
   turning and removing work with the keyboard); a wheel drives nothing; parts lie beside the board, also those plugged into a breadboard.
+
+## Built: the world moves (2026-12-29)
+
+Physics is MuJoCo 4.2.0 (`@mujoco/mujoco`, Apache-2.0), a WebAssembly file of 6 MB (1.8 MB compressed) that is loaded at the first
+Run of a world with pieces or objects in it. `src/physics.ts` of the package describes the assembly to it and moves it on.
+
+- **One clock.** The physics runs in the program's worker in steps of 2 ms of the simulated time, up to the program's time, at most
+  8 ms at once. The program is never more than 40 ms (real time) ahead of it: on a slow computer the simulated time slows down, and the
+  tab says how much. When nothing moves, no steps are made. After the program's end things get up to 10 s to come to rest.
+- **What moves:** everything that is joined is one thing, with the weight of its parts; what sits on a servo's spindle turns against the
+  servo and pushes back on it. Whatever is not fixed can slide, fall over, or tip because of what it carries. Pieces that were built
+  into each other do not touch each other.
+- **A servo** gives at most its data sheet's strength (1.8 kgf cm for the SG90), less the faster it turns, and stays behind when that is not
+  enough; blocked for 0.3 s, its flat control says so. Without a pulse it only holds what its gears hold.
+- **The world's objects** (`src/shapes.ts`): box, ball, cylinder, pyramid, bar, pole, wall, ramp, base plate with places to snap to, and a goal
+  that says what is in it. An item's `use` has the size (`block.30x30x30`); `material` (`src/materials.ts`: weight and grip) and
+  `fixed` are optional. Loose ones lie on what is under them; walls, ramps and base plates are fixed to the table unless told otherwise.
+- **Run starts from the arrangement that was built.** "Back to the start", building and editing go back to it.
+- **Trials before this was built:** Rapier 0.21 sagged in the joints of an arm; MuJoCo held them. Two jaws that slide hold a ball, jaws that
+  turn squeeze it out. A dog with the AI Dog's gait, one servo per leg, walks 2.5 to 3.5 cm a step and turns to the right side at any grip
+  from 0.3 to 0.9.
+- **Not compared with real things yet:** strengths, weights and grips are from data sheets and tables.
 
 ## Order of work
 

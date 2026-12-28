@@ -318,4 +318,49 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         expect(await items()).toContainEqual(['ball+1', 'servo-1', 'spindle']);
         expect(errors).toEqual([]);
     });
+
+    test('in 3D: an arm pushes a box into the goal, and everything goes back', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, [
+            'from machine import PWM, Pin',
+            'from time import sleep',
+            'servo = PWM(Pin(5), freq=50)',
+            'for angle in (0, 180):',
+            '    servo.duty_ns(500000 + angle * 2000000 // 180)',
+            '    sleep(1)'
+        ].join('\n'));
+        const free = (id, use, at) => ({id, use, place: {at, turn: [0, 0, 0, 1]}});
+        await page.evaluate(assembly => {
+            const {vm} = window.__makerblocksTestHooks;
+            vm.setAssembly(assembly);
+            vm.emit('ASSEMBLY_LOADED', assembly);
+        }, {
+            version: 1,
+            items: [
+                free('board', 'esp32-s3-devkitc-1', [-120, 0, 0]),
+                free('base+1', 'base.160x6x160', [0, 0, 0]),
+                {id: 'servo-1', use: 'servo', place: {to: 'base+1', spot: 'top10.10', by: 'bottom', roll: 0}},
+                {id: 'beam-9+1', use: 'beam-9', place: {to: 'servo-1', spot: 'spindle', by: 'bottom.1', roll: 0}},
+                free('block+1', 'block.20x60x20', [20, 6, -40]),
+                free('goal+1', 'goal.80x60x160', [-60, 6, 0])
+            ]
+        });
+        const goals = page.getByTestId('simulation-goals');
+        await page.getByTestId('simulation-run').click();
+        await expect(goals).toHaveText('In Goal (1): Box (1)', {timeout: 20000});
+        await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 20000});
+        await page.getByTestId('simulation-back').click();
+        await expect(goals).toHaveCount(0);
+        // an object of the world is made larger and heavier
+        await page.getByTestId('simulation-build-button').click();
+        await page.getByTestId('simulation-objects').click();
+        await page.locator('[data-piece="block.30x30x30"]').click();
+        await page.getByLabel('Width (mm)').fill('100');
+        await page.getByTestId('simulation-material').selectOption('steel');
+        await expect(page.getByTestId('simulation-weight')).toHaveText('Weighs 700 g');
+        expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.assembly.items.pop()))
+            .toMatchObject({id: 'block+2', use: 'block.100x30x30', material: 'steel'});
+        expect(errors).toEqual([]);
+    });
 });

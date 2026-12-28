@@ -1,3 +1,7 @@
+import type { Turning } from './physics'
+import type { Pose } from './vectors'
+import type { World } from './world'
+
 /** What a pin of a device is joined to: a GPIO of the board, a supply (0 volts is ground), or nothing. */
 export type Reach = { gpio: number; ohms: number } | { volts: number; ohms: number } | null
 
@@ -34,7 +38,7 @@ export type DeviceState = Record<string, unknown>
 
 /** From the page to the worker. */
 export type ToWorker =
-  | { do: 'run'; circuit: Circuit; program: string; files: Record<string, string>; speed: number }
+  | { do: 'run'; circuit: Circuit; program: string; files: Record<string, string>; speed: number; world?: World }
   | { do: 'pause'; paused: boolean }
   | { do: 'speed'; speed: number }
   | { do: 'set'; device: string; change: DeviceState }
@@ -43,6 +47,19 @@ export type ToWorker =
 export type FromWorker =
   | { is: 'running' }
   | { is: 'states'; t: number; states: Record<string, DeviceState> }
+  /**
+   * Where everything is, when something can move. `rate` is the share of the wanted speed the simulated time runs at:
+   * less than 1 where the computer is too slow for all that moves.
+   */
+  | {
+      is: 'world'
+      t: number
+      poses: Record<string, Pose>
+      turnings: Record<string, Turning>
+      /** goal id -> the ids of what is in it */
+      goals: Record<string, string[]>
+      rate: number
+    }
   /** What was printed since the last one; may end in the middle of a line. */
   | { is: 'print'; t: number; text: string }
   | { is: 'floating'; t: number; gpio: number }

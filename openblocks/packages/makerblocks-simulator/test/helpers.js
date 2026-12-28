@@ -18,16 +18,35 @@ export const circuitWith = (devices, pulls = {}) => ({
 })
 
 /**
+ * A world with a servo on a fixed plate that has a beam on its spindle, and more.
+ * @param {object[]} items - what else there is, as the items of an assembly
+ * @returns {object} for `run`
+ */
+export const armWorld = (...items) => ({
+  assembly: {
+    version: 1,
+    items: [
+      { id: 'base+1', use: 'base.160x6x160', place: { at: [0, 0, 0], turn: [0, 0, 0, 1] } },
+      { id: 'servo-1', use: 'servo', place: { to: 'base+1', spot: 'top10.10', by: 'bottom', roll: 0 } },
+      { id: 'beam-9+1', use: 'beam-9', place: { to: 'servo-1', spot: 'spindle', by: 'bottom.1', roll: 0 } },
+      ...items,
+    ],
+  },
+  modules: {},
+})
+
+/**
  * Run a program as the page would, without a worker around it.
  * @param {object} circuit - as `circuitWith` makes it
  * @param {string} program - main.py
  * @param {object} [options] - how to run it
  * @param {number} [options.speed] - simulated milliseconds per real one
  * @param {object} [options.files] - further modules: name -> text
+ * @param {object} [options.world] - what the board stands in
  * @param {(send: object, message: object, result: object) => void} [options.act] - called with a function that sends to the worker, each message, and the result so far
  * @returns {Promise<object>} `{printed, end, states, log, floating}`
  */
-export const run = (circuit, program, { speed = Infinity, files = {}, act = () => {} } = {}) =>
+export const run = (circuit, program, { speed = Infinity, files = {}, world, act = () => {} } = {}) =>
   new Promise((resolve) => {
     const result = { text: '', states: {}, log: [], floating: [] }
     const port = {
@@ -35,6 +54,7 @@ export const run = (circuit, program, { speed = Infinity, files = {}, act = () =
       postMessage: (message) => {
         if (message.is === 'print') result.text += message.text
         if (message.is === 'floating') result.floating.push(message.gpio)
+        if (message.is === 'world') result.world = message
         if (message.is === 'states') {
           Object.assign(result.states, message.states)
           result.log.push(message)
@@ -46,5 +66,5 @@ export const run = (circuit, program, { speed = Infinity, files = {}, act = () =
       },
     }
     serveSimulator(port)
-    port.onmessage({ data: { do: 'run', circuit, program, files, speed } })
+    port.onmessage({ data: { do: 'run', circuit, program, files, speed, world } })
   })

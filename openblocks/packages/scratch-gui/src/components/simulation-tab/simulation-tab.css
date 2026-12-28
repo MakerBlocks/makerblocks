@@ -266,6 +266,80 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     outline-offset: 1px;
 }
 
+.measures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3rem;
+}
+
+.measure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.2rem;
+    font-size: 0.7rem;
+}
+
+.measure input {
+    width: 100%;
+    padding: 0.3rem 0.2rem;
+    box-sizing: border-box;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.fixed {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.kinds {
+    display: flex;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.kind {
+    flex: 1 1 0;
+    padding: 0.35rem 0.2rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.kind[aria-pressed="true"] {
+    border-bottom-color: $motion-primary;
+    color: $motion-primary;
+    font-weight: bold;
+}
+
+.goals {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    transform: translateX(-50%);
+    list-style: none;
+    pointer-events: none;
+}
+
+.goals li {
+    padding: 0.3rem 0.8rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 1rem;
+    background: hsla(0, 0%, 100%, 0.92);
+}
+
 .build-hint {
     margin: 0;
     color: $text-primary-transparent;

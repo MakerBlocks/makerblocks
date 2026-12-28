@@ -26,7 +26,7 @@ const world = {
 const now = () => 1500;
 const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: []};
 const show = props => {
-    const handlers = Object.fromEntries(['onAssembly', 'onChooseBoard', 'onIn3d', 'onPause', 'onRedo', 'onRun',
+    const handlers = Object.fromEntries(['onAssembly', 'onBack', 'onChooseBoard', 'onIn3d', 'onPause', 'onRedo', 'onRun',
         'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<SimulationTab
         boardName="DevKit"
@@ -109,6 +109,36 @@ describe('the Simulation tab', () => {
         expect(queryByTestId('simulation-world')).toBeNull();
         expect(queryByTestId('simulation-3d')).toBeNull();
         expect(container.querySelector('[data-device="board"]')).not.toBeNull();
+    });
+
+    test('a moved world: what is in the goal, a blocked servo, too slow a computer, and the way back', () => {
+        const items = [['goal+1', 'goal.80x40x80'], ['sphere+1', 'sphere.30x30x30']].map(([id, use]) => (
+            {id, use, place: {at: [0, 0, 0], turn: [0, 0, 0, 1]}}));
+        const servo = {id: 'servo-1', module: 'servo', name: 'Servo 1', is: 'servo', settings: {}, pins: {}};
+        const circuit = Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {devices: [servo]});
+        const moved = {
+            poses: {},
+            turnings: {'servo-1': {angle: 41.7, load: 1, isBlocked: true}},
+            goals: {'goal+1': ['sphere+1']},
+            rate: 0.6
+        };
+        const props = {
+            circuit,
+            view: Object.assign({}, view, {status: 'running', world: moved}),
+            world: Object.assign({}, world, {assembly: {version: 1, items}})
+        };
+        const flat = show(props);
+        expect(flat.container.querySelector('[data-device="servo-1"]').textContent).toContain('42°Blocked');
+        expect(flat.getByTestId('simulation-rate').textContent).toContain('60%');
+        expect(flat.queryByTestId('simulation-back')).toBeNull();
+        flat.unmount();
+        const over = show(Object.assign({}, props, {
+            isIn3d: true,
+            view: Object.assign({}, view, {status: 'ended', world: moved})
+        }));
+        expect(over.getByTestId('simulation-goals').textContent).toBe('In goal+1: sphere+1');
+        fireEvent.click(over.getByTestId('simulation-back'));
+        expect(over.handlers.onBack).toHaveBeenCalledTimes(1);
     });
 
     test('a screen’s lit pixels become runs', () => {

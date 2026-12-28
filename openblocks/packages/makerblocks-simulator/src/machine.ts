@@ -1,9 +1,18 @@
 import { Clock } from './clock'
 import { BEHAVIOURS, type Device } from './devices'
+import type { Physics } from './physics'
 import type { Circuit, DeviceState, Reach } from './types'
 
 /** How long a program runs before it lets the page work, in real milliseconds. */
 const SLICE = 8
+/** How far the program may be ahead of what moves in the world, in real milliseconds. */
+const LEAD = 40
+/** Real milliseconds between two looks at the world while something moves. */
+const LOOK = 12
+/** Simulated milliseconds the world gets to come to rest when the program is over. */
+const LAST = 10000
+/** Real milliseconds over which it is measured whether the computer keeps up. */
+const MEASURED = 1000
 
 interface PinState {
   output: boolean
@@ -38,6 +47,10 @@ export class Machine {
   #lastRest = performance.now()
   #noise = 1
   #wake: (() => void) | null = null
+  #physics: Physics | null = null
+  #overAt: number | null = null
+  #pace = { real: performance.now(), reached: 0, rate: 1 }
+  #speed: number
 
   /**
    * @param circuit - the hardware to pretend
@@ -45,6 +58,7 @@ export class Machine {
    */
   constructor(circuit: Circuit, speed = 1) {
     this.clock = new Clock(speed)
+    this.#speed = speed
     this.#pulls = circuit.pulls
     const wires = { now: () => this.clock.now(), volts: (reach: Reach) => this.#volts(reach) }
     for (const spec of circuit.devices) {
@@ -83,7 +97,42 @@ export class Machine {
    */
   setClock(change: { speed?: number; paused?: boolean }): void {
     this.clock.set(change)
+    if (change.speed !== undefined) this.#speed = change.speed
+    this.#pace = { real: performance.now(), reached: this.clock.now(), rate: 1 }
     this.#wake?.()
+  }
+
+  /**
+   * Things in the world move by weight and force, on this machine's clock.
+   * @param physics - the world
+   */
+  setPhysics(physics: Physics): void {
+    this.#physics = physics
+  }
+
+  /**
+   * How well the computer keeps up.
+   * @returns the share of the wanted speed the simulated time runs at, 1 when nothing holds it back
+   */
+  get rate(): number {
+    return this.#pace.rate
+  }
+
+  /** Move the world on to the program's time, or as far as it gets in a slice. */
+  #move(): void {
+    const physics = this.#physics
+    if (!physics) return
+    const now = this.clock.now()
+    physics.advance(now, SLICE, (device) => this.#devices.get(device)?.state)
+    this.clock.holdAt(
+      physics.isAtRest ? Infinity : physics.time + LEAD * (Number.isFinite(this.#speed) ? this.#speed : 1),
+    )
+    const { real, reached } = this.#pace
+    const passed = performance.now() - real
+    if (passed < MEASURED) return
+    const wanted = passed * (Number.isFinite(this.#speed) ? this.#speed : 1)
+    const rate = this.clock.paused ? 1 : Math.min(1, (this.clock.now() - reached) / wanted)
+    this.#pace = { real: performance.now(), reached: this.clock.now(), rate: rate > 0.95 ? 1 : rate }
   }
 
   #pin(gpio: number): PinState {
@@ -216,8 +265,12 @@ export class Machine {
       this.resetAsked = true
     },
     // whether something still turns; a restart ends the pulses that make it turn
-    moving: (): boolean =>
-      !this.resetAsked && Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true),
+    moving: (): boolean => {
+      if (this.resetAsked) return false
+      this.#overAt ??= this.clock.now()
+      if (this.#physics) return !this.#physics.isAtRest && this.clock.now() - this.#overAt < LAST
+      return Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true)
+    },
     // whether something can still call the program: a timer, or a pin it watches
     listening: (): boolean =>
       !this.resetAsked && (this.#timers.size > 0 || Array.from(this.#pins.values()).some((pin) => pin.watched)),
@@ -265,8 +318,11 @@ export class Machine {
         if (performance.now() - this.#lastRest > SLICE) await this.#rest()
         if (this.#events.length > 0) return false
         this.clock.skipTo(next)
-        const left = this.clock.realUntil(next)
+        this.#move()
+        if (this.clock.now() < next && this.clock.isEndless) continue
+        let left = this.clock.realUntil(next)
         if (left <= 0) return next >= until
+        if (this.#physics && !this.#physics.isAtRest) left = Math.min(left, LOOK)
         this.onRest?.()
         await new Promise<void>((resolve) => {
           const timeout = Number.isFinite(left) ? setTimeout(done, left) : undefined
@@ -295,6 +351,7 @@ export class Machine {
 
   /** Let messages in: a turn of the event loop, without the 4 ms a timer takes. */
   async #rest(): Promise<void> {
+    this.#move()
     this.onRest?.()
     await new Promise<void>((resolve) => {
       const { port1, port2 } = new MessageChannel()

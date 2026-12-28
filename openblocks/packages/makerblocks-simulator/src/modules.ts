@@ -3,9 +3,21 @@ import { BEHAVIOURS } from './devices'
 import type { Setting } from './types'
 import type { Vector } from './vectors'
 
-/** A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle. */
-export type Body = { at: Vector; color: string } & (
-  { box: Vector } | { cylinder: [number, number] } | { sphere: number }
+/**
+ * A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle, `axis`
+ * the direction it stands in where that is not up.
+ */
+export type Body = { at: Vector; color: string; axis?: Vector } & (
+  | { box: Vector }
+  /** its width and height; it stands along y */
+  | { cylinder: [number, number] }
+  /** its width below, its width above and its height */
+  | { cone: Vector }
+  | { sphere: number }
+  /** width, height and depth; the point is above the middle */
+  | { pyramid: Vector }
+  /** width, height and depth; it rises to the back */
+  | { ramp: Vector }
 )
 
 export const SPOT_KINDS = [
@@ -32,6 +44,22 @@ export interface Spot {
   count?: number
   /** How far a knob or a swivel turns, in degrees. */
   turn?: [number, number]
+  /**
+   * What turns with a spindle, in its frame: z along the axis, y up (to the back when the axis points up or down). A
+   * servo's horn when not given.
+   */
+  arm?: Body[]
+  /** An anchor that takes the turn of the spindle it sits on: it moves the module's jaws, the module itself stays. */
+  isDrive?: boolean
+}
+
+/** A part of a module that a servo slides to and fro: at 0 degrees where the shape has it, at 180 `travel` away. */
+export interface Jaw {
+  shape: Body[]
+  /** The direction it opens. */
+  axis: Vector
+  /** Millimetres. */
+  travel: number
 }
 
 /** What an inner module's pin is joined to: a GPIO, a supply, or the GPIO a board setting names. */
@@ -52,7 +80,18 @@ export interface Module {
   /** The behaviour, its settings, and which of the part's pins are the behaviour's (the same names when not given). */
   behaviour?: { is: string; pins: Record<string, string>; settings: Record<string, Setting | number[]> }
   modules: Record<string, InnerModule>
+  jaws?: Jaw[]
+  /** Lies loose, never snaps to anything. */
+  isLoose?: boolean
+  /** Only marks a place: nothing touches it. */
+  isZone?: boolean
 }
+
+/** The arm on a servo's spindle, in the spindle's frame: how it is drawn, and what it hits. */
+export const HORN: readonly Body[] = [
+  { box: [4, 14, 1.8], at: [0, 7, -0.9], color: '#f4f6f9' },
+  { cylinder: [6, 1.8], at: [0, 0, -0.9], axis: [0, 0, 1], color: '#f4f6f9' },
+]
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -72,14 +111,14 @@ export function parseModule(id: string, text: string): Module {
   }
   const raw: unknown = parseYaml(text, `module ${id}`)
   if (!isRecord(raw)) return fail('is not a list of keys')
-  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules'])
+  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules', 'jaws'])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)
   if (raw.module !== 1) fail('"module: 1" is missing')
   if (!isVector(raw.size)) fail('"size" must be three numbers')
   const shape = (raw.shape ?? []) as Body[]
   for (const body of shape) {
-    if (!isVector(body.at) || !('box' in body || 'cylinder' in body || 'sphere' in body))
-      fail('a body needs "at" and "box", "cylinder" or "sphere"')
+    if (!isVector(body.at) || !['box', 'cylinder', 'cone', 'sphere'].some((kind) => kind in body))
+      fail('a body needs "at" and "box", "cylinder", "cone" or "sphere"')
   }
   const spots = (raw.spots ?? {}) as Record<string, Spot>
   for (const [name, spot] of Object.entries(spots)) {
@@ -100,7 +139,12 @@ export function parseModule(id: string, text: string): Module {
     if (typeof inner.use !== 'string' || !isVector(inner.at)) return fail(`module "${name}" needs "use" and "at"`)
     modules[name] = { use: inner.use, at: inner.at, name: inner.name ?? name, connect: inner.connect ?? {} }
   }
-  return { size: raw.size as Vector, shape, spots, behaviour, modules }
+  const jaws = raw.jaws as Jaw[] | undefined
+  for (const jaw of jaws ?? []) {
+    if (!isVector(jaw.axis) || typeof jaw.travel !== 'number' || !Array.isArray(jaw.shape))
+      fail('a jaw needs "shape", "axis" and "travel"')
+  }
+  return { size: raw.size as Vector, shape, spots, behaviour, modules, ...(jaws ? { jaws } : {}) }
 }
 
 const parseAll = (files: Record<string, string>): Record<string, Module> =>

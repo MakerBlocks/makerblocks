@@ -4,6 +4,8 @@ export class Clock {
   #since: number
   #speed: number
   #paused = false
+  /** The simulated time it does not pass: what else runs by it is not further yet. */
+  #limit = Infinity
   readonly #real: () => number
 
   /**
@@ -21,13 +23,34 @@ export class Clock {
   }
 
   /**
+   * Whether waits take no time.
+   * @returns true at an endless speed, unless it stands still
+   */
+  get isEndless(): boolean {
+    return !this.#paused && !Number.isFinite(this.#speed)
+  }
+
+  /**
    * The simulated time.
    * @returns milliseconds since the program started
    */
   now(): number {
     if (this.#paused) return this.#at
     const rate = Number.isFinite(this.#speed) ? this.#speed : 1
-    return this.#at + (this.#real() - this.#since) * rate
+    const time = this.#at + (this.#real() - this.#since) * rate
+    if (time <= this.#limit) return time
+    this.#at = Math.max(this.#at, this.#limit)
+    this.#since = this.#real()
+    return this.#at
+  }
+
+  /**
+   * Hold it back.
+   * @param limit - the simulated time it stops at; Infinity for none. It never goes back.
+   */
+  holdAt(limit: number): void {
+    this.now() // what it reached under the old one counts
+    this.#limit = limit
   }
 
   /**
@@ -46,13 +69,14 @@ export class Clock {
    */
   skipTo(time: number): void {
     if (this.#paused || Number.isFinite(this.#speed) || time <= this.now()) return
-    this.#at = time
+    this.#at = Math.max(this.#at, Math.min(time, this.#limit))
     this.#since = this.#real()
   }
 
   /** Start again at 0, at the same speed. */
   restart(): void {
     this.#at = 0
+    this.#limit = Infinity
     this.#since = this.#real()
   }
 

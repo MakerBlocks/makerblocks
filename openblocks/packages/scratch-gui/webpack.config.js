@@ -110,6 +110,11 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         }
     })
     .addModuleRule({
+        // OpenBlock / MakerBlocks: the simulator's physics asks for this only when it runs in Node
+        test: /[\\/]@mujoco[\\/]mujoco[\\/]mujoco\.js$/,
+        resolve: {fallback: {module: false}}
+    })
+    .addModuleRule({
         test: /\.(svg|png|wav|mp3|gif|jpg)$/,
         resourceQuery: /^$/, // reject any query string
         type: 'asset' // let webpack decide on the best type of asset

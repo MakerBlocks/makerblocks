@@ -2,6 +2,7 @@
  * OpenBlock / MakerBlocks: the names of the constructor's building pieces.
  */
 import {defineMessages} from 'react-intl';
+import {readShapeUse} from '@makerblocks/simulator';
 
 const messages = defineMessages({
     beam: {
@@ -51,16 +52,71 @@ const messages = defineMessages({
     }
 });
 
+const shapes = defineMessages({
+    block: {
+        id: 'gui.simulation.shape.block',
+        defaultMessage: 'Box',
+        description: 'An object of the 3D world: a solid box'
+    },
+    sphere: {
+        id: 'gui.simulation.shape.sphere',
+        defaultMessage: 'Ball',
+        description: 'An object of the 3D world: a ball that rolls'
+    },
+    cylinder: {
+        id: 'gui.simulation.shape.cylinder',
+        defaultMessage: 'Cylinder',
+        description: 'An object of the 3D world'
+    },
+    pyramid: {
+        id: 'gui.simulation.shape.pyramid',
+        defaultMessage: 'Pyramid',
+        description: 'An object of the 3D world'
+    },
+    bar: {
+        id: 'gui.simulation.shape.bar',
+        defaultMessage: 'Bar',
+        description: 'An object of the 3D world: a long square bar that lies on the table'
+    },
+    pole: {
+        id: 'gui.simulation.shape.pole',
+        defaultMessage: 'Pole',
+        description: 'An object of the 3D world: a thin round pole that stands on the table'
+    },
+    wall: {
+        id: 'gui.simulation.shape.wall',
+        defaultMessage: 'Wall',
+        description: 'An object of the 3D world'
+    },
+    ramp: {
+        id: 'gui.simulation.shape.ramp',
+        defaultMessage: 'Ramp',
+        description: 'An object of the 3D world: things roll or drive up and down it'
+    },
+    base: {
+        id: 'gui.simulation.shape.base',
+        defaultMessage: 'Base plate',
+        description: 'An object of the 3D world: a plate that is fixed to the table and full of places to snap to'
+    },
+    goal: {
+        id: 'gui.simulation.shape.goal',
+        defaultMessage: 'Goal',
+        description: 'A marked place of the 3D world that lights up when something is in it'
+    }
+});
+
 /**
- * The name of a building piece.
+ * The name of a building piece or of an object of the world.
  * @param {object} intl - react-intl's
- * @param {string} use - its module, such as `beam-5`
+ * @param {string} use - its module, such as `beam-5` or `block.30x30x30`
  * @param {?string} [number] - which one of several
  * @returns {string} the name
  */
 const pieceName = (intl, use, number = null) => {
+    const shape = readShapeUse(use);
     const [kind, size = ''] = use.split('-');
-    const name = intl.formatMessage(messages[kind], {size: size.replace('x', ' × ')});
+    const name = shape ? intl.formatMessage(shapes[shape.kind]) :
+        intl.formatMessage(messages[kind], {size: size.replace('x', ' × ')});
     return number === null ? name : `${name} (${number})`;
 };
 

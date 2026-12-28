@@ -3,7 +3,7 @@ export {
   addPiece,
   allowedRoll,
   bestJoin,
-  colorItem,
+  changeItem,
   EMPTY_ASSEMBLY,
   fitAssembly,
   freePlace,
@@ -27,9 +27,25 @@ export {
 } from './assembly'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
-export { MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
+export { MATERIALS, type Material } from './materials'
+export { HORN, MODULES, parseModule, PIECES, type Body, type InnerModule, type Module, type Spot } from './modules'
+export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
+export type { Turning } from './physics'
 export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
-export { after, around, facing, NO_TURN, turned, undo, within, type Pose, type Turn, type Vector } from './vectors'
+export {
+  after,
+  around,
+  facing,
+  NO_TURN,
+  standing,
+  turned,
+  undo,
+  within,
+  type Pose,
+  type Turn,
+  type Vector,
+} from './vectors'
 
 /** The boards that can be simulated. */
 export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1']
+export { modulesWith, type World } from './world'

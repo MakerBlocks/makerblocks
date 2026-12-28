@@ -1,7 +1,10 @@
 /** The simulator's half in a Web Worker: runs one program and tells the page what the hardware does. */
+import { loadPhysics } from './load-physics'
 import { Machine } from './machine'
+import { Physics } from './physics'
 import { runProgram } from './run'
 import type { DeviceState, FromWorker, ToWorker } from './types'
+import { canMove } from './world'
 
 /** What the worker talks through: `self` in a worker. */
 export interface Port {
@@ -19,12 +22,27 @@ const MOST_PRINTED = 32768
 export function serveSimulator(port: Port): void {
   let machine: Machine | null = null
   const early: ToWorker[] = []
-  const run = async ({ circuit, program, files, speed }: Extract<ToWorker, { do: 'run' }>) => {
+  const run = async ({ circuit, program, files, speed, world }: Extract<ToWorker, { do: 'run' }>) => {
     const mine = new Machine(circuit, speed)
     machine = mine
     let shown: Record<string, DeviceState> = {}
     let printed = ''
+    let physics: Physics | null = null
+    let lookedAt = -1
+    const look = () => {
+      if (!physics || physics.time === lookedAt) return
+      lookedAt = physics.time
+      port.postMessage({
+        is: 'world',
+        t: mine.clock.now(),
+        poses: physics.poses(),
+        turnings: physics.turnings(),
+        goals: physics.goals(),
+        rate: mine.rate,
+      })
+    }
     const show = () => {
+      look()
       if (printed) port.postMessage({ is: 'print', t: mine.clock.now(), text: printed })
       printed = ''
       const states = mine.states()
@@ -40,6 +58,10 @@ export function serveSimulator(port: Port): void {
     for (const message of early.splice(0)) take(message)
     let result
     try {
+      if (world && canMove(world)) {
+        physics = new Physics(await loadPhysics(), world)
+        mine.setPhysics(physics)
+      }
       port.postMessage({ is: 'running' })
       const onPrint = (text: string) => {
         // a program that prints without a pause: the page gets the end of it

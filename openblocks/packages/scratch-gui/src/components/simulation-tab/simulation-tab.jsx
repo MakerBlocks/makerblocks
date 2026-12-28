@@ -83,15 +83,30 @@ const RunTime = ({now, isRunning}) => {
 };
 RunTime.propTypes = {isRunning: PropTypes.bool.isRequired, now: PropTypes.func.isRequired};
 
-const ServoReadout = ({now, state}) => (
-    <FormattedMessage
-        defaultMessage="{angle}°"
-        description="The angle a simulated servo is at"
-        id="gui.simulation.angle"
-        values={{angle: Math.round(useServoAngle(state, now))}}
-    />
+const ServoReadout = ({now, state, turning}) => (
+    <span className={classNames({[styles.tooMuch]: turning && turning.isBlocked})}>
+        <FormattedMessage
+            defaultMessage="{angle}°"
+            description="The angle a simulated servo is at"
+            id="gui.simulation.angle"
+            values={{angle: Math.round(useServoAngle(state, now, turning))}}
+        />
+        {turning && turning.isBlocked ? (
+            <div>
+                <FormattedMessage
+                    defaultMessage="Blocked: it is not strong enough to turn on. A real servo gets hot."
+                    description="Warning at a simulated servo that pushes against something and does not get further"
+                    id="gui.simulation.blocked"
+                />
+            </div>
+        ) : null}
+    </span>
 );
-ServoReadout.propTypes = {now: PropTypes.func.isRequired, state: PropTypes.objectOf(PropTypes.any).isRequired};
+ServoReadout.propTypes = {
+    now: PropTypes.func.isRequired,
+    state: PropTypes.objectOf(PropTypes.any).isRequired,
+    turning: PropTypes.shape({angle: PropTypes.number, isBlocked: PropTypes.bool})
+};
 
 const KnobSlider = ({device, state, onSet}) => {
     const intl = useIntl();
@@ -144,10 +159,12 @@ const LedReadout = ({state}) => {
 };
 LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
 
+const nothing = {};
+
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
+const DeviceCard = ({device, module, now, states, turnings = nothing, onClose, onSet}) => {
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const extent = extentOf(MODULES[module]);
@@ -182,6 +199,7 @@ const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
                     name={device.name}
                     now={now}
                     states={states}
+                    turnings={turnings}
                     onSet={onSet}
                 />
             </svg>
@@ -197,6 +215,7 @@ const DeviceCard = ({device, module, now, states, onClose, onSet}) => {
                 {device.is === 'servo' ? <ServoReadout
                     now={now}
                     state={state}
+                    turning={turnings[device.id]}
                 /> : null}
                 {device.is === 'led' ? <LedReadout state={state} /> : null}
             </div>
@@ -210,7 +229,44 @@ DeviceCard.propTypes = {
     /** Closes the card, where it can be closed */
     onClose: PropTypes.func,
     onSet: PropTypes.func.isRequired,
-    states: PropTypes.objectOf(PropTypes.object).isRequired
+    states: PropTypes.objectOf(PropTypes.object).isRequired,
+    turnings: PropTypes.objectOf(PropTypes.object)
+};
+
+/** What is in each goal of the world. */
+const Goals = ({goals, nameOf}) => (
+    <ul
+        className={styles.goals}
+        data-testid="simulation-goals"
+    >
+        {goals.map(({id, use, inside}) => (
+            <li key={id}>
+                {inside.length ? (
+                    <FormattedMessage
+                        defaultMessage="In {goal}: {things}"
+                        description="Over the 3D view: which things are in a goal, such as 'In Goal (1): Ball (1)'"
+                        id="gui.simulation.inGoal"
+                        values={{goal: nameOf(id, use), things: inside.join(', ')}}
+                    />
+                ) : (
+                    <FormattedMessage
+                        defaultMessage="Nothing in {goal}"
+                        description="Over the 3D view: a goal is still empty"
+                        id="gui.simulation.emptyGoal"
+                        values={{goal: nameOf(id, use)}}
+                    />
+                )}
+            </li>
+        ))}
+    </ul>
+);
+Goals.propTypes = {
+    goals: PropTypes.arrayOf(PropTypes.shape({
+        id: PropTypes.string,
+        inside: PropTypes.arrayOf(PropTypes.string),
+        use: PropTypes.string
+    })).isRequired,
+    nameOf: PropTypes.func.isRequired
 };
 
 /** What the simulation leaves out, and what is wrong with the circuit. */
@@ -406,14 +462,18 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onChooseBoard, onIn3d, onPause, onRedo,
-        onRun, onSet, onSpeed, onStop, onUndo, problems, speed, supported, view, world} = props;
+    const {boardName, circuit, isIn3d, isRealtimeMode, missing, now, onAssembly, onBack, onChooseBoard, onIn3d, onPause,
+        onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
     const [open, setOpen] = useState([]);
     const handleIn3d = useCallback(() => onIn3d(!isIn3d), [isIn3d, onIn3d]);
-    const handleBuild = useCallback(() => setIsBuilding(!isBuilding), [isBuilding]);
+    // what is built is the world at the start
+    const handleBuild = useCallback(() => {
+        if (!isBuilding) onBack();
+        setIsBuilding(!isBuilding);
+    }, [isBuilding, onBack]);
     const handleUnavailable = useCallback(() => setHas3d(false), []);
     const handleToggleCard = useCallback(id => {
         setOpen(before => (before.includes(id) ? before.filter(other => other !== id) : before.concat(id)));
@@ -435,6 +495,13 @@ const SimulationTab = props => {
     const parts = circuit.devices.filter(({id}) => !id.startsWith('board/'));
     const things = [board, ...parts];
     const isShownIn3d = isIn3d && has3d;
+    const moved = view.world;
+    const goals = moved ? world.assembly.items.filter(({id}) => moved.goals[id]).map(({id, use}) => ({
+        id,
+        use,
+        inside: world.assembly.items.filter(item => moved.goals[id].includes(item.id))
+            .map(item => world.nameOf(item.id, item.use))
+    })) : [];
     return (
         <div className={styles.simulationTab}>
             <div className={styles.toolbar}>
@@ -515,7 +582,31 @@ const SimulationTab = props => {
                 >
                     <Status view={view} />
                 </span>
+                {isRunning && moved && moved.rate < 1 ? (
+                    <span data-testid="simulation-rate">
+                        <FormattedMessage
+                            defaultMessage="This computer is too slow for all that moves: {rate} of the speed"
+                            description="Beside the simulated time; {rate} is a percentage"
+                            id="gui.simulation.slow"
+                            values={{rate: intl.formatNumber(moved.rate, {style: 'percent'})}}
+                        />
+                    </span>
+                ) : null}
                 <span className={styles.views}>
+                    {moved && !isRunning ? (
+                        <button
+                            className={styles.button}
+                            data-testid="simulation-back"
+                            type="button"
+                            onClick={onBack}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Back to the start"
+                                description="Button that puts everything a program moved in 3D back where it was built"
+                                id="gui.simulation.back"
+                            />
+                        </button>
+                    ) : null}
                     {isShownIn3d ? (
                         <button
                             aria-pressed={isBuilding}
@@ -559,6 +650,7 @@ const SimulationTab = props => {
                         nameOf={world.nameOf}
                         now={now}
                         states={view.states}
+                        world={moved}
                         onChange={onAssembly}
                         onOpen={handleOpenCard}
                         onRedo={onRedo}
@@ -566,6 +658,10 @@ const SimulationTab = props => {
                         onUnavailable={handleUnavailable}
                         onUndo={onUndo}
                     />
+                    {goals.length ? <Goals
+                        goals={goals}
+                        nameOf={world.nameOf}
+                    /> : null}
                     <div className={styles.cards}>
                         {things.filter(({id}) => open.includes(id)).map(device => (
                             <DeviceCard
@@ -574,6 +670,7 @@ const SimulationTab = props => {
                                 module={device.module}
                                 now={now}
                                 states={view.states}
+                                turnings={moved ? moved.turnings : nothing}
                                 onClose={handleToggleCard}
                                 onSet={onSet}
                             />
@@ -603,6 +700,7 @@ const SimulationTab = props => {
                             module={device.module}
                             now={now}
                             states={view.states}
+                            turnings={moved ? moved.turnings : nothing}
                             onSet={onSet}
                         />
                     ))}
@@ -650,6 +748,8 @@ SimulationTab.propTypes = {
     now: PropTypes.func.isRequired,
     /** Something was moved or built: the new assembly */
     onAssembly: PropTypes.func.isRequired,
+    /** Everything goes back where it was built */
+    onBack: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
     onIn3d: PropTypes.func.isRequired,
     onPause: PropTypes.func.isRequired,
@@ -670,7 +770,13 @@ SimulationTab.propTypes = {
         paused: PropTypes.bool,
         states: PropTypes.objectOf(PropTypes.object),
         status: PropTypes.string,
-        text: PropTypes.string
+        text: PropTypes.string,
+        /** Where everything got to, when something can move */
+        world: PropTypes.shape({
+            goals: PropTypes.objectOf(PropTypes.arrayOf(PropTypes.string)),
+            rate: PropTypes.number,
+            turnings: PropTypes.objectOf(PropTypes.object)
+        })
     }).isRequired,
     /** Where everything sits, for the 3D view; not looked at without a circuit */
     world: PropTypes.shape({

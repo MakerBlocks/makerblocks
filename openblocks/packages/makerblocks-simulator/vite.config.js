@@ -12,7 +12,7 @@ export default defineConfig({
     minify: false,
     rolldownOptions: {
       // wasm/ is shipped as it is (see wasm/load.mjs).
-      external: [/\/wasm\/load\.mjs$/, '@makerblocks/boards'],
+      external: [/\/wasm\/load\.mjs$/, '@makerblocks/boards', '@mujoco/mujoco'],
     },
   },
   plugins: [

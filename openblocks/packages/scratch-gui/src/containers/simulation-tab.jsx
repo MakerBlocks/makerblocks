@@ -17,7 +17,7 @@ import {
     i2cAddress,
     loadBundledIndex
 } from '@makerblocks/boards';
-import {MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly} from '@makerblocks/simulator';
+import {MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, modulesWith} from '@makerblocks/simulator';
 
 import pieceName from '../components/simulation-tab/piece-names';
 import SimulationTabComponent from '../components/simulation-tab/simulation-tab.jsx';
@@ -77,7 +77,7 @@ const SimulationTab = props => {
         }, settings);
     }, [manifest, vm, wiring]);
     const things = useMemo(() => {
-        if (!wiring) return {wired: NONE, moduleOf: null, nameOf: null};
+        if (!wiring) return {boxes: {}, wired: NONE, moduleOf: null, nameOf: null};
         const {catalogue} = wiring;
         const parts = wiring.wired.parts.filter(({part}) => catalogue[part] && !UNSEEN_PARTS.has(part));
         const boxes = Object.fromEntries(parts.filter(({part}) => !MODULES[part])
@@ -85,8 +85,9 @@ const SimulationTab = props => {
         const names = Object.fromEntries(parts.map(({id, name, part}) => [id,
             part === manifest.id ? manifest.name : name]));
         return {
+            boxes,
             wired: parts.map(({id, part}) => ({id, use: part})),
-            moduleOf: use => MODULES[use] || boxes[use],
+            moduleOf: modulesWith(boxes),
             nameOf: (id, use) => names[id] || pieceName(intl, use, id.slice(id.indexOf('+') + 1))
         };
     }, [intl, manifest, wiring]);
@@ -103,7 +104,7 @@ const SimulationTab = props => {
     const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
     const [missing, setMissing] = useState(NONE);
     const [refused, setRefused] = useState(null);
-    const {view, speed, now, run, stop, pause, setSpeed, set} = useSimulation();
+    const {view, speed, now, run, stop, goBack, pause, setSpeed, set} = useSimulation();
     const handleRun = useCallback(() => {
         // What stops an upload stops a run: a block whose part has no wire to the board has no pin to use.
         const problems = pinPlanReasons().map(text => translateText(text, intl.locale));
@@ -111,8 +112,15 @@ const SimulationTab = props => {
         if (problems.length) return;
         const drivers = simulationFiles(vm.programDrivers(code));
         setMissing(drivers.missing);
-        run({circuit, program: code, files: drivers.files});
-    }, [circuit, code, intl.locale, run, vm]);
+        run({
+            circuit,
+            program: code,
+            files: drivers.files,
+            world: {assembly: world.assembly, modules: things.boxes}
+        });
+    }, [circuit, code, intl.locale, run, things, vm, world]);
+    // a new part, an undo: what moved was the world before it
+    useEffect(() => goBack, [goBack, world.assembly]);
     // The problems hold until the wiring or the program changes.
     const problems = refused && refused.circuit === circuit && refused.code === code ? refused.problems : NONE;
     return (
@@ -129,6 +137,7 @@ const SimulationTab = props => {
             view={view}
             world={world}
             onAssembly={onAssembly}
+            onBack={goBack}
             onChooseBoard={onChooseBoard}
             onIn3d={setIsIn3d}
             onPause={pause}

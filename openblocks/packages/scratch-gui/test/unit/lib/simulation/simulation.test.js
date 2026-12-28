@@ -34,5 +34,7 @@ describe('the simulator’s page side', () => {
         expect(viewAfter(view, [{is: 'ended', error: 'Oops', reset: false}])).toMatchObject({status: 'ended', error: 'Oops'});
         expect(viewAfter(view, [{is: 'ended', error: null, reset: true}]).status).toBe('reset');
         expect(stopped.states).toEqual({a: {pressed: false}});
+        const world = {is: 'world', poses: {}, turnings: {}, goals: {}, rate: 1};
+        expect(viewAfter(view, [world, {is: 'ended', error: null, reset: false}]).world).toBe(world);
     });
 });

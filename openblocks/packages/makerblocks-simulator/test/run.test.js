@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { servoAngle } from '../src/devices'
-import { circuitWith, gpio, run, volts } from './helpers'
+import { armWorld, circuitWith, gpio, run, volts } from './helpers'
 
 const board = 'from makerblocks import *\n'
 const packs = path.join(import.meta.dirname, '../../makerblocks-boards')
@@ -219,5 +219,54 @@ i2c.writevto(0x3c, (b"\\x40", buf))`
     const crossed = await run(circuitWith([{ ...oled, pins: { ...oled.pins, SCL: gpio(8), SDA: gpio(9) } }]), program)
     expect(crossed.printed).toEqual(['[]'])
     expect(crossed.end.error).toMatch(/OSError: .*ENODEV/)
+  })
+})
+
+describe('a world', () => {
+  const servo = { id: 'servo-1', is: 'servo', pins: { SIG: gpio(6), 'V+': volts(5), GND: volts(0) } }
+  const swing = `from machine import Pin, PWM
+import time
+p = PWM(Pin(6), freq=50, duty_u16=0)
+for angle in (0, 180, 90):
+    p.duty_u16(int((500 + angle * 2000 / 180) * 65535 / 20000))
+    time.sleep(1)
+print(time.ticks_ms() // 1000)`
+  const block = {
+    id: 'block+1',
+    use: 'block.20x60x20',
+    place: { at: [20, 0, -40], turn: [0, 0, 0, 1] },
+  }
+
+  test('its things are pushed by the program', async () => {
+    const { printed, world, end } = await run(circuitWith([servo]), swing, { world: armWorld(block) })
+    expect(end.error).toBe(null)
+    expect(printed).toEqual(['3'])
+    expect(world.turnings['servo-1'].angle).toBeCloseTo(90, 0)
+    const [x, , z] = world.poses['block+1'].at
+    expect(Math.hypot(x - 20, z + 40)).toBeGreaterThan(10)
+    expect(world.poses['base+1'].at).toEqual([0, 0, 0])
+  })
+
+  test('moves with the clock, and is told while it moves', async () => {
+    const seen = []
+    const began = performance.now()
+    await run(circuitWith([servo]), swing, {
+      world: armWorld(block),
+      speed: 4,
+      act: (send, message) => {
+        if (message.is === 'world') seen.push(message)
+      },
+    })
+    expect(performance.now() - began).toBeGreaterThan(700)
+    expect(seen.length).toBeGreaterThan(20)
+    expect(seen.every(({ rate }) => rate === 1)).toBe(true)
+  })
+
+  test('an empty one needs no physics', async () => {
+    const { world, states } = await run(circuitWith([servo]), swing, {
+      world: { assembly: { version: 1, items: [] }, modules: {} },
+    })
+    expect(world).toBe(undefined)
+    expect(states['servo-1'].to).toBe(90)
   })
 })
