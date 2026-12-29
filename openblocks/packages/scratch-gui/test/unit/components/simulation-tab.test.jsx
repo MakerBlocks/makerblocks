@@ -289,6 +289,13 @@ describe('the Simulation tab', () => {
         expect(said('load', {isOn: true, strength: 0.5, why: null}, {isShaking: true})).toContain('Vibrates at 50%');
         expect(said('tilt-switch', {source: 'world', reading: true, why: null})).toContain('Tipped over');
 
+        expect(said('logic', {high: '1Y 3Y', why: null})).toContain('High: 1Y 3Y');
+        expect(said('clocked', {high: '', why: 'power'})).toContain('It 1 does nothing: it has no power.');
+        expect(said('timer', {high: 'OUT', frequency: 5.8304, why: null})).toContain('High: OUT · 5.83 times a second');
+        expect(said('mux', {joined: 'C3', common: 'SIG', why: null}, {common: 'SIG'}))
+            .toContain('SIG is connected to C3');
+        expect(said('comparator', {high: '', why: 'feedback'})).toContain('it is not simulated');
+
         const measures = ['temperature', 'pressure'];
         expect(said('sensing-resistor', null, {measures})).toContain('22°C');
         const sensor = shown('sensing-resistor', {readings: {temperature: 5, pressure: 990}}, {measures});

@@ -142,6 +142,17 @@ const deviceMessages = defineMessages({
         defaultMessage: '{name} does not turn: connect both of its wires to a motor driver.',
         description: 'Note on the Simulation tab about a motor with a wire missing'
     },
+    chipPower: {
+        id: 'gui.simulation.chip.power',
+        defaultMessage: '{name} does nothing: it has no power. Connect its plus pin and its ground pin.',
+        description: 'Note on the Simulation tab about a chip without a supply'
+    },
+    chipFeedback: {
+        id: 'gui.simulation.chip.feedback',
+        defaultMessage: '{name} compares two voltages here. As an amplifier, with its output joined to its minus ' +
+            'input, it is not simulated.',
+        description: 'Note on the Simulation tab about an operational amplifier with feedback'
+    },
     loadPin: {
         id: 'gui.simulation.load.pin',
         defaultMessage: '{name} does nothing: a pin is too weak for it. Use a transistor and a supply of its own.',
@@ -164,11 +175,15 @@ const deviceMessages = defineMessages({
     }
 });
 
+/** The behaviours of chips that only need a supply to work. */
+const CHIPS = ['clocked', 'comparator', 'logic', 'mux', 'timer'];
+
 /** The message for the reason why a sensor, a motor or its driver does nothing. */
 const deviceReason = (is, why) => {
     if (!why) return null;
     if (SENSING.includes(is)) return deviceMessages.sensorPower;
     if (is === 'motor') return why === 'pin' ? deviceMessages.motorPin : deviceMessages.motorUnwired;
+    if (CHIPS.includes(is)) return why === 'feedback' ? deviceMessages.chipFeedback : deviceMessages.chipPower;
     if (is === 'load') return why === 'pin' ? deviceMessages.loadPin : deviceMessages.loadUnwired;
     if (is === 'bridge') return why === 'power' ? deviceMessages.driverPower : deviceMessages.driverAsleep;
     return null;

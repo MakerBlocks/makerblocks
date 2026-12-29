@@ -47,6 +47,7 @@ export function makeTransistor(spec: DeviceSpec, wires: Wires): Device {
     get state() {
       return state()
     },
+    isSwitch: true,
     links: (at) => [
       { a: plus, b: minus, ohms: JUNCTION.ohms, drop: JUNCTION.volts },
       ...(isOpen(at) ? [{ a: from, b: to, ohms: JUNCTION.on }] : []),
@@ -70,6 +71,7 @@ export function makeMosfet(_spec: DeviceSpec, wires: Wires): Device {
     get state() {
       return state()
     },
+    isSwitch: true,
     links: (at) => [
       { a: 'S', b: 'D', ohms: JUNCTION.ohms, drop: MOSFET.diode },
       ...(isOpen(at) ? [{ a: 'D', b: 'S', ohms: MOSFET.ohms }] : []),
@@ -118,6 +120,7 @@ export function makeOptocoupler(_spec: DeviceSpec, wires: Wires): Device {
     get state() {
       return state()
     },
+    isSwitch: true,
     links: (at) => [
       { a: 'A', b: 'K', ohms: COUPLER.ohms, drop: COUPLER.volts },
       ...(isLit(at) ? [{ a: 'C', b: 'E', ohms: 100, drop: 0.1 }] : []),
@@ -141,6 +144,7 @@ export function makeRelay(_spec: DeviceSpec, wires: Wires): Device {
     get state() {
       return state()
     },
+    isSwitch: true,
     links: (at) => {
       const isOn = across(at, 'V+', 'GND') >= RELAY.least && across(at, 'IN', 'GND') > RELAY.high
       return [{ a: 'COM', b: isOn ? 'NO' : 'NC', ohms: 0 }]

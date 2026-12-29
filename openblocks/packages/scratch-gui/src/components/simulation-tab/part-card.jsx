@@ -54,7 +54,32 @@ const messages = defineMessages({
     atRest: {
         id: 'gui.simulation.part.atRest',
         defaultMessage: 'What it does to a changing voltage is not simulated.',
-        description: 'Note at a simulated capacitor or coil'
+        description: 'Note at a simulated coil'
+    },
+    atRestCapacitor: {
+        id: 'gui.simulation.part.atRestCapacitor',
+        defaultMessage: 'It sets the time of a 555 timer. What else it does to a changing voltage is not simulated.',
+        description: 'Note at a simulated capacitor'
+    },
+    high: {
+        id: 'gui.simulation.part.high',
+        defaultMessage: 'High: {pins}',
+        description: 'The outputs of a simulated chip that are high, such as "High: QA QC"'
+    },
+    allLow: {
+        id: 'gui.simulation.part.allLow',
+        defaultMessage: 'No output is high',
+        description: 'What a simulated logic chip gives'
+    },
+    noChannel: {
+        id: 'gui.simulation.part.noChannel',
+        defaultMessage: 'No channel is connected',
+        description: 'A simulated multiplexer is switched off'
+    },
+    frequency: {
+        id: 'gui.simulation.part.frequency',
+        defaultMessage: '{frequency} times a second',
+        description: 'How often a simulated 555 timer switches its output on and off'
     },
     around: {
         id: 'gui.simulation.part.around',
@@ -184,7 +209,9 @@ QuantitySliders.propTypes = {
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
 
-const joined = (intl, other) => intl.formatMessage(messages.joined, {one: 'COM', other});
+const joined = (intl, other, one = 'COM') => intl.formatMessage(messages.joined, {one, other});
+const outputs = (intl, {high}) => (high ? intl.formatMessage(messages.high, {pins: high}) :
+    intl.formatMessage(messages.allLow));
 const conducts = (intl, {isOn}) => intl.formatMessage(isOn ? messages.conducts : messages.conductsNot);
 
 /** For each basic part with something to say: what it does now. */
@@ -199,7 +226,18 @@ const DOES = {
     'regulator': (intl, {volts}) => (typeof volts === 'number' ?
         intl.formatMessage(messages.gives, {volts: intl.formatNumber(volts, {maximumFractionDigits: 2})}) :
         intl.formatMessage(messages.givesNothing)),
-    'at-rest': intl => intl.formatMessage(messages.atRest)
+    'at-rest': (intl, state, {isOpen}) => intl.formatMessage(isOpen ? messages.atRestCapacitor : messages.atRest),
+    'logic': outputs,
+    'clocked': outputs,
+    'comparator': outputs,
+    'timer': (intl, state) => [
+        outputs(intl, state),
+        state.frequency ? intl.formatMessage(messages.frequency, {
+            frequency: intl.formatNumber(state.frequency, {maximumSignificantDigits: 3})
+        }) : null
+    ].filter(Boolean).join(' · '),
+    'mux': (intl, state, {common}) => (state.joined ? joined(intl, state.joined, common) :
+        intl.formatMessage(messages.noChannel))
 };
 
 /** The behaviours that this readout is for. */

@@ -236,20 +236,27 @@ class SoftI2C(I2C):
 
 
 class SPI:
-    """What is written arrives; nothing answers, so that a read gives zeros."""
+    """What is written arrives; where nothing answers, a read gives zeros."""
 
     MSB = 0
     LSB = 1
 
     def __init__(self, id, baudrate=1000000, polarity=0, phase=0, bits=8, firstbit=MSB, sck=None, mosi=None, miso=None):
         self._pins = [-1, -1]
-        self.init(sck=sck, mosi=mosi)
+        self._miso = -1
+        self.init(sck=sck, mosi=mosi, miso=miso)
 
-    def init(self, baudrate=None, sck=None, mosi=None, **kwargs):
+    def init(self, baudrate=None, sck=None, mosi=None, miso=None, **kwargs):
         if sck is not None:
             self._pins[0] = _gpio(sck)
         if mosi is not None:
             self._pins[1] = _gpio(mosi)
+        if miso is not None:
+            self._miso = _gpio(miso)
+
+    def _transfer(self, data):
+        heard = _sim.spi_transfer(*self._pins, self._miso, hexlify(data).decode())
+        return None if heard is None else unhexlify(heard)
 
     def deinit(self):
         pass
@@ -261,21 +268,23 @@ class SPI:
             _sim.spi_write(*self._pins, hexlify(buf).decode())
 
     def read(self, nbytes, write=0):
-        return bytes(nbytes)
+        return self._transfer(bytes([write]) * nbytes) or bytes(nbytes)
 
     def readinto(self, buf, write=0):
-        buf[:] = bytes(len(buf))
+        buf[:] = self.read(len(buf), write)
 
     def write_readinto(self, write_buf, read_buf):
-        self.write(write_buf)
-        self.readinto(read_buf)
+        heard = self._transfer(write_buf)
+        if heard is None:
+            self.write(write_buf)
+        read_buf[:] = heard or bytes(len(read_buf))
 
 
 class SoftSPI(SPI):
     def __init__(self, baudrate=500000, *, polarity=0, phase=0, bits=8, firstbit=SPI.MSB, sck=None, mosi=None, miso=None):
         if not all(isinstance(pin, Pin) for pin in (sck, mosi, miso)):
             raise ValueError("invalid pin")
-        SPI.__init__(self, -1, sck=sck, mosi=mosi)
+        SPI.__init__(self, -1, sck=sck, mosi=mosi, miso=miso)
 
 
 class Timer:

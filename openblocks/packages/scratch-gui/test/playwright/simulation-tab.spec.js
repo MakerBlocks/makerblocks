@@ -128,7 +128,7 @@ test.describe('MakerBlocks: the Simulation tab', () => {
             '    sleep(20)'
         ].join('\n'));
         await expect(device(page, 'servo-1')).toBeVisible();
-        await expect(page.getByText('Not simulated yet: Relay 1.')).toBeVisible();
+        await expect(device(page, 'relay-1')).toContainText('COM is connected to NC');
         // on a small screen the parts scroll, the buttons stay
         await page.setViewportSize({width: 1024, height: 600});
         await device(page, 'led-1').scrollIntoViewIfNeeded();

@@ -100,6 +100,13 @@ export class Machine {
       sound,
       ears,
     }
+    const list = circuit.nets ?? netlistOf(circuit.devices, circuit.pulls)
+    const capacitors = circuit.devices
+      .filter(({ is, settings }) => is === 'at-rest' && settings.isOpen === true)
+      .map(({ id, settings }) => ({
+        nets: Object.values(list.pins[id] ?? {}),
+        picofarads: Number(settings.capacitance),
+      }))
     for (const spec of circuit.devices) {
       const { id, pins } = spec
       const wires: Wires = {
@@ -107,6 +114,13 @@ export class Machine {
         at: (pin) => (electric ? electric.at(id, pin) : this.#volts(pins[pin] ?? null)),
         phases: () => electric?.phases(id) ?? [],
         frequency: () => electric?.frequency(id) ?? null,
+        isJoined: (pin, other) => electric?.isJoined(id, pin, other) ?? false,
+        sourceAt: (pin) => electric?.sourceAt(id, pin) ?? null,
+        capacitance: (pin) =>
+          capacitors.reduce(
+            (sum, { nets, picofarads }) => sum + (nets.includes(list.pins[id]?.[pin]) ? picofarads : 0),
+            0,
+          ),
         around: () => electric?.gpiosAround(id) ?? [],
         isWired: (pin) => (electric ? electric.isWired(id, pin) : Boolean(pins[pin])),
         isPowered: () => {
@@ -123,11 +137,10 @@ export class Machine {
         if (!others.includes(device)) this.#wiredTo.set(reach.gpio, [...others, device])
       }
     }
-    const nets = circuit.nets ?? netlistOf(circuit.devices, circuit.pulls)
     const outs = []
     const members = []
     for (const [id, device] of this.#devices) {
-      for (const [pin, net] of Object.entries(nets.pins[id] ?? {}))
+      for (const [pin, net] of Object.entries(list.pins[id] ?? {}))
         if (device.volts && net !== undefined) outs.push({ net, device: id, pin })
       if (device.links) {
         members.push({
@@ -135,16 +148,19 @@ export class Machine {
           links: (at: VoltsAt, isHigh: boolean) => device.links?.(at, isHigh) ?? [],
           pulse: () => device.pulse?.() ?? null,
           isLive: device.isLive,
+          isSwitch: device.isSwitch,
         })
       }
       if (device.noticed) this.#noticing.push(device)
     }
-    electric = new Electric({ ...nets, outs: [...nets.outs, ...outs] }, members, {
+    electric = new Electric({ ...list, outs: [...list.outs, ...outs] }, members, {
       pinOf: (gpio) => this.#pins.get(gpio),
       outOf: (device, pin) => this.#devices.get(device)?.volts?.(pin) ?? null,
       now: () => this.clock.now(),
     })
     this.#electric = electric
+    // a circuit runs from the start, whether the program does anything with its pins or not
+    this.#settle()
   }
 
   /**
@@ -275,14 +291,54 @@ export class Machine {
     return this.#electric.input(gpio)
   }
 
-  // When a device next changes a pin by itself, if the program watches any.
+  // When a device next changes a pin by itself, if the program watches any or others see it.
   #deviceDue(): number {
-    if (!Array.from(this.#pins.values()).some(({ watched }) => watched)) return Infinity
-    return Math.min(...Array.from(this.#devices.values(), (device) => device.due?.() ?? Infinity))
+    const isWatching = Array.from(this.#pins.values()).some(({ watched }) => watched)
+    return Math.min(
+      ...Array.from(this.#devices.values(), (device) =>
+        isWatching || device.isWaking?.() ? (device.due?.() ?? Infinity) : Infinity,
+      ),
+    )
+  }
+
+  // What the board sends to a chip with a clock, bit by bit; what it hears meanwhile.
+  #shift(sck: number, mosi: number, miso: number, bytes: Uint8Array): Uint8Array {
+    const put = (gpio: number, level: 0 | 1) => {
+      if (gpio < 0) return
+      const pin = this.#pin(gpio)
+      if (pin.output && pin.level === level) return
+      Object.assign(pin, { output: true, level })
+      this.#drive(gpio)
+    }
+    return bytes.map((byte) => {
+      let heard = 0
+      for (let bit = 7; bit >= 0; bit--) {
+        put(mosi, ((byte >> bit) & 1) as 0 | 1)
+        if (miso >= 0) heard |= ((this.#electric.level(miso) ?? 0) > 1.65 ? 1 : 0) << bit
+        put(sck, 1)
+        put(sck, 0)
+      }
+      return heard
+    })
+  }
+
+  #hasClock(sck: number): boolean {
+    return this.#electric.devicesAround(sck).some((id) => this.#devices.get(id)?.isClocked)
+  }
+
+  // Bytes for whatever is on an SPI bus.
+  #send(sck: number, mosi: number, bytes: () => Uint8Array): void {
+    const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
+    const isShifted = this.#hasClock(sck)
+    if (on.length === 0 && !isShifted) return
+    const sent = bytes()
+    for (const { spi } of on) spi?.write(sent)
+    if (isShifted) this.#shift(sck, mosi, -1, sent)
   }
 
   /** Let the devices act on what changed, and those that wait for them after them. */
   #settle(): void {
+    this.#electric.keepUp()
     if (this.#noticing.length === 0) return
     for (let round = 0; round < CHAIN; round++) {
       const actions = this.#noticing.map((device) => device.noticed?.()).filter((act) => typeof act === 'function')
@@ -307,7 +363,7 @@ export class Machine {
     }
     for (const [gpio, pin] of this.#pins) {
       if (!pin.watched) continue
-      const volts = this.#input(gpio)
+      const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
       if (volts === null) continue
       const level = volts > 1.65 ? 1 : 0
       if (pin.seen !== null && level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
@@ -389,11 +445,18 @@ export class Machine {
       for (const device of this.#wiredTo.get(gpio) ?? []) device.pixels?.(gpio, perLight, bytes)
     },
     spi_write: (sck: number, mosi: number, hex: string) => {
-      const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
-      if (on.length === 0) return
-      const bytes = fromHex(hex)
-      for (const { spi } of on) spi?.write(bytes)
+      this.#send(sck, mosi, () => fromHex(hex))
     },
+    /**
+     * Writes and reads at the same time.
+     * @param sck - the clock pin
+     * @param mosi - the data pin of the board
+     * @param miso - that of the chip
+     * @param hex - what is written
+     * @returns what is read; null when nothing answers
+     */
+    spi_transfer: (sck: number, mosi: number, miso: number, hex: string): string | null =>
+      this.#hasClock(sck) ? toHex(this.#shift(sck, mosi, miso, fromHex(hex))) : null,
     /**
      * As `spi_write`, for the large pieces of a picture.
      * @param sck - the clock pin
@@ -403,11 +466,11 @@ export class Machine {
      * @param isSwapped - whether the two bytes of each 16 bits change places on the way
      */
     spi_send: (sck: number, mosi: number, address: number, count: number, isSwapped: boolean) => {
-      const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
-      if (on.length === 0) return
-      const bytes = this.heap.bytes().slice(address, address + count)
-      if (isSwapped) for (let i = 1; i < count; i += 2) [bytes[i - 1], bytes[i]] = [bytes[i], bytes[i - 1]]
-      for (const { spi } of on) spi?.write(bytes)
+      this.#send(sck, mosi, () => {
+        const bytes = this.heap.bytes().slice(address, address + count)
+        if (isSwapped) for (let i = 1; i < count; i += 2) [bytes[i - 1], bytes[i]] = [bytes[i], bytes[i - 1]]
+        return bytes
+      })
     },
     i2c_scan: (scl: number, sda: number): string => {
       for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
@@ -443,11 +506,12 @@ export class Machine {
       if (this.#physics) return !this.#physics.isAtRest && this.clock.now() - this.#overAt < LAST
       return Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true)
     },
-    // whether something goes on without the program: a timer, a sound, or a pin it watches
+    // whether something goes on without the program: a timer, a sound, a circuit that runs by itself, or a pin it watches
     listening: (): boolean =>
       !this.resetAsked &&
       (Array.from(this.#timers.keys()).some((id) => !this.#background.has(id)) ||
         this.sound.isPlaying() ||
+        Array.from(this.#devices.values()).some((device) => device.isWaking?.() && device.due?.() !== Infinity) ||
         Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 

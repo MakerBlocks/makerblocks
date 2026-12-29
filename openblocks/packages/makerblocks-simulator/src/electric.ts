@@ -51,6 +51,8 @@ interface Member {
   pulse?: () => Pulse | null
   /** Its links change by themselves, with the time. */
   isLive?: boolean
+  /** Its links depend on the voltages. */
+  isSwitch?: boolean
 }
 
 /** A pulse train and what makes it: a pin of the board, or a device. */
@@ -84,6 +86,8 @@ const OUTPUT = 0.1
 const LEAK = 1e7
 /** Rounds until everything that switches has found its state. */
 const ROUNDS = 60
+/** How hard a net is pulled at to see how it gives way, in ohms. */
+const PROBE = 1e5
 /** Pulse trains in one group that are followed; more count as their average. */
 const PULSES = 3
 
@@ -164,8 +168,12 @@ export class Electric {
   readonly #pinOf: (gpio: number) => PinDrive | undefined
   readonly #outOf: (device: string, pin: string) => number | null
   readonly #now: () => number
+  /** The groups with switches in them. */
+  readonly #switching = new Set<Group>()
   /** Counts the changes. */
   #version = 0
+  /** What pulls at a net to see how it gives way. */
+  #probe: Element | null = null
 
   /**
    * @param list - what is joined
@@ -242,6 +250,7 @@ export class Electric {
       this.#groups.set(net, group)
     }
     for (const group of this.#groups.values()) {
+      if (group.members.some(({ isSwitch }) => isSwitch)) this.#switching.add(group)
       if (group.rows.length === 0) group.rows = new Float64Array(group.nets.size * (group.nets.size + 1))
     }
     for (const [id, pins = {}] of Object.entries(list.pins)) {
@@ -270,6 +279,11 @@ export class Electric {
   changed(): void {
     this.#version++
     for (const group of this.#groups.values()) group.solved = null
+  }
+
+  /** Work out what has switches in it: what it remembers comes from every change, not only from those that somebody asks about. */
+  keepUp(): void {
+    for (const group of this.#switching) this.#solve(group)
   }
 
   /**
@@ -334,6 +348,62 @@ export class Electric {
       ...Object.values(this.#list.pins).flatMap(namesIn),
     ]
     return ends.filter((end) => end === net).length > 1
+  }
+
+  /**
+   * Whether two pins of a device are joined, directly or by resistors.
+   * @param device - its id
+   * @param pin - one of them
+   * @param other - the pin it may be joined to
+   * @returns not by way of a supply
+   */
+  isJoined(device: string, pin: string, other: string): boolean {
+    const { [pin]: from, [other]: to } = this.#list.pins[device] ?? {}
+    if (from === undefined || to === undefined) return false
+    const seen = new Set([from])
+    for (const net of seen) {
+      if (net === to) return true
+      if (Object.hasOwn(this.#list.rails, net)) continue
+      for (const { a, b } of this.#list.resistors) {
+        if (a === net) seen.add(b)
+        else if (b === net) seen.add(a)
+      }
+    }
+    return false
+  }
+
+  /**
+   * What the circuit is to a pin: a voltage behind a resistance (Thévenin).
+   * @param device - its id
+   * @param pin - the name of its pin
+   * @returns null where nothing gives it a voltage
+   */
+  sourceAt(device: string, pin: string): { volts: number; ohms: number } | null {
+    const end = this.#ends.get(device)?.[pin]
+    const net = this.#list.pins[device]?.[pin]
+    const group = net === undefined ? undefined : this.#groups.get(net)
+    if (!end || !group || !('net' in end)) return null
+    const ask = (): number | null => {
+      const volts = voltsAt(end, this.#settle(group, [], 0))
+      group.soFar = null
+      return volts
+    }
+    const volts = ask()
+    if (volts === null) return null
+    this.#probe = { a: end, b: GROUND, ohms: PROBE, drop: volts + 1, isOpen: false }
+    const moved = (ask() ?? volts) - volts
+    this.#probe = null
+    group.solved = null
+    return { volts, ohms: moved >= 1 ? Infinity : (PROBE * moved) / (1 - moved) }
+  }
+
+  /**
+   * The devices that have to do with a pin of the board.
+   * @param gpio - its number
+   * @returns their ids
+   */
+  devicesAround(gpio: number): string[] {
+    return this.#groups.get(this.#list.gpios[gpio])?.members.map(({ id }) => id) ?? []
   }
 
   /**
@@ -410,6 +480,7 @@ export class Electric {
       drop: 0,
       isOpen: false,
     }))
+    if (this.#probe) given.push(this.#probe)
     for (const gpio of group.gpios) {
       const pin = this.#pinOf(gpio)
       if (!pin) continue

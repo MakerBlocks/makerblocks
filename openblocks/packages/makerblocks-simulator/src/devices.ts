@@ -17,6 +17,7 @@ import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
+import { makeClocked, makeComparator, makeLogic, makeMux } from './logic'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { makePowerChip } from './power-chip'
@@ -35,6 +36,7 @@ import {
 import { makeSh1106 } from './sh1106'
 import { makeAmplifier, makeSounder, type Sounds } from './sound'
 import { makeTilt } from './tilt'
+import { makeTimer } from './timer'
 import { makeTouch } from './touch'
 import type { DeviceSpec, DeviceState, Reach } from './types'
 import type { Vector } from './vectors'
@@ -60,6 +62,12 @@ export interface Wires {
   isWired(pin: string): boolean
   /** Whether there are at least 2.7 V between V+ and GND; always, for one without supply pins (on the board). */
   isPowered(): boolean
+  /** Whether two of its pins are on one net, or joined by resistors only. */
+  isJoined(pin: string, other: string): boolean
+  /** What the circuit gives one of its pins: the voltage without a load, and the resistance it comes through; null for nothing. */
+  sourceAt(pin: string): { volts: number; ohms: number } | null
+  /** The capacitors from one of its pins to a supply, in picofarads. */
+  capacitance(pin: string): number
   /** What the board plays. */
   readonly sound: Sounds
   /** Its microphones. */
@@ -91,12 +99,18 @@ export interface Device {
    * @returns what it does about it, once every device has seen the change
    */
   noticed?(): (() => void) | null
+  /** Its links depend on the voltages at its pins: with others it may remember something, so that no change is to be left out. */
+  isSwitch?: boolean
+  /** It acts at the edges of a clock: what goes over a bus reaches it bit by bit. */
+  isClocked?: boolean
   /** Its links change by themselves, with the time or what is around it. */
   isLive?: boolean
   /** The voltage it gives one of its pins, by the name its behaviour gives it; null where it leaves it alone. */
   volts?(pin: string): number | null
   /** When the level it puts on a pin changes next by itself, in simulated milliseconds; Infinity when it does not. */
   due?(): number
+  /** Others see that change also when the program watches no pin: the program's sleep is interrupted for it. */
+  isWaking?(): boolean
   /** The change of a pin that was due, once: also one that is over already when the board comes to look. */
   takeEdge?(): { gpio: number; level: 0 | 1 }
   /** Things in the world moved: for a sensor that notices movement also while nobody asks it. */
@@ -379,6 +393,11 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   levers: makeLevers,
   load: makeLoad,
   digits: makeDigits,
+  logic: makeLogic,
+  clocked: makeClocked,
+  mux: makeMux,
+  comparator: makeComparator,
+  timer: makeTimer,
   'sensing-resistor': makeSensingResistor,
   'tilt-switch': makeTiltSwitch,
   'rgb-led': makeRgbLed,
