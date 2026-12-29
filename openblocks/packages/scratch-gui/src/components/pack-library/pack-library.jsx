@@ -74,6 +74,7 @@ const PackLibraryComponent = props => (
                     removable={item.removable}
                     requires={item.requires}
                     url={item.url}
+                    onChoosePart={props.onChoosePart}
                     onRemove={props.onRemovePack}
                     onSelect={props.onItemSelected}
                 />
@@ -97,6 +98,7 @@ PackLibraryComponent.propTypes = {
     loaded: PropTypes.bool,
     notice: PropTypes.node,
     onAddFromUrl: PropTypes.func.isRequired,
+    onChoosePart: PropTypes.func,
     onItemSelected: PropTypes.func.isRequired,
     onRemovePack: PropTypes.func,
     onRequestClose: PropTypes.func.isRequired

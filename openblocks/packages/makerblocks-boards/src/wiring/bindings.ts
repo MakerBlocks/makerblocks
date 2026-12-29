@@ -155,7 +155,8 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
 
   const packs: string[] = []
   for (const instance of diagram.parts) {
-    const pack = catalogue[instance.part]?.pack
+    // an imported extension works the part with blocks of its own
+    const pack = instance.extension ? null : catalogue[instance.part]?.pack
     if (pack && !packs.includes(pack)) packs.push(pack)
   }
   return { board: board?.id ?? null, pins, buses: [...buses.values()], packs }

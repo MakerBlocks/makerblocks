@@ -640,7 +640,8 @@ export class Machine {
     },
     i2c_scan: (scl: number, sda: number): string => {
       for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
-      const found = new Set(this.#chipsOn(scl, sda).map(({ address }) => address))
+      const chips = this.#chipsOn(scl, sda).filter(({ isAnywhere }) => !isAnywhere)
+      const found = new Set(chips.map(({ address }) => address))
       return Array.from(found)
         .sort((a, b) => a - b)
         .join(' ')
@@ -724,7 +725,8 @@ export class Machine {
   }
 
   #onBus(scl: number, sda: number, address: number): I2cChip | undefined {
-    const found = this.#chipsOn(scl, sda).find((chip) => chip.address === address)
+    const chips = this.#chipsOn(scl, sda)
+    const found = chips.find((chip) => chip.address === address) ?? chips.find(({ isAnywhere }) => isAnywhere)
     for (const device of this.#devices.values()) device.busUsed?.(scl, sda, found ? null : address)
     return found
   }

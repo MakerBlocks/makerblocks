@@ -5,6 +5,7 @@ import classNames from 'classnames';
 
 import {featureGlyphDataUrl} from '@makerblocks/boards';
 import {KEY} from '../../lib/navigation-keys.js';
+import {partMessages} from './part-choice-window.jsx';
 import {translateText} from '../../lib/makerblocks-l10n';
 
 import styles from './pack-library.css';
@@ -42,13 +43,13 @@ const messages = defineMessages({
 /*
  * One card of the pack library: icon, name, description, the requirements, a capability badge (✓ / ? / ✗ with
  * its reasons as the title), an "imported, not checked" badge on a draft imported from MakeCode and, for packs
- * added this session, an "Added" label and a Remove control.
+ * added this session, an "Added" label and a Remove control. An added draft also offers to choose its part.
  * @param {object} props - see propTypes.
  * @returns {React.ReactElement} the card.
  */
 const PackLibraryItem = props => {
-    const {added, capability, description, draft, iconURL, id, name, native, onRemove, onSelect, placeholder,
-        removable, requires, url} = props;
+    const {added, capability, description, draft, iconURL, id, name, native, onChoosePart, onRemove, onSelect,
+        placeholder, removable, requires, url} = props;
     // A bundled pack's name and description are texts of the language pack.
     const intl = useIntl();
 
@@ -70,6 +71,15 @@ const PackLibraryItem = props => {
     const handleRemoveKeyDown = useCallback(e => {
         if (e.key === KEY.ENTER || e.key === KEY.SPACE) handleRemove(e);
     }, [handleRemove]);
+
+    const handleChoosePart = useCallback(e => {
+        e.preventDefault();
+        e.stopPropagation();
+        onChoosePart(id);
+    }, [id, onChoosePart]);
+    const handleChoosePartKeyDown = useCallback(e => {
+        if (e.key === KEY.ENTER || e.key === KEY.SPACE) handleChoosePart(e);
+    }, [handleChoosePart]);
 
     const state = capability ? capability.state : 'unknown';
     const reasons = capability && capability.reasons ?
@@ -210,6 +220,18 @@ const PackLibraryItem = props => {
                         )}
                     </div>
                 ) : null}
+                {draft && added && !placeholder && onChoosePart ? (
+                    <span
+                        className={styles.partButton}
+                        data-choose-part={id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={handleChoosePart}
+                        onKeyDown={handleChoosePartKeyDown}
+                    >
+                        <FormattedMessage {...partMessages.choose} />
+                    </span>
+                ) : null}
             </div>
         </button>
     );
@@ -225,6 +247,8 @@ PackLibraryItem.propTypes = {
     name: PropTypes.string.isRequired,
     /** Blocks that run the extension's C++: built for a firmware ABI, or not built. */
     native: PropTypes.shape({abi: PropTypes.number, built: PropTypes.bool, esp: PropTypes.bool}),
+    /** Chooses the part an imported extension works; absent without a board. */
+    onChoosePart: PropTypes.func,
     onRemove: PropTypes.func,
     onSelect: PropTypes.func.isRequired,
     placeholder: PropTypes.shape({reason: PropTypes.string, tooltip: PropTypes.string}),

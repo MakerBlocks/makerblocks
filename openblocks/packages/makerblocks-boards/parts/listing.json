@@ -24838,6 +24838,47 @@
       "routes": []
     },
     {
+      "id": "plain-block",
+      "name": "Plain block",
+      "title": "Block in place of any other module",
+      "description": "Stands for a module that is not in the list: a supply, an I2C bus and four signals. In the simulation it takes everything and answers 0.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/plain-block/part.yaml"
+      },
+      "category": "other",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [],
+      "status": "ready",
+      "part": "plain-block",
+      "boards": {
+        "bbc-microbit": "yes",
+        "esp32": "yes"
+      },
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "plain-block",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/plain-block"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "plenbit",
       "name": "Plenbit",
       "title": "Small humanoid robot",

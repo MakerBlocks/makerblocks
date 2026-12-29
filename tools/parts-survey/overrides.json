@@ -272,6 +272,9 @@
       "title": "Optocoupler",
       "pinLevel": true
     },
+    "plain-block": {
+      "title": "Block in place of any other module"
+    },
     "pcf8574-module": {
       "chips": [
         "PCF8574",

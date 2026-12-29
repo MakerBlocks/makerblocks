@@ -354,6 +354,8 @@ describe('the Simulation tab', () => {
         expect(said('mux', {joined: 'C3', common: 'SIG', why: null}, {common: 'SIG'}))
             .toContain('SIG is connected to C3');
         expect(said('comparator', {high: '', why: 'feedback'})).toContain('it is not simulated');
+        expect(said('plain-block', {asked: true, why: 'plain'})).toContain('all its readings are 0');
+        expect(said('plain-block', {asked: false, why: 'power'})).toContain('it has no power');
 
         const measures = ['temperature', 'pressure'];
         expect(said('sensing-resistor', null, {measures})).toContain('22°C');

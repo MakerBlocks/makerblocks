@@ -17,6 +17,7 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import {ActionButton, BoardStep, FlashStages, FoldOut, Verdict} from '../connection-modal/board-steps.jsx';
 import boardStyles from '../connection-modal/connection-modal.css';
 import MakeCodeReport from './makecode-report.jsx';
+import {partMessages} from './part-choice-window.jsx';
 import styles from './makecode-import-window.css';
 
 const messages = defineMessages({
@@ -345,7 +346,9 @@ SourcePanel.propTypes = {
  * @returns {React.ReactElement} the window
  */
 const MakeCodeImportWindow = props => {
-    const {error, extension, onCancel, onClose, onRetry, phase, progress, request, result, stage} = props;
+    const {
+        error, extension, onCancel, onChoosePart, onClose, onRetry, phase, progress, request, result, stage
+    } = props;
     const intl = useIntl();
     const name = request.name || request.repo;
     const failed = phase === 'failed';
@@ -374,13 +377,25 @@ const MakeCodeImportWindow = props => {
         );
     } else if (done) {
         footer = (
-            <ActionButton
-                testId="makecode-import-close"
-                variant="primary"
-                onClick={onClose}
-            >
-                {intl.formatMessage(messages.close)}
-            </ActionButton>
+            <React.Fragment>
+                <ActionButton
+                    left={!!onChoosePart}
+                    testId="makecode-import-close"
+                    variant={onChoosePart ? 'secondary' : 'primary'}
+                    onClick={onClose}
+                >
+                    {intl.formatMessage(messages.close)}
+                </ActionButton>
+                {onChoosePart ? (
+                    <ActionButton
+                        testId="makecode-import-part"
+                        variant="primary"
+                        onClick={onChoosePart}
+                    >
+                        {intl.formatMessage(partMessages.choose)}
+                    </ActionButton>
+                ) : null}
+            </React.Fragment>
         );
     } else {
         footer = (
@@ -509,6 +524,8 @@ MakeCodeImportWindow.propTypes = {
     /** The extension's name and version from its pxt.json, once read. */
     extension: PropTypes.shape({name: PropTypes.string, version: PropTypes.string}),
     onCancel: PropTypes.func.isRequired,
+    /** Goes on to the part the extension works; absent without a board. */
+    onChoosePart: PropTypes.func,
     onClose: PropTypes.func.isRequired,
     onRetry: PropTypes.func.isRequired,
     phase: PropTypes.oneOf(['running', 'done', 'failed']).isRequired,

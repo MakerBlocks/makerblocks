@@ -101,6 +101,7 @@ describe('bundled parts', () => {
       'pcf8574-module',
       'photoresistor',
       'pir-motion-sensor',
+      'plain-block',
       'pnp-transistor-cbe',
       'pnp-transistor-ebc',
       'potentiometer',

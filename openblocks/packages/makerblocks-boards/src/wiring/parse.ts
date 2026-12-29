@@ -1034,6 +1034,7 @@ const DIAGRAM_PART_KEYS = [
   'config',
   'functions',
   'block',
+  'extension',
 ]
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
@@ -1093,6 +1094,8 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
     const block = c.string(`${path}.block`, p.block, false)
     if (block !== null) part.block = block
+    const extension = c.string(`${path}.extension`, p.extension, false, KEBAB_ID, 'expected a pack id')
+    if (extension !== null) part.extension = extension
     diagram.parts.push(part)
   })
   const wireIds = new Set<string>()

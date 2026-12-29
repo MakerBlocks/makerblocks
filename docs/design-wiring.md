@@ -467,6 +467,10 @@ checker refuses a wire from it to a pin of the board; behind a level shifter or 
 is wired to straight, so the block's ECHO argument has to be set by hand, and setting it draws a straight wire as well,
 which the checker then reports and which has to be deleted.
 
+**A part an imported extension works** carries that pack's id (`extension` in the diagram) and has no link: the part's own
+pack is not loaded for it, no setup block stands for it, and pin menus offer its pins to the extension's blocks
+(`lib/wiring/extension-part.js`).
+
 **A motor driver has no link.** `set up motor [N] on pins [A] [B]` (pack `drv-dc-motor`) sets up one motor, and a
 DRV8833, L298N, L293D or TB6612 drives two: a placed part belongs to one setup block, so the second motor's block would
 place a second driver. The driver parts name no pack either: a part's pins are offered in its own pack's menus only, and

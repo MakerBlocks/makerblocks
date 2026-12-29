@@ -243,6 +243,11 @@ const deviceMessages = defineMessages({
         defaultMessage: '{name} is switched off: connect PWR to 3V3, or to a pin that the program sets high.',
         description: 'Note on the Simulation tab about an e-paper driver board; PWR and 3V3 are pin names'
     },
+    plainBlock: {
+        id: 'gui.simulation.plainBlock',
+        defaultMessage: '{name} is only a block here: all its readings are 0.',
+        description: 'Note on the Simulation tab: a block in place of a module the simulator does not know was read'
+    },
     loadPin: {
         id: 'gui.simulation.load.pin',
         defaultMessage: '{name} does nothing: a pin is too weak for it. Use a transistor and a supply of its own.',
@@ -268,7 +273,7 @@ const deviceMessages = defineMessages({
 /** The behaviours of chips that only need a supply to work. */
 const CHIPS = [
     'backpack', 'bus-switch', 'clock-chip', 'clock-display', 'clocked', 'comparator', 'expander', 'infrared-receiver',
-    'logic', 'matrix', 'mux', 'paper', 'sd-card', 'serial-radio', 'stepper', 'timer', 'touch-pad'
+    'logic', 'matrix', 'mux', 'paper', 'plain-block', 'sd-card', 'serial-radio', 'stepper', 'timer', 'touch-pad'
 ];
 /** The sensors that measure what the person sets. */
 const MEASURING = ['climate', 'current-sensor', 'dht', 'gauge', 'thermometer'];
@@ -279,6 +284,7 @@ const deviceReason = (is, why) => {
     if (why === 'baud') return deviceMessages.baud;
     if (why === 'panel') return deviceMessages.paperPanel;
     if (why === 'pwr') return deviceMessages.paperOff;
+    if (why === 'plain') return deviceMessages.plainBlock;
     if (why === 'fast') return deviceMessages.stepperFast;
     if (is === 'level-shifter') return deviceMessages.shifterPower;
     if (why === 'volts') return deviceMessages.sensorVolts;

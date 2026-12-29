@@ -70,6 +70,11 @@
           "block": {
             "type": "string",
             "description": "The id of the setup block the part stands for in the program (a pack's \"parts\" in blocks.json); the editor keeps the two in step."
+          },
+          "extension": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "The id of the block pack whose blocks work the part, when they are not those of the part's own pack: an extension imported from MakeCode. The part then brings no blocks of its own."
           }
         }
       }

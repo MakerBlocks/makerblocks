@@ -31,6 +31,7 @@ import { makeChipThermometer, makeCompass, makeLampGrid, makeRadio, makeTouchRin
 import { makeLevelMicrophone, makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { makeDht, makeThermometer, type OneWire } from './one-wire'
+import { makePlainBlock } from './plain-block'
 import { makePowerChip } from './power-chip'
 import { makePybitChip } from './pybit'
 import { makeSensingResistor, makeTiltSwitch } from './quantities'
@@ -114,6 +115,8 @@ export interface Wires {
 /** What answers at an address of an I2C bus. */
 export interface I2cChip {
   address: number
+  /** It answers at every address nothing else on the bus has, and is not found by a scan. */
+  isAnywhere?: boolean
   /** Whether it answers; always when not given. */
   isOn?(): boolean
   write(bytes: Uint8Array): void
@@ -475,6 +478,7 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   keypad: makeKeypad,
   'touch-pad': makeTouchPad,
   expander: makeExpander,
+  'plain-block': makePlainBlock,
   'bus-switch': makeBusSwitch,
   'level-shifter': makeLevelShifter,
   'infrared-receiver': makeInfraredReceiver,

@@ -385,6 +385,8 @@ export interface DiagramPart {
   functions?: Record<string, string>
   /** The id of the setup block the part stands for in the program (`PartLink`); set by the editor. */
   block?: string
+  /** The id of the pack that works the part in place of the part's own: an extension imported from MakeCode. */
+  extension?: string
 }
 
 export interface DiagramWire {

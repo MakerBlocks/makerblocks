@@ -256,4 +256,23 @@ describe('PackLibraryItem', () => {
         const plain = renderWithIntl(<PackLibraryItem {...props} />);
         expect(plain.container.querySelector('[data-pack-draft]')).toBeNull();
     });
+
+    test('an added draft offers to choose its part, without selecting the card', () => {
+        const onChoosePart = jest.fn();
+        const onSelect = jest.fn();
+        const card = more => renderWithIntl(<PackLibraryItem
+            added
+            id="makecode-pxt-pybit"
+            name="pxt-pybit"
+            onChoosePart={onChoosePart}
+            onSelect={onSelect}
+            {...more}
+        />).container.querySelector('[data-choose-part]');
+        fireEvent.click(card({draft: true}));
+        expect(onChoosePart).toHaveBeenCalledWith('makecode-pxt-pybit');
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(card({draft: false})).toBeNull();
+        expect(card({draft: true, added: false})).toBeNull();
+        expect(card({draft: true, onChoosePart: null})).toBeNull();
+    });
 });

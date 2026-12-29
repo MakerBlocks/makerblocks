@@ -126,8 +126,13 @@ How far this is built: "Built: circuits and the parts of the catalogue". Time st
 
 - The TypeScript is Python after the import, and runs.
 - C++ needs a second build for WebAssembly with a stand-in for CODAL. README.MakeCode.md expects about 74 of 132 to work.
-- A known I2C device answers with its registers, so any driver for it works. For an unknown one the tab shows what was sent, and
-  the user sets what it answers.
+- A known I2C device answers with its registers, so any driver for it works.
+- **Which part an extension works** is asked after the import and can be changed on its card (`containers/part-choice.jsx`): the
+  three closest parts that are simulated, by the chip its texts and code name, then an I2C address in its code, then the kind
+  of part (`lib/wiring/closest-parts.js`). Each says which of the three it is: only the same chip can be trusted.
+- **The plain block** (`plain-block`) is the last choice: pins for a supply, I2C and four signals. It takes everything at any
+  address no other part has and answers 0, and the tab says so.
+- The part gets the pack's id as `extension` (docs/design-wiring.md).
 
 ## The camera
 

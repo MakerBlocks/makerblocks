@@ -122,7 +122,7 @@ groups:
   - id: bus-helpers
     name: Bus helpers
     description: More I2C buses, and 3.3 V pins meeting 5 V parts.
-    parts: [tca9548a, level-shifter, pcf8574-module]
+    parts: [tca9548a, level-shifter, pcf8574-module, plain-block]
   - id: logic-chips
     name: Logic chips
     description: 'The 74 and 4000 series: more outputs and inputs, gates and counters.'

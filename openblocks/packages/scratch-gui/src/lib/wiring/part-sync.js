@@ -296,6 +296,14 @@ const busOfPart = part => {
 const partsOf = link => [link.link.part].concat(link.link.alternatives || []);
 
 /**
+ * Whether a placed part is one a setup block stands for: not when an imported extension works it (`extension`).
+ * @param {object} link - the link (`linksOf` entry)
+ * @param {object} placed - the placed part
+ * @returns {boolean} true when the two belong together
+ */
+const isLinked = (link, placed) => !placed.extension && partsOf(link).includes(placed.part);
+
+/**
  * The part a setup block asks for: the one its `variant` argument names (a revision), else the link's part.
  * @param {object} link - the link (`linksOf` entry)
  * @param {object} values - the block's argument values
@@ -603,7 +611,7 @@ const linkToParts = (diagram, context, setups, all) => {
     setups.forEach(setup => {
         if (next.parts.some(p => p.block === setup.id)) return;
         const key = keyOf(setup.link, setup.values);
-        const candidates = next.parts.filter(p => partsOf(setup.link).includes(p.part) &&
+        const candidates = next.parts.filter(p => isLinked(setup.link, p) &&
             (!p.block || !ids.has(p.block)));
         const keyOfPart = p => valuesOfPart(next, context, p, setup.link)[setup.link.link.key];
         // The part with the block's key; else one whose key the diagram does not settle yet (a sensor not wired
@@ -772,7 +780,7 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
             return;
         }
         if (old) return;
-        const link = links.find(l => partsOf(l).includes(placed.part));
+        const link = links.find(l => isLinked(l, placed));
         if (!link) return;
         const values = valuesOfPart(diagram, context, placed, link);
         const change = {type: 'create', instance: placed.id, link, values};
@@ -787,7 +795,7 @@ const blockChangesForDiagram = (before, diagram, context, links, setups) => {
             context.catalogue[placed.part].params[param];
         if (definition && definition.type === 'number') {
             const taken = new Set(diagram.parts
-                .filter(p => p !== placed && partsOf(link).includes(p.part))
+                .filter(p => p !== placed && isLinked(link, p))
                 .map(p => String(paramValue(definition, p.config))));
             if (taken.has(values[link.link.key])) {
                 const max = typeof definition.max === 'number' ? definition.max : 99;
@@ -843,7 +851,7 @@ const unusedParts = (diagram, links, setups) => {
     const linked = new Set(links.flatMap(partsOf));
     const out = new Set();
     diagram.parts.forEach(placed => {
-        if (!linked.has(placed.part)) return;
+        if (placed.extension || !linked.has(placed.part)) return;
         const setup = placed.block ? setups.find(s => s.id === placed.block) : null;
         if (!setup || !setup.active) out.add(placed.id);
     });
@@ -936,21 +944,26 @@ export {
     applyValues,
     blockChangesForDiagram,
     blockType,
+    busOfPart,
     busOfPins,
     busPins,
     diagramForBlocks,
     greyedBlocks,
     greyedNote,
     greyReasons,
+    isLinked,
     keyOf,
     linkToParts,
     linksOf,
+    padOfValue,
     partsOf,
     revisionChanges,
     readArgument,
     readSetups,
+    rewire,
     underHat,
     unusedParts,
     valuesOfPart,
+    wirePower,
     writeArgument
 };

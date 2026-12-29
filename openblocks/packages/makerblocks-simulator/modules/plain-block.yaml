@@ -1,0 +1,20 @@
+# A plain solid block in place of a module there is no model of. It is no real thing: its size is that of a usual small module.
+module: 1
+size: [30, 14, 24]
+shape:
+  - { box: [30, 12, 24], at: [0, 6, 0], color: '#66758d' }
+look:
+  - { box: [30, 12, 24], at: [0, 6, 0], round: 1.5, color: '#66758d', finish: satin }
+  - { box: [0.64, 2, 0.64], at: [-12.6, 13, -3.81], color: '#b0b3b7', finish: metal, count: 4, step: [0, 0, 2.54] }
+  - { box: [0.64, 2, 0.64], at: [12.6, 13, -3.81], color: '#b0b3b7', finish: metal, count: 4, step: [0, 0, 2.54] }
+  - { print: 'VCC', height: 1.2, at: [-9.8, 12.02, -3.81], color: '#e3e7ec' }
+  - { print: 'GND', height: 1.2, at: [-9.8, 12.02, -1.27], color: '#e3e7ec' }
+  - { print: 'SCL', height: 1.2, at: [-9.8, 12.02, 1.27], color: '#e3e7ec' }
+  - { print: 'SDA', height: 1.2, at: [-9.8, 12.02, 3.81], color: '#e3e7ec' }
+  - { print: 'S1', height: 1.2, at: [10.2, 12.02, -3.81], color: '#e3e7ec' }
+  - { print: 'S2', height: 1.2, at: [10.2, 12.02, -1.27], color: '#e3e7ec' }
+  - { print: 'S3', height: 1.2, at: [10.2, 12.02, 1.27], color: '#e3e7ec' }
+  - { print: 'S4', height: 1.2, at: [10.2, 12.02, 3.81], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: plain-block, pins: { V+: VCC, GND: GND, SCL: SCL, SDA: SDA, S1: S1, S2: S2, S3: S3, S4: S4 } }

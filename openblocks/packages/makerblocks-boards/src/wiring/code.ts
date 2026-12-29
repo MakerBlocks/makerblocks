@@ -161,7 +161,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
   if (!diagram) return out
   for (const placed of diagram.parts) {
     const part = catalogue[placed.part]
-    if (!part?.pack || part.kind === 'board') continue
+    if (!part?.pack || part.kind === 'board' || placed.extension) continue
     const settings: CodeDevice['settings'] = {}
     for (const param of Object.values(part.params ?? {})) settings[param.id] = paramValue(param, placed.config)
     out.devices.push({
@@ -217,7 +217,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
       pin: binding.pin,
       name: signals(binding.instance) > 1 ? `${placed.name} ${part.pins[binding.pin].label}` : placed.name,
       role: binding.role,
-      pack: part.pack ?? null,
+      pack: placed.extension ?? part.pack ?? null,
       boardPin: value ?? null,
       capabilities: binding.boardPin ? (boardPart?.pins[binding.boardPin.pin]?.caps ?? []) : [],
       ...(binding.expanderPin && {
@@ -278,7 +278,7 @@ function pinUsers(
         label: m.pin.label,
         name: m.instance.name,
         part: m.part.id,
-        pack: m.part.pack ?? null,
+        pack: m.instance.extension ?? m.part.pack ?? null,
       })
     }
     if (!users.length) delete out[value]

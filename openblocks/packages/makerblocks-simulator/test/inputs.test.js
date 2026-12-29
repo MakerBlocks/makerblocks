@@ -114,6 +114,29 @@ ${wait}scan()`
 describe('parts that carry other parts on', () => {
   const bus = (id) => [`${id}:SCL ${io(9)}`, `${id}:SDA ${io(8)}`]
 
+  test('a plain block takes everything and answers 0, but leaves other parts their address', async () => {
+    const parts = { x: 'plain-block', e: 'pcf8574-module' }
+    const wires = [...plug('x'), ...bus('x'), ...plug('e'), ...bus('e'), `x:S1 ${io(4)}`, `x:S2 ${io(5)}`]
+    const program = `
+b, a, o = i2c(1), Pin(4, Pin.IN), Pin(5, Pin.OUT)
+print([hex(n) for n in b.scan()])
+b.writeto_mem(0x29, 0x80, b'x')
+print(b.readfrom_mem(0x29, 0x12, 3), b.readfrom(0x20, 1), a.value())
+o.on()
+print(o.value())`
+    const { printed, end, states, floating } = await goWith(parts, wires, program, [])
+    expect(end.error).toBe(null)
+    expect(printed).toEqual(["['0x20']", "b'\\x00\\x00\\x00' b'\\xff' 0", '1'])
+    expect(states.x).toEqual({ asked: true, why: 'plain' })
+    expect(floating).toEqual([])
+  })
+
+  test('a plain block without power does not answer', async () => {
+    const { end, states } = await goWith({ x: 'plain-block' }, bus('x'), 'i2c(1).readfrom(0x29, 1)', [])
+    expect(end.error).toContain('ENODEV')
+    expect(states.x.why).toBe('power')
+  })
+
   test('a port expander lights an LED and reads a button', async () => {
     const parts = { x: 'pcf8574-module', r: ['resistor', { ohms: 330 }], l: 'led', b: 'push-button' }
     const wires = [
