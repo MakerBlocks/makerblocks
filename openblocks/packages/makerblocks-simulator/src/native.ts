@@ -458,7 +458,7 @@ export class Native {
     for (const { gpio } of this.#pins.values()) {
       if (gpio < from || gpio >= from + 32) continue
       const { level, isOn } = this.#levelOf(gpio)
-      const bit = what === 'in' ? this.#machine.python.read(gpio) : what === 'out' ? level : Number(isOn)
+      const bit = what === 'in' ? this.#machine.compiled.read(gpio) : what === 'out' ? level : Number(isOn)
       value |= bit << (gpio - from)
     }
     return value
@@ -497,8 +497,10 @@ export class Native {
     const bytes = (at: number, length: number) => of().values.bytes(at, length)
     const sleep = (ms: number) => {
       compiled.wait(ms, () => {
+        // a listener that waits does not have the others run meanwhile
+        if (this.#isTelling) return Infinity
         this.#tell()
-        return false
+        return Math.min(...Array.from(this.#timers.values(), ({ at }) => at))
       })
     }
     return {
@@ -507,7 +509,7 @@ export class Native {
         compiled.pass(TAKES.pin)
         const pin = this.#pin(n)
         if (pin.use !== 'in' && pin.use !== 'event') python.mode(this.#pinFor(n, 'in').gpio, MODE.in)
-        return python.read(pin.gpio)
+        return compiled.read(pin.gpio)
       },
       spcodal_pin_set_digital: (n: number, value: number) => {
         compiled.pass(TAKES.pin)

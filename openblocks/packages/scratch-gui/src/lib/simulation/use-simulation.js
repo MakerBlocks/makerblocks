@@ -52,10 +52,10 @@ const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
  * @param {object} eyes - CameraEyes: takes the pictures that a camera of the run wants
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
  * floating, world, drawn}`; `world` is where everything in the world got to, null while it is as it was built; `drawn`
- * has the lines of the pens), `speed`,
- * `now()` the simulated time in milliseconds, and `run({circuit, program, files, natives, world})`, `stop()`,
- * `goBack()` stops and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`,
- * `set(device, change)`, and `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
+ * has the lines of the pens), `speed`, `now()` the simulated time in milliseconds, and
+ * `run({circuit, program, files, natives, world})`, `stop()`, `goBack()` stops and puts everything back where it was
+ * built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and `feed(device, change)` for what lasts a moment:
+ * it is neither shown nor there in the next run
  */
 const useSimulation = (sound, eyes) => {
     const [view, setView] = useState(NOTHING_YET);

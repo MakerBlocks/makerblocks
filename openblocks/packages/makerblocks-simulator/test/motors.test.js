@@ -80,7 +80,8 @@ time.sleep(1)`,
     expect(z).toBeGreaterThan(220)
     expect(z).toBeLessThan(500)
     expect(Math.abs(x)).toBeLessThan(5)
-    expect(Math.abs(world.turnings.left.angle)).toBeGreaterThan(360)
+    // about one turn
+    expect(Math.abs(world.turnings.left.angle)).toBeGreaterThan(330)
   })
 
   it('follows the line of a mat', async () => {

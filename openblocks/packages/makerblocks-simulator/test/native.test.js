@@ -175,7 +175,7 @@ import pybit_infrared
 print("ready")
 for i in range(40):
     code = pybit_infrared.ir_code()
-    if code != 0xffff:
+    if code:
         break
     sleep(1)
 print(hex(code))`
@@ -191,4 +191,12 @@ print(hex(code))`
     expect(end.error).toBe(null)
     expect(printed).toEqual(['ready', '0xba45'])
   })
+})
+
+test('the time goes on by what the C++ asks for, at the speed of the run', async () => {
+  const wait =
+    'probe.started()\nstart = time.ticks_us()\nprobe.blink(P + 5, 200000)\nprint(time.ticks_diff(time.ticks_us(), start) // 10000)'
+  const from = performance.now()
+  expect((await go(wait, { speed: 2 })).printed).toEqual(['20'])
+  expect(performance.now() - from).toBeGreaterThan(95)
 })

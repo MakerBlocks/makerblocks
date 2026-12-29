@@ -280,6 +280,14 @@ export class Electric {
     if (group) group.solved = null
   }
 
+  /**
+   * Counts the changes.
+   * @returns the number of them
+   */
+  get version(): number {
+    return this.#version
+  }
+
   /** Something about any device changed. */
   changed(): void {
     this.#version++

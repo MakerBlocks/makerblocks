@@ -49,6 +49,10 @@ interface PinState {
   lookedAt: number
 }
 
+/** How long compiled code only counts the time before it looks up, in simulated milliseconds. */
+const QUIET = 0.5
+/** How long it takes the level of a pin for the same, in simulated milliseconds. */
+const STEADY = 0.05
 /** The shortest time of the page's timers, in milliseconds. */
 const TIMER = 1
 /** How long the clock waits at most for an interrupt's function, in real milliseconds. */
@@ -88,8 +92,10 @@ export class Machine {
   #awaited: Device | null = null
   /** How far the world lets the clock go. */
   #reach = Infinity
-  /** How far the calls of compiled code let it go; Infinity while none runs. */
-  #allowed = Infinity
+  /** Compiled code: until when nothing is to be done but to count the time. */
+  #quietUntil = 0
+  /** Compiled code: the level that it last read on a pin, and until when that holds if nothing changes. */
+  readonly #known = new Map<number, { level: number; version: number; until: number }>()
   /** What came in on serial lines and was not read yet, by the board's pin. */
   readonly #received = new Map<number, { baud: number; bytes: number[] }>()
   /** The devices that act when something changes. */
@@ -495,10 +501,9 @@ export class Machine {
 
   /** Say how far the clock may go. */
   #hold(): void {
+    this.#quietUntil = 0
     const isStanding = this.#hearing !== null || this.#awaited?.isAwaiting?.() === true
-    this.clock.holdAt(
-      isStanding ? this.clock.now() : Math.min(this.#reach, this.#exactDue, this.#until, this.#allowed),
-    )
+    this.clock.holdAt(isStanding ? this.clock.now() : Math.min(this.#reach, this.#exactDue, this.#until))
   }
 
   /** The program has answered what it was told. */
@@ -522,53 +527,79 @@ export class Machine {
     this.#look()
   }
 
-  // Compiled code cannot be stopped to let the page work: the world is moved on, and what changed shown, in between.
-  #passOn(): void {
+  // Compiled code goes on to a simulated time. It cannot be stopped to let the page work: the world is moved on, and what
+  // changed shown, in between.
+  #goOn(time: number): void {
+    if (time < this.#quietUntil) {
+      this.clock.goTo(time)
+      return
+    }
     this.#isHeard()
+    this.clock.goTo(time)
     this.#keepOn()
     if (this.clock.now() >= this.#reach) this.#move()
-    if (performance.now() - this.#shownAt < LEAD) return
-    this.#shownAt = performance.now()
-    this.onRest?.()
+    if (performance.now() - this.#shownAt >= LEAD) {
+      this.#shownAt = performance.now()
+      this.onRest?.()
+    }
+    while (this.clock.ahead() > SLICE) {
+      // a worker has no other way to wait here
+    }
+    this.#quietUntil = Math.min(this.#reach, this.#exactDue, this.clock.now() + QUIET)
   }
 
   /**
-   * The time of compiled code (native.ts), which the program waits for. The clock goes on only as far as the code's calls
-   * take, so that it misses nothing when the computer is busy.
+   * The time of compiled code (native.ts), which the program waits for. The clock goes on by what the code's calls take
+   * and by nothing else, so that it misses nothing when the computer is busy or its own clock coarse.
    */
   readonly compiled = {
     begin: () => {
       this.#shownAt = performance.now()
-      this.#allowed = this.clock.now()
-      this.#hold()
+      this.#known.clear()
+      this.#quietUntil = 0
+      this.clock.drive(true)
     },
     end: () => {
-      this.#allowed = Infinity
-      this.#hold()
+      while (this.clock.ahead() > 0) {
+        // the program goes on in time
+      }
+      this.clock.drive(false)
     },
     /**
      * A call takes its time.
      * @param ms - simulated milliseconds
      */
     pass: (ms: number) => {
-      this.#allowed = this.clock.now() + ms
-      this.#hold()
-      this.clock.skipTo(this.#allowed)
-      this.#passOn()
+      this.#goOn(this.clock.now() + ms)
     },
     /**
      * It waits.
      * @param ms - simulated milliseconds
-     * @param meanwhile - called again and again; true ends the wait
+     * @param meanwhile - called again and again; returns the simulated time it is to be called next, at the latest
      */
-    wait: (ms: number, meanwhile?: () => boolean) => {
+    wait: (ms: number, meanwhile?: () => number) => {
       const until = this.clock.now() + ms
-      do {
-        this.#allowed = until
-        this.#hold()
-        this.clock.skipTo(until)
-        this.#passOn()
-      } while (meanwhile?.() !== true && this.clock.now() < until)
+      const step = SLICE * (Number.isFinite(this.clock.speed) ? this.clock.speed : 1)
+      for (let next = meanwhile?.() ?? Infinity; this.clock.now() < until; next = meanwhile?.() ?? Infinity) {
+        this.#goOn(Math.min(until, next, this.clock.now() + step))
+      }
+    },
+    /**
+     * The level of a pin. It asks for the same pin again and again while it waits: what it read holds until something
+     * changes, and what changes little by little is seen a moment later.
+     * @param gpio - its number
+     * @returns 0 or 1
+     */
+    read: (gpio: number): number => {
+      const now = this.clock.now()
+      const known = this.#known.get(gpio)
+      if (known && now < known.until && known.version === this.#electric.version) return known.level
+      const level = this.python.read(gpio)
+      const isSteady = !this.#floating.has(gpio) && !this.#electric.trainAt(gpio)
+      const due = Math.min(...Array.from(this.#devices.values(), (device) => device.due?.() ?? Infinity))
+      const until = isSteady ? Math.min(due, now + STEADY) : now
+      this.#known.set(gpio, { level, version: this.#electric.version, until })
+      return level
     },
     /**
      * Something of its own to tell the program.

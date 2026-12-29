@@ -4,6 +4,8 @@ export class Clock {
   #since: number
   #speed: number
   #paused = false
+  /** It goes on by `goTo` only. */
+  #isDriven = false
   /** The simulated time it does not pass: what else runs by it is not further yet. */
   #limit = Infinity
   readonly #real: () => number
@@ -39,7 +41,7 @@ export class Clock {
    * @returns milliseconds since the program started
    */
   now(): number {
-    if (this.#paused) return this.#at
+    if (this.#paused || this.#isDriven) return this.#at
     const rate = Number.isFinite(this.#speed) ? this.#speed : 1
     const time = this.#at + (this.#real() - this.#since) * rate
     if (time <= this.#limit) return time
@@ -77,9 +79,41 @@ export class Clock {
     this.#since = this.#real()
   }
 
+  /**
+   * Let it go on by `goTo` only, or by itself again from where it is.
+   * @param isDriven - which of the two
+   */
+  drive(isDriven: boolean): void {
+    this.#at = this.now()
+    this.#since = this.#real()
+    this.#isDriven = isDriven
+  }
+
+  /**
+   * Put it forward while it is driven.
+   * @param time - the simulated time to go to; not further than it is held back at
+   */
+  goTo(time: number): void {
+    const to = Math.min(time, this.#limit)
+    if (to <= this.#at) return
+    if (Number.isFinite(this.#speed)) this.#since += (to - this.#at) / this.#speed
+    this.#at = to
+  }
+
+  /**
+   * How far it is ahead of the real time while it is driven; what it is late does not count later on.
+   * @returns real milliseconds
+   */
+  ahead(): number {
+    const real = this.#real()
+    this.#since = Math.max(this.#since, real)
+    return Number.isFinite(this.#speed) ? this.#since - real : 0
+  }
+
   /** Start again at 0, at the same speed. */
   restart(): void {
     this.#at = 0
+    this.#isDriven = false
     this.#limit = Infinity
     this.#since = this.#real()
   }
