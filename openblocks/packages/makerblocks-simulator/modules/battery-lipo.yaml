@@ -1,0 +1,9 @@
+# A flat lithium cell that a board measures through two equal resistors. The size is estimated.
+module: 1
+size: [20, 5, 26]
+shape:
+  - { box: [20, 5, 26], at: [0, 2.5, 0], color: '#aeb7c2' }
+look:
+  - { box: [20, 5, 24.5], at: [0, 2.5, 0.75], round: 0.8, color: '#a9b0b8', finish: metal }
+  - { box: [19, 2, 1.6], at: [0, 2.5, -12.2], round: 0.2, color: '#a8862f', finish: satin }
+behaviour: { is: battery, volts: 3.9, between: [3, 4.2], divider: 2 }

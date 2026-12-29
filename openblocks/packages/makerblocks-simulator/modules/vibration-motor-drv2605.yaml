@@ -1,0 +1,9 @@
+# A flat vibration motor of 10 mm behind a DRV2605, which is told its strength (SCL, SDA).
+module: 1
+size: [10, 3, 10]
+shape:
+  - { cylinder: [10, 3], at: [0, 1.5, 0], color: '#a9acb0' }
+look:
+  - { cylinder: [10, 3], at: [0, 1.5, 0], round: 0.3, color: '#b6b9bc', finish: metal }
+  - { cylinder: [2, 0.05], at: [0, 3, 0], color: '#6d7075', finish: metal }
+behaviour: { is: vibration }

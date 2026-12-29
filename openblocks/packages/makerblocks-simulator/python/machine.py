@@ -9,6 +9,7 @@ import _sim
 import _sound
 import struct
 import time
+import uctypes
 from binascii import hexlify, unhexlify
 
 
@@ -254,7 +255,10 @@ class SPI:
         pass
 
     def write(self, buf):
-        _sim.spi_write(*self._pins, hexlify(buf).decode())
+        if isinstance(buf, (bytes, bytearray)):
+            _sim.spi_send(*self._pins, uctypes.addressof(buf), len(buf), False)
+        else:
+            _sim.spi_write(*self._pins, hexlify(buf).decode())
 
     def read(self, nbytes, write=0):
         return bytes(nbytes)

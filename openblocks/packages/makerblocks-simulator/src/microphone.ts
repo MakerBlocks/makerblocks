@@ -1,6 +1,7 @@
+import { gpioOf, registerBus } from './chip'
 import type { Device, Wires } from './devices'
 import type { I2sPins } from './i2s-wire'
-import type { DeviceSpec, DeviceState, Reach } from './types'
+import type { DeviceSpec, DeviceState } from './types'
 
 /** Where a microphone's sound comes from. `live` is what the page sends from the computer's own microphone. */
 export const SOUND_SOURCES = ['tone', 'quiet', 'file', 'live'] as const
@@ -108,8 +109,6 @@ export class Surroundings {
 /** Why a microphone sends the program nothing. `channel`: its L/R pin is not at ground. */
 type DeafReason = 'power' | 'unwired' | 'channel' | 'pins' | 'idle' | null
 
-const gpioOf = (reach: Reach | undefined): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
-
 /** The state both kinds share: what they hear, and how loud it is now. */
 class Hearing {
   readonly around = new Surroundings()
@@ -145,7 +144,7 @@ class Hearing {
 /** The microphones on I2S wires, and the pretend I2S controllers the program reads them with. */
 export class Ears {
   readonly #now: () => number
-  readonly #microphones: { opened(pins: I2sPins): boolean; slot(): 0 | 1 | null; at(t: number): number }[] = []
+  readonly #microphones: { opened(pins: I2sPins): boolean; slots(): number[]; at(t: number): number }[] = []
 
   /** @param now - the simulated time */
   constructor(now: () => number) {
@@ -153,7 +152,8 @@ export class Ears {
   }
 
   /**
-   * An I2S microphone.
+   * An I2S microphone: on one channel, or on `both`, as behind a codec. `gain` is how much louder its signal comes than an INMP441's.
+   * A codec that is only for microphones, `chip: es7210`, has registers of its own (SCL, SDA), which change nothing here.
    * @param spec - its settings and connections
    * @param wires - the pins
    * @param isPowered - whether it gets its supply
@@ -165,15 +165,22 @@ export class Ears {
     const isWired = Object.values(own).every((gpio) => gpio !== null)
     // nothing on L/R: which channel it is in is chance
     const slot = () => (select() === null ? null : Number(select()) > 1.65 ? 1 : 0)
+    const isBoth = spec.settings.both === true
+    const gain = 'gain' in spec.settings ? Number(spec.settings.gain) : 1
     const wrong = (): DeafReason => {
       if (!isPowered) return 'power'
       if (!isWired) return 'unwired'
-      return slot() === 0 ? null : 'channel'
+      return isBoth || slot() === 0 ? null : 'channel'
     }
     const hearing = new Hearing(wires, { why: wrong() ?? 'idle' })
     this.#microphones.push({
-      at: (t) => hearing.around.at(t),
-      slot: () => (isPowered ? slot() : null),
+      at: (t) => Math.min(1, Math.max(-1, hearing.around.at(t) * gain)),
+      slots: () => {
+        if (!isPowered) return []
+        if (isBoth) return [0, 1]
+        const one = slot()
+        return one === null ? [] : [one]
+      },
       opened: (pins) => {
         const isMine = pins.sck === own.sck && pins.ws === own.ws && pins.sd === own.sd
         const why = wrong() ?? (isMine ? null : 'pins')
@@ -181,6 +188,8 @@ export class Ears {
         return isMine
       },
     })
+    const registers = new Uint8Array(256)
+    registers.set([0x72, 0x10], 0xfd)
     return {
       get state() {
         return hearing.state
@@ -188,6 +197,15 @@ export class Ears {
       set: (change) => {
         hearing.set(change)
       },
+      i2c:
+        spec.settings.chip === 'es7210'
+          ? registerBus(spec, 0x40, {
+              read: (register) => registers[register],
+              write: (register, value) => {
+                registers[register] = value
+              },
+            })
+          : undefined,
     }
   }
 
@@ -219,11 +237,12 @@ export class Ears {
       const mine = this.#microphones.filter((microphone) => microphone.opened({ sck, ws, sd }))
       const words = new Uint32Array(count * channels)
       for (const microphone of mine) {
-        const slot = microphone.slot()
-        if (slot === null || slot >= channels) continue
+        const slots = microphone.slots().filter((slot) => slot < channels)
+        if (slots.length === 0) continue
         for (let i = 0; i < count; i++) {
           // 24 bits at the top of the slot's 32
-          words[i * channels + slot] = Math.round(microphone.at(from + (i * 1000) / rate) * 0x7fffff) << 8
+          const word = Math.round(microphone.at(from + (i * 1000) / rate) * 0x7fffff) << 8
+          for (const slot of slots) words[i * channels + slot] = word
         }
       }
       let hex = ''

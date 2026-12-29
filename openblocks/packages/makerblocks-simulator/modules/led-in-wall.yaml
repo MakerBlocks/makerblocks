@@ -1,0 +1,9 @@
+# A small light behind a hole in the wall of a case, seen from the front (z).
+module: 1
+seen: front
+size: [1.2, 1.2, 0.4]
+shape:
+  - { cylinder: [1.2, 0.4], at: [0, 0, 0], axis: [0, 0, 1], color: '#d8dade' }
+spots:
+  light: { kind: light, at: [0, 0, 0.3], axis: [0, 0, 1], size: [1.2, 1.2] }
+behaviour: { is: led, ohms: 60 }

@@ -11,7 +11,7 @@ const out = path.join(here, '../src/generated/firmware')
 
 /**
  * What there is to say about a firmware's folder: whether it runs in the build that has LVGL, further folders with modules,
- * and `changes`: file -> texts to replace.
+ * `changes`: file -> texts to replace, and `start`: what its _boot.py does that a program relies on, which is not run here.
  */
 const FIRMWARE = {
   // the Standard firmware; it has LVGL as well, but no screen
@@ -23,6 +23,16 @@ const FIRMWARE = {
     changes: { 'st77xx.py': [['None if self.bgr else lv.draw_sw_rgb565_swap', 'lv.draw_sw_rgb565_swap']] },
   },
   SPOTPEARS3AIDOG: { hasLvgl: true },
+  LILYGOTDONGLES3: { hasLvgl: true },
+  SPOTPEARS3LCD128BOX: { hasLvgl: true },
+  SPOTPEARS3AMOLED143: { hasLvgl: true },
+  // the timer that looks after its PWR key does not keep a program going
+  WAVESHARES3LCD169: {
+    hasLvgl: true,
+    start: 'import _sim, power\npower.start()\n_sim.background(power._timer._id)',
+  },
+  LILYGOTWATCH2020V3: { hasLvgl: true, start: 'import power\npower.start()' },
+  LILYGOTWATCHS3: { hasLvgl: true, start: 'import power\npower.start()' },
 }
 /** The stand-ins for what that build has itself. */
 const LVGL_FAKES = ['lvgl.py', 'lv_utils.py', 'fs_driver.py']
@@ -42,7 +52,7 @@ async function pythonFiles(folder) {
 await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
 for (const folder of new Set(Object.values(boards))) {
-  const { hasLvgl = false, also = [], changes = {} } = FIRMWARE[folder] ?? {}
+  const { hasLvgl = false, also = [], changes = {}, start = '' } = FIRMWARE[folder] ?? {}
   const files = Object.fromEntries(await pythonFiles(path.join(firmware, 'tests/fakes')))
   if (hasLvgl) for (const name of LVGL_FAKES) delete files[name]
   files['_machine_base.py'] = files['machine.py']
@@ -56,5 +66,5 @@ for (const folder of new Set(Object.values(boards))) {
       files[name] = files[name].replace(from, to)
     }
   }
-  await writeFile(path.join(out, `${folder}.json`), JSON.stringify({ hasLvgl, files }))
+  await writeFile(path.join(out, `${folder}.json`), JSON.stringify({ hasLvgl, start, files }))
 }

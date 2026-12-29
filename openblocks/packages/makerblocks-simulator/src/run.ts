@@ -38,9 +38,11 @@ export async function runProgram(
 ): Promise<RunResult> {
   const load = firmwareFiles[`./generated/firmware/${firmwareOf[options.board] ?? ''}.json`]
   if (!load) throw new Error(`simulator: no board "${options.board}"`)
-  const { hasLvgl, files: board } = (
-    (await load()) as { default: { hasLvgl: boolean; files: Record<string, string> } }
-  ).default
+  const {
+    hasLvgl,
+    start: boot,
+    files: board,
+  } = ((await load()) as { default: { hasLvgl: boolean; start: string; files: Record<string, string> } }).default
   const decoder = new TextDecoder()
   const onOutput = (bytes: Uint8Array) => {
     options.onPrint(decoder.decode(bytes, { stream: true }))
@@ -55,6 +57,7 @@ export async function runProgram(
     },
     hasLvgl,
   )
+  machine.heap.bytes = () => micropython._module.HEAPU8
   micropython.registerJsModule('_sim', machine.python)
   micropython.registerJsModule('_sound', machine.sound.python)
   micropython.registerJsModule('_mic', machine.ears.python)
@@ -78,6 +81,7 @@ export async function runProgram(
     )
   machine.clock.restart()
   try {
+    if (boot) await micropython.runPythonAsync(boot)
     await micropython.runPythonAsync(start)
     // A board goes on answering interrupts and timers after the last line of its program.
     await micropython.runPythonAsync(

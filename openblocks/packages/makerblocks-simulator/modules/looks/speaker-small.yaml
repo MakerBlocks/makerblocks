@@ -1,0 +1,7 @@
+# A round loudspeaker of 16 mm, its cone up. The size is estimated.
+look: 1
+parts:
+  - { cylinder: [16, 2.6], at: [0, 1.3, 0], round: 0.2, color: '#3a3d44', finish: satin }
+  - { tube: [16, 13.4, 1], at: [0, 3.1, 0], color: '#25272c', finish: satin }
+  - { cylinder: [13.4, 0.5], at: [0, 2.85, 0], color: '#101114', finish: satin }
+  - { cylinder: [6.4, 0.6], at: [0, 3.1, 0], round: 0.25, color: '#26282d', finish: gloss }

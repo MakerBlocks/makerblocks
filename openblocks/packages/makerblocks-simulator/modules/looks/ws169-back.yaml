@@ -1,0 +1,43 @@
+# The underside of Waveshare's ESP32-S3-Touch-LCD-1.69 as its names are read, the USB socket to the front (z), without its buttons and its
+# buzzer. Sizes from Waveshare's drawing (29.83 x 37.12 mm), to about half a millimetre.
+look: 1
+parts:
+  - { use: usb-c, at: [0, 0, 15.9] }
+  - { use: battery-socket, at: [8.8, 0, 11.6], yaw: 180 }
+  - { print: BAT, height: 0.8, at: [12.9, 0.02, 12.6], yaw: 90, color: '#d6dce4' }
+  # the socket for the clock's own battery
+  - { box: [4.2, 2.4, 3], at: [-13.3, 1.2, 10.2], round: 0.15, color: '#cfc3a8', finish: satin }
+  - { box: [2.6, 0.04, 1.6], at: [-13.3, 2.4, 10.2], color: '#7a5226' }
+  - { print: RTC, height: 0.8, at: [-13.3, 0.02, 13.2], yaw: 90, color: '#d6dce4' }
+  # the screen's cable in its socket
+  - { box: [4, 1.8, 14.6], at: [-10.8, 0.9, 0.3], round: 0.1, color: '#cfcbbd', finish: satin }
+  - { box: [1.6, 1.4, 12.6], at: [-13.4, 0.8, 0.3], round: 0.1, color: '#17181b', finish: satin }
+  - { box: [2.6, 0.2, 9.6], at: [-7.6, 0.6, 0.2], color: '#17181b', finish: satin }
+  - { box: [1.4, 0.22, 9.6], at: [-5.9, 0.6, 0.2], color: '#7a4a1c', finish: satin }
+  - { use: flash-chip, at: [-3.3, 0, -8.6], yaw: 90 }
+  - { use: qfn-7x7, at: [7.2, 0, -6] }
+  - { use: qfn-3x3, at: [-2.1, 0, -3.6] }
+  - { use: qfn-3x3, at: [14.4, 0, 7.4] }
+  - { use: crystal-3225, at: [6.8, 0, 0], yaw: 90 }
+  - { use: crystal-3225, at: [0.8, 0, -3.4], yaw: 90 }
+  - { use: chip-antenna, at: [16.6, 0, -6.6], yaw: 90 }
+  - { use: sot-23, at: [13, 0, 2], count: 2, step: [3.4, 0, 0] }
+  - { use: sot23, at: [2, 0, 1.6], count: 2, step: [0, 0, 3.6] }
+  - { use: capacitor-0603, at: [12.4, 0, -6.4], yaw: 90 }
+  - { use: capacitor-0603, at: [5.2, 0, 2.6], count: 3, step: [0, 0, 1.6] }
+  - { use: resistor-0402, at: [0.8, 0, -9.6], count: 4, step: [0, 0, 1.2] }
+  - { use: resistor-0402, at: [-13.4, 0, -10], count: 4, step: [1.4, 0, 0] }
+  - { box: [2, 1.2, 2], at: [15.4, 0.6, 10.6], round: 0.1, color: '#8a7f74', finish: satin }
+  - { box: [1.7, 0.06, 1], at: [-17.4, 0.02, -10.6], color: '#c9b98f', finish: metal, count: 11, step: [0, 0, 2.16] }
+  - print: ['18', '17', '3', '2', SCL, SDA, TX, RX, 3V3, G, 5V]
+    height: 0.75
+    at: [-16.6, 0.03, -9.5]
+    step: [0, 0, 2.16]
+    color: '#d6dce4'
+  - { print: Waveshare, height: 0.7, at: [9.4, 0.02, 5], color: '#d6dce4' }
+  - { print: RST, height: 0.8, at: [-5.6, 0.02, -13], yaw: 90, color: '#d6dce4' }
+  - { print: BOOT, height: 0.8, at: [4.6, 0.02, -12.8], yaw: 90, color: '#d6dce4' }
+  - { print: PWR, height: 0.8, at: [12, 0.02, -13], yaw: 90, color: '#d6dce4' }
+  # RST, which is not simulated: only drawn
+  - { use: side-button, at: [-8.8, 0, -13.1], yaw: 180 }
+  - { use: side-button-cap, at: [-8.8, 1, -15.35], yaw: 180 }

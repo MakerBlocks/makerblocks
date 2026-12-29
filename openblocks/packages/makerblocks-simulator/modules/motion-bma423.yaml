@@ -1,0 +1,7 @@
+# A BMA423 motion sensor as it sits in LilyGO's watches. Which axis is which was not tried on a real watch yet.
+module: 1
+size: [2, 0.95, 2]
+shape:
+  - { box: [2, 0.95, 2], at: [0, 0.475, 0], color: '#17181b' }
+look: [{ box: [2, 0.95, 2], at: [0, 0.475, 0], round: 0.05, color: '#17181b', finish: satin }]
+behaviour: { is: accelerometer, chip: bma423, axes: [-2, -1, -3] }

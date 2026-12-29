@@ -1,0 +1,12 @@
+# A 1.54" colour screen of 240x240 pixels with an ST7789; the middle of what lights up is at 0. Its memory has 320 rows, of which the
+# glass shows 240. Lit: 27.7 mm square, from the usual data sheet of such a screen.
+module: 1
+size: [28.5, 1.6, 28.5]
+shape:
+  - { box: [28.5, 1.5, 28.5], at: [0, 0.75, 0], color: '#050608' }
+look:
+  - { box: [28.5, 1.5, 28.5], at: [0, 0.75, 0], color: '#050608', finish: gloss }
+spots:
+  screen: { kind: surface, at: [0, 1.53, 0], size: [27.7, 27.7] }
+behaviour:
+  { is: colour-screen, width: 240, height: 240, memory: [240, 320], first: [0, 80], upright: 0xc0, inverted: true }

@@ -97,6 +97,7 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
     if (join === 'gnd') return { volts: 0, ohms: 0 }
     if (join === '3v3') return { volts: 3.3, ohms: 0 }
     if (typeof join === 'number') return { gpio: join, ohms: 0 }
+    if ('module' in join) return { device: `board/${join.module}`, pin: join.out, ohms: 0 }
     // a board is in nothing that could join its pins
     if ('pin' in join) return null
     const gpio = Number(settings[join.setting] ?? join.default)
@@ -107,7 +108,12 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
   for (const { path, use, name, module, connect } of own ? insideOf(own) : []) {
     const { behaviour } = module
     if (!behaviour) continue
-    const pins = Object.fromEntries(Object.entries(connect).map(([pin, join]) => [pin, joinOf(join)]))
+    const names = Object.entries(behaviour.pins)
+    const joins =
+      names.length > 0
+        ? names.flatMap(([name, pin]) => (Object.hasOwn(connect, pin) ? [[name, connect[pin]] as const] : []))
+        : Object.entries(connect)
+    const pins = Object.fromEntries(joins.map(([name, join]) => [name, joinOf(join)]))
     devices.push({
       id: `board/${path}`,
       module: use,

@@ -43,6 +43,7 @@ export const SPOT_KINDS = [
   'knob',
   'spindle',
   'swivel',
+  'touch',
   'eye',
   'anchor',
   'connector',
@@ -55,6 +56,8 @@ export interface Spot {
   at: Vector
   axis?: Vector
   size?: [number, number]
+  /** How round the corners of a surface are, in millimetres; half its width makes it a circle. */
+  corner?: number
   /** What a light without colours of its own shines in; `LIT` when not given. */
   color?: string
   /** The next one of several (the lights of a strip, the holes of a beam). */
@@ -97,10 +100,11 @@ export interface Mover {
 }
 
 /**
- * What an inner module's pin is joined to: a GPIO, a supply, the GPIO a board setting names, or `{ pin }`: whatever that pin of the
- * module around it is joined to.
+ * What an inner module's pin is joined to: a GPIO, a supply, the GPIO a board setting names, `{ pin }`: whatever that pin of the module
+ * around it is joined to, or `{ module, out }`: an output of a module beside it.
  */
-export type Join = number | 'gnd' | '3v3' | { setting: string; default: number } | { pin: string }
+export type Join =
+  number | 'gnd' | '3v3' | { setting: string; default: number } | { pin: string } | { module: string; out: string }
 
 export interface InnerModule {
   use: string
@@ -327,7 +331,7 @@ export interface Inside {
   module: Module
   /** Where it is in the outermost module. */
   pose: Pose
-  /** What its pins are joined to there; `{ pin }` is a pin of the outermost module. */
+  /** What its pins are joined to there; `{ pin }` is a pin of the outermost module, `{ module }` the path of one in it. */
   connect: Record<string, Join>
 }
 
@@ -343,7 +347,8 @@ export function insideOf(module: Module): Inside[] {
     const pose = { at, turn }
     const deeper = insideOf(own).map((inner): Inside => {
       const joined = Object.entries(inner.connect).flatMap(([pin, join]): [string, Join][] => {
-        if (typeof join !== 'object' || !('pin' in join)) return [[pin, join]]
+        if (typeof join !== 'object' || 'setting' in join) return [[pin, join]]
+        if ('module' in join) return [[pin, { ...join, module: `${path}/${join.module}` }]]
         return Object.hasOwn(connect, join.pin) ? [[pin, connect[join.pin]]] : []
       })
       return {

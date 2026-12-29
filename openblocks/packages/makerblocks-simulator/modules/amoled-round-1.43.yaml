@@ -1,0 +1,12 @@
+# A round 1.43" AMOLED screen of 466x466 pixels with a CO5300 on four data wires, the first of which is MOSI; the middle of what lights up
+# is at 0. It has no light behind it and is told how bright to be. Lit: 36.55 mm, from Waveshare's drawing.
+module: 1
+size: [37.2, 1.1, 37.2]
+shape:
+  - { cylinder: [37.2, 1], at: [0, 0.5, 0], color: '#020203' }
+look:
+  - { cylinder: [37.2, 1], at: [0, 0.5, 0], color: '#020203', finish: gloss }
+spots:
+  screen: { kind: surface, at: [0, 1.03, 0], size: [36.55, 36.55], corner: 18.275 }
+behaviour:
+  { is: colour-screen, width: 466, height: 466, memory: [480, 466], first: [8, 0], upright: 0xc0, litBy: command }

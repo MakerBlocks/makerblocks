@@ -14,6 +14,7 @@ const ROWS = 0x2b
 const WRITE = 0x2c
 const ORDER = 0x36
 const WRITE_ON = 0x3c
+const BRIGHTNESS = 0x51
 
 /** The bits of the memory's order (MADCTL): rows from below, columns from the right, both exchanged, and blue first. */
 const FROM_BELOW = 0x80
@@ -34,7 +35,8 @@ const pairOf = (value: unknown, otherwise: [number, number]): [number, number] =
  * @param spec - its settings and connections (SCK, MOSI, CS, DC, RST, and BL for a backlight that the board switches). The glass
  * shows a part of the controller's `memory` (its columns and rows). `upright` is the order (MADCTL) in which that part, counted from
  * column and row `first`, is the picture a person sees; `bgr`: its colours lie blue, green, red; `inverted`: it needs the command for
- * inverted colours to show the right ones; `litBy: low`: its backlight is on while BL is low
+ * inverted colours to show the right ones; `litBy`: `low` when its backlight is on while BL is low, `command` when it has none and is
+ * told how bright to be. Without a pin DC the first four bytes of a message say what it is, as on the four data wires of a CO5300
  * @param wires - the pins
  * @returns the device
  */
@@ -52,6 +54,9 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
   let at = { column: 0, row: 0 }
   let high: number | null = null
   let backlight: number | null = null
+  let brightness = settings.litBy === 'command' ? 0 : 1
+  /** What came of the four bytes that begin a message. */
+  let head: number[] = []
   let state: DeviceState | null = null
 
   // where in the memory a column and a row are in an order, or -1
@@ -61,16 +66,17 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
     if (by & FROM_BELOW) y = rows - 1 - y
     return x >= 0 && x < columns && y >= 0 && y < rows ? y * columns + x : -1
   }
+  // where in the memory each pixel of the picture is
+  const places = Int32Array.from({ length: width * height }, (_, i) =>
+    placeOf(upright, first[0] + (i % width), first[1] + Math.floor(i / width)),
+  )
   const picture = (): Uint16Array => {
     const colours = new Uint16Array(width * height)
     const isSwapped = Boolean(order & BLUE_FIRST) !== (settings.bgr === true)
     const flip = isInverted === (settings.inverted === true) ? 0 : 0xffff
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const place = placeOf(upright, first[0] + x, first[1] + y)
-        const colour = (place < 0 ? 0 : memory[place]) ^ flip
-        colours[y * width + x] = isSwapped ? (colour >> 11) | (colour & 0x07e0) | ((colour & 31) << 11) : colour
-      }
+    for (let i = 0; i < places.length; i++) {
+      const colour = (places[i] < 0 ? 0 : memory[places[i]]) ^ flip
+      colours[i] = isSwapped ? (colour >> 11) | (colour & 0x07e0) | ((colour & 31) << 11) : colour
     }
     return colours
   }
@@ -109,6 +115,10 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
       order = byte
       state = null
     }
+    if (command === BRIGHTNESS && settings.litBy === 'command' && parameters.length === 1) {
+      brightness = byte / 255
+      state = null
+    }
     if ((command !== COLUMNS && command !== ROWS) || parameters.length !== 4) return
     const [from, to] = [(parameters[0] << 8) | parameters[1], (parameters[2] << 8) | parameters[3]]
     if (command === COLUMNS) window = { ...window, left: from, right: to }
@@ -119,7 +129,7 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
   const device: Device = {
     get state() {
       if (state) return state
-      const share = pins.BL ? (backlight ?? (wires.volts(pins.BL) ?? 0) / 3.3) : 1
+      const share = pins.BL ? (backlight ?? (wires.volts(pins.BL) ?? 0) / 3.3) : brightness
       const light = pins.BL && settings.litBy === 'low' ? 1 - share : share
       const on = isAwake && isShown && light > 0
       state = { on, width, height, light, picture: on ? picture() : null }
@@ -131,6 +141,7 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
         return Boolean(reach && 'gpio' in reach && reach.gpio === gpio)
       }
       if (is('RST') && drive?.duty === 0) restart()
+      if (is('CS')) head = []
       if (is('BL')) {
         backlight = drive ? drive.duty : null
         state = null
@@ -145,11 +156,23 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
       write: (bytes) => {
         // selected while it is low; one that is wired to nothing is not
         if ((wires.volts(pins.CS ?? null) ?? 3.3) > 1.65) return
-        if (!isHigh('DC')) bytes.forEach(run)
-        else if (command === WRITE || command === WRITE_ON) {
-          bytes.forEach(fill)
+        let rest = bytes
+        if (!('DC' in pins)) {
+          const missing = 4 - head.length
+          rest = bytes.subarray(missing)
+          if (missing > 0) {
+            head.push(...bytes.subarray(0, missing))
+            // the third is its number
+            if (head.length === 4) run(head[2])
+          }
+        } else if (!isHigh('DC')) {
+          bytes.forEach(run)
+          return
+        }
+        if (command === WRITE || command === WRITE_ON) {
+          rest.forEach(fill)
           state = null
-        } else bytes.forEach(take)
+        } else rest.forEach(take)
       },
     }
   }

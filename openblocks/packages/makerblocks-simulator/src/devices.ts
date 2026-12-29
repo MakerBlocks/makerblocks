@@ -1,7 +1,11 @@
+import { makeApa102 } from './apa102'
 import { makeBattery } from './battery'
+import { gpioOf } from './chip'
+import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
+import { makePowerChip } from './power-chip'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
 import type { Senses } from './senses'
 import {
@@ -15,7 +19,11 @@ import {
 } from './sensors'
 import { makeSh1106 } from './sh1106'
 import { makeAmplifier, makeSounder, type Sounds } from './sound'
+import { makeTilt } from './tilt'
+import { makeTouch } from './touch'
 import type { DeviceSpec, DeviceState, Reach } from './types'
+import type { Vector } from './vectors'
+import { makeVibration } from './vibration'
 
 /** What the hardware can tell a device about the pins. */
 export interface Wires {
@@ -31,6 +39,12 @@ export interface Wires {
   readonly ears: Ears
   /** What there is to see around the board; null without a world. */
   senses(): Senses | null
+  /**
+   * Which way is up for the board or part a device sits on.
+   * @param device - its id
+   * @returns up, as the board counts: x to its right, y out of its face, z to its front
+   */
+  upOf(device: string): Vector
 }
 
 /** The half of a behaviour that runs beside the program. */
@@ -75,7 +89,6 @@ export interface Device {
   busUsed?(scl: number, sda: number, missed: number | null): void
 }
 
-const gpioOf = (reach: Reach): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
 const numberOf = (value: unknown, otherwise: number): number => (typeof value === 'number' ? value : otherwise)
 
 /**
@@ -338,17 +351,23 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
 
 /** The built-in behaviours a module can choose from. */
 export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires) => Device>> = {
+  accelerometer: makeTilt,
+  apa102: makeApa102,
   battery: makeBattery,
+  'clock-chip': makeClockChip,
   'colour-screen': makeColourScreen,
   sh1106: makeSh1106,
   switch: makeSwitch,
   divider: makeDivider,
   led: makeLed,
   pixels: makePixels,
+  'power-chip': makePowerChip,
   servo: makeServo,
   ssd1306: makeScreen,
   amplifier: makeAmplifier,
   sounder: makeSounder,
+  touch: makeTouch,
+  vibration: makeVibration,
   microphone: (spec, wires) => wires.ears.microphone(spec, wires, isPowered(spec, wires)),
   sonar: (spec, wires) => makeSonar(spec, wires, isPowered(spec, wires)),
   laser: (spec, wires) => makeLaser(spec, wires, isPowered(spec, wires)),

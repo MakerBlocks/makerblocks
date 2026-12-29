@@ -1,0 +1,12 @@
+# What is pressed of a case-button: the middle of its face is at 0, it goes in to the back.
+look: 1
+parts:
+  - {
+      plate: [6.4, 1.6, 4],
+      at: [0, 0, -0.8],
+      axis: [0, 0, 1],
+      corner: 2,
+      round: 0.35,
+      color: '#1b1c1f',
+      finish: satin,
+    }

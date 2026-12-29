@@ -1,0 +1,15 @@
+# A USB-A plug that points to the front (z), its end at 0: 12 mm wide, 4.5 mm high, 15 mm of it seen.
+look: 1
+parts:
+  - plate: [12, 15, 4.5]
+    at: [0, 2.25, -7.5]
+    axis: [0, 0, 1]
+    corner: 0.4
+    round: 0.1
+    color: '#b3b0a8'
+    finish: metal
+    holes: [[0, 0, 11.4, 3.9, 0.2]]
+  - { box: [11.4, 1.9, 13], at: [0, 1.25, -7.1], color: '#14305c', finish: satin }
+  - { box: [1, 0.06, 6], at: [-3.5, 2.23, -4.2], color: '#c9a24a', finish: metal, count: 4, step: [2.333, 0, 0] }
+  - { box: [2.2, 0.04, 2.4], at: [-2.8, 4.5, -7.6], color: '#101216', count: 2, step: [5.6, 0, 0] }
+  - { box: [2.2, 0.04, 2.4], at: [-2.8, 0, -7.6], color: '#0d3a26', count: 2, step: [5.6, 0, 0] }

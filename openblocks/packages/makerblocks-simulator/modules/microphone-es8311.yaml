@@ -1,0 +1,9 @@
+# The microphones on an ES8311 codec, one of them drawn: both channels hear the same. The codec makes them louder by about 30 dB.
+module: 1
+size: [3, 1, 2.2]
+shape:
+  - { box: [3, 1, 2.2], at: [0, 0.5, 0], color: '#a9acb0' }
+look:
+  - { box: [3, 1, 2.2], at: [0, 0.5, 0], round: 0.1, color: '#b6b9bc', finish: metal }
+  - { cylinder: [0.6, 0.02], at: [0, 1, 0], color: '#0b0c0e' }
+behaviour: { is: microphone, both: true, gain: 8 }

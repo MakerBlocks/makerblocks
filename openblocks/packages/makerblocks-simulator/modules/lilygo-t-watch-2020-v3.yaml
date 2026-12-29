@@ -1,0 +1,34 @@
+# LilyGO's T-Watch 2020 V3 with its screen up and its crown to the right, without its strap: a touch screen, the crown, and inside a speaker, a
+# vibration motor, a motion sensor, a clock and a battery. The infrared light and the microphone are not simulated.
+# Where the parts inside sit is a guess. Sizes: 47.45 x 40 x 13 mm from the maker, the rest from its photos, to about a millimetre.
+module: 1
+size: [45.4, 13, 47.45]
+shape:
+  - { box: [40, 9.7, 47.45], at: [0, 7, 0], color: '#a4a7ab' }
+  - { box: [36.4, 1, 43.6], at: [0, 12.4, 0], color: '#0a0b0d' }
+  - { box: [35, 2.4, 41], at: [0, 1.2, 0], color: '#141518' }
+look:
+  - { plate: [40, 9.8, 47.45], at: [0, 7, 0], corner: 7.6, round: 1.5, color: '#aeb1b5', finish: metal }
+  - { use: t-watch-front, at: [0, 0, 0] }
+modules:
+  screen:
+    use: lcd-1.54
+    name: Screen
+    at: [0, 11.4, -2.6]
+    connect: { SCK: 18, MOSI: 19, CS: 5, DC: 27, BL: 15 }
+  touch: { use: touch-1.54, name: Touch screen, at: [0, 12.97, -2.6], connect: { SCL: 32, SDA: 23, INT: 38 } }
+  crown:
+    use: watch-power-axp202
+    name: Crown
+    at: [21.2, 4.4, -11]
+    yaw: 90
+    connect: { SCL: 22, SDA: 21, INT: 35 }
+  speaker:
+    use: speaker-i2s
+    name: Speaker
+    at: [0, 5, 10]
+    axis: [0, -1, 0]
+    connect: { SCK: 26, WS: 25, SD: 33, EN: { module: crown, out: SPEAKER } }
+  vibration: { use: vibration-motor-pin, name: Vibration motor, at: [-10, 5, 10], connect: { IN: 4 } }
+  motion: { use: motion-bma423, name: Motion sensor, at: [-8, 8, 0], connect: { SCL: 22, SDA: 21 } }
+  clock: { use: clock-pcf8563, name: Clock, at: [8, 8, 0], connect: { SCL: 22, SDA: 21 } }

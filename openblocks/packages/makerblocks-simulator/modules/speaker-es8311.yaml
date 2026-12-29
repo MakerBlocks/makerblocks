@@ -1,0 +1,7 @@
+# A small loudspeaker on an amplifier behind an ES8311 codec, inside a case. The size is estimated.
+module: 1
+size: [16, 3.6, 16]
+shape:
+  - { cylinder: [16, 3.6], at: [0, 1.8, 0], color: '#3a3d44' }
+look: [{ use: speaker-small, at: [0, 0, 0] }]
+behaviour: { is: amplifier, chip: es8311 }

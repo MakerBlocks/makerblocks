@@ -1,6 +1,7 @@
+import { gpioOf } from './chip'
 import type { Device, Wires } from './devices'
 import { brightnessOf, infraredOf, reflected } from './light'
-import type { DeviceSpec, DeviceState, Reach } from './types'
+import type { DeviceSpec, DeviceState } from './types'
 import type { Vector } from './vectors'
 
 /** Where a sensor's reading comes from: what is around it in the 3D world, or what the person sets by hand. */
@@ -11,7 +12,6 @@ const LOOK_EVERY = 50
 /** What a sensor on an analog pin reads without any world, in lux. */
 const ROOM = 300
 
-const gpioOf = (reach: Reach | undefined): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
 const number = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const between = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n))
 
@@ -22,7 +22,7 @@ interface Look<T> {
 }
 
 /** A reading from the world or by hand, and the state that shows it. */
-class Reading<T> {
+export class Reading<T> {
   readonly #wires: Wires
   readonly #look: () => Look<T>
   readonly #allowed: (value: unknown) => T | null

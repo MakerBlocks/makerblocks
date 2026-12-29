@@ -1,7 +1,8 @@
+import { gpioOf, registerBus } from './chip'
 import type { Device, Wires } from './devices'
 import { type I2sPins, I2sWire } from './i2s-wire'
 import { PdmPort } from './pdm-port'
-import type { DeviceSpec, DeviceState, Reach } from './types'
+import type { DeviceSpec, DeviceState } from './types'
 
 /** Samples a second of the pieces the page gets; it converts them to what its sound card wants. */
 export const SOUND_RATE = 48000
@@ -387,8 +388,6 @@ function littleEndian(hex: string, at: number, digits: number): number {
   return (value << (32 - bits)) >> (32 - bits)
 }
 
-const gpioOf = (reach: Reach | undefined): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
-
 /**
  * A passive buzzer or a loudspeaker: it moves with the voltage between its two ends.
  * @param spec - its settings and connections
@@ -432,8 +431,14 @@ export function makeSounder(spec: DeviceSpec, wires: Wires): Device {
   return device
 }
 
+/** The registers of an ES8311 that decide how loud it is: mute, and the volume in half decibels from -95.5 on. */
+const CODEC = { address: 0x18, mute: 0x31, volume: 0x32, muted: 0x60, least: -95.5, identity: [0x83, 0x11] }
+/** What its driver leaves free for the amplifier behind it, in decibels. */
+const CODEC_ROOM = 6
+
 /**
- * An I2S amplifier with its loudspeaker.
+ * An I2S amplifier with its loudspeaker. With `chip: es8311` there is a codec before it that is told the volume over I2C (SCL, SDA).
+ * With a pin EN it is silent while that is low.
  * @param spec - its settings and connections
  * @param wires - the pins
  * @returns the device; its state is a sounder's, with `frequency` always null
@@ -443,16 +448,43 @@ export function makeAmplifier(spec: DeviceSpec, wires: Wires): Device {
   if (sck === null || ws === null || sd === null)
     return { state: { frequency: null, isSounding: false, why: 'unwired' } }
   const wire = wires.sound.wire({ sck, ws, sd })
-  const device: Device = { state: { frequency: null, isSounding: false, why: null } }
-  const source = {
-    get isStill() {
-      return !wire.isPlaying
+  const registers = new Uint8Array(256)
+  registers.set(CODEC.identity, 0xfd)
+  let gain = spec.settings.chip === 'es8311' ? 0 : 1
+  const isOn = () => !spec.pins.EN || (wires.volts(spec.pins.EN) ?? 3.3) > 1.65
+  let state: DeviceState = { frequency: null, isSounding: false, why: null }
+  const voice = wires.sound.voice(
+    spec.id,
+    [
+      {
+        get isStill() {
+          return !wire.isPlaying
+        },
+        next: (time: number) => (gain > 0 && isOn() ? wire.valueAt(time) * gain : 0),
+      },
+    ],
+    () => undefined,
+  )
+  return {
+    get state() {
+      const isSounding = wire.isPlaying && gain > 0 && isOn()
+      if (isSounding !== state.isSounding) state = { ...state, isSounding }
+      return state
     },
-    next: (time: number) => wire.valueAt(time),
+    i2c:
+      spec.settings.chip === 'es8311'
+        ? registerBus(spec, CODEC.address, {
+            read: (register) => registers[register],
+            write: (register, value) => {
+              registers[register] = value
+            },
+            written: () => {
+              voice.before()
+              const [volume, mute] = [registers[CODEC.volume], registers[CODEC.mute]]
+              const isSilent = volume === 0 || (mute & CODEC.muted) !== 0
+              gain = isSilent ? 0 : Math.min(4, 10 ** ((CODEC.least + volume / 2 + CODEC_ROOM) / 20))
+            },
+          })
+        : undefined,
   }
-  wires.sound.voice(spec.id, [source], () => {
-    if (device.state.isSounding !== wire.isPlaying)
-      Object.assign(device, { state: { ...device.state, isSounding: wire.isPlaying } })
-  })
-  return device
 }

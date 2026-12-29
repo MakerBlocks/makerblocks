@@ -1,5 +1,7 @@
 /** The parts of MicroPython's JavaScript interface the simulator uses. */
 export interface MicroPython {
+  /** Emscripten's; its memory is another one after it grew. */
+  _module: { HEAPU8: Uint8Array }
   FS: { writeFile(path: string, text: string): void; mkdirTree(path: string): void }
   registerJsModule(name: string, module: object): void
   runPython(code: string): unknown

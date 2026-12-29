@@ -1,0 +1,7 @@
+# A QMI8658 motion sensor on the underside of a board. Which of its axes is which was not tried on a real board yet.
+module: 1
+size: [2.5, 0.86, 3]
+shape:
+  - { box: [2.5, 0.86, 3], at: [0, 0.43, 0], color: '#17181b' }
+look: [{ use: qfn-3x3, at: [0, 0, 0] }]
+behaviour: { is: accelerometer, chip: qmi8658, axes: [-2, -1, -3] }

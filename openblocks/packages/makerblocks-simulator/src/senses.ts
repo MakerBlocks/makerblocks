@@ -81,8 +81,8 @@ export class Senses {
       for (const spot of Object.values(module?.spots ?? {})) {
         const pose = within(base, { at: spot.at, turn: facing(unit(spot.axis ?? [0, 1, 0])) })
         if (spot.kind === 'eye' || spot.kind === 'button') this.#eyes.set(id, { item, pose })
-        if (spot.kind !== 'light' || !['led', 'pixels'].includes(is)) continue
-        const count = is === 'pixels' ? Number(module?.behaviour?.settings.count ?? 1) : 1
+        if (spot.kind !== 'light' || !['led', 'pixels', 'apa102'].includes(is)) continue
+        const count = is !== 'led' ? Number(module?.behaviour?.settings.count ?? 1) : 1
         for (let i = 0; i < count; i++) {
           this.#lamps.push({
             item,

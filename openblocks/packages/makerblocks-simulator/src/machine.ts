@@ -5,6 +5,7 @@ import type { Physics } from './physics'
 import type { Senses } from './senses'
 import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
+import { turned, undo, type Pose, type Vector } from './vectors'
 
 /** How long a program runs before it lets the page work, in real milliseconds. */
 const SLICE = 8
@@ -40,6 +41,8 @@ export class Machine {
   /** Called before the program waits and each time it lets the page work: the time to show what changed. */
   onRest: (() => void) | null = null
   resetAsked = false
+  /** The interpreter's memory, for what a program hands over by its address; it moves when it grows. */
+  readonly heap = { bytes: () => new Uint8Array() as Uint8Array }
   /** What the buzzers and loudspeakers play. */
   readonly sound = new Sounds({ now: () => this.clock.now(), speed: () => this.clock.speed }, () => {
     if (!this.#events.includes(SOUND_EVENT)) this.#events.push(SOUND_EVENT)
@@ -60,6 +63,7 @@ export class Machine {
   #wake: (() => void) | null = null
   #physics: Physics | null = null
   #senses: Senses | null = null
+  #still: ReadonlyMap<string, Pose> = new Map()
   /** Outputs whose voltage is being worked out. */
   readonly #asked = new Set<string>()
   #overAt: number | null = null
@@ -79,6 +83,11 @@ export class Machine {
       now: () => this.clock.now(),
       volts: (reach: Reach) => this.#volts(reach),
       senses: () => this.#senses,
+      upOf: (device: string) => {
+        const item = device.startsWith('board/') ? 'board' : device
+        const pose = this.#physics?.poseOf(item) ?? this.#still.get(item)
+        return pose ? turned(undo(pose.turn), [0, 1, 0]) : ([0, 1, 0] as Vector)
+      },
       sound,
       ears,
     }
@@ -131,6 +140,14 @@ export class Machine {
   setPhysics(physics: Physics, senses: Senses): void {
     this.#physics = physics
     this.#senses = senses
+  }
+
+  /**
+   * Where things are when nothing moves them.
+   * @param poses - item -> its place
+   */
+  setStill(poses: ReadonlyMap<string, Pose>): void {
+    this.#still = poses
   }
 
   /**
@@ -319,6 +336,21 @@ export class Machine {
       const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
       if (on.length === 0) return
       const bytes = fromHex(hex)
+      for (const { spi } of on) spi?.write(bytes)
+    },
+    /**
+     * As `spi_write`, for the large pieces of a picture.
+     * @param sck - the clock pin
+     * @param mosi - the data pin
+     * @param address - where the bytes are in the interpreter's memory
+     * @param count - how many
+     * @param isSwapped - whether the two bytes of each 16 bits change places on the way
+     */
+    spi_send: (sck: number, mosi: number, address: number, count: number, isSwapped: boolean) => {
+      const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
+      if (on.length === 0) return
+      const bytes = this.heap.bytes().slice(address, address + count)
+      if (isSwapped) for (let i = 1; i < count; i += 2) [bytes[i - 1], bytes[i]] = [bytes[i], bytes[i - 1]]
       for (const { spi } of on) spi?.write(bytes)
     },
     i2c_scan: (scl: number, sda: number): string => {

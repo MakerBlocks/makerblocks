@@ -1,0 +1,57 @@
+# LilyGO's T-Dongle S3 with its screen up and its plug to the right (x), in its clear case without the plug's cap: a colour screen; on the
+# underside a colour LED and, in a cut-out of the case, the BOOT button. The slot for a memory card in the plug holds none.
+# Sizes from the maker's photos, with the plug's 12 mm, to about half a millimetre.
+module: 1
+size: [57, 8.8, 17.4]
+shape:
+  - { box: [41.5, 8.2, 16.4], at: [-7.5, 4.1, 0], color: '#c3ced4' }
+  - { box: [15, 4.5, 12], at: [20.75, 4.4, 0], color: '#a9a69e' }
+  - { box: [36, 1, 13.6], at: [-5.5, 3.6, 0], color: '#14573a' }
+look:
+  - { box: [36, 1, 13.6], at: [-5.2, 3.6, 0], round: 0.05, color: '#14573a', finish: satin }
+  - { box: [33, 2.4, 11.6], at: [-4.6, 5.3, 0], round: 0.1, color: '#1b1d21', finish: satin }
+  - { use: t-dongle-back, at: [-5.2, 3.1, 0], axis: [0, -1, 0], yaw: -90 }
+  - { use: usb-a-plug, at: [28.4, 2.2, 0], yaw: 90 }
+  # the case, round at its end, with a hole for a string
+  - outline:
+      [
+        13.25,
+        -8.2,
+        13.25,
+        8.2,
+        -20,
+        8.2,
+        -22.8,
+        7.7,
+        -25.2,
+        6.35,
+        -27,
+        4.2,
+        -28,
+        1.5,
+        -28,
+        -1.5,
+        -27,
+        -4.2,
+        -25.2,
+        -6.35,
+        -22.8,
+        -7.7,
+        -20,
+        -8.2,
+      ]
+    height: 8
+    round: 0.8
+    at: [0, 4, 0]
+    color: '#dfe7ea'
+    finish: glass
+    holes: [[8.6, 0, 7, 7.4, 3], [-25, 0, 2]]
+  - { plate: [2.6, 6.2, 13.6], at: [14.3, 4.2, 0], corner: 0.6, round: 0.3, color: '#dfe7ea', finish: glass }
+modules:
+  screen:
+    use: lcd-0.96
+    name: Screen
+    at: [-7.4, 7.2, 0]
+    connect: { SCK: 5, MOSI: 3, CS: 4, DC: 2, RST: 1, BL: 38 }
+  boot: { use: tact-button, name: BOOT, at: [8.6, 3.1, 0], axis: [0, -1, 0], yaw: -90, connect: { A: 0, B: gnd } }
+  led: { use: rgb-led-apa102, name: LED, at: [5, 3.1, 5], axis: [0, -1, 0], connect: { DI: 40, CI: 39 } }

@@ -1,11 +1,12 @@
 /** The simulator's half in a Web Worker: runs one program and tells the page what the hardware does. */
+import { posesOf } from './assembly'
 import { loadPhysics } from './load-physics'
 import { Machine } from './machine'
 import { Physics } from './physics'
 import { runProgram } from './run'
 import { Senses } from './senses'
 import type { DeviceState, FromWorker, ToWorker } from './types'
-import { needsPhysics } from './world'
+import { modulesWith, needsPhysics } from './world'
 
 /** What the worker talks through: `self` in a worker. */
 export interface Port {
@@ -66,6 +67,8 @@ export function serveSimulator(port: Port): void {
       if (world && needsPhysics(world, circuit)) {
         physics = new Physics(await loadPhysics(), world)
         mine.setPhysics(physics, new Senses(physics, world, circuit, (device) => mine.stateOf(device)))
+      } else if (world) {
+        mine.setStill(posesOf(world.assembly, modulesWith(world.modules, world.assembly.models)))
       }
       port.postMessage({ is: 'running' })
       const onPrint = (text: string) => {

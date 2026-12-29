@@ -1,0 +1,11 @@
+# A round 1.28" colour screen of 240x240 pixels with a GC9A01; the middle of what lights up is at 0. The board's transistor switches its
+# light on while the pin is low. Lit: 32.4 mm, from the usual data sheet of such a screen.
+module: 1
+size: [33, 1.6, 33]
+shape:
+  - { cylinder: [33, 1.5], at: [0, 0.75, 0], color: '#050608' }
+look:
+  - { cylinder: [33, 1.5], at: [0, 0.75, 0], color: '#050608', finish: gloss }
+spots:
+  screen: { kind: surface, at: [0, 1.53, 0], size: [32.4, 32.4], corner: 16.2 }
+behaviour: { is: colour-screen, width: 240, height: 240, upright: 0x40, bgr: true, inverted: true, litBy: low }

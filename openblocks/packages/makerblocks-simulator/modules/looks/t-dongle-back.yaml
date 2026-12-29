@@ -1,0 +1,17 @@
+# The underside of the T-Dongle S3's board, its plug to the front (z), without its BOOT button and its LED.
+# Sizes from the maker's photo, with the plug's 12 mm, to about half a millimetre.
+look: 1
+parts:
+  - { use: chip-antenna, at: [-3, 0, -17.4] }
+  - { cylinder: [2.2, 1.2], at: [4.4, 0.6, -15.4], color: '#c49a4a', finish: metal }
+  - { cylinder: [1, 1.3], at: [4.4, 0.65, -15.4], color: '#e8d9b0', finish: metal }
+  - { use: qfn-7x7, at: [-1.6, 0, -6.6] }
+  - { use: crystal-3225, at: [4.6, 0, -8.2], yaw: 90 }
+  - { use: qfn-3x3, at: [4.6, 0, -11.8] }
+  - { use: capacitor-0402, at: [-5, 0, -13], yaw: 90, count: 5, step: [1.2, 0, 0] }
+  - { box: [5, 0.8, 6], at: [-0.4, 0.45, 1.4], round: 0.06, color: '#1a1b1f', finish: satin }
+  - { use: jst-sh-4, at: [8.7, 0, 0.4], yaw: 90 }
+  - { use: resistor-0402, at: [-5.4, 0, 0], count: 4, step: [0, 0, 1.3] }
+  - { use: capacitor-0402, at: [4.6, 0, 13.4], yaw: 90, count: 2, step: [1.1, 0, 0] }
+  - { box: [0.45, 0.05, 2.4], at: [-4.6, 0.02, 16.8], color: '#c9a24a', finish: metal, count: 11, step: [0.92, 0, 0] }
+  - { print: BOOT/IO0, height: 0.8, at: [-5.2, 0.02, 9], yaw: 90, color: '#c9d6cf' }
