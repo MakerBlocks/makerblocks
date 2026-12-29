@@ -25,7 +25,8 @@ import { isCarrier, makeInfraredReceiver } from './infrared'
 import { makeEncoder, makeKeypad, makeStick, makeTouchPad } from './inputs'
 import { makeBackpack, makeClockDisplay, makeMatrix } from './lamp-displays'
 import { makeClocked, makeComparator, makeLogic, makeMux } from './logic'
-import { makeSoundSensor, type Ears } from './microphone'
+import { makeChipThermometer, makeCompass, makeLampGrid, makeRadio, makeTouchRing } from './microbit'
+import { makeLevelMicrophone, makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { makeDht, makeThermometer, type OneWire } from './one-wire'
 import { makePowerChip } from './power-chip'
@@ -46,7 +47,7 @@ import { makeSerialRadio, type Serial } from './serial'
 import { makeSh1106 } from './sh1106'
 import { makeAmplifier, makeSounder, type Sounds } from './sound'
 import { makeStepper } from './stepper'
-import { makeTilt } from './tilt'
+import { makeMicrobitMotion, makeTilt } from './tilt'
 import { makeTimer } from './timer'
 import { makeTouch } from './touch'
 import type { DeviceSpec, DeviceState, Reach } from './types'
@@ -97,6 +98,12 @@ export interface Wires {
    * @returns up, as the board counts: x to its right, y out of its face, z to its front
    */
   upOf(device: string): Vector
+  /**
+   * Which way is north, the back of the floor, for the board or part a device sits on.
+   * @param device - its id
+   * @returns north, counted as `upOf`
+   */
+  northOf(device: string): Vector
 }
 
 /** What answers at an address of an I2C bus. */
@@ -150,6 +157,12 @@ export interface Device {
   moved?(): void
   /** The pulse it gives on a GPIO, once: from when to when it is high. That may lie before now, or after. */
   takePulse?(gpio: number): { from: number; until: number } | null
+  /** What it tells the board's own modules without a pin between them (`_sim.ask`): question -> answer. */
+  answers?: Readonly<
+    Record<string, (...values: (number | string | boolean)[]) => number | string | boolean | null | undefined>
+  >
+  /** Whether a finger is on it, for a pin that feels one. */
+  isTouched?(): boolean
   /** Whether it is still on its way to where the program sent it. */
   isMoving?(): boolean
   /** Bytes for a chain of colour lights. */
@@ -428,6 +441,13 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
 /** The built-in behaviours a module can choose from. */
 export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires) => Device>> = {
   accelerometer: makeTilt,
+  'microbit-motion': makeMicrobitMotion,
+  'level-microphone': makeLevelMicrophone,
+  'lamp-grid': (spec) => makeLampGrid(spec),
+  'touch-ring': () => makeTouchRing(),
+  radio: makeRadio,
+  compass: makeCompass,
+  'chip-thermometer': makeChipThermometer,
   'at-rest': makeAtRest,
   transistor: makeTransistor,
   mosfet: makeMosfet,

@@ -11,7 +11,7 @@ import {MODULES} from '@makerblocks/simulator';
 
 import BatterySlider from './battery-slider.jsx';
 import CircuitNotes from './circuit-notes.jsx';
-import ownDevices from './device-names';
+import ownDevices, {pinName} from './device-names';
 import {EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
@@ -287,7 +287,7 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     onSet={onSet}
                 /> : null}
                 {device.is === 'clock-chip' ? <ClockReadout state={state} /> : null}
-                {device.is === 'accelerometer' ? <TiltCard
+                {['accelerometer', 'microbit-motion'].includes(device.is) ? <TiltCard
                     device={device}
                     state={state}
                     onFeed={onFeed}
@@ -307,7 +307,7 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     state={state}
                     onSet={onSet}
                 /> : null}
-                {device.is === 'serial-radio' ? <SerialCard
+                {['radio', 'serial-radio'].includes(device.is) ? <SerialCard
                     device={device}
                     state={state}
                     onFeed={onFeed}
@@ -387,7 +387,9 @@ Goals.propTypes = {
 };
 
 /** What the simulation leaves out, and what is wrong with the circuit. */
-const Notes = ({floating, isRealtimeMode, missing, notSimulated, problems}) => (
+const Notes = ({
+    board, floating, isOlderVersion, isRealtimeMode, missing, notSimulated, problems
+}) => (
     <>
         {problems.length ? (
             <div
@@ -404,6 +406,15 @@ const Notes = ({floating, isRealtimeMode, missing, notSimulated, problems}) => (
                     {problems.map(text => <li key={text}>{text}</li>)}
                 </ul>
             </div>
+        ) : null}
+        {isOlderVersion ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="The simulated micro:bit is a V2. Your V1 has no speaker, microphone or logo to touch." // eslint-disable-line @stylistic/max-len
+                    description="Note on the Simulation tab when the chosen board is a micro:bit V1"
+                    id="gui.simulation.microbitV1"
+                />
+            </p>
         ) : null}
         {isRealtimeMode ? (
             <p className={styles.note}>
@@ -440,14 +451,16 @@ const Notes = ({floating, isRealtimeMode, missing, notSimulated, problems}) => (
                     defaultMessage="Nothing gives these pins a level, so the program reads chance values: {pins}"
                     description="Note on the Simulation tab about input pins that are not connected"
                     id="gui.simulation.floatingPins"
-                    values={{pins: floating.map(gpio => `IO${gpio}`).join(', ')}}
+                    values={{pins: floating.map(gpio => pinName(board, gpio)).join(', ')}}
                 />
             </p>
         ) : null}
     </>
 );
 Notes.propTypes = {
+    board: PropTypes.string.isRequired,
     floating: PropTypes.arrayOf(PropTypes.number).isRequired,
+    isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
     notSimulated: PropTypes.arrayOf(PropTypes.string).isRequired,
@@ -579,7 +592,8 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, circuit, isIn3d, isRealtimeMode, microphone, missing, now, onAssembly, onBack, onChooseBoard,
+    const {boardName, circuit, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now, onAssembly, onBack,
+        onChooseBoard,
         onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported,
         view, world} = props;
     const intl = useIntl();
@@ -848,7 +862,9 @@ const SimulationTab = props => {
                     </p>
                 ) : null}
                 <Notes
+                    board={circuit.board}
                     floating={view.floating}
+                    isOlderVersion={isOlderVersion}
                     isRealtimeMode={isRealtimeMode}
                     missing={missing}
                     notSimulated={circuit.notSimulated}
@@ -880,6 +896,7 @@ SimulationTab.propTypes = {
         notSimulated: PropTypes.arrayOf(PropTypes.string)
     }),
     isIn3d: PropTypes.bool.isRequired,
+    isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     /** The computer's own microphone (`useMicrophone`) */
     microphone: PropTypes.string.isRequired,

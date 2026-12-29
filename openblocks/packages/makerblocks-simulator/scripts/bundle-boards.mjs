@@ -39,6 +39,9 @@ const LVGL_FAKES = ['lvgl.py', 'lv_utils.py', 'fs_driver.py']
 /** Not needed: the clock is MicroPython's own here, and nothing is typed in. */
 const LEFT_OUT = new Set(['time.py', 'makerblocks_stdin.py', 'manifest.py', '_boot.py', 'inisetup.py'])
 
+/** The micro:bit has MicroPython of its own, not a folder in board-firmware: python/microbit stands in for its modules. */
+const MICROBIT = 'BBCMICROBIT'
+
 /**
  * The Python files of a folder.
  * @param {string} folder - where they are
@@ -49,10 +52,31 @@ async function pythonFiles(folder) {
   return Promise.all(names.map(async (name) => [name, await readFile(path.join(folder, name), 'utf8')]))
 }
 
+/**
+ * The files of the micro:bit. Its `machine` has little in it; the whole one is `_machine` there.
+ * @returns {Promise<Record<string, string>>} name -> text
+ */
+async function microbitFiles() {
+  const own = Object.fromEntries(await pythonFiles(path.join(here, '../python')))
+  return {
+    '_machine_base.py': await readFile(path.join(firmware, 'tests/fakes/machine.py'), 'utf8'),
+    '_machine.py': own['machine.py'],
+    'sim_screen.py': own['sim_screen.py'],
+    ...Object.fromEntries(await pythonFiles(path.join(here, '../python/microbit'))),
+  }
+}
+
 await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
 for (const folder of new Set(Object.values(boards))) {
   const { hasLvgl = false, also = [], changes = {}, start = '' } = FIRMWARE[folder] ?? {}
+  if (folder === MICROBIT) {
+    await writeFile(
+      path.join(out, `${folder}.json`),
+      JSON.stringify({ hasLvgl, start, files: await microbitFiles() }),
+    )
+    continue
+  }
   const files = Object.fromEntries(await pythonFiles(path.join(firmware, 'tests/fakes')))
   if (hasLvgl) for (const name of LVGL_FAKES) delete files[name]
   files['_machine_base.py'] = files['machine.py']

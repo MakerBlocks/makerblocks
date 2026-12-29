@@ -1,0 +1,14 @@
+# The 5 x 5 red lamps of a micro:bit, 4.1 mm apart. Sizes measured in a photo.
+module: 1
+size: [18.4, 0.3, 19]
+shape:
+  - { box: [18.4, 0.2, 19], at: [0, 0.1, 0], color: '#16171a' }
+look:
+  - { box: [0.95, 0.2, 1.9], at: [-8.2, 0.1, -8.2], color: '#8d8883', count: 5, step: [4.1, 0, 0] }
+  - { box: [0.95, 0.2, 1.9], at: [-8.2, 0.1, -4.1], color: '#8d8883', count: 5, step: [4.1, 0, 0] }
+  - { box: [0.95, 0.2, 1.9], at: [-8.2, 0.1, 0], color: '#8d8883', count: 5, step: [4.1, 0, 0] }
+  - { box: [0.95, 0.2, 1.9], at: [-8.2, 0.1, 4.1], color: '#8d8883', count: 5, step: [4.1, 0, 0] }
+  - { box: [0.95, 0.2, 1.9], at: [-8.2, 0.1, 8.2], color: '#8d8883', count: 5, step: [4.1, 0, 0] }
+spots:
+  lamps: { kind: surface, at: [0, 0.22, 0], size: [18.4, 19] }
+behaviour: { is: lamp-grid, glass: [18.4, 19], pitch: 4.1, lamp: [0.95, 1.9] }

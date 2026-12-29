@@ -16,6 +16,7 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/assembly.ts`           | where the parts and pieces sit: joints, poses, edits, reading a project's                               |
 | `src/shapes.ts`             | the objects of the world, by kind and size                                                              |
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |
+| `src/microbit.ts`           | what sits on a micro:bit; `python/microbit` has its modules                                             |
 | `src/worker.ts`             | the half that runs in a Web Worker (`serveSimulator(self)`)                                             |
 | `python/`                   | `machine` and `neopixel` for the pretend hardware; `sim_screen`: LVGL at a program's end                |
 | `src/boards.json`           | the boards that can be simulated, and which firmware each runs                                          |

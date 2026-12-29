@@ -23,6 +23,10 @@ export function curve(sample: (i: number) => number, place: number): number {
 /** The sampled sound output of the board: takes 16-bit samples and plays them at its own pace. */
 export class PdmPort {
   gpio: number | null = null
+  /** A second pin that has the same sound. */
+  also: number | null = null
+  /** How loud its samples come out, 0 to 1. */
+  gain = 1
   rate = 16000
   /** The pitch of the tone it makes itself, or null. */
   tone: number | null = null
@@ -50,7 +54,7 @@ export class PdmPort {
 
   /** Drop what is queued and let go of the pin. */
   stop(): void {
-    Object.assign(this, { gpio: null, tone: null })
+    Object.assign(this, { gpio: null, also: null, tone: null })
     this.#next = 0
     this.#queue = []
     this.#filled = 0
@@ -59,11 +63,20 @@ export class PdmPort {
   }
 
   /**
+   * @param gpio - a pin
+   * @returns whether the sound comes out there
+   */
+  isOn(gpio: number | null): boolean {
+    return gpio !== null && (gpio === this.gpio || gpio === this.also)
+  }
+
+  /**
    * @param samples - 16-bit samples
+   * @param room - how many it holds
    * @returns how many there was room for
    */
-  write(samples: Int16Array): number {
-    const count = Math.min(samples.length, BUFFERS * FRAMES - this.queued)
+  write(samples: Int16Array, room = BUFFERS * FRAMES): number {
+    const count = Math.min(samples.length, room - this.queued)
     for (let i = 0; i < count; i++) {
       if (this.#filled % FRAMES === 0) this.#queue.push(new Float32Array(FRAMES))
       this.#queue[this.#queue.length - 1][this.#filled++ % FRAMES] = samples[i] / 32768
@@ -137,7 +150,7 @@ export class PdmPort {
    * @returns the sound then, -1 to 1
    */
   valueAt(time: number): number {
-    return curve((i) => this.#sample(i), ((time - this.#start) * this.rate) / 1000)
+    return this.gain * curve((i) => this.#sample(i), ((time - this.#start) * this.rate) / 1000)
   }
 
   #sample(i: number): number {

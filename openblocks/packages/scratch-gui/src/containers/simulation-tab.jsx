@@ -159,6 +159,7 @@ const SimulationTab = props => {
             boardName={manifest ? manifest.name : null}
             circuit={circuit}
             isIn3d={isIn3d}
+            isOlderVersion={variant === 'v1'}
             isRealtimeMode={isRealtimeMode}
             microphone={microphone}
             missing={missing}

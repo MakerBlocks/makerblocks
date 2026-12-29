@@ -290,3 +290,69 @@ export function makeSoundSensor(_spec: DeviceSpec, wires: Wires): Device {
     },
   }
 }
+
+/** Of the micro:bit's microphone: the quietest and the loudest of its scale from 0 to 255, in dB, and what is loud and quiet at first. */
+const SCALE = { from: 35, to: 100, high: 85, low: 65 }
+/** How often it looks how loud it is, over how long, in simulated milliseconds, and for how long back. */
+const LOOKS = { every: 50, over: 10, back: 2000 }
+
+/**
+ * The microphone of a micro:bit, which its Python modules ask by name how loud it is.
+ * @param _spec - its settings
+ * @param wires - the clock
+ * @returns the device; its state has `source`, `file` and `level` as an I2S microphone's
+ */
+export function makeLevelMicrophone(_spec: DeviceSpec, wires: Wires): Device {
+  const hearing = new Hearing(wires, { why: null })
+  let { high, low } = SCALE
+  let looked: number | null = null
+  let isLoud: boolean | null = null
+  let events: string[] = []
+  // 1 is 120 dB
+  const decibels = (t: number): number => {
+    let peak = 0
+    for (let i = 0; i < 160; i++) peak = Math.max(peak, Math.abs(hearing.around.at(t - (i * LOOKS.over) / 160)))
+    return 120 + 20 * Math.log10(Math.max(1e-6, peak))
+  }
+  // it listens from the first question on
+  const catchUp = () => {
+    const now = wires.now()
+    looked = Math.max(looked ?? now - LOOKS.every, now - LOOKS.back)
+    for (; looked + LOOKS.every <= now; looked += LOOKS.every) {
+      const loud = decibels(looked + LOOKS.every)
+      if (loud > high && isLoud !== true) isLoud = true
+      else if (loud < low && isLoud !== false) isLoud = false
+      else continue
+      events.push(isLoud ? '1' : '0')
+    }
+  }
+  return {
+    get state() {
+      if (looked !== null) catchUp()
+      return hearing.state
+    },
+    set: (change) => {
+      if (looked !== null) catchUp()
+      hearing.set(change)
+    },
+    answers: {
+      'sound-level': () => {
+        const share = (decibels(wires.now()) - SCALE.from) / (SCALE.to - SCALE.from)
+        return Math.round(Math.min(1, Math.max(0, share)) * 255)
+      },
+      'sound-events': () => {
+        catchUp()
+        const made = events.join(' ')
+        events = []
+        return made
+      },
+      'sound-threshold': (kind, value) => {
+        const at = SCALE.from + (Math.min(255, Math.max(0, Number(value))) / 255) * (SCALE.to - SCALE.from)
+        // the one pushes the other away
+        if (kind === 1) [high, low] = [at, Math.min(low, at - 1)]
+        else [low, high] = [at, Math.max(high, at + 1)]
+        return null
+      },
+    },
+  }
+}

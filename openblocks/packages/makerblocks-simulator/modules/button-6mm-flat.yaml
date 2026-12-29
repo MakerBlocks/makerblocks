@@ -1,0 +1,10 @@
+# A 6 mm push button that is soldered flat on a board.
+module: 1
+size: [6, 4.55, 9]
+shape:
+  - { box: [6, 3.4, 6], at: [0, 1.7, 0], color: '#6a6e75' }
+look: [{ use: button-6mm-flat, at: [0, 0, 0] }]
+spots:
+  cap:
+    { kind: button, at: [0, 4.55, 0], size: [3.5, 3.5], cap: [{ use: button-6mm-cap, at: [0, 0, 0] }], travel: 0.4 }
+behaviour: { is: switch }

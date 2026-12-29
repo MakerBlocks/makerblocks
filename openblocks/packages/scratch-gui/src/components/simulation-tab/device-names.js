@@ -7,6 +7,51 @@ import {defineMessages} from 'react-intl';
 import {drawingOf, faceOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 
 const messages = defineMessages({
+    'board/display': {
+        id: 'gui.simulation.device.display',
+        defaultMessage: 'Display',
+        description: 'The 25 lamps on a simulated micro:bit'
+    },
+    'board/light': {
+        id: 'gui.simulation.device.lightOfLamps',
+        defaultMessage: 'Light on the display',
+        description: 'The lamps of a simulated micro:bit used as a light sensor'
+    },
+    'board/button-a': {
+        id: 'gui.simulation.device.buttonA',
+        defaultMessage: 'Button A',
+        description: 'A button on a simulated micro:bit'
+    },
+    'board/button-b': {
+        id: 'gui.simulation.device.buttonB',
+        defaultMessage: 'Button B',
+        description: 'A button on a simulated micro:bit'
+    },
+    'board/logo': {
+        id: 'gui.simulation.device.logo',
+        defaultMessage: 'Logo',
+        description: 'The logo on a simulated micro:bit, which feels a finger'
+    },
+    'board/compass': {
+        id: 'gui.simulation.device.compass',
+        defaultMessage: 'Compass',
+        description: 'The compass built into a simulated micro:bit'
+    },
+    'board/temperature': {
+        id: 'gui.simulation.device.thermometer',
+        defaultMessage: 'Thermometer',
+        description: 'The thermometer in the chip of a simulated micro:bit'
+    },
+    'board/microphone-lamp': {
+        id: 'gui.simulation.device.microphoneLamp',
+        defaultMessage: 'Microphone light',
+        description: 'The small lamp that shines while the microphone of a simulated micro:bit is used'
+    },
+    'board/radio': {
+        id: 'gui.simulation.device.radio',
+        defaultMessage: 'Radio: another micro:bit',
+        description: 'A second micro:bit, which the person is: it talks to the simulated one by radio'
+    },
     'board/leg-front-left': {
         id: 'gui.simulation.device.legFrontLeft',
         defaultMessage: 'Front left leg',
@@ -118,7 +163,10 @@ const messages = defineMessages({
 const nameOf = (intl, id, name) => (messages[id] ? intl.formatMessage(messages[id]) : name);
 
 /** What has nothing to press or to see on the board itself, or more to say than what is seen there. */
-const UNSEEN = ['accelerometer', 'amplifier', 'battery', 'clock-chip', 'microphone', 'servo', 'sounder', 'vibration'];
+const UNSEEN = [
+    'accelerometer', 'amplifier', 'battery', 'chip-thermometer', 'clock-chip', 'compass', 'level-microphone',
+    'light-sensor', 'microbit-motion', 'microphone', 'radio', 'servo', 'sounder', 'vibration'
+];
 
 const LIGHTS = ['apa102', 'led', 'pixels'];
 
@@ -154,4 +202,11 @@ const ownDevices = (intl, circuit) => {
         .map(device => Object.assign({}, device, {name: nameOf(intl, device.id, device.name)}));
 };
 
-export {ownDevices as default, nameOf};
+/**
+ * @param {string} board - the board's id
+ * @param {number} gpio - one of its pins, as the simulator counts them
+ * @returns {string} as it is printed on the board
+ */
+const pinName = (board, gpio) => `${board === 'bbc-microbit' ? 'P' : 'IO'}${gpio}`;
+
+export {ownDevices as default, nameOf, pinName};

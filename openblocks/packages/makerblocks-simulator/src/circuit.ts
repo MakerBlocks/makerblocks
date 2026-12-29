@@ -17,7 +17,8 @@ interface WiredPin {
     pins: Record<string, { type: string }>
     params?: Partial<Record<string, { default?: Setting }>>
   }
-  pin: { id: string; type: string; volts?: number; gpio?: number }
+  /** `firmwareId`: what the board's own modules call it, for a board that does not go by GPIO numbers. */
+  pin: { id: string; type: string; volts?: number; gpio?: number; firmwareId?: number | string }
 }
 export interface Wiring {
   parts: WiredPart[]
@@ -156,14 +157,25 @@ function addWiring(list: Netlist, { nets }: Wiring): void {
   }
 }
 
+// a wiring in which every pin of the board has a number: a micro:bit's are those of its edge
+function numbered(wiring: Wiring): Wiring {
+  const pins = Array.from(wiring.nets.pins, ([ref, wired]): [string, WiredPin] => {
+    const { part, pin } = wired
+    if (part.kind !== 'board' || pin.gpio !== undefined || typeof pin.firmwareId !== 'number') return [ref, wired]
+    return [ref, { ...wired, pin: { ...pin, gpio: pin.firmwareId } }]
+  })
+  return { ...wiring, nets: { ...wiring.nets, pins: new Map(pins) } }
+}
+
 /**
  * The hardware a program runs on: the board with what sits on it, and the parts wired to it.
  * @param board - the board's id
- * @param wiring - the wiring diagram, or null without one
+ * @param diagram - the wiring diagram, or null without one
  * @param settings - the board's settings (`led-pin`)
  * @returns the circuit for the simulator
  */
-export function buildCircuit(board: string, wiring: Wiring | null, settings: Record<string, Setting> = {}): Circuit {
+export function buildCircuit(board: string, diagram: Wiring | null, settings: Record<string, Setting> = {}): Circuit {
+  const wiring = diagram && numbered(diagram)
   const devices: DeviceSpec[] = []
   const notSimulated: string[] = []
   const pulls: Record<number, number> = {}

@@ -1,0 +1,7 @@
+# The lamps of a micro:bit as a light sensor. Which light it calls 255 is estimated.
+module: 1
+size: [0.1, 0.1, 0.1]
+shape: []
+spots:
+  eye: { kind: eye, at: [0, 0.4, 0], axis: [0, 1, 0] }
+behaviour: { is: light-sensor, full: 1500 }

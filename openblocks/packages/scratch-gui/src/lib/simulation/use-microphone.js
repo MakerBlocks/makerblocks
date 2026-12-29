@@ -6,7 +6,7 @@ import {useEffect, useRef, useState} from 'react';
 
 import LiveMicrophone from './live-microphone';
 
-const HEARING = ['microphone', 'sound-sensor'];
+const HEARING = ['level-microphone', 'microphone', 'sound-sensor'];
 
 /**
  * @param {?object} circuit - the simulated hardware

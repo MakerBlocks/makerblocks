@@ -39,10 +39,25 @@ const messages = defineMessages({
         id: 'gui.simulation.serial.say',
         defaultMessage: 'Text from the phone',
         description: 'Input for a text that a phone sends to a simulated Bluetooth serial module'
+    },
+    radioHeard: {
+        id: 'gui.simulation.radio.heard',
+        defaultMessage: 'The other micro:bit receives',
+        description: 'What a program sent with the radio of a simulated micro:bit, as another micro:bit receives it'
+    },
+    radioSay: {
+        id: 'gui.simulation.radio.say',
+        defaultMessage: 'Text from the other micro:bit',
+        description: 'Input for a text that another micro:bit sends to the simulated one by radio'
+    },
+    radioOff: {
+        id: 'gui.simulation.radio.off',
+        defaultMessage: 'The radio is off',
+        description: 'In place of the input for a text that is sent by radio, while the program has the radio off'
     }
 });
 
-const DEVICE = PropTypes.shape({id: PropTypes.string, name: PropTypes.string});
+const DEVICE = PropTypes.shape({is: PropTypes.string, id: PropTypes.string, name: PropTypes.string});
 
 const EncoderCard = ({device, state, onSet}) => {
     const intl = useIntl();
@@ -157,30 +172,35 @@ RemoteCard.propTypes = {
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
 
+/** A text field for what is at the other end: the phone of a Bluetooth module, or another micro:bit. */
 const SerialCard = ({device, state, onFeed}) => {
     const intl = useIntl();
+    const isPacket = device.is === 'radio';
+    const [heard, say] = isPacket ? [messages.radioHeard, messages.radioSay] : [messages.heard, messages.say];
     const [text, setText] = useState('');
     const handleChange = useCallback(event => setText(event.target.value), []);
     const handleSend = useCallback(event => {
         event.preventDefault();
-        onFeed(device.id, {say: `${text}\n`});
+        // a serial line ends each text, a packet of the radio is one
+        onFeed(device.id, {say: isPacket ? text : `${text}\n`});
         setText('');
-    }, [device.id, onFeed, text]);
+    }, [device.id, isPacket, onFeed, text]);
     return (
         <form
             className={styles.serial}
             onSubmit={handleSend}
         >
-            <span>{intl.formatMessage(messages.heard)}</span>
+            <span>{intl.formatMessage(heard)}</span>
             <output
-                aria-label={intl.formatMessage(messages.heard)}
+                aria-label={intl.formatMessage(heard)}
                 className={styles.heard}
             >
                 {state.heard || ''}
             </output>
             <input
-                aria-label={intl.formatMessage(messages.say)}
-                placeholder={intl.formatMessage(messages.say)}
+                aria-label={intl.formatMessage(say)}
+                disabled={isPacket && state.why === 'off'}
+                placeholder={intl.formatMessage(isPacket && state.why === 'off' ? messages.radioOff : say)}
                 type="text"
                 value={text}
                 onChange={handleChange}

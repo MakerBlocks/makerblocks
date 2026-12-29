@@ -2,12 +2,15 @@ import { gpioOf, registerBus } from './chip'
 import type { Device, Wires } from './devices'
 import { type I2sPins, I2sWire } from './i2s-wire'
 import { PdmPort } from './pdm-port'
+import { soundEffect } from './sound-effect'
 import type { DeviceSpec, DeviceState } from './types'
 
 /** Samples a second of the pieces the page gets; it converts them to what its sound card wants. */
 export const SOUND_RATE = 48000
 /** The event that calls the program's sound callback (python/machine.py). */
 export const SOUND_EVENT = 1900
+/** Samples a second of the micro:bit's sound effects. */
+const EFFECT_RATE = 44100
 /** Above this a pulse train is not heard: its average is, as with a filter behind the pin. */
 const HIGHEST = 18000
 /** How long a tone takes to swell and to fade: without it every note would click. */
@@ -89,7 +92,7 @@ class Line implements Source {
    * @returns not while it plays nothing
    */
   get isSampled(): boolean {
-    return this.#port.isPlaying && this.gpio !== null && this.gpio === this.#port.gpio
+    return this.#port.isPlaying && this.#port.isOn(this.gpio)
   }
 
   get tone(): number | null {
@@ -206,6 +209,7 @@ export class Sounds {
   /** Whether something came over them at the last look. */
   #wasSent = false
   #lastPiece = 0
+  #chance = 1
 
   /**
    * @param clock - the simulated time
@@ -253,6 +257,12 @@ export class Sounds {
     const wire = new I2sWire(() => this.#clock.now())
     this.#wires.set([pins.sck, pins.ws, pins.sd].join(), wire)
     return wire
+  }
+
+  // the same numbers on every run
+  readonly #random = (): number => {
+    this.#chance = (Math.imul(this.#chance, 1103515245) + 12345) & 0x7fffffff
+    return (this.#chance >>> 8) / 0x800000
   }
 
   #renderAll(): void {
@@ -356,6 +366,34 @@ export class Sounds {
     pdm_volume: (percent: number) => {
       this.port.volume = percent
     },
+    /**
+     * Where the sampled output comes out, while it plays.
+     * @param gpio - a pin, or -1
+     * @param also - another one, or -1
+     */
+    play_on: (gpio: number, also: number) => {
+      this.#renderAll()
+      // without a pin it plays on, and nobody hears it
+      Object.assign(this.port, { gpio, also })
+      this.#changed()
+    },
+    play_volume: (share: number) => {
+      this.#renderAll()
+      this.port.gain = share
+    },
+    /**
+     * Play sound effects of the micro:bit.
+     * @param gpio - the pin they come out of, or -1
+     * @param also - another one, or -1
+     * @param text - what they are like (src/sound-effect.ts)
+     */
+    play_effects: (gpio: number, also: number, text: string) => {
+      this.#renderAll()
+      this.port.start(this.#clock.now(), gpio, EFFECT_RATE)
+      this.port.also = also
+      this.port.write(soundEffect(text, EFFECT_RATE, this.#random), Infinity)
+      this.#changed()
+    },
     i2s_open: (sck: number, ws: number, sd: number, rate: number, ahead: number) => {
       this.#renderAll()
       this.#wires.get([sck, ws, sd].join())?.open(rate, ahead)
@@ -418,7 +456,7 @@ export function makeSounder(spec: DeviceSpec, wires: Wires): Device {
   // an end that is not at a pin or a supply is behind something: what comes through is seen at the ends
   const isBehind = ends.some((end) => end === null || 'device' in end)
   const lines = isBehind
-    ? [new Line(() => wires.around().find((gpio) => gpio === port.gpio) ?? null, 1, port)]
+    ? [new Line(() => wires.around().find((gpio) => port.isOn(gpio)) ?? null, 1, port)]
     : ends.flatMap((end, i) => {
         const gpio = gpioOf(end)
         return gpio === null ? [] : [new Line(() => gpio, i === 0 ? 1 : -1, port)]

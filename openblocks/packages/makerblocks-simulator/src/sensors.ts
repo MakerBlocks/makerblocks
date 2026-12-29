@@ -295,11 +295,12 @@ const LDR = { at10: 14000, gamma: 0.7, other: 10000, most: 1e6 }
 /**
  * A photoresistor module (KY-018): a resistor to the supply, the photoresistor to ground, S between them: the voltage falls
  * when it gets lighter.
- * @param spec - its settings and connections
+ * @param spec - its connections, and for the display of a micro:bit, which measures light too, `full`: the lux it calls 255
  * @param wires - the pins
  * @returns the device; the reading is lux
  */
 export function makeLightSensor(spec: DeviceSpec, wires: Wires): Device {
+  const { full } = spec.settings
   const reading = new Reading<number>(
     wires,
     ROOM,
@@ -317,6 +318,7 @@ export function makeLightSensor(spec: DeviceSpec, wires: Wires): Device {
     set: (change) => {
       reading.set(change)
     },
+    answers: number(full) ? { light: () => Math.round(between(reading.now() / full, 0, 1) * 255) } : undefined,
     volts: (pin) => {
       if (pin !== 'S' || !wires.isPowered()) return null
       const [plus, minus] = [wires.at('V+'), wires.at('GND')]

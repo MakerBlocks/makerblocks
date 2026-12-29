@@ -65,6 +65,11 @@ const messages = defineMessages({
         defaultMessage: 'No magnet near',
         description: 'What a simulated reed switch or Hall sensor feels'
     },
+    heading: {
+        id: 'gui.simulation.sensor.heading',
+        defaultMessage: '{angle}°, 0° is north',
+        description: 'Where the top edge of a simulated board points; north is the back of the 3D world'
+    },
     tipped: {
         id: 'gui.simulation.sensor.tipped',
         defaultMessage: 'Tipped over',
@@ -104,6 +109,12 @@ const KINDS = {
         fromSlider: value => (value === 0 ? 0 : Math.round(10 ** value)),
         text: (intl, reading) => intl.formatMessage(messages.lux, {lux: intl.formatNumber(reading)})
     },
+    'compass': {
+        first: 0,
+        most: 359,
+        step: 1,
+        text: (intl, reading) => intl.formatMessage(messages.heading, {angle: intl.formatNumber(reading)})
+    },
     'colour-sensor': {first: '#e0443a'},
     'motion-sensor': {
         first: false,
@@ -125,7 +136,7 @@ const SENSING = Object.keys(KINDS);
 /** Sets a reading: a slider, a colour, or a box to tick. */
 const HandControl = ({device, reading, onReading}) => {
     const intl = useIntl();
-    const {most, fromSlider, toSlider, text} = KINDS[device.is];
+    const {most, fromSlider, step = most / 200, toSlider, text} = KINDS[device.is];
     const handleNumber = useCallback(event => {
         const value = Number(event.target.value);
         onReading(fromSlider ? fromSlider(value) : value);
@@ -140,7 +151,7 @@ const HandControl = ({device, reading, onReading}) => {
                 className={styles.slider}
                 max={most}
                 min="0"
-                step={most / 200}
+                step={step}
                 type="range"
                 value={toSlider ? toSlider(reading) : reading}
                 onChange={handleNumber}

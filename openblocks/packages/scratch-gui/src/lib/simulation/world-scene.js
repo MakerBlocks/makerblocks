@@ -286,7 +286,10 @@ const drawSpots = (module, group, draw, arms) => Object.values(module.spots).fla
         const texture = new CanvasTexture(canvas);
         texture.magFilter = NearestFilter;
         texture.colorSpace = SRGBColorSpace;
-        const screen = new Mesh(faceGeometry(spot.size, spot.corner), new MeshBasicMaterial({map: texture}));
+        // between lamps that sit on a board the board is seen
+        const transparent = module.behaviour.is === 'lamp-grid';
+        const screen = new Mesh(faceGeometry(spot.size, spot.corner),
+            new MeshBasicMaterial({map: texture, transparent}));
         const place = spotGroup(spot);
         place.add(screen);
         group.add(place);

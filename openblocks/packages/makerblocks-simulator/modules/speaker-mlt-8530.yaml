@@ -1,0 +1,17 @@
+# A flat magnetic loudspeaker of 8.5 mm (MLT-8530), 3 mm high.
+module: 1
+size: [8.5, 3, 8.5]
+shape:
+  - { box: [8.5, 3, 8.5], at: [0, 1.5, 0], color: '#26272b' }
+look:
+  - { box: [1.8, 0.4, 1.8], at: [-3.9, 0.2, -3.9], color: '#b6b9bc', finish: metal, count: 2, step: [7.8, 0, 0] }
+  - { box: [1.8, 0.4, 1.8], at: [-3.9, 0.2, 3.9], color: '#b6b9bc', finish: metal, count: 2, step: [7.8, 0, 0] }
+  - {
+      outline: [-4.25, -2.4, -2.4, -4.25, 2.4, -4.25, 4.25, -2.4, 4.25, 2.4, 2.4, 4.25, -2.4, 4.25, -4.25, 2.4],
+      height: 2.8,
+      at: [0, 1.6, 0],
+      color: '#26272b',
+      finish: satin,
+    }
+  - { cylinder: [1.8, 0.02], at: [2, 3.01, -2], color: '#8d877a' }
+behaviour: { is: sounder, pins: { A: SIG, B: GND }, ohms: 1000 }

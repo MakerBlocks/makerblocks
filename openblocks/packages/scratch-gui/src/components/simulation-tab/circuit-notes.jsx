@@ -7,6 +7,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
+import {pinName} from './device-names';
 import {SENSING} from './sensor-card.jsx';
 import {SOUNDING} from '../../lib/simulation/use-sound';
 import styles from './simulation-tab.css';
@@ -231,7 +232,7 @@ const deviceReason = (is, why) => {
     return null;
 };
 
-const pinName = reach => (reach && 'gpio' in reach ? `IO${reach.gpio}` : '–');
+const reachName = (board, reach) => (reach && 'gpio' in reach ? pinName(board, reach.gpio) : '–');
 
 /**
  * Why a screen shows or a microphone hears nothing, once that is known: a program may take its time to set one up.
@@ -271,9 +272,9 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
             if (deaf) {
                 notes.push(intl.formatMessage(deafMessages[deaf], {
                     name,
-                    sck: pinName(pins.SCK),
-                    ws: pinName(pins.WS),
-                    sd: pinName(pins.SD)
+                    sck: reachName(circuit.board, pins.SCK),
+                    ws: reachName(circuit.board, pins.WS),
+                    sd: reachName(circuit.board, pins.SD)
                 }));
             }
         }
@@ -282,8 +283,8 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
         if (!why) return;
         notes.push(intl.formatMessage(darkMessages[why], {
             name,
-            sda: pinName(pins.SDA),
-            scl: pinName(pins.SCL),
+            sda: reachName(circuit.board, pins.SDA),
+            scl: reachName(circuit.board, pins.SCL),
             address: `0x${Number(settings.address).toString(16)
                 .toUpperCase()}`
         }));

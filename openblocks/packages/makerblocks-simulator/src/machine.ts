@@ -39,6 +39,8 @@ interface PinState {
   pull: number
   pwm: { duty: number; frequency: number } | null
   watched: boolean
+  /** It is watched for the board's own modules: that does not keep a program going. */
+  isQuiet: boolean
   /** The level the program was last told of, for its interrupts. */
   seen: 0 | 1 | null
   /** When the program was last told of its changes. */
@@ -115,14 +117,21 @@ export class Machine {
     this.#speed = speed
     const { ears, sound } = this
     let electric: Electric | null = null
+    const poseOf = (device: string): Pose | undefined => {
+      const item = device.startsWith('board/') ? 'board' : device
+      return this.#physics?.poseOf(item) ?? this.#still.get(item)
+    }
     const common = {
       now: () => this.clock.now(),
       volts: (reach: Reach) => this.#volts(reach),
       senses: () => this.#senses,
       upOf: (device: string) => {
-        const item = device.startsWith('board/') ? 'board' : device
-        const pose = this.#physics?.poseOf(item) ?? this.#still.get(item)
+        const pose = poseOf(device)
         return pose ? turned(undo(pose.turn), [0, 1, 0]) : ([0, 1, 0] as Vector)
+      },
+      northOf: (device: string) => {
+        const pose = poseOf(device)
+        return pose ? turned(undo(pose.turn), [0, 0, -1]) : ([0, 0, -1] as Vector)
       },
       changed: () => {
         this.#electric.changed()
@@ -297,6 +306,7 @@ export class Machine {
         pull: 0,
         pwm: null,
         watched: false,
+        isQuiet: false,
         seen: null,
         lookedAt: 0,
       }
@@ -550,9 +560,31 @@ export class Machine {
       return this.clock.now()
     },
     touch: (): number => 30000,
-    watch: (gpio: number, on: boolean) => {
+    /**
+     * Whether a finger is on a pin of the micro:bit.
+     * @param gpio - the pin
+     * @param isByFinger - it feels the finger itself; else only that the pin is joined to ground, as through a person
+     * @returns true when it does
+     */
+    touched: (gpio: number, isByFinger: boolean): boolean =>
+      isByFinger
+        ? (this.#wiredTo.get(gpio) ?? []).some((device) => device.isTouched?.())
+        : (this.#electric.input(gpio) ?? 3.3) < 1.65,
+    /**
+     * Something the board's own modules get from a part that is on no pin.
+     * @param what - the question, by the name the part gives it
+     * @param values - what belongs to it
+     * @returns the answer; null when no part has one
+     */
+    ask: (what: string, ...values: (number | string | boolean)[]): number | string | boolean | null => {
+      this.#keepOn()
+      for (const { answers } of this.#devices.values())
+        if (answers && Object.hasOwn(answers, what)) return answers[what](...values) ?? null
+      return null
+    },
+    watch: (gpio: number, on: boolean, isQuiet = false) => {
       const pin = this.#pin(gpio)
-      pin.watched = on
+      Object.assign(pin, { watched: on, isQuiet })
       pin.lookedAt = this.clock.now()
       const volts = this.#input(gpio)
       pin.seen = volts === null ? null : volts > 1.65 ? 1 : 0
@@ -675,7 +707,7 @@ export class Machine {
       (Array.from(this.#timers.keys()).some((id) => !this.#background.has(id)) ||
         this.sound.isPlaying() ||
         Array.from(this.#devices.values()).some((device) => device.isWaking?.() && device.due?.() !== Infinity) ||
-        Array.from(this.#pins.values()).some((pin) => pin.watched)),
+        Array.from(this.#pins.values()).some((pin) => pin.watched && !pin.isQuiet)),
   }
 
   #onBus(scl: number, sda: number, address: number): I2cChip | undefined {

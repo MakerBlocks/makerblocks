@@ -503,6 +503,27 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   in reality; here it is one piece with the base.
 - The firmware lets the gripper go 40 seconds after its last move. So a program that moved it goes on for that long after its last line.
 
+## Built: the micro:bit (2026-12-29)
+
+- **Its modules:** MicroPython for the micro:bit has modules of its own (`microbit`, `music`, `audio`, `radio`, `neopixel` …).
+  `python/microbit` in the simulator's package stands in for them, written after its C sources; pictures, letters, tunes and sounds are the
+  firmware's own (MIT License, notices in the files). `scripts/bundle-boards.mjs` bundles them as `BBCMICROBIT`.
+- **Without a pin between:** those modules ask what sits on the board by name: `_sim.ask("heading")` goes to the first device with an
+  answer of that name (`answers` in `src/devices.ts`). The devices are in `src/microbit.ts`, `src/tilt.ts` and `src/microphone.ts`.
+- **Pins** have the numbers printed on the edge. A pin that the display, a button or I2C uses refuses other uses, as on the real board.
+- **Display:** 25 lamps with ten strengths, scrolling and animations at the firmware's speed. The same lamps measure light.
+- **Touch:** the logo feels a finger. So do the rings P0 to P2, or a wire to GND.
+- **Motion:** gestures are told as the board's runtime does it (CODAL): the same samples, limits and pauses. The compass takes the back of
+  the 3D world for north and is calibrated from the start.
+- **Sound:** the speaker and the pin P0 play tones, tunes, own samples, and the sound effects, which `src/sound-effect.ts` makes after CODAL.
+- **Radio:** the person is a second micro:bit on the same group. A packet that comes while the radio is off or its queue is full is lost.
+- **It lies tilted by about 4 degrees** on a floor, on its battery socket, as a real one does.
+- **Always a V2,** also when the V1 is chosen: the tab says so. Not simulated: speech, the file of the log (its rows are printed when
+  mirroring is on), and what lighting the lamps does to the pins they share.
+- **Typical, not measured:** how light, loudness and the earth's field become numbers. **Not compared with a real board:** the sign of
+  the y axis (taken from CODAL: positive with the logo up).
+- **Sizes:** the whole and the heights from the maker, the rest measured in photos.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
