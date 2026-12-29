@@ -136,7 +136,7 @@ test('drive the Pybit: the car follows the line, and stops where something is in
     const errors = await openEditor(page, server);
     await load(page, 'drive-the-pybit.sb3');
     await expect(page.locator('.cm-content').first())
-        .toContainText("while not (pybit.sonar('cm') > 0 and pybit.sonar('cm') < 12):", {timeout: 20000});
+        .toContainText(/while not \(_?distance > 0 and _?distance < 12\):/, {timeout: 20000});
     const {parts, place} = await page.evaluate(() => {
         const {assembly, wiring} = window.__makerblocksTestHooks.vm.runtime;
         return {parts: wiring.parts.map(({part}) => part), place: assembly.items.find(({id}) => id === 'board').place};

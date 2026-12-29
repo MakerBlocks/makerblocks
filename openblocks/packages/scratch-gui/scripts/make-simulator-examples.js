@@ -27,10 +27,14 @@ const stack = ([[type, inside], ...rest]) =>
     `<block type="${type}">${inside}${rest.length ? `<next>${stack(rest)}</next>` : ''}</block>`;
 
 const BAR = {y: 24, height: 16};
-const loudness = '<block type="data_variable"><field name="VARIABLE" id="loudness">loudness</field></block>';
+const variable = name => `<block type="data_variable"><field name="VARIABLE" id="${name}">${name}</field></block>`;
+const setsVariable = (name, inside) => ['data_setvariableto',
+    field('VARIABLE', name).replace('>', ` id="${name}">`) + value('VALUE', text(0) + inside)];
+const withVariable = (name, blocks) =>
+    `<variables><variable type="" id="${name}">${name}</variable></variables>${blocks}`;
 /** The bar's end: 100 is the whole width of 128 pixels. */
-const end = `<block type="operator_multiply">${value('NUM1', number(0) + loudness)}${value('NUM2', number(1.28))
-}</block>`;
+const end = `<block type="operator_multiply">${value('NUM1', number(0) + variable('loudness'))}${
+    value('NUM2', number(1.28))}</block>`;
 const rect = (x, y, width, height, isLit) => [`${D}_ssd1306_rect`, field('ENGINE', 1) + value('X', number(0) + x) +
     value('Y', number(y)) + value('W', number(128) + width) + value('H', number(height)) +
     field('COLOUR', isLit ? '16777215' : '0')];
@@ -89,7 +93,8 @@ const wheels = (left, right) => [`${PYBIT}_pybitCar_setWheelSpeeds`,
 const headlights = code => [`${PYBIT}_pybitLights_headlightColour`, field('LIGHT', 'all') + colour(code)];
 const seesBlack = channel => `<block type="${PYBIT}_pybitSensors_trackingSensorIs">${field('CHANNEL', channel)}${
     field('STATE', '0')}</block>`;
-const distance = `<block type="${PYBIT}_pybitSensors_sonar">${field('UNIT', 'cm')}</block>`;
+// Once each time round: a second measurement could miss what the first one saw, and 0 cm stands for nothing in range.
+const measures = setsVariable('distance', `<block type="${PYBIT}_pybitSensors_sonar">${field('UNIT', 'cm')}</block>`);
 const either = (condition, then, otherwise) => ['control_if_else', `${value('CONDITION', condition)
 }<statement name="SUBSTACK">${stack(then)}</statement><statement name="SUBSTACK2">${stack(otherwise)}</statement>`];
 /** The ESP32-P4 board with its display and a camera. */
@@ -182,23 +187,24 @@ const EXAMPLES = {
     'drive-the-pybit': {
         device: PYBIT,
         kit: 'microbit-pybit',
-        blocks: stack([
+        blocks: withVariable('distance', stack([
             [`event_when${PYBIT}begin`, ''],
             headlights('#ffffff'),
             [`${PYBIT}_pybitCar_setWheelSpeeds`, value('LEFT', number(45)) + value('RIGHT', number(45))],
             ['control_repeat_until', `${value('CONDITION',
                 `<block type="operator_and">${
-                    value('OPERAND1', `<block type="operator_gt">${value('OPERAND1', text('') + distance)}${
+                    value('OPERAND1', `<block type="operator_gt">${value('OPERAND1', text('') + variable('distance'))}${
                         value('OPERAND2', text(0))}</block>`)}${
-                    value('OPERAND2', `<block type="operator_lt">${value('OPERAND1', text('') + distance)}${
+                    value('OPERAND2', `<block type="operator_lt">${value('OPERAND1', text('') + variable('distance'))}${
                         value('OPERAND2', text(12))}</block>`)}</block>`)
             }<statement name="SUBSTACK">${stack([
                 either(seesBlack('left'), [wheels(10, 50)], [either(seesBlack('right'), [wheels(50, 10)],
-                    [wheels(45, 45)])])
+                    [wheels(45, 45)])]),
+                measures
             ])}</statement>`],
             [`${PYBIT}_pybitCar_carStop`, ''],
             headlights('#ff0000')
-        ]).replace('<block ', '<block x="40" y="40" '),
+        ]).replace('<block ', '<block x="40" y="40" ')),
         assembly: {
             version: 1,
             items: [
@@ -236,7 +242,7 @@ const EXAMPLES = {
     },
     'talk-to-the-devkit': {
         packs: ['drv-ssd1306', 'drv-inmp441', 'c3-header-buzzer'],
-        blocks: `<variables><variable type="" id="loudness">loudness</variable></variables>${stack([
+        blocks: withVariable('loudness', stack([
             [`event_when${D}begin`, ''],
             [`${D}_ssd1306_setup`, field('ENGINE', 1)],
             [`${D}_mic_setup`, field('SD', 6) + field('SCK', 5) + field('WS', 4)],
@@ -244,8 +250,7 @@ const EXAMPLES = {
                 `<shadow type="${D}_buzzer_menu_pins"><field name="pins">7</field></shadow>`)],
             say('Clap your hands!', 0),
             ['control_forever', `<statement name="SUBSTACK">${stack([
-                ['data_setvariableto', field('VARIABLE', 'loudness').replace('>', ' id="loudness">') +
-                    value('VALUE', `${text(0)}<block type="${D}_mic_loudness"></block>`)],
+                setsVariable('loudness', `<block type="${D}_mic_loudness"></block>`),
                 // the lit part and the dark part of the bar: nothing is cleared, so nothing flickers
                 rect('', BAR.y, end, BAR.height, true),
                 rect(end, BAR.y, '', BAR.height, false),
@@ -257,7 +262,7 @@ const EXAMPLES = {
                     rect('', 52, '', 8, false)
                 ])}</statement>`]
             ])}</statement>`]
-        ]).replace('<block ', '<block x="40" y="40" ')}`,
+        ]).replace('<block ', '<block x="40" y="40" ')),
         // [item, module, what it sits on, the spot there, the way it faces]
         build: [
             ['plate-15x9+1', 'plate-15x9'],
