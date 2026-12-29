@@ -12,6 +12,7 @@ import {MODULES} from '@makerblocks/simulator';
 import BatterySlider from './battery-slider.jsx';
 import CircuitNotes from './circuit-notes.jsx';
 import ownDevices from './device-names';
+import {EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import PartReadout, {DOING, LevelSlider, QuantitySliders} from './part-card.jsx';
@@ -295,6 +296,21 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                 {device.is === 'motor' ? <MotorReadout
                     state={state}
                     turning={turnings[device.id]}
+                /> : null}
+                {device.is === 'encoder' ? <EncoderCard
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'infrared-receiver' ? <RemoteCard
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'serial-radio' ? <SerialCard
+                    device={device}
+                    state={state}
+                    onFeed={onFeed}
                 /> : null}
                 {SENSING.includes(device.is) ? <SensorCard
                     device={device}

@@ -1,0 +1,79 @@
+# A PCF8574 port expander on its board: 48 x 17 mm. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [48, 10.1, 17]
+shape:
+  - { box: [48, 1.6, 17], at: [0, 0.8, 0], color: '#154a85' }
+  - { box: [9, 8.5, 11.8], at: [18.8, 5.85, -1], color: '#17181b' }
+look:
+  - { plate: [48, 1.6, 17], at: [0, 0.8, 0], corner: 1.5, color: '#154a85', finish: satin }
+  - {
+      box: [2.54, 2.5, 2.5],
+      at: [-15.56, 2.85, -6.7],
+      round: 0.3,
+      color: '#b99a17',
+      finish: satin,
+      count: 9,
+      step: [2.54, 0, 0],
+    }
+  - { box: [0.64, 6, 0.64], at: [-15.56, 7.1, -6.7], color: '#b0b3b7', finish: metal, count: 9, step: [2.54, 0, 0] }
+  - { print: 'INT', height: 0.9, at: [-15.56, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P7', height: 0.9, at: [-13.02, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P6', height: 0.9, at: [-10.48, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P5', height: 0.9, at: [-7.94, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P4', height: 0.9, at: [-5.4, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P3', height: 0.9, at: [-2.86, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P2', height: 0.9, at: [-0.32, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P1', height: 0.9, at: [2.22, 1.62, -4.6], color: '#e3e7ec' }
+  - { print: 'P0', height: 0.9, at: [4.76, 1.62, -4.6], color: '#e3e7ec' }
+  - { use: pin-header-bent, at: [-21, 1.6, -4.21], yaw: 180, count: 4, step: [0, 0, 2.54] }
+  - { print: 'VCC', height: 1, at: [-18, 1.62, -4.21], color: '#e3e7ec' }
+  - { print: 'GND', height: 1, at: [-18, 1.62, -1.67], color: '#e3e7ec' }
+  - { print: 'SDA', height: 1, at: [-18, 1.62, 0.87], color: '#e3e7ec' }
+  - { print: 'SCL', height: 1, at: [-18, 1.62, 3.41], color: '#e3e7ec' }
+  - { box: [9, 8.5, 11.8], at: [18.8, 5.85, -1], round: 0.2, color: '#17181b', finish: satin }
+  - { print: 'VCC', height: 1, at: [12.4, 1.62, -4.8], color: '#e3e7ec' }
+  - { print: 'GND', height: 1, at: [12.4, 1.62, -2.26], color: '#e3e7ec' }
+  - { print: 'SDA', height: 1, at: [12.4, 1.62, 0.28], color: '#e3e7ec' }
+  - { print: 'SCL', height: 1, at: [12.4, 1.62, 2.82], color: '#e3e7ec' }
+  - { box: [0.03, 1, 1], at: [23.31, 5.6, -4.81], color: '#050506', count: 4, step: [0, 0, 2.54] }
+  - { use: sop-16w, at: [-7.2, 1.6, 1.3], yaw: 90 }
+  - { use: pin-header, at: [3.06, 1.6, -0.04], count: 3, step: [2.54, 0, 0] }
+  - { use: pin-header, at: [3.06, 1.6, 2.5], count: 3, step: [2.54, 0, 0] }
+  - { use: pin-header, at: [3.06, 1.6, 5.04], count: 3, step: [2.54, 0, 0] }
+  - {
+      box: [5.1, 6, 2.4],
+      at: [6.87, 7.1, -0.04],
+      round: 0.2,
+      color: '#101114',
+      finish: satin,
+      count: 3,
+      step: [0, 0, 2.54],
+    }
+  - { use: capacitor-0805, at: [-15.3, 1.6, -2.2], yaw: 90 }
+  - { use: resistor-0805, at: [-15.3, 1.6, 2.7], yaw: 90 }
+  - { print: 'PCF8574', height: 1.6, at: [17, 1.62, 6.6], color: '#e3e7ec' }
+  - { print: 'A2', height: 1.1, at: [5.6, 1.62, -2.4], color: '#e3e7ec' }
+  - { print: 'A0', height: 1.1, at: [10.7, 1.62, 5], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  {
+    is: expander,
+    pins:
+      {
+        V+: VCC,
+        GND: GND,
+        SCL: SCL,
+        SDA: SDA,
+        INT: INT,
+        P0: P0,
+        P1: P1,
+        P2: P2,
+        P3: P3,
+        P4: P4,
+        P5: P5,
+        P6: P6,
+        P7: P7,
+      },
+    address: 0x20,
+  }

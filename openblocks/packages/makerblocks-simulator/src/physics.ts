@@ -272,7 +272,7 @@ ${[...bodies, ...this.#alone].join('\n')}
   }
 
   #isDriven(module: Module, spot: string): boolean {
-    return module.spots[spot].kind === 'spindle' && ['servo', 'motor'].includes(module.behaviour?.is ?? '')
+    return module.spots[spot].kind === 'spindle' && ['servo', 'motor', 'stepper'].includes(module.behaviour?.is ?? '')
   }
 
   // The bodies of a module and of those in it, and what turns with their spindles.
@@ -301,7 +301,8 @@ ${[...bodies, ...this.#alone].join('\n')}
       const half = (range / 360) * Math.PI
       const force = torque * 1000 * GRAVITY
       const kind = module.behaviour?.is === 'motor' ? 'motor' : 'turn'
-      const limits = kind === 'motor' ? 'limited="false"' : `limited="true" range="${-half} ${half}"`
+      const isEndless = kind === 'motor' || module.behaviour?.is === 'stepper'
+      const limits = isEndless ? 'limited="false"' : `limited="true" range="${-half} ${half}"`
       this.hinges.push({ device, kind, joint, perRadian: 1, torque: force, speed: (speed * Math.PI) / 180 })
       this.#keepApart(body, `arm:${device}`)
       const own = { item: paint.item, material: PART }

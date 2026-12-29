@@ -461,6 +461,20 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   switches. One whose supply is too low says so. An ACS712 measures the current of its circuit.
 - **What is around a sensor** (`src/quantities.ts`: temperature, humidity, pressure, water, gas, bend, force) is set with sliders on its
   card. The 3D world has none of it.
+- **What a hand moves** (`src/inputs.ts`): a joystick leans to where it is dragged, in 3D and in the flat drawing, and a click presses
+  it. A rotary encoder closes its contacts in the order of its direction. A 4 × 4 keypad joins rows and columns; several held keys
+  give the wrong ones that a real one gives, too.
+- **Bus helpers** (`src/bus-parts.ts`): a PCF8574 with its weak high level and its INT, a TCA9548A, a level shifter that carries a level
+  both ways.
+- **Infrared** (`src/infrared.ts`): the receiver hears a remote control with 21 buttons (NEC) and an infrared LED of the same circuit
+  at 33–43 kHz.
+- **Pulses with an exact length** (infrared, encoder; `isExact`): the clock waits at each edge until the program knows of it, so that the
+  computer's speed does not change what a program measures. An interrupt's function has 20 ms of real time to answer.
+- **Serial lines** (`src/serial.ts`): `machine.UART` between two pins, and to an HC-05, whose phone is a text field. At the wrong speed
+  there are wrong letters. Bytes arrive at once: how long they take is not simulated.
+- **A 28BYJ-48** (`src/stepper.ts`) follows its coils in half and whole steps, turns what is on its shaft, and loses steps when they come
+  faster than 0.75 ms for half a step (estimated).
+- **A microSD card** (`src/sd-card.ts`) of 32 MB on SPI, empty and formatted at each start.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
 - **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.
 

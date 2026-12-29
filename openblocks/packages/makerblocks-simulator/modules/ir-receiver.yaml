@@ -1,0 +1,28 @@
+# An infrared receiver (VS1838B) on its board: 19.5 x 15.5 mm. Sizes: photos; the receiver a usual one.
+module: 1
+size: [19.5, 12.1, 15.5]
+shape:
+  - { box: [19.5, 1.6, 15.5], at: [0, 0.8, 0], color: '#15171b' }
+  - { box: [5, 8.5, 7], at: [3.2, 7.85, 0], color: '#1a1518' }
+look:
+  - {
+      plate: [19.5, 1.6, 15.5],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#15171b',
+      finish: satin,
+      holes: [[7.6, -5.4, 3], [7.6, 5.4, 3]],
+    }
+  - { box: [5, 8.5, 7], at: [3.2, 7.85, 0], round: 0.4, color: '#1a1518', finish: gloss }
+  - { cylinder: [5, 6.5], at: [5.7, 7.8, 0], round: 1.5, color: '#1a1518', finish: gloss }
+  - { box: [0.5, 2.2, 0.5], at: [3.2, 2.7, -2.54], color: '#b0b3b7', finish: metal, count: 3, step: [0, 0, 2.54] }
+  - { use: resistor-0805, at: [-1.6, 1.6, 5.8] }
+  - { use: led-0805, at: [-1.6, 1.6, -5.8] }
+  - { use: pin-header-bent, at: [-7.6, 1.6, -2.54], yaw: 180, count: 3, step: [0, 0, 2.54] }
+  - { print: 'S', height: 1.5, at: [-4.6, 1.62, -2.54], color: '#e3e7ec' }
+  - { print: '+', height: 1.5, at: [-4.6, 1.62, 0], color: '#e3e7ec' }
+  - { print: '-', height: 1.5, at: [-4.6, 1.62, 2.54], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  light: { kind: light, at: [-1.6, 2.5, -5.8], size: 1.4, color: '#ff3a2a' }
+behaviour: { is: infrared-receiver, pins: { V+: VCC, GND: GND, S: S }, remote: 0 }

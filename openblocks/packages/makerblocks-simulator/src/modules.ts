@@ -49,6 +49,7 @@ export const SPOT_KINDS = [
   'anchor',
   'connector',
   'pen',
+  'stick',
 ] as const
 
 /** A named place on a module: a screen's surface, a light, a spindle. */
@@ -69,7 +70,7 @@ export interface Spot {
   turn?: [number, number]
   /** How far a lever or the knob of a slide potentiometer is pushed from its first place to its last, in millimetres. */
   slide?: Vector
-  /** How far a lever leans to the left, and when it is on to the right, in degrees. */
+  /** How far a lever leans to the left, and when it is on to the right, or a stick to every side, in degrees. */
   tilt?: number
   /** Which of several switches or buttons of its device this one is. */
   of?: string

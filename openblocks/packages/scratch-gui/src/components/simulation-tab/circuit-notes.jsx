@@ -158,6 +158,22 @@ const deviceMessages = defineMessages({
             'input, it is not simulated.',
         description: 'Note on the Simulation tab about an operational amplifier with feedback'
     },
+    shifterPower: {
+        id: 'gui.simulation.shifterPower',
+        defaultMessage: '{name} does nothing: connect LV to 3V3, HV to 5V and GND to GND.',
+        description: 'Why a simulated logic level converter does not work; LV, HV, 3V3, 5V and GND are pin names'
+    },
+    baud: {
+        id: 'gui.simulation.baud',
+        defaultMessage: '{name} shows wrong letters: it works at {baud} baud, and the program uses another speed.',
+        description: 'Why what a simulated Bluetooth serial module gets cannot be read'
+    },
+    stepperFast: {
+        id: 'gui.simulation.stepperFast',
+        defaultMessage: '{name} does not keep up: the program switches its coils too fast. Wait 1 ms or more after ' +
+            'each half step, and 2 ms after a whole one.',
+        description: 'Why a simulated stepper motor loses steps'
+    },
     loadPin: {
         id: 'gui.simulation.load.pin',
         defaultMessage: '{name} does nothing: a pin is too weak for it. Use a transistor and a supply of its own.',
@@ -181,13 +197,19 @@ const deviceMessages = defineMessages({
 });
 
 /** The behaviours of chips that only need a supply to work. */
-const CHIPS = ['clock-chip', 'clocked', 'comparator', 'logic', 'mux', 'timer'];
+const CHIPS = [
+    'bus-switch', 'clock-chip', 'clocked', 'comparator', 'expander', 'infrared-receiver', 'logic', 'mux', 'sd-card',
+    'serial-radio', 'stepper', 'timer', 'touch-pad'
+];
 /** The sensors that measure what the person sets. */
 const MEASURING = ['climate', 'current-sensor', 'dht', 'gauge', 'thermometer'];
 
 /** The message for the reason why a sensor, a motor or its driver does nothing. */
 const deviceReason = (is, why) => {
     if (!why) return null;
+    if (why === 'baud') return deviceMessages.baud;
+    if (why === 'fast') return deviceMessages.stepperFast;
+    if (is === 'level-shifter') return deviceMessages.shifterPower;
     if (why === 'volts') return deviceMessages.sensorVolts;
     if ([...SENSING, ...MEASURING].includes(is)) return deviceMessages.sensorPower;
     if (is === 'motor') return why === 'pin' ? deviceMessages.motorPin : deviceMessages.motorUnwired;
@@ -226,7 +248,11 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
             notes.push(intl.formatMessage(soundMessages[state.why], {name}));
         }
         const reason = view.status === 'stopped' ? null : deviceReason(is, state && state.why);
-        if (reason) notes.push(intl.formatMessage(reason, {name, volts: intl.formatNumber(settings.needs || 0)}));
+        if (reason) {
+            notes.push(intl.formatMessage(reason, {
+                name, volts: intl.formatNumber(settings.needs || 0), baud: String(settings.baud)
+            }));
+        }
         if (is === 'microphone') {
             // the board's own microphone is there whether the program needs it or not
             const deaf = id.startsWith('board/') ? null : lateReason(state, view.status);

@@ -8,7 +8,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
-import {flip, isOn, isPressed, press} from '../../lib/simulation/controls';
+import {UPRIGHT, flip, isOn, isPressed, lean, press} from '../../lib/simulation/controls';
 import {angleOf, driveOf} from '../../lib/simulation/drives';
 import {paintColours} from '../../lib/simulation/colour-screen';
 import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
@@ -244,6 +244,99 @@ TouchPanel.propTypes = {
     ...SPOT
 };
 
+/** How far a hand moves a stick from the middle to its end, in millimetres. */
+const REACH = 12;
+/** The arrow keys: right and front. */
+const WAYS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+/** How long a click presses, in milliseconds. */
+const CLICK = 150;
+
+/** A stick that leans to where it is dragged, and springs back. A click or the space bar presses it. */
+const Stick = ({name, onChange, side, spot, state}) => {
+    const stick = useRef(null);
+    const start = useRef(null);
+    const timer = useRef(null);
+    const {x = 0.5, y = 0.5, pressed = false} = state;
+    const placeOf = useCallback(({clientX, clientY}) => new DOMPoint(clientX, clientY)
+        .matrixTransform(stick.current.getScreenCTM().inverse()), []);
+    const handleDown = useCallback(event => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        start.current = {at: placeOf(event), isMoved: false};
+    }, [placeOf]);
+    const handleMove = useCallback(event => {
+        if (!start.current) return;
+        const at = placeOf(event);
+        const [right, front] = [at.x - start.current.at.x, at.y - start.current.at.y];
+        if (!start.current.isMoved && Math.hypot(right, front) < 1) return;
+        start.current.isMoved = true;
+        onChange(lean(right / REACH, front / REACH));
+    }, [onChange, placeOf]);
+    const release = useCallback(() => {
+        if (!start.current) return;
+        const {isMoved} = start.current;
+        start.current = null;
+        if (isMoved) {
+            onChange(UPRIGHT);
+            return;
+        }
+        onChange({pressed: true});
+        timer.current = setTimeout(() => onChange({pressed: false}), CLICK);
+    }, [onChange]);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const handleKey = useCallback(event => {
+        const way = WAYS[event.key];
+        if (!way && event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) onChange(way ? lean(...way) : {pressed: true});
+    }, [onChange]);
+    const handleKeyUp = useCallback(event => {
+        if (WAYS[event.key]) onChange(UPRIGHT);
+        else if (event.key === ' ' || event.key === 'Enter') onChange({pressed: false});
+    }, [onChange]);
+    const handleBlur = useCallback(() => {
+        if (pressed || x !== 0.5 || y !== 0.5) onChange(Object.assign({pressed: false}, UPRIGHT));
+    }, [onChange, pressed, x, y]);
+    const [wide] = spot.size;
+    return (
+        <g
+            aria-label={name}
+            aria-pressed={pressed}
+            className={styles.pushButton}
+            data-testid="simulated-stick"
+            role="button"
+            tabIndex="0"
+            transform={faceOf(side, spot).transform}
+            onBlur={handleBlur}
+            onKeyDown={handleKey}
+            onKeyUp={handleKeyUp}
+            onLostPointerCapture={release}
+            onPointerDown={handleDown}
+            onPointerMove={handleMove}
+            onPointerUp={release}
+        >
+            {/* does not move: the places are measured on it */}
+            <circle
+                fill="#0b0c0e"
+                r={wide / 2}
+                ref={stick}
+            />
+            <circle
+                className={styles.cap}
+                cx={(x - 0.5) * wide * 0.6}
+                cy={(y - 0.5) * wide * 0.6}
+                fill={pressed ? '#855CD6' : '#3a3f4b'}
+                r={wide * 0.38}
+            />
+        </g>
+    );
+};
+Stick.propTypes = {
+    name: PropTypes.string.isRequired,
+    onChange: PropTypes.func.isRequired,
+    ...SPOT
+};
+
 /** A switch that stays where it is put: a click or a key flips it. */
 const Lever = ({name, onChange, side, spot, state}) => {
     const on = isOn(state, spot);
@@ -465,7 +558,7 @@ Screen.propTypes = {
 const nothing = {};
 
 /** What is only to be seen where it faces the person. */
-const FACES = ['button', 'knob', 'lever', 'surface', 'touch'];
+const FACES = ['button', 'knob', 'lever', 'stick', 'surface', 'touch'];
 
 /**
  * A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`, and are
@@ -556,6 +649,16 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
                 }
                 if (spot.kind === 'lever') {
                     return (<Lever
+                        key={key}
+                        name={name}
+                        side={side}
+                        spot={spot}
+                        state={state}
+                        onChange={handleChange}
+                    />);
+                }
+                if (spot.kind === 'stick') {
+                    return (<Stick
                         key={key}
                         name={name}
                         side={side}

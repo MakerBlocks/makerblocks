@@ -317,6 +317,72 @@ describe('the Simulation tab', () => {
             .toContain('It 1 measures nothing: it has no power.');
     });
 
+    test('a stick, an encoder, a remote control and a phone: what a hand does to them', () => {
+        const part = (is, module, state, settings = {}) => {
+            const shown = show({
+                circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {
+                    devices: [{id: 'it-1', module, name: 'It 1', is, settings, pins: {}}]
+                }),
+                view: Object.assign({}, view, {status: 'running', states: {'it-1': state}})
+            });
+            return Object.assign(shown, {
+                last: () => shown.handlers.onSet.mock.calls.pop()
+            });
+        };
+        const stick = part('stick', 'joystick-module', {x: 0.5, y: 0.5, pressed: false});
+        const cap = stick.getByTestId('simulated-stick');
+        fireEvent.keyDown(cap, {key: 'ArrowRight'});
+        expect(stick.last()).toEqual(['it-1', {x: 1, y: 0.5}]);
+        fireEvent.keyDown(cap, {key: 'ArrowUp'});
+        expect(stick.last()).toEqual(['it-1', {x: 0.5, y: 0}]);
+        fireEvent.keyUp(cap, {key: 'ArrowUp'});
+        expect(stick.last()).toEqual(['it-1', {x: 0.5, y: 0.5}]);
+        fireEvent.keyDown(cap, {key: ' '});
+        expect(stick.last()).toEqual(['it-1', {pressed: true}]);
+        fireEvent.keyUp(cap, {key: ' '});
+        expect(stick.last()).toEqual(['it-1', {pressed: false}]);
+        stick.unmount();
+
+        const encoder = part('encoder', 'ky-040', {steps: 3, pressed: false});
+        fireEvent.click(encoder.getByLabelText('Turn It 1 one click to the right'));
+        expect(encoder.last()).toEqual(['it-1', {steps: 4}]);
+        fireEvent.click(encoder.getByLabelText('Turn It 1 one click to the left'));
+        expect(encoder.last()).toEqual(['it-1', {steps: 2}]);
+        encoder.unmount();
+
+        const receiver = part('infrared-receiver', 'ir-receiver', {button: 0x45, why: null}, {remote: 0});
+        const [first, second] = receiver.getByLabelText('Remote control').querySelectorAll('button');
+        expect(first.getAttribute('aria-pressed')).toBe('true');
+        expect(first.title).toBe('Code 0x45');
+        fireEvent.keyDown(second, {key: 'Enter'});
+        expect(receiver.last()).toEqual(['it-1', {button: 0x46}]);
+        fireEvent.keyUp(first, {key: 'Enter'});
+        expect(receiver.last()).toEqual(['it-1', {button: null}]);
+        receiver.unmount();
+
+        const phone = part('serial-radio', 'hc-05-bluetooth', {heard: 'hello\n', why: 'baud'}, {baud: 9600});
+        expect(phone.getByLabelText('The phone shows').textContent).toBe('hello\n');
+        expect(phone.container.textContent).toContain('it works at 9600 baud');
+        fireEvent.change(phone.getByLabelText('Text from the phone'), {target: {value: 'on'}});
+        fireEvent.click(phone.getByText('Send'));
+        expect(phone.handlers.onFeed).toHaveBeenLastCalledWith('it-1', {say: 'on\n'});
+        phone.unmount();
+
+        const text = (...what) => {
+            const shown = part(...what);
+            const said = shown.container.textContent;
+            shown.unmount();
+            return said;
+        };
+        expect(text('stepper', '28byj-48', {from: 92, to: 92, since: 0, speed: 360, why: 'fast'})).toContain('2°');
+        expect(text('stepper', '28byj-48', {from: 92, to: 92, since: 0, speed: 360, why: 'fast'}))
+            .toContain('It 1 does not keep up');
+        expect(text('bus-switch', 'tca9548a', {joined: '0 6', why: null}))
+            .toContain('SDA/SCL is connected to SD0/SC0, SD6/SC6');
+        expect(text('expander', 'pcf8574-module', {high: 'P0 P3', why: null})).toContain('High: P0 P3');
+        expect(text('level-shifter', 'level-shifter', {why: 'power'})).toContain('connect LV to 3V3');
+    });
+
     test('a motor and its driver: how fast, blocked, and why it stands still', () => {
         const devices = [
             {id: 'motor-1', module: 'dc-motor', name: 'Motor 1', is: 'motor', settings: {}, pins: {}},

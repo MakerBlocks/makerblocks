@@ -187,6 +187,64 @@ class ADC:
 _ENODEV = 19
 
 
+class UART:
+    """A serial line: what is written is at the other end at once."""
+
+    _pins = {}  # number -> the pins it had last
+
+    def __init__(self, id, baudrate=115200, *args, tx=None, rx=None, **kwargs):
+        self._id = id
+        self._baud = baudrate
+        self._tx, self._rx = UART._pins.get(id, (-1, -1))
+        self.init(baudrate, tx=tx, rx=rx)
+
+    def init(self, baudrate=None, *args, tx=None, rx=None, **kwargs):
+        self._baud = baudrate or self._baud
+        self._tx = self._tx if tx is None else _gpio(tx)
+        self._rx = self._rx if rx is None else _gpio(rx)
+        UART._pins[self._id] = (self._tx, self._rx)
+        _sim.uart_open(self._rx, self._baud)
+
+    def write(self, buf):
+        data = buf.encode() if isinstance(buf, str) else bytes(buf)
+        _sim.uart_write(self._tx, self._baud, hexlify(data).decode())
+        return len(data)
+
+    def any(self):
+        return _sim.uart_any(self._rx)
+
+    def read(self, nbytes=-1):
+        count = self.any()
+        if nbytes >= 0:
+            count = min(count, nbytes)
+        return unhexlify(_sim.uart_read(self._rx, count)) if count else None
+
+    def readinto(self, buf, nbytes=-1):
+        data = self.read(len(buf) if nbytes < 0 else min(nbytes, len(buf)))
+        if data is None:
+            return None
+        buf[: len(data)] = data
+        return len(data)
+
+    def readline(self):
+        line = b""
+        while self.any() and not line.endswith(b"\n"):
+            line += self.read(1)
+        return line or None
+
+    def flush(self):
+        pass
+
+    def txdone(self):
+        return True
+
+    def sendbreak(self):
+        pass
+
+    def deinit(self):
+        pass
+
+
 class I2C:
     # the pins of each bus until the program gives others
     _buses = {}

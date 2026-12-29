@@ -11,7 +11,7 @@ import {
     removeItem, roomOf, standItem, takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
-import {flip, press, turnKnob} from '../../lib/simulation/controls';
+import {UPRIGHT, flip, lean, press, turnKnob} from '../../lib/simulation/controls';
 import {driveOf, isTurning} from '../../lib/simulation/drives';
 import BuildPanel from './build-panel.jsx';
 import styles from './simulation-tab.css';
@@ -30,6 +30,8 @@ const CLICK = 4;
 const SNAP = 28;
 /** Pixels around the pointer in which free joints are shown. */
 const MARKED = 110;
+/** How long a click presses a stick, in milliseconds. */
+const PRESS = 150;
 /** Pixels sideways that turn a knob from one end to the other. */
 const KNOB = 220;
 
@@ -46,10 +48,11 @@ const LOOKS = {
 
 const nothing = {};
 
-/** The hand leaves a button or a touch screen. */
-const letGo = ({kind, hit}, states, onSet) => {
+/** The hand leaves a button, a touch screen or a stick. */
+const letGo = ({kind, hit, isMoved}, states, onSet) => {
     if (kind === 'button') onSet(hit.device, press(states[hit.device] || nothing, hit.place, false));
     if (kind === 'touch') onSet(hit.device, {touch: null});
+    if (kind === 'stick' && isMoved) onSet(hit.device, UPRIGHT);
 };
 
 /** The servo that works the jaws of an item, if it has any and sits on one with the right place. */
@@ -273,6 +276,7 @@ const WorldView = props => {
         if (kind === 'lever') onSet(hit.device, flip(state, hit.place));
         if (kind === 'touch') onSet(hit.device, {touch: scene.current.touchOn(hit.target, start.x, start.y)});
         if (kind === 'knob') drag.current.state = state;
+        if (kind === 'stick') drag.current.grip = scene.current.touchOn(hit.target, start.x, start.y);
         if (kind === 'item') {
             setSelected(hit.item);
             const pose = posesNow().get(hit.item);
@@ -308,6 +312,12 @@ const WorldView = props => {
             const touch = scene.current.touchOn(hit.target, point.x, point.y);
             if (touch) onSet(hit.device, {touch});
         }
+        if (kind === 'stick') {
+            const hand = scene.current.touchOn(hit.target, point.x, point.y);
+            const {grip} = drag.current;
+            // a whole way of the hand is twice that from the middle to an end
+            if (hand && grip) onSet(hit.device, lean((hand[0] - grip[0]) * 2, (hand[1] - grip[1]) * 2));
+        }
         if (kind === 'item') dragTo(point);
     }, [dragTo, isReady, onSet, pointAt]);
 
@@ -316,6 +326,10 @@ const WorldView = props => {
         const {kind, hit, isMoved} = drag.current;
         letGo(drag.current, latest.current.states, onSet);
         if (kind === 'open' && !isMoved) onOpen(hit.item);
+        if (kind === 'stick' && !isMoved) {
+            onSet(hit.device, {pressed: true});
+            setTimeout(() => onSet(hit.device, {pressed: false}), PRESS);
+        }
         if (kind === 'view' && !isMoved) setSelected(null);
         endDrag(kind === 'item' && isMoved);
     }, [endDrag, onOpen, onSet]);

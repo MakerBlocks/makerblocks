@@ -1,0 +1,246 @@
+# A keypad of 4 x 4 keys on a sheet of 70 x 78 mm, with the beginning of its ribbon. Sizes: a shop; the keys from photos.
+module: 1
+size: [70, 1.6, 118]
+shape:
+  - { box: [70, 1, 78], at: [0, 0.5, 0], color: '#25272d' }
+  - { box: [21.7, 0.3, 20], at: [0, 0.35, 49], color: '#c9ccd1' }
+look:
+  - { plate: [70, 1, 78], at: [0, 0.5, 0], corner: 3, color: '#25272d', finish: satin }
+  - { box: [64.4, 0.05, 0.8], at: [0, 1.02, -35.9], color: '#d9dce1' }
+  - { box: [64.4, 0.05, 0.8], at: [0, 1.02, 35.9], color: '#d9dce1' }
+  - { box: [0.8, 0.05, 72.4], at: [-31.8, 1.02, 0], color: '#d9dce1' }
+  - { box: [0.8, 0.05, 72.4], at: [31.8, 1.02, 0], color: '#d9dce1' }
+  - { box: [12.6, 0.05, 12.6], at: [-22.5, 1.02, -20.9], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-8, 1.02, -20.9], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [6.9, 1.02, -20.9], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [21.9, 1.02, -20.9], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-22.5, 1.02, -6.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-8, 1.02, -6.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [6.9, 1.02, -6.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [21.9, 1.02, -6.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-22.5, 1.02, 8.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-8, 1.02, 8.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [6.9, 1.02, 8.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [21.9, 1.02, 8.3], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-22.5, 1.02, 22.8], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [-8, 1.02, 22.8], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [6.9, 1.02, 22.8], color: '#e4e6ea' }
+  - { box: [12.6, 0.05, 12.6], at: [21.9, 1.02, 22.8], color: '#e4e6ea' }
+  - { box: [21.7, 0.3, 20], at: [0, 0.35, 49], color: '#c9ccd1' }
+  - { box: [1.2, 0.03, 20], at: [-7.6, 0.52, 49], color: '#7f848c', count: 8, step: [2.17, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  key1:
+    {
+      kind: button,
+      at: [-22.5, 1, -20.9],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '1',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '1', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key2:
+    {
+      kind: button,
+      at: [-8, 1, -20.9],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '2',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '2', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key3:
+    {
+      kind: button,
+      at: [6.9, 1, -20.9],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '3',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '3', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  keyA:
+    {
+      kind: button,
+      at: [21.9, 1, -20.9],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: 'A',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: 'A', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key4:
+    {
+      kind: button,
+      at: [-22.5, 1, -6.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '4',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '4', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key5:
+    {
+      kind: button,
+      at: [-8, 1, -6.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '5',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '5', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key6:
+    {
+      kind: button,
+      at: [6.9, 1, -6.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '6',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '6', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  keyB:
+    {
+      kind: button,
+      at: [21.9, 1, -6.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: 'B',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: 'B', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key7:
+    {
+      kind: button,
+      at: [-22.5, 1, 8.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '7',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '7', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key8:
+    {
+      kind: button,
+      at: [-8, 1, 8.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '8',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '8', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key9:
+    {
+      kind: button,
+      at: [6.9, 1, 8.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '9',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '9', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  keyC:
+    {
+      kind: button,
+      at: [21.9, 1, 8.3],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: 'C',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: 'C', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  star:
+    {
+      kind: button,
+      at: [-22.5, 1, 22.8],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '*',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: '*', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  key0:
+    {
+      kind: button,
+      at: [-8, 1, 22.8],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '0',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#1f4f9c', finish: satin },
+          { print: '0', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  hash:
+    {
+      kind: button,
+      at: [6.9, 1, 22.8],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: '#',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: '#', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+  keyD:
+    {
+      kind: button,
+      at: [21.9, 1, 22.8],
+      size: [11.5, 11.5],
+      travel: 0.15,
+      of: 'D',
+      cap:
+        [
+          { box: [11.5, 11.5, 0.3], at: [0, 0, 0.12], round: 0.1, color: '#a3262c', finish: satin },
+          { print: 'D', height: 6, at: [0, 0, 0.3], axis: [0, 0, 1], color: '#f1f3f6' },
+        ],
+    }
+behaviour:
+  {
+    is: keypad,
+    pins: { R1: R1, R2: R2, R3: R3, R4: R4, C1: C1, C2: C2, C3: C3, C4: C4 },
+    rows: ['123A', '456B', '789C', '*0#D'],
+  }

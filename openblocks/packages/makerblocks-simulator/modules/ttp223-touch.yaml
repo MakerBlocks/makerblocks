@@ -1,0 +1,24 @@
+# A TTP223 touch pad, the small red board of 14.7 x 11 mm, its pad up. Sizes: its data sheet.
+module: 1
+size: [14.7, 1.45, 11]
+shape:
+  - { box: [14.7, 1.4, 11], at: [0, 0.7, 0], color: '#a3221c' }
+look:
+  - { plate: [14.7, 1.4, 11], at: [0, 0.7, 0], corner: 0.5, color: '#a3221c', finish: satin }
+  - { tube: [9.7, 8.9, 0.05], at: [1.8, 1.42, 0], color: '#e9ebee' }
+  - { cylinder: [1.6, 0.05], at: [-6, 1.42, -2.54], color: '#b08d45', finish: metal, count: 3, step: [0, 0, 2.54] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  pad:
+    {
+      kind: button,
+      at: [1.8, 1.4, 0],
+      size: [9, 9],
+      travel: 0,
+      cap:
+        [
+          { cylinder: [8.8, 0.04], at: [0, 0, 0.02], axis: [0, 0, 1], color: '#ad2a23', finish: satin },
+          { print: TOUCH, height: 1.6, at: [0, 0, 0.05], axis: [0, 0, 1], color: '#e9ebee' },
+        ],
+    }
+behaviour: { is: touch-pad, pins: { V+: VCC, GND: GND, IO: IO } }

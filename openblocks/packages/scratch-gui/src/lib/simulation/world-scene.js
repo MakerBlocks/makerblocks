@@ -183,6 +183,9 @@ class Light {
     }
 }
 
+/** How far a hand moves from one end of a stick's way to the other, in millimetres. */
+const STICK = 30;
+
 /** The round cap of a button that says nothing of its own, not pressed: 0.7 mm more of it are to be seen. */
 const capOf = width => [{
     cylinder: [width, 1.4], at: [0, 0, 0.7], turn: standing([0, 0, 1]), round: 0.2, color: '#1d1e22', finish: 'matt'
@@ -250,6 +253,25 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
             const share = spot.kind === 'lever' ? Number(isOn(state, spot)) : (state.position ?? 0.5);
             place.position.copy(from).addScaledVector(way, share);
             cap.rotation.y = (spot.tilt || 0) * ((share * 2) - 1) * Math.PI / 180;
+        }];
+    }
+    if (spot.kind === 'stick') {
+        const place = spotGroup(spot);
+        const cap = draw(spot.cap);
+        const room = new Box3().setFromObject(cap);
+        const [wide, high, deep] = room.getSize(new Vector3()).toArray();
+        const target = new Mesh(new BoxGeometry(wide, high, deep), new MeshBasicMaterial());
+        target.position.copy(room.getCenter(new Vector3()));
+        target.visible = false;
+        // the way of its top from one end to the other
+        Object.assign(target.userData, {spot: spot.kind, place: spot, size: [STICK, STICK]});
+        place.add(cap, target);
+        group.add(place);
+        return [state => {
+            const {x = 0.5, y = 0.5, pressed} = state;
+            const most = spot.tilt * Math.PI / 180;
+            cap.rotation.set(((y * 2) - 1) * most, ((x * 2) - 1) * most, 0);
+            cap.position.z = pressed ? -(spot.travel || 0) : 0;
         }];
     }
     if (spot.kind === 'surface') {
@@ -730,8 +752,9 @@ class WorldScene {
      * @param {number} y - pixels from its top edge
      * @param {Set<string>} [without] - items that are not looked at
      * @returns {?{item: string, use: string, device: string, spot: ?string, at: Array<number>}} the nearest thing: its
-     *   module, the device it belongs to, 'button', 'knob', 'lever' or 'touch' when it is one, its spot (`place`) and
-     *   the `target` that was hit, and the place on the item in the item's own millimetres, and in the world
+     *   module, the device it belongs to, 'button', 'knob', 'lever', 'stick' or 'touch' when it is one, its spot
+     *   (`place`) and the `target` that was hit, and the place on the item in the item's own millimetres, and in the
+     *   world
      */
     pick (x, y, without = new Set()) {
         const groups = this.groups(without);
@@ -762,7 +785,7 @@ class WorldScene {
     }
 
     /**
-     * Where a finger is on a touch panel.
+     * Where a finger is on a touch panel, or a hand on the way of a stick.
      * @param {Mesh} target - the `target` of a pick
      * @param {number} x - pixels from the left edge of the canvas
      * @param {number} y - pixels from its top edge

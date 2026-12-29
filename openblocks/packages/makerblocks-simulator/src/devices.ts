@@ -12,6 +12,7 @@ import {
   makeTransistor,
 } from './basics'
 import { makeBattery } from './battery'
+import { makeBusSwitch, makeExpander, makeLevelShifter } from './bus-parts'
 import { gpioOf } from './chip'
 import { makeClimate } from './climate'
 import { makeClockChip } from './clock-chip'
@@ -19,6 +20,8 @@ import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
 import { makeCurrentSensor, makeGauge } from './gauges'
+import { isCarrier, makeInfraredReceiver } from './infrared'
+import { makeEncoder, makeKeypad, makeStick, makeTouchPad } from './inputs'
 import { makeClocked, makeComparator, makeLogic, makeMux } from './logic'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
@@ -26,6 +29,7 @@ import { makeDht, makeThermometer, type OneWire } from './one-wire'
 import { makePowerChip } from './power-chip'
 import { makeSensingResistor, makeTiltSwitch } from './quantities'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
+import { makeSdCard } from './sd-card'
 import type { Senses } from './senses'
 import {
   makeColourSensor,
@@ -36,8 +40,10 @@ import {
   makeMotionSensor,
   makeSonar,
 } from './sensors'
+import { makeSerialRadio, type Serial } from './serial'
 import { makeSh1106 } from './sh1106'
 import { makeAmplifier, makeSounder, type Sounds } from './sound'
+import { makeStepper } from './stepper'
 import { makeTilt } from './tilt'
 import { makeTimer } from './timer'
 import { makeTouch } from './touch'
@@ -73,6 +79,10 @@ export interface Wires {
   sourceAt(pin: string): { volts: number; ohms: number } | null
   /** The capacitors from one of its pins to a supply, in picofarads. */
   capacitance(pin: string): number
+  /** Something about its links is different: voltages asked for after this are new ones. */
+  changed(): void
+  /** Whether infrared light that carries a signal comes from any LED of the circuit. */
+  infrared(): boolean
   /** What the board plays. */
   readonly sound: Sounds
   /** Its microphones. */
@@ -120,6 +130,12 @@ export interface Device {
   isClocked?: boolean
   /** Its links change by themselves, with the time or what is around it. */
   isLive?: boolean
+  /** The length of what it gives counts: the clock waits at each change (`due`) until the program knows of it. */
+  isExact?: boolean
+  /** It shines with infrared light that a receiver takes for a signal. */
+  infrared?(): boolean
+  /** What it does on a serial line. */
+  serial?: Serial
   /** The voltage it gives one of its pins, by the name its behaviour gives it; null where it leaves it alone. */
   volts?(pin: string): number | null
   /** When the level it puts on a pin changes next by itself, in simulated milliseconds; Infinity when it does not. */
@@ -145,7 +161,14 @@ export interface Device {
   /** Its pins that are the same wire to a bus now: the two sides of a level shifter, an open channel. */
   passes?(): [string, string][]
   /** What it gets on an SPI bus it is on; whether it is selected, it sees for itself. */
-  spi?: { sck: number; mosi: number; write(bytes: Uint8Array): void }
+  spi?: {
+    sck: number
+    mosi: number
+    write(bytes: Uint8Array): void
+    /** For one that also answers, on the pin `miso`. */
+    miso?: number
+    exchange?(bytes: Uint8Array): Uint8Array
+  }
   /**
    * The program used an I2C bus, this device's or another.
    * @param scl - the bus's clock pin
@@ -235,6 +258,13 @@ function makeLed(spec: DeviceSpec, wires: Wires): Device {
       return state
     },
     links: () => [{ a: 'A', b: 'K', ohms, drop }],
+    ...(spec.settings.infrared === true
+      ? {
+          infrared: () =>
+            isCarrier(wires.frequency()) &&
+            wires.phases().some(({ at }) => (at('A') ?? 0) - (at('K') ?? 0) > drop + ohms / 1000),
+        }
+      : {}),
   }
 }
 
@@ -411,6 +441,17 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   'current-sensor': makeCurrentSensor,
   thermometer: makeThermometer,
   dht: makeDht,
+  stick: makeStick,
+  encoder: makeEncoder,
+  keypad: makeKeypad,
+  'touch-pad': makeTouchPad,
+  expander: makeExpander,
+  'bus-switch': makeBusSwitch,
+  'level-shifter': makeLevelShifter,
+  'infrared-receiver': makeInfraredReceiver,
+  stepper: makeStepper,
+  'serial-radio': makeSerialRadio,
+  'sd-card': makeSdCard,
   logic: makeLogic,
   clocked: makeClocked,
   mux: makeMux,

@@ -6,6 +6,7 @@ import { Ears } from './microphone'
 import type { OneWire } from './one-wire'
 import type { Physics } from './physics'
 import type { Senses } from './senses'
+import { heardAt } from './serial'
 import { SOUND_EVENT, Sounds } from './sound'
 import type { Circuit, DeviceState, Reach } from './types'
 import { turned, undo, type Pose, type Vector } from './vectors'
@@ -45,6 +46,11 @@ const toHex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString
 const fromHex = (hex: string): Uint8Array =>
   Uint8Array.from({ length: hex.length / 2 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
 
+/** The shortest time of the page's timers, in milliseconds. */
+const TIMER = 1
+/** How long the clock waits at most for an interrupt's function, in real milliseconds. */
+const HEARING = 20
+
 /** The simulated hardware: the pins, what is wired to them, and the clock MicroPython runs by. */
 export class Machine {
   readonly clock: Clock
@@ -64,6 +70,17 @@ export class Machine {
   readonly #devices = new Map<string, Device>()
   readonly #wiredTo = new Map<number, Device[]>()
   readonly #pins = new Map<number, PinState>()
+  /** The devices whose changes the clock waits for, and the next of these. */
+  readonly #exact: Device[] = []
+  #exactDue = Infinity
+  /** Until when, in real time, the clock stands still for the program to answer such a change; null when it does not. */
+  #hearing: number | null = null
+  /** The end of the program's wait, where it must not be late for the next such change. */
+  #until = Infinity
+  /** How far the world lets the clock go. */
+  #reach = Infinity
+  /** What came in on serial lines and was not read yet, by the board's pin. */
+  readonly #received = new Map<number, { baud: number; bytes: number[] }>()
   /** The devices that act when something changes. */
   readonly #noticing: Device[] = []
   /** What is joined to what; not there while the devices are made. */
@@ -104,6 +121,10 @@ export class Machine {
         const pose = this.#physics?.poseOf(item) ?? this.#still.get(item)
         return pose ? turned(undo(pose.turn), [0, 1, 0]) : ([0, 1, 0] as Vector)
       },
+      changed: () => {
+        this.#electric.changed()
+      },
+      infrared: () => Array.from(this.#devices.values()).some((device) => device.infrared?.() === true),
       sound,
       ears,
     }
@@ -162,6 +183,7 @@ export class Machine {
         })
       }
       if (device.noticed) this.#noticing.push(device)
+      if (device.isExact) this.#exact.push(device)
     }
     electric = new Electric({ ...list, outs: [...list.outs, ...outs] }, members, {
       pinOf: (gpio) => this.#pins.get(gpio),
@@ -252,9 +274,8 @@ export class Machine {
       this.#electric.changed()
       this.#look()
     }
-    this.clock.holdAt(
-      physics.isAtRest ? Infinity : physics.time + LEAD * (Number.isFinite(this.#speed) ? this.#speed : 1),
-    )
+    this.#reach = physics.isAtRest ? Infinity : physics.time + LEAD * (Number.isFinite(this.#speed) ? this.#speed : 1)
+    this.#hold()
     const { real, reached } = this.#pace
     const passed = performance.now() - real
     if (passed < MEASURED) return
@@ -368,6 +389,15 @@ export class Machine {
     })
   }
 
+  #exchange(sck: number, mosi: number, miso: number, hex: string): string | null {
+    const on = (this.#wiredTo.get(mosi) ?? []).find(
+      ({ spi }) => spi?.exchange && spi.sck === sck && spi.mosi === mosi,
+    )
+    const said = on?.spi?.exchange?.(fromHex(hex))
+    // its answer goes to another pin, or nowhere
+    return said && on?.spi?.miso === miso ? toHex(said) : null
+  }
+
   #hasClock(sck: number): boolean {
     return this.#electric.devicesAround(sck).some((id) => this.#devices.get(id)?.isClocked)
   }
@@ -418,7 +448,30 @@ export class Machine {
       if (pin.seen !== null && level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
       pin.seen = level
     }
+    if (this.#exact.length > 0) {
+      this.#exactDue = Math.min(...this.#exact.map((device) => device.due?.() ?? Infinity))
+      if (this.#events.length > 0) this.#hearing ??= performance.now() + HEARING
+      this.#hold()
+    }
     if (this.#events.length > 0) this.#wake?.()
+  }
+
+  /** Say how far the clock may go. */
+  #hold(): void {
+    this.clock.holdAt(this.#hearing === null ? Math.min(this.#reach, this.#exactDue, this.#until) : this.clock.now())
+  }
+
+  /** The program has answered what it was told. */
+  #isHeard(): void {
+    if (this.#hearing === null) return
+    this.#hearing = null
+    this.#hold()
+  }
+
+  /** Go on from a change that the clock waited for. */
+  #keepOn(): void {
+    if (this.#hearing !== null && performance.now() > this.#hearing) this.#isHeard()
+    if (this.clock.now() >= this.#exactDue) this.#look()
   }
 
   #drive(gpio: number): void {
@@ -448,6 +501,7 @@ export class Machine {
       this.#drive(gpio)
     },
     read: (gpio: number): number => {
+      this.#keepOn()
       const pin = this.#pin(gpio)
       const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
       if (volts !== null) return volts > 1.65 ? 1 : 0
@@ -477,7 +531,10 @@ export class Machine {
       const pulse = (this.#wiredTo.get(gpio) ?? []).map((device) => device.takePulse?.(gpio) ?? null).find(Boolean)
       return pulse ? `${pulse.from} ${pulse.until}` : null
     },
-    now: (): number => this.clock.now(),
+    now: (): number => {
+      this.#keepOn()
+      return this.clock.now()
+    },
     touch: (): number => 30000,
     watch: (gpio: number, on: boolean) => {
       const pin = this.#pin(gpio)
@@ -506,7 +563,7 @@ export class Machine {
      * @returns what is read; null when nothing answers
      */
     spi_transfer: (sck: number, mosi: number, miso: number, hex: string): string | null =>
-      this.#hasClock(sck) ? toHex(this.#shift(sck, mosi, miso, fromHex(hex))) : null,
+      this.#hasClock(sck) ? toHex(this.#shift(sck, mosi, miso, fromHex(hex))) : this.#exchange(sck, mosi, miso, hex),
     /**
      * As `spi_write`, for the large pieces of a picture.
      * @param sck - the clock pin
@@ -539,6 +596,21 @@ export class Machine {
       const bytes = i2c?.read(count)
       return bytes ? toHex(bytes) : null
     },
+    uart_open: (rx: number, baud: number) => {
+      this.#received.set(rx, { baud, bytes: [] })
+    },
+    uart_write: (tx: number, baud: number, hex: string) => {
+      const wire = this.#electric.along(tx, this.#passes)
+      const bytes = fromHex(hex)
+      for (const [id, { serial }] of this.#devices)
+        if (serial && wire.has(this.#netOf(id, 'RXD'))) serial.write(bytes, baud)
+      // the board's own other end
+      for (const [gpio, line] of this.#received)
+        if (gpio !== tx && Array.from(this.#electric.along(gpio, this.#passes)).some((net) => wire.has(net)))
+          line.bytes.push(...heardAt(line.baud, baud, bytes))
+    },
+    uart_any: (rx: number): number => this.#listen(rx).length,
+    uart_read: (rx: number, count: number): string => toHex(Uint8Array.from(this.#listen(rx).splice(0, count))),
     wire_reset: (gpio: number): boolean => {
       const chips = this.#oneWireOn(gpio)
       for (const chip of chips) chip.reset()
@@ -615,6 +687,16 @@ export class Machine {
     )
   }
 
+  #listen(rx: number): number[] {
+    const line = this.#received.get(rx)
+    if (!line) return []
+    const wire = this.#electric.along(rx, this.#passes)
+    for (const [id, { serial }] of this.#devices)
+      if (serial && wire.has(this.#netOf(id, 'TXD')))
+        line.bytes.push(...heardAt(line.baud, serial.baud, serial.read()))
+    return line.bytes
+  }
+
   #oneWireOn(gpio: number): OneWire[] {
     const wire = this.#electric.along(gpio, this.#passes)
     return Array.from(this.#devices).flatMap(([id, { oneWire, state }]) =>
@@ -645,9 +727,13 @@ export class Machine {
 
   /** What the interpreter calls (scripts/micropython/simulator.patch). */
   readonly interpreter = {
-    ms: () => this.clock.now(),
+    ms: () => {
+      this.#keepOn()
+      return this.clock.now()
+    },
     due: () => this.clock.paused || performance.now() - this.#lastRest > SLICE,
     event: (): number => {
+      this.#keepOn()
       const now = this.clock.now()
       this.sound.tick()
       for (const [id, timer] of this.#timers) {
@@ -656,6 +742,7 @@ export class Machine {
         else this.#timers.delete(id)
         this.#events.push(2000 + id)
       }
+      if (this.#events.length === 0) this.#isHeard()
       return this.#events.shift() ?? -1
     },
     /**
@@ -664,37 +751,11 @@ export class Machine {
      * @returns whether the time was reached
      */
     wait: async (until: number): Promise<boolean> => {
-      for (;;) {
-        const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
-        this.sound.tick()
-        const turn = Math.min(next, this.sound.due(), this.#deviceDue())
-        // at least one turn for the page, now and then
-        if (performance.now() - this.#lastRest > SLICE) await this.#rest()
-        if (this.#events.length > 0) return false
-        // what the program just changed is seen by the world before the time jumps
-        if (this.clock.isEndless) this.#move()
-        this.clock.skipTo(turn)
-        this.#move()
-        if (this.clock.now() < turn && this.clock.isEndless) continue
-        let left = this.clock.realUntil(turn)
-        if (left <= 0 && turn < next) {
-          this.#look()
-          continue
-        }
-        if (left <= 0) return next >= until
-        if (this.#physics && !this.#physics.isAtRest) left = Math.min(left, LOOK)
-        this.onRest?.()
-        await new Promise<void>((resolve) => {
-          const timeout = Number.isFinite(left) ? setTimeout(done, left) : undefined
-          const wake = done
-          function done() {
-            clearTimeout(timeout)
-            resolve()
-          }
-          this.#wake = wake
-        })
-        this.#wake = null
-        this.#lastRest = performance.now()
+      try {
+        return await this.#wait(until)
+      } finally {
+        this.#until = Infinity
+        this.#hold()
       }
     },
     yield: async (): Promise<void> => {
@@ -707,6 +768,50 @@ export class Machine {
       }
       this.#lastRest = performance.now()
     },
+  }
+
+  async #wait(until: number): Promise<boolean> {
+    for (;;) {
+      const next = Math.min(until, ...Array.from(this.#timers.values(), (timer) => timer.at))
+      this.sound.tick()
+      if (this.#events.length === 0) this.#isHeard()
+      this.#keepOn()
+      this.#until = Number.isFinite(this.#exactDue) ? next : Infinity
+      this.#hold()
+      const turn = Math.min(next, this.sound.due(), this.#deviceDue(), this.#exactDue)
+      // at least one turn for the page, now and then
+      if (performance.now() - this.#lastRest > SLICE) await this.#rest()
+      if (this.#events.length > 0) return false
+      // what the program just changed is seen by the world before the time jumps
+      if (this.clock.isEndless) this.#move()
+      this.clock.skipTo(turn)
+      this.#move()
+      if (this.clock.now() < turn && this.clock.isEndless) continue
+      let left = this.clock.realUntil(turn)
+      if (left <= 0 && turn < next) {
+        this.#look()
+        continue
+      }
+      if (left <= 0) return next >= until
+      if (left < TIMER) {
+        // shorter than a timer can be
+        while (this.clock.realUntil(turn) > 0);
+        continue
+      }
+      if (this.#physics && !this.#physics.isAtRest) left = Math.min(left, LOOK)
+      this.onRest?.()
+      await new Promise<void>((resolve) => {
+        const timeout = Number.isFinite(left) ? setTimeout(done, left) : undefined
+        const wake = done
+        function done() {
+          clearTimeout(timeout)
+          resolve()
+        }
+        this.#wake = wake
+      })
+      this.#wake = null
+      this.#lastRest = performance.now()
+    }
   }
 
   /** Let messages in: a turn of the event loop, without the 4 ms a timer takes. */

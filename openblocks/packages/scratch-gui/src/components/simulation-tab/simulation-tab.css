@@ -437,6 +437,61 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     width: 8rem;
 }
 
+.turn-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+}
+
+.key {
+    min-width: 2.4rem;
+    padding: 0.25rem 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.key:hover {
+    border-color: $motion-primary;
+}
+
+.key[aria-pressed="true"] {
+    border-color: $motion-primary;
+    background: $motion-primary;
+    color: $ui-white;
+}
+
+.remote {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3rem;
+}
+
+.serial {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 100%;
+    text-align: start;
+}
+
+.heard {
+    min-height: 2.6em;
+    max-height: 8em;
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    overflow: auto;
+    font-family: monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .output {
     grid-area: output;
     display: flex;

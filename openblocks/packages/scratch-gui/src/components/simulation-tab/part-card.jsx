@@ -96,6 +96,16 @@ const messages = defineMessages({
         defaultMessage: 'Switching level of {name}',
         description: 'Accessibility label of the slider for the screw on a sensor board'
     },
+    angle: {
+        id: 'gui.simulation.angle',
+        defaultMessage: '{angle}°',
+        description: 'The angle a simulated servo is at'
+    },
+    stick: {
+        id: 'gui.simulation.part.stick',
+        defaultMessage: 'Drag the stick or use the arrow keys. A click presses it.',
+        description: 'How to use a simulated joystick'
+    },
     around: {
         id: 'gui.simulation.part.around',
         defaultMessage: '{quantity} at {name}',
@@ -284,6 +294,14 @@ const DOES = {
             frequency: intl.formatNumber(state.frequency, {maximumSignificantDigits: 3})
         }) : null
     ].filter(Boolean).join(' · '),
+    'expander': outputs,
+    'bus-switch': (intl, state) => (state.joined ?
+        joined(intl, state.joined.replace(/\d/g, 'SD$&/SC$&').replace(/ /g, ', '), 'SDA/SCL') :
+        intl.formatMessage(messages.noChannel)),
+    'stick': intl => intl.formatMessage(messages.stick),
+    'stepper': (intl, {to = 90}) => intl.formatMessage(messages.angle, {
+        angle: intl.formatNumber(to - 90, {maximumFractionDigits: 1})
+    }),
     'mux': (intl, state, {common}) => (state.joined ? joined(intl, state.joined, common) :
         intl.formatMessage(messages.noChannel))
 };

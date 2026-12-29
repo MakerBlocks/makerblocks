@@ -50,4 +50,18 @@ const turnKnob = (start, spot, share) => {
     return {position: Math.min(1, Math.max(0, position + share))};
 };
 
-export {flip, isOn, isPressed, press, turnKnob};
+/** A stick that nobody holds. */
+const UPRIGHT = {x: 0.5, y: 0.5};
+
+/**
+ * What a drag does to a stick.
+ * @param {number} right - how far to the right: 1 is as far as it goes
+ * @param {number} front - how far to the front
+ * @returns {object} the change of the device: 0.5 is the middle, 0 is left and back
+ */
+const lean = (right, front) => {
+    const [x, y] = [right, front].map(share => 0.5 + (Math.min(1, Math.max(-1, share)) / 2));
+    return {x, y};
+};
+
+export {UPRIGHT, flip, isOn, isPressed, lean, press, turnKnob};
