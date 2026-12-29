@@ -20,6 +20,8 @@ export interface SimulatorInfo {
     ldflags: string[]
     libraries: string[]
   }
+  /** What its headers say that the simulator does not have (see refusals.ts). */
+  refusals: string[]
 }
 
 /** What an argument or the value returned is made of (see glue.ts). */
@@ -38,9 +40,10 @@ export interface SimulatorFunction {
   /** How many arguments it needs; with fewer than all it takes their number as one more. */
   required: number
   returns: ArgKind
-  /** The imports it may reach, sorted, and the texts it uses (see refusals.ts). */
+  /** The imports it may reach, sorted. */
   imports: string[]
-  texts: string[]
+  /** Those of `refusals` it may reach. */
+  lacks: string[]
 }
 
 export interface SimulatorModule {
@@ -159,7 +162,7 @@ export async function buildSimulatorModule(options: {
         required: requiredArgs(fn),
         returns: kindOf(fn.returns, true),
         imports,
-        texts,
+        lacks: texts.filter((text) => info.refusals.includes(text)),
       }
     }),
     skipped,

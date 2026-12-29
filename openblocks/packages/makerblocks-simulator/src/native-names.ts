@@ -1,7 +1,8 @@
 /**
- * What the C++ of an extension calls, and what the simulator makes of it: a warning before the program runs is told
- * from the functions a block may reach (`imports` and `texts` of the modules of `@makerblocks/native-build`).
+ * What the C++ of an extension calls, and what the simulator makes of it: `doubtsOf` tells before the program runs what
+ * may go wrong with a function.
  */
+import type { NativeFunction } from './native'
 
 /**
  * Which modules the simulator runs: those built with this number. It grows with a change that modules built before it
@@ -10,7 +11,7 @@
 export const NATIVE_ABI = 1
 
 /** The functions of the boards' runtime (makerblocks_codal.h) and of its header for the pins' registers that native.ts has. */
-export const HAS = new Set([
+const HAS = [
   'makerblocks_mp_is_callable',
   'makerblocks_mp_to_double',
   'makerblocks_pxt_bind',
@@ -19,7 +20,6 @@ export const HAS = new Set([
   'makerblocks_pxt_to_string',
   'makerblocks_register_read',
   'makerblocks_register_write',
-  'spcodal_display_data',
   'spcodal_event_fire',
   'spcodal_i2c_read',
   'spcodal_i2c_redirect',
@@ -56,7 +56,14 @@ export const HAS = new Set([
   'spcodal_unsupported',
   'spcodal_wait_us',
   'spcodal_ws2812',
-])
+] as const
+
+export type RuntimeFunction = (typeof HAS)[number]
+
+const has = new Set<string>(HAS)
+
+/** How the names begin that C's printing may reach but does not use: the modules have a printing of their own (stdio.cpp). */
+const OF_FILES = 'fd_'
 
 /** What an extension calls for the others, by how the runtime's function begins. */
 const AS_WRITTEN: [RegExp, string][] = [
@@ -95,3 +102,38 @@ const demangled = (symbol: string): string => {
  */
 export const writtenName = (symbol: string): string =>
   AS_WRITTEN.find(([pattern]) => pattern.test(symbol))?.[1] ?? demangled(symbol).replace(/^spcodal_|^spcompat_/, '')
+
+/** What may go wrong in the simulator with C++ that runs on a board. */
+export interface Doubts {
+  /** What it may use that the simulator does not have, as its source or a person says it. */
+  lacks: string[]
+  /** Some of it did not compile. */
+  isUnbuilt: boolean
+  /** It reads or sets the pins in the chip's registers, a few cycles each on a board. */
+  usesRegisters: boolean
+  /** It calls a function of the program: here that runs when the C++ is done, and what it returns is lost. */
+  callsBack: boolean
+}
+
+/**
+ * What may go wrong with functions of an extension's C++. All that their code may reach counts, also what they never
+ * come to; an address that is worked out while the program runs is not seen.
+ * @param functions - as the modules describe them; undefined for one that no module has
+ * @returns the doubts of all of them
+ */
+export function doubtsOf(functions: (NativeFunction | undefined)[]): Doubts {
+  const reaches = (fn: NativeFunction | undefined, name: RuntimeFunction) => fn?.imports.includes(name) ?? false
+  const lacks = functions.flatMap((fn) => [
+    ...(fn?.lacks ?? []),
+    ...(fn?.imports ?? []).filter((name) => !has.has(name) && !name.startsWith(OF_FILES)).map(writtenName),
+  ])
+  return {
+    lacks: [...new Set(lacks)].sort(),
+    isUnbuilt: functions.some((fn) => !fn?.symbol),
+    usesRegisters: functions.some(
+      (fn) => reaches(fn, 'makerblocks_register_read') || reaches(fn, 'makerblocks_register_write'),
+    ),
+    // one that listens calls it when something happens, as on a board
+    callsBack: functions.some((fn) => reaches(fn, 'makerblocks_pxt_run_action') && !reaches(fn, 'spcodal_listen')),
+  }
+}

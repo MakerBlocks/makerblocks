@@ -114,4 +114,6 @@ void loop() {}
 void background() { create_fiber(loop); }
 //%
 void show() { uBit.display.scroll("hi"); }
+//%
+int typed() { return uBit.serial.eventAfter(1); }
 } // namespace probe

@@ -5,7 +5,7 @@
  */
 import { fromHex, toHex } from './hex'
 import type { Machine } from './machine'
-import { writtenName } from './native-names'
+import { writtenName, type RuntimeFunction } from './native-names'
 import { Values, type Value, type ValueExports } from './native-values'
 
 /** A function of a module (`SimulatorFunction` of `@makerblocks/native-build`). */
@@ -20,6 +20,10 @@ export interface NativeFunction {
   required: number
   /** As the arguments, or void. */
   returns: string
+  /** The imports it may reach. */
+  imports: string[]
+  /** What it may use that the runtime's headers say the simulator does not have. */
+  lacks: string[]
 }
 
 /** What was built of an extension's C++. */
@@ -245,7 +249,7 @@ export class Native {
     if (found) return found
     const module = new WebAssembly.Module(this.#modules[name].wasm as BufferSource)
     const holder: { loaded?: Loaded } = {}
-    const own = this.#functions(() => {
+    const own: Partial<Record<string, WebAssembly.ImportValue>> = this.#functions(() => {
       if (!holder.loaded) throw new Error('called before the module was there')
       return holder.loaded
     })
@@ -492,7 +496,7 @@ export class Native {
    * @param of - the module itself, once it is there
    * @returns the functions
    */
-  #functions(of: () => Loaded): Partial<Record<string, WebAssembly.ImportValue>> {
+  #functions(of: () => Loaded): Record<RuntimeFunction, WebAssembly.ImportValue> {
     const { compiled, python } = this.#machine
     const bytes = (at: number, length: number) => of().values.bytes(at, length)
     const sleep = (ms: number) => {

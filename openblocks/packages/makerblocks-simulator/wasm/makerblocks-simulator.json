@@ -80,5 +80,22 @@
       "/lib/libc++abi.a",
       "/lib/libclang_rt.builtins.a"
     ]
-  }
+  },
+  "refusals": [
+    "Bluetooth pairing mode",
+    "Eddystone beacons",
+    "fiber_wait_for_event",
+    "serial events",
+    "the Bluetooth IO pin service",
+    "the Bluetooth LED service",
+    "the Bluetooth accelerometer service",
+    "the Bluetooth button service",
+    "the Bluetooth event service",
+    "the Bluetooth magnetometer service",
+    "the Bluetooth temperature service",
+    "the LED matrix",
+    "the compass",
+    "the motion sensor",
+    "the nRF GPIO registers"
+  ]
 }

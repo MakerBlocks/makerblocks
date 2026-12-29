@@ -15,6 +15,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { refusalNames } from '../src/refusals.ts'
 import type { SimulatorInfo } from '../src/simulator.ts'
 import { deps, pool, tar } from './bundle.ts'
 
@@ -176,6 +177,7 @@ const info: SimulatorInfo = {
     ],
     libraries,
   },
+  refusals: refusalNames(files),
 }
 writeFileSync(values.info, `${JSON.stringify(info, null, 2)}\n`)
 if (!values.work) rmSync(work, { recursive: true, force: true })

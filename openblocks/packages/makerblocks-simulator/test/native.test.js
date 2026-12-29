@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress } from '@makerblocks/boards'
 import { describe, expect, test } from 'vitest'
-import { buildCircuit } from '../src/index'
+import { buildCircuit, doubtsOf } from '../src/index'
 import { circuitOf, GND, io, run, V3 } from './helpers'
 
 const fixture = (name, form) => readFileSync(new URL(`fixtures/native/${name}`, import.meta.url), form)
@@ -140,9 +140,31 @@ try:
     probe.background()
 except RuntimeError as e:
     print(e)
+try:
+    probe.typed()
+except RuntimeError as e:
+    print(e)
 probe.show()`)
-    expect(printed).toEqual(['42', 'probe.background: calls create_fiber, which the simulator does not have'])
+    expect(printed).toEqual([
+      '42',
+      'probe.background: calls create_fiber, which the simulator does not have',
+      'probe.typed: uses serial events, which the simulator does not have',
+    ])
     expect(end.error).toContain('RuntimeError: probe.show: calls uBit.display, which the simulator does not have')
+  })
+
+  test('is known before the program runs', () => {
+    const doubts = (...names) =>
+      doubtsOf(names.map((name) => natives.probe.functions.find((fn) => fn.python === name)))
+    const none = { lacks: [], isUnbuilt: false, usesRegisters: false, callsBack: false }
+    expect(doubts('started', 'blink', 'say', 'on_news', 'watch', 'wait_for_ticks')).toEqual(none)
+    expect(doubts('background', 'show', 'typed')).toEqual({
+      ...none,
+      lacks: ['create_fiber', 'serial events', 'uBit.display'],
+    })
+    expect(doubts('registers')).toEqual({ ...none, usesRegisters: true })
+    expect(doubts('with')).toEqual({ ...none, callsBack: true })
+    expect(doubts('started', 'no_such')).toEqual({ ...none, isUnbuilt: true })
   })
 
   test('a function of a file that did not compile', async () => {
