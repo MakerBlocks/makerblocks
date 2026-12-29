@@ -12,6 +12,9 @@ import {servoAngle} from '@makerblocks/simulator';
  */
 const angleOf = (state, turning, now) => (turning ? turning.angle : servoAngle(state, now));
 
+/** How far a spindle turns for each degree of its servo. */
+const ratioOf = ({endOf, gearedTo, ratio = -1}) => (endOf || gearedTo ? ratio : 1);
+
 /**
  * The turn of a spindle or a knob, counter-clockwise for someone it points at: the two ends of a shaft turn against
  * each other.
@@ -22,7 +25,7 @@ const angleOf = (state, turning, now) => (turning ? turning.angle : servoAngle(s
  * @returns {number} degrees; 0 is a servo at 90 degrees, and the middle of a knob that turns as far to both sides
  */
 const driveOf = (state, spot, now, turning = null) => {
-    if (spot.kind === 'spindle') return (angleOf(state, turning, now) - 90) * (spot.endOf ? -1 : 1);
+    if (spot.kind === 'spindle') return (angleOf(state, turning, now) - 90) * ratioOf(spot);
     if (spot.kind !== 'knob') return 0;
     // one that turns on and on
     if (spot.steps) return -(state.steps || 0) * 360 / spot.steps;
@@ -40,4 +43,4 @@ const driveOf = (state, spot, now, turning = null) => {
  */
 const isTurning = (state, now) => typeof state.to === 'number' && servoAngle(state, now) !== state.to;
 
-export {angleOf, driveOf, isTurning};
+export {angleOf, driveOf, ratioOf, isTurning};

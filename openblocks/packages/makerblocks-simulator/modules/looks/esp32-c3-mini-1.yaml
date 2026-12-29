@@ -1,0 +1,16 @@
+# The ESP32-C3-MINI-1: 13.2 x 16.6 mm, 2.4 mm high, its antenna to the back. Sizes: the module's data sheet; the antenna's lines from a photo.
+look: 1
+parts:
+  - { box: [13.2, 0.8, 16.6], at: [0, 0.4, 0], color: '#17181b', finish: satin }
+  - { box: [12.4, 1.6, 11], at: [0, 1.6, 2.6], round: 0.3, color: '#a4a7ab', finish: metal }
+  - { box: [0.35, 0.03, 3.4], at: [-4.8, 0.82, -5.6], color: '#8a7440' }
+  - { box: [0.35, 0.03, 3.4], at: [-2.4, 0.82, -5.6], color: '#8a7440' }
+  - { box: [0.35, 0.03, 3.4], at: [0, 0.82, -5.6], color: '#8a7440' }
+  - { box: [0.35, 0.03, 3.4], at: [2.4, 0.82, -5.6], color: '#8a7440' }
+  - { box: [0.35, 0.03, 3.4], at: [4.8, 0.82, -5.6], color: '#8a7440' }
+  - { box: [2.4, 0.03, 0.35], at: [-3.6, 0.82, -3.9], color: '#8a7440' }
+  - { box: [2.4, 0.03, 0.35], at: [-1.2, 0.82, -7.3], color: '#8a7440' }
+  - { box: [2.4, 0.03, 0.35], at: [1.2, 0.82, -3.9], color: '#8a7440' }
+  - { box: [2.4, 0.03, 0.35], at: [3.6, 0.82, -7.3], color: '#8a7440' }
+  - { print: 'ESP32-C3-MINI-1', height: 0.9, at: [0, 2.42, 1.2], color: '#55585c' }
+  - { print: 'FCC ID 2AC7Z-ESPC3MINI1', height: 0.45, at: [0, 2.42, 4], color: '#55585c' }

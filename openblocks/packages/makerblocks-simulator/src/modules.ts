@@ -3,7 +3,19 @@ import { BEHAVIOURS } from './devices'
 import { readLook, type LookPart } from './looks'
 import { MATERIALS } from './materials'
 import type { Setting } from './types'
-import { after, NO_TURN, standing, around, within, type Pose, type Turn, type Vector } from './vectors'
+import {
+  after,
+  NO_TURN,
+  standing,
+  around,
+  facing,
+  seenFrom,
+  unit,
+  within,
+  type Pose,
+  type Turn,
+  type Vector,
+} from './vectors'
 
 /**
  * A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle, `axis`
@@ -81,8 +93,14 @@ export interface Spot {
    * a servo's 90 degrees, x to the right for someone the axis points at. Without it: a servo's horn.
    */
   arm?: Body[]
+  /** How what turns with a spindle is drawn in the 3D view in place of its `arm`: only seen, never touched. */
+  armLook?: LookPart[]
   /** A spindle that is the other end of another one's shaft. */
   endOf?: string
+  /** A spindle that another one of the module turns by gears. */
+  gearedTo?: string
+  /** How far it turns for each degree of that one, below 0 the other way round, each around its own axis. Without it: -1. */
+  ratio?: number
   /**
    * What moves when a button is pressed, in the same frame as an `arm`, and how far. Without it: a round black cap as wide as
    * `size` that moves 0.7 mm. The knob and the lever have one too.
@@ -125,6 +143,8 @@ export interface InnerModule {
   yaw?: number
   turn: Turn
   connect: Record<string, Join>
+  /** The module before it in the list that carries it on its spindle: `at` is where it is while that one is at 90 degrees. */
+  on?: string
 }
 
 /** A module: a part, a board, or something made of them (docs/design-simulation.md). */
@@ -250,7 +270,10 @@ export function parseModule(id: string, text: string): Module {
       return fail((error as Error).message)
     }
   }
-  for (const spot of Object.values(spots)) if (spot.cap) spot.cap = drawn(spot.cap)
+  for (const spot of Object.values(spots)) {
+    if (spot.cap) spot.cap = drawn(spot.cap)
+    if (spot.armLook) spot.armLook = drawn(spot.armLook)
+  }
   for (const [name, spot] of Object.entries(spots)) {
     if (!SPOT_KINDS.includes(spot.kind) || !isVector(spot.at)) fail(`spot "${name}" needs a known "kind", and "at"`)
   }
@@ -268,12 +291,14 @@ export function parseModule(id: string, text: string): Module {
   const modules: Record<string, InnerModule> = {}
   for (const [name, inner] of Object.entries((raw.modules ?? {}) as Record<string, Partial<InnerModule>>)) {
     if (typeof inner.use !== 'string' || !isVector(inner.at)) return fail(`module "${name}" needs "use" and "at"`)
-    const { axis, yaw } = inner
+    const { axis, yaw, on } = inner
+    if (on !== undefined && !Object.hasOwn(modules, on)) fail(`module "${name}" is on none before it`)
     if (axis !== undefined && !isVector(axis)) return fail(`module "${name}" has no "axis" of three numbers`)
     const spin = yaw ? around([0, 1, 0], yaw) : NO_TURN
     modules[name] = {
       ...{ use: inner.use, at: inner.at, name: inner.name ?? name, connect: inner.connect ?? {} },
       ...{ axis, yaw, turn: axis ? after(standing(axis), spin) : spin },
+      ...(on === undefined ? {} : { on }),
     }
   }
   const jaws = raw.jaws as Jaw[] | undefined
@@ -369,6 +394,24 @@ export function insideOf(module: Module): Inside[] {
       }
     })
     return [{ path, use, name, module: own, pose, connect }, ...deeper]
+  })
+}
+
+/**
+ * What sits on the spindle of a module inside another one.
+ * @param outer - the module around both
+ * @param carrier - the name of the one with the spindle
+ * @returns the name of each, and where it is in the spindle's own frame
+ */
+export function ridersOf(outer: Module, carrier: string): { name: string; pose: Pose }[] {
+  return Object.entries(outer.modules).flatMap(([name, inner]) => {
+    const host = outer.modules[carrier]
+    const spindle = Object.values(MODULES[host.use]?.spots ?? {}).find(
+      ({ kind, endOf, gearedTo }) => kind === 'spindle' && !endOf && !gearedTo,
+    )
+    if (inner.on !== carrier || !spindle) return []
+    const frame = within(host, { at: spindle.at, turn: facing(unit(spindle.axis ?? [0, 1, 0])) })
+    return [{ name, pose: seenFrom(frame, inner) }]
   })
 }
 

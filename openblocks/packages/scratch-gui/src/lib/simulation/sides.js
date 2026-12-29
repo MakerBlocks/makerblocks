@@ -4,6 +4,8 @@
  */
 import {MODULES, around, facing, placeOf, turned, within} from '@makerblocks/simulator';
 
+import {ratioOf} from './drives';
+
 /** For each side: what is to the right, what is down, and what comes towards the person. */
 const LOOKS = {
     above: [[1, 0, 0], [0, 0, 1], [0, 1, 0]],
@@ -69,8 +71,8 @@ const turnedModule = (module, turn) => {
  * How the face of a spot (a button's cap, a screen) is seen.
  * @param {string} side - the side the person looks at
  * @param {object} spot - the spot
- * @returns {{isSeen: boolean, transform: string}} whether it faces the person, and the SVG transform that puts what is
- * drawn with x to the right and y down around 0 in its place
+ * @returns {{isSeen: boolean, transform: string, ways: Array}} whether it faces the person, the SVG transform that puts
+ * what is drawn with x to the right and y down around 0 in its place, and where these two go in the drawing
  */
 const faceOf = (side, spot) => {
     const turn = spot.turned || facing(spot.axis || [0, 1, 0]);
@@ -78,7 +80,7 @@ const faceOf = (side, spot) => {
     const [right, down] = [[1, 0, 0], [0, -1, 0]]
         .map(way => seenFrom(side, turned(turn, way)).map(n => Math.round(n * 1e4) / 1e4));
     const isSeen = seenFrom(side, turned(turn, [0, 0, 1]))[2] > 0.5;
-    return {isSeen, transform: `matrix(${right[0]} ${right[1]} ${down[0]} ${down[1]} ${x} ${y})`};
+    return {isSeen, ways: [right, down], transform: `matrix(${right[0]} ${right[1]} ${down[0]} ${down[1]} ${x} ${y})`};
 };
 
 /**
@@ -132,7 +134,7 @@ const armOutlines = (spot, turn, side) => {
     const spindle = {at: spot.at, turn: spot.turned || facing(spot.axis || [0, 1, 0])};
     const pose = within(spindle, {at: [0, 0, 0], turn: around([0, 0, 1], turn)});
     return spot.arm.map(body => {
-        const middle = within(pose, {at: body.at, turn: [0, 0, 0, 1]});
+        const middle = within(pose, placeOf(body));
         const [x, y, near] = seenFrom(side, middle.at);
         if (body.sphere) {
             const rim = RIMS.filter((_, i) => i % 2).map(([c, , s]) => [x + (c * body.sphere), y + (s * body.sphere)]);
@@ -140,12 +142,15 @@ const armOutlines = (spot, turn, side) => {
         }
         const size = boxSize(body);
         const points = (body.box ? CORNERS : RIMS).map(corner => {
-            const [right, down] = seenFrom(side, turned(pose.turn, corner.map((n, i) => n * size[i])));
+            const [right, down] = seenFrom(side, turned(middle.turn, corner.map((n, i) => n * size[i])));
             return [x + right, y + down];
         });
         return {color: body.color, points: around2d(points), near};
     }).sort((a, b) => a.near - b.near);
 };
+
+/** The modules in a module that its flat drawing has: what turns with one of them has a drawing of its own. */
+const drawnInside = module => Object.values(module.modules).filter(({on}) => !on);
 
 /**
  * How near a module comes to the person.
@@ -156,7 +161,7 @@ const armOutlines = (spot, turn, side) => {
 const nearest = (module, side) => Math.max(
     ...module.shape.map(body => drawingOf(body, side).near),
     ...Object.values(module.spots).map(spot => seenFrom(side, spot.at)[2]),
-    ...Object.values(module.modules)
+    ...drawnInside(module)
         .map(({at, turn, use}) => seenFrom(side, at)[2] + nearest(turnedModule(MODULES[use], turn), side))
 );
 
@@ -166,8 +171,9 @@ const pointsOf = (module, side) => module.shape.flatMap(body => {
     return [[x - (width / 2), y - (height / 2)], [x + (width / 2), y + (height / 2)]];
 }).concat(
     Object.values(module.spots).filter(({arm}) => arm)
-        .flatMap(spot => SWEEP.flatMap(turn => armOutlines(spot, turn, side).flatMap(({points}) => points))),
-    Object.values(module.modules).flatMap(({at, turn, use}) => {
+        .flatMap(spot => SWEEP.flatMap(turn => armOutlines(spot, turn * ratioOf(spot), side)
+            .flatMap(({points}) => points))),
+    drawnInside(module).flatMap(({at, turn, use}) => {
         const [x, y] = seenFrom(side, at);
         return pointsOf(turnedModule(MODULES[use], turn), side).map(([right, down]) => [x + right, y + down]);
     })

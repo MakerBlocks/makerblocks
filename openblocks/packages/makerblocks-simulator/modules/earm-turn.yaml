@@ -1,0 +1,116 @@
+# The servo in the base of the siyeenove eArm with the turntable it turns: more degrees turn the arm to the left. Its frame has 0 on
+# the table under the shaft.
+# Sizes: from the measures in the maker's assembly guide (76.5, 58 and 75 mm between the joints, 114 mm across the open claws) and,
+# with them as the scale, its drawings.
+module: 1
+size: [71, 40.5, 71]
+shape:
+  - { box: [12.2, 22.7, 22.8], at: [0, 15.9, -5.5], color: '#1d4c96' }
+look:
+  - { use: servo-9g, at: [0, 4.5, -5.5], yaw: -90 }
+spots:
+  shaft:
+    kind: spindle
+    at: [0, 34.5, 0]
+    axis: [0, 1, 0]
+    arm:
+      - { box: [71, 71, 6], at: [0, 0, 3], color: '#3b4048' }
+      - { box: [8, 18, 0.1], at: [0, 24, 6.05], color: '#aab0b8' }
+    armLook:
+      - {
+          outline:
+            [
+              -35.5,
+              35.5,
+              -30,
+              35.5,
+              -20,
+              33.2,
+              0,
+              31.5,
+              20,
+              33.2,
+              30,
+              35.5,
+              35.5,
+              35.5,
+              35.5,
+              -35.5,
+              30,
+              -35.5,
+              20,
+              -33.2,
+              0,
+              -31.5,
+              -20,
+              -33.2,
+              -30,
+              -35.5,
+              -35.5,
+              -35.5,
+            ],
+          at: [0, 0, 1.5],
+          axis: [0, 0, 1],
+          height: 2.9,
+          round: 0.15,
+          holes: [[0, 0, 12.5, 24, 1]],
+          color: '#25282d',
+          finish: satin,
+        }
+      - {
+          outline:
+            [
+              -35.5,
+              35.5,
+              -30,
+              35.5,
+              -20,
+              33.2,
+              0,
+              31.5,
+              20,
+              33.2,
+              30,
+              35.5,
+              35.5,
+              35.5,
+              35.5,
+              -35.5,
+              30,
+              -35.5,
+              20,
+              -33.2,
+              0,
+              -31.5,
+              -20,
+              -33.2,
+              -30,
+              -35.5,
+              -35.5,
+              -35.5,
+            ],
+          at: [0, 0, 4.5],
+          axis: [0, 0, 1],
+          height: 2.9,
+          round: 0.15,
+          holes: [[0, 0, 12.5, 24, 1]],
+          color: '#2f3339',
+          finish: satin,
+        }
+      - { cylinder: [20, 1.5], at: [0, 0, -0.7], axis: [0, 0, 1], color: '#d9dce0', finish: satin }
+      - { cylinder: [5.2, 1.4], at: [-30.3, 30.3, 6.6], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [-30.3, 30.3, 7.3], axis: [0, 0, 1], color: '#2a2c30' }
+      - {
+          cylinder: [5.2, 1.4],
+          at: [-30.3, -30.3, 6.6],
+          axis: [0, 0, 1],
+          round: 0.5,
+          color: '#8d9095',
+          finish: metal,
+        }
+      - { cylinder: [2.6, 0.06], at: [-30.3, -30.3, 7.3], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [30.3, 30.3, 6.6], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [30.3, 30.3, 7.3], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [30.3, -30.3, 6.6], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [30.3, -30.3, 7.3], axis: [0, 0, 1], color: '#2a2c30' }
+behaviour: { is: servo, pins: { SIG: SIG, V+: V+, GND: GND }, pulse: [500, 2400], range: 180, speed: 600, torque: 2 }

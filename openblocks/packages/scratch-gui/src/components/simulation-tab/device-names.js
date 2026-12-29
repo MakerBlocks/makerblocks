@@ -76,11 +76,49 @@ const messages = defineMessages({
         id: 'gui.simulation.device.crown',
         defaultMessage: 'Crown and battery',
         description: 'The knob at the side of a simulated watch, which is a button, and the watch\'s battery'
+    },
+    'board/base': {
+        id: 'gui.simulation.device.armBase',
+        defaultMessage: 'Base',
+        description: 'The turning base of a simulated robot arm'
+    },
+    'board/rear-arm': {
+        id: 'gui.simulation.device.rearArm',
+        defaultMessage: 'Rear arm',
+        description: 'The part of a simulated robot arm between its shoulder and its elbow'
+    },
+    'board/forearm': {
+        id: 'gui.simulation.device.forearm',
+        defaultMessage: 'Forearm',
+        description: 'The part of a simulated robot arm between its elbow and its gripper'
+    },
+    'board/gripper': {
+        id: 'gui.simulation.device.gripper',
+        defaultMessage: 'Gripper',
+        description: 'The gripper of a simulated robot arm'
+    },
+    'board/stick-left': {
+        id: 'gui.simulation.device.stickLeft',
+        defaultMessage: 'Left joystick',
+        description: 'The left one of the two joysticks of a simulated robot arm'
+    },
+    'board/stick-right': {
+        id: 'gui.simulation.device.stickRight',
+        defaultMessage: 'Right joystick',
+        description: 'The right one of the two joysticks of a simulated robot arm'
     }
 });
 
-/** What has nothing to press or to see on the board itself. */
-const UNSEEN = ['accelerometer', 'amplifier', 'battery', 'clock-chip', 'microphone', 'sounder', 'vibration'];
+/**
+ * @param {object} intl - react-intl's
+ * @param {string} id - the device of something on the board
+ * @param {string} name - its name in the module's file
+ * @returns {string} its name in the person's language, where there is one
+ */
+const nameOf = (intl, id, name) => (messages[id] ? intl.formatMessage(messages[id]) : name);
+
+/** What has nothing to press or to see on the board itself, or more to say than what is seen there. */
+const UNSEEN = ['accelerometer', 'amplifier', 'battery', 'clock-chip', 'microphone', 'servo', 'sounder', 'vibration'];
 
 const LIGHTS = ['apa102', 'led', 'pixels'];
 
@@ -113,8 +151,7 @@ const ownDevices = (intl, circuit) => {
         .filter(({id, is, module}) => id.startsWith('board/') && (
             UNSEEN.includes(is) || sideOf(MODULES[module]) !== sideOf(board) ||
             isHidden(board, {is, module}, places[id])))
-        .map(device => (
-            Object.assign({}, device, messages[device.id] && {name: intl.formatMessage(messages[device.id])})));
+        .map(device => Object.assign({}, device, {name: nameOf(intl, device.id, device.name)}));
 };
 
-export default ownDevices;
+export {ownDevices as default, nameOf};

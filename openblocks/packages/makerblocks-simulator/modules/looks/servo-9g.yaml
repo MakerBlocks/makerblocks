@@ -1,0 +1,22 @@
+# A servo of the SG90's size, its shaft 5.5 mm to the right of its middle, without its horn: 22.8 x 12.2 mm, 26.7 mm high to
+# where the shaft comes out. Sizes: servo.yaml; the cable and the small lid beside the shaft from photos.
+look: 1
+parts:
+  - { box: [22.8, 15.9, 12.2], at: [0, 7.95, 0], round: 0.5, color: '#1d4c96', finish: satin }
+  - { box: [22.8, 6.6, 12.2], at: [0, 19.4, 0], round: 0.5, color: '#1d4c96', finish: satin }
+  - {
+      plate: [32.2, 2.5, 12.2],
+      at: [0, 17.2, 0],
+      corner: 0.8,
+      round: 0.3,
+      holes: [[-13.9, 0, 2.2], [13.9, 0, 2.2]],
+      color: '#1d4c96',
+      finish: satin,
+    }
+  - { cylinder: [11.8, 4], at: [5.5, 24.7, 0], round: 0.4, color: '#1d4c96', finish: satin }
+  - { cylinder: [5.5, 4], at: [-0.9, 24.7, 0], round: 0.4, color: '#1d4c96', finish: satin }
+  - { cylinder: [4.8, 1.9], at: [5.5, 27.6, 0], sides: 20, color: '#b08d45', finish: metal }
+  - { box: [18, 9, 0.05], at: [0, 8, 6.12], color: '#d5d8dc' }
+  - { cylinder: [1.2, 7], at: [-14.7, 3.2, -1.2], axis: [1, 0, 0], color: '#5a3318' }
+  - { cylinder: [1.2, 7], at: [-14.7, 3.2, 0], axis: [1, 0, 0], color: '#a3231b' }
+  - { cylinder: [1.2, 7], at: [-14.7, 3.2, 1.2], axis: [1, 0, 0], color: '#c9721b' }

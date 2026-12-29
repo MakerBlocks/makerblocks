@@ -474,6 +474,25 @@ describe('the Simulation tab', () => {
         expect(handlers.onSet).toHaveBeenLastCalledWith('board/battery', {volts: 3.3});
     });
 
+    test('a robot arm: each joint has a drawing of its own, and its joysticks sit turned round', () => {
+        const gripper = {from: 45, to: 45, since: 0, speed: 600};
+        const {container, getByLabelText, handlers} = show({
+            circuit: buildCircuit('siyeenove-earm', null),
+            view: Object.assign({}, view, {status: 'running', states: {'board/gripper': gripper}})
+        });
+        const cards = Array.from(container.querySelectorAll('[data-device]')).map(card => card.dataset.device);
+        expect(cards).toEqual(['board', 'board/base', 'board/rear-arm', 'board/forearm', 'board/gripper', 'board/buzzer']);
+        const card = container.querySelector('[data-device="board/gripper"]');
+        expect(card.textContent).toBe('Gripper45°');
+        // the wheel of 16 teeth turns the claws of 12 further than itself, against each other
+        expect(Array.from(card.querySelectorAll('[data-angle]')).map(({dataset}) => dataset.angle))
+            .toEqual(['45', '30', '150']);
+        fireEvent.keyDown(getByLabelText('Left joystick'), {key: 'ArrowRight'});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/stick-left', {x: 0, y: 0.5});
+        fireEvent.keyDown(getByLabelText('Right joystick'), {key: 'ArrowUp'});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/stick-right', {x: 0.5, y: 1});
+    });
+
     test('a watch: what is inside it or on its side has a control of its own', () => {
         const states = {
             'board/clock': {time: '2026-01-02 03:04:05'},

@@ -486,6 +486,23 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
 - **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.
 
+## Built: the eArm (2026-12-29)
+
+- **A module on a spindle:** inside a module, `on: <name>` puts an inner module on the spindle of one before it in the list. Its `at`
+  is given in the outer module, for that servo at 90 degrees. So the four servos of the eArm (`siyeenove-earm.yaml`) sit on each
+  other: `base`, `rear-arm`, `forearm`, `gripper`. In the physics they are a chain of hinges, in 3D they are drawn on each other, and
+  in the flat view each has a card.
+- **`armLook`** is how what turns with a spindle is drawn in 3D; `arm` stays its plain shape. **`gearedTo`** with `ratio` is a spindle
+  that another one turns by gears: the gripper's wheel of 16 teeth turns the claws of 12, 4/3 as far. They meet at about 23 degrees.
+- **Its joysticks** are the catalogue's, turned round, so that their voltages rise to the left and up as on the real one.
+- **Tested:** the joints with and without weight, the joysticks, the buzzer, and a wooden block lifted from a post and let go.
+- **Shared looks:** the servo (`servo-9g`) and the joystick are drawn alike in the arm and as parts of the catalogue.
+- **Not checked on a real arm:** which way joints 2 and 3 turn. The maker's program and drawing agree: more degrees raise the rear arm and
+  lower the forearm. The guide's text says the opposite for the rear arm. The torque is that of a data sheet.
+- **Not simulated:** the battery, its lights and the switch, only drawn: the arm always has power. The plate with the joysticks is loose
+  in reality; here it is one piece with the base.
+- The firmware lets the gripper go 40 seconds after its last move. So a program that moved it goes on for that long after its last line.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls

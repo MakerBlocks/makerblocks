@@ -16,7 +16,7 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
     HORN, LAMP_LIGHT, LIT, MATERIALS, MAT_PICTURE, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
-    innerDevice, jointsOf, placeOf, readShapeUse, standing
+    innerDevice, jointsOf, placeOf, readShapeUse, ridersOf, standing
 } from '@makerblocks/simulator';
 
 import {faceGeometry, geometryOf} from './body-geometry';
@@ -196,10 +196,11 @@ const capOf = width => [{
  * @param {object} module - the module
  * @param {Group} group - the module's group, which gets what is drawn
  * @param {function(Array<object>): Group} draw - draws a look
+ * @param {object} arms - gets the group that turns with its spindle: `spindle`
  * @returns {Array<function(object, number, ?object): void>} what to call with the device's state, the time, and how far
  *   its spindle got
  */
-const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(spot => {
+const drawSpots = (module, group, draw, arms) => Object.values(module.spots).flatMap(spot => {
     if (spot.kind === 'light') {
         const count = (module.behaviour && module.behaviour.settings.count) || 1;
         const step = new Vector3(...(spot.step || [0, 0, 0]));
@@ -356,7 +357,8 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
             turning.add(mark);
             place.add(target);
         } else {
-            turning.add(...(spot.arm || HORN).map(body => meshOf(body)));
+            turning.add(...(spot.armLook ? [draw(spot.armLook)] : (spot.arm || HORN).map(body => meshOf(body))));
+            if (!spot.endOf && !spot.gearedTo) arms.spindle = turning;
         }
         return [(state, now, got) => {
             turning.rotation.z = driveOf(state, spot, now, got) * Math.PI / 180;
@@ -661,14 +663,20 @@ class WorldScene {
                 group.add(meshOf(body, color && !module.isPainted && body.color === own ? color : body.color));
             });
         }
-        drawSpots(module, group, draw).forEach(show => shown.push({device, show}));
+        const arms = {};
+        drawSpots(module, group, draw, arms).forEach(show => shown.push({device, show}));
         group.userData.device = device;
-        Object.entries(module.modules).forEach(([name, inner]) => {
+        const add = (parent, name, pose) => {
             const child = new Group();
-            placeAt(child, inner);
-            this.build(child, MODULES[inner.use], innerDevice(device, name), null, shown);
-            group.add(child);
-        });
+            placeAt(child, pose);
+            const inner = MODULES[module.modules[name].use];
+            const {spindle} = this.build(child, inner, innerDevice(device, name), null, shown);
+            parent.add(child);
+            ridersOf(module, name).forEach(rider => add(spindle, rider.name, rider.pose));
+        };
+        Object.entries(module.modules).filter(([, inner]) => !inner.on)
+            .forEach(([name, inner]) => add(group, name, inner));
+        return arms;
     }
 
     remove (id) {

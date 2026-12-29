@@ -2,7 +2,7 @@ import type { DoubleBuffer, IntBuffer, MainModule, MjData, MjModel } from '@mujo
 import { jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf } from './assembly'
 import { cornersOf, placeOf, plainOf } from './bodies'
 import { MATERIALS, PADS_GRIP, PART, PIECE, TABLE_GRIP, type Material } from './materials'
-import { colorOf, HORN, innerDevice, MODULES, type Body, type Module, type Spot } from './modules'
+import { colorOf, HORN, innerDevice, MODULES, ridersOf, type Body, type Module, type Spot } from './modules'
 import { readShapeUse } from './shapes'
 import { PATH_RATE } from './things'
 import type { DeviceState } from './types'
@@ -284,12 +284,13 @@ ${[...bodies, ...this.#alone].join('\n')}
     body: string,
     on: Fellow[],
     isRolling: boolean,
+    riding: (spindle: string) => string = () => '',
   ): string {
     const parts = module.shape.map((shape) =>
       this.#geom(shape, pose, { ...paint, color: colorOf(module, shape, paint.color) }, isRolling),
     )
     for (const [name, spot] of Object.entries(module.spots)) {
-      if (!this.#isDriven(module, name) || spot.endOf) continue
+      if (!this.#isDriven(module, name) || spot.endOf || spot.gearedTo) continue
       const frame: Pose = { at: spot.at, turn: facing(unit(spot.axis ?? [0, 1, 0])) }
       const ends = Object.values(module.spots).filter(({ endOf }) => endOf === name)
       const mine = on.filter((other) => other.name === name || other.spot.endOf === name)
@@ -314,15 +315,38 @@ ${[...bodies, ...this.#alone].join('\n')}
       parts.push(
         `<body name="arm:${device}" ${place(within(pose, frame))}>` +
           `<joint name="${joint}" type="hinge" axis="0 0 1" ${limits} armature="${ROTOR}" frictionloss="${force * friction}"/>` +
-          `${arm.join('')}${items.join('')}</body>`,
+          `${arm.join('')}${items.join('')}${riding(`arm:${device}`)}</body>`,
       )
+      for (const [other, geared] of Object.entries(module.spots)) {
+        if (geared.gearedTo === name) parts.push(this.#geared(geared, `${device}:${other}`, joint, pose, own))
+      }
     }
-    for (const [name, inner] of Object.entries(module.modules)) {
-      const used = MODULES[inner.use]
-      const own = { item: paint.item, material: PART }
-      if (used) parts.push(this.#module(used, innerDevice(device, name), within(pose, inner), own, body, [], false))
-    }
+    for (const [name, { on: carrier, ...inner }] of Object.entries(module.modules))
+      if (carrier === undefined) parts.push(this.#inner(module, name, device, within(pose, inner), paint, body))
     return parts.join('')
+  }
+
+  // A module inside another one, with those that its spindle carries.
+  #inner(outer: Module, name: string, device: string, pose: Pose, { item }: Paint, body: string): string {
+    const used = MODULES[outer.modules[name].use]
+    if (!used) return ''
+    const own = { item, material: PART }
+    const riding = (arm: string) =>
+      ridersOf(outer, name)
+        .map((rider) => this.#inner(outer, rider.name, device, rider.pose, own, arm))
+        .join('')
+    return this.#module(used, innerDevice(device, name), pose, own, body, [], false, riding)
+  }
+
+  // What a spindle turns by gears.
+  #geared({ at, axis = [0, 1, 0], arm = [], ratio = -1 }: Spot, id: string, by: string, pose: Pose, own: Paint) {
+    const name = `turn:${id}`
+    this.#tied.push(`<joint joint1="${name}" joint2="${by}" polycoef="0 ${ratio} 0 0 0" solref="0.004 1"/>`)
+    const shape = arm.map((body) => this.#geom(body, { at: [0, 0, 0], turn: NO_TURN }, own, false))
+    return (
+      `<body name="arm:${id}" ${place(within(pose, { at, turn: facing(unit(axis)) }))}>` +
+      `<joint name="${name}" type="hinge" axis="0 0 1" armature="${ROTOR / 10}"/>${shape.join('')}</body>`
+    )
   }
 
   // The jaws of an item that a servo works: they slide in the servo's own frame, both alike.

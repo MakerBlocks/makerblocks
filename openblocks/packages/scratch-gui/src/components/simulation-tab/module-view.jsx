@@ -9,10 +9,11 @@ import {defineMessages, useIntl} from 'react-intl';
 import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, isOn, isPressed, lean, press} from '../../lib/simulation/controls';
-import {angleOf, driveOf} from '../../lib/simulation/drives';
+import {angleOf, driveOf, ratioOf} from '../../lib/simulation/drives';
 import {SHEET, SHEET_EDGE, paintColours} from '../../lib/simulation/colour-screen';
 import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 import ArmView from './arm-view.jsx';
+import {nameOf} from './device-names';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -257,6 +258,7 @@ const Stick = ({name, onChange, side, spot, state}) => {
     const start = useRef(null);
     const timer = useRef(null);
     const {x = 0.5, y = 0.5, pressed = false} = state;
+    const face = useMemo(() => faceOf(side, spot), [side, spot]);
     const placeOf = useCallback(({clientX, clientY}) => new DOMPoint(clientX, clientY)
         .matrixTransform(stick.current.getScreenCTM().inverse()), []);
     const handleDown = useCallback(event => {
@@ -288,8 +290,11 @@ const Stick = ({name, onChange, side, spot, state}) => {
         const way = WAYS[event.key];
         if (!way && event.key !== ' ' && event.key !== 'Enter') return;
         event.preventDefault();
-        if (!event.repeat) onChange(way ? lean(...way) : {pressed: true});
-    }, [onChange]);
+        if (event.repeat) return;
+        // the stick may sit turned round
+        const ways = way && face.ways.map(([right, down]) => (right * way[0]) + (down * way[1]));
+        onChange(ways ? lean(...ways) : {pressed: true});
+    }, [face, onChange]);
     const handleKeyUp = useCallback(event => {
         if (WAYS[event.key]) onChange(UPRIGHT);
         else if (event.key === ' ' || event.key === 'Enter') onChange({pressed: false});
@@ -306,7 +311,7 @@ const Stick = ({name, onChange, side, spot, state}) => {
             data-testid="simulated-stick"
             role="button"
             tabIndex="0"
-            transform={faceOf(side, spot).transform}
+            transform={face.transform}
             onBlur={handleBlur}
             onKeyDown={handleKey}
             onKeyUp={handleKeyUp}
@@ -453,7 +458,7 @@ const Spindle = ({now, side, spot, state, turning}) => {
     const angle = useServoAngle(state, now, turning);
     if (spot.arm) {
         return (<ArmView
-            angle={angle}
+            angle={((angle - 90) * ratioOf(spot)) + 90}
             side={side}
             spot={spot}
         />);
@@ -592,6 +597,7 @@ const FACES = ['button', 'knob', 'lever', 'stick', 'surface', 'touch'];
  * seen from the same side as the board.
  */
 const ModuleView = ({device, module: id, name, now, side: outerSide, states, turn, turnings = nothing, onSet}) => {
+    const intl = useIntl();
     const module = useMemo(() => turnedModule(MODULES[id], turn), [id, turn]);
     const side = outerSide || sideOf(module);
     const state = states[device] || nothing;
@@ -626,30 +632,31 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
             )
         };
     });
-    const inside = Object.entries(module.modules).map(([key, inner]) => {
-        const [x, y, near] = seenFrom(side, inner.at);
-        return {
-            near: near + nearest(turnedModule(MODULES[inner.use], inner.turn), side),
-            drawing: (
-                <g
-                    key={key}
-                    transform={`translate(${x} ${y})`}
-                >
-                    <ModuleView
-                        device={innerDevice(device, key)}
-                        module={inner.use}
-                        name={inner.name}
-                        now={now}
-                        side={side}
-                        states={states}
-                        turn={inner.turn}
-                        turnings={turnings}
-                        onSet={onSet}
-                    />
-                </g>
-            )
-        };
-    });
+    const inside = Object.entries(module.modules).filter(([, {on}]) => !on)
+        .map(([key, inner]) => {
+            const [x, y, near] = seenFrom(side, inner.at);
+            return {
+                near: near + nearest(turnedModule(MODULES[inner.use], inner.turn), side),
+                drawing: (
+                    <g
+                        key={key}
+                        transform={`translate(${x} ${y})`}
+                    >
+                        <ModuleView
+                            device={innerDevice(device, key)}
+                            module={inner.use}
+                            name={nameOf(intl, innerDevice(device, key), inner.name)}
+                            now={now}
+                            side={side}
+                            states={states}
+                            turn={inner.turn}
+                            turnings={turnings}
+                            onSet={onSet}
+                        />
+                    </g>
+                )
+            };
+        });
     return (
         <g data-module={id}>
             {bodies.concat(inside).sort((a, b) => a.near - b.near)
@@ -750,6 +757,10 @@ ModuleView.propTypes = {
     turnings: PropTypes.objectOf(PropTypes.object)
 };
 
+/** Whether something with a shape of its own turns with a spindle of a module, or of one in it. */
+const hasArm = ({modules, spots}) => Object.values(spots).some(({arm}) => arm) ||
+    Object.values(modules).some(({use}) => hasArm(MODULES[use]));
+
 /**
  * What of the plane a module's drawing takes: its size, and the way a servo's arm sweeps.
  * @param {object} module - a module of @makerblocks/simulator
@@ -759,7 +770,8 @@ ModuleView.propTypes = {
 const extentOf = (module, {millimetres} = nothing) => {
     const side = sideOf(module);
     const [width, , depth] = module.size;
-    const box = side === 'above' ? {left: -width / 2, right: width / 2, top: -depth / 2, bottom: depth / 2} :
+    const isPlain = side === 'above' && !hasArm(module);
+    const box = isPlain ? {left: -width / 2, right: width / 2, top: -depth / 2, bottom: depth / 2} :
         roomOf(module, side);
     Object.values(module.spots).filter(spot => spot.kind === 'spindle' && !spot.arm)
         .forEach(({at: [x, , y]}) => {
