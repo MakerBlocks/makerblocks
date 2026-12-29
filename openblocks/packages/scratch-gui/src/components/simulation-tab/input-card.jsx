@@ -25,6 +25,11 @@ const messages = defineMessages({
         defaultMessage: 'Remote control',
         description: 'Name of the infrared remote control that a simulated receiver hears'
     },
+    remoteCode: {
+        id: 'gui.simulation.remote.code',
+        defaultMessage: 'Code {code}',
+        description: 'The number that a button of the simulated infrared remote control sends'
+    },
     heard: {
         id: 'gui.simulation.serial.heard',
         defaultMessage: 'The phone shows',
@@ -103,11 +108,7 @@ const RemoteKey = ({code, isHeld, label, onHold}) => {
         <button
             aria-pressed={isHeld}
             className={styles.key}
-            title={intl.formatMessage({
-                id: 'gui.simulation.remote.code',
-                defaultMessage: 'Code {code}',
-                description: 'The number that a button of the simulated infrared remote control sends'
-            }, {code: `0x${code.toString(16).toUpperCase()
+            title={intl.formatMessage(messages.remoteCode, {code: `0x${code.toString(16).toUpperCase()
                 .padStart(2, '0')}`})}
             type="button"
             onBlur={release}
