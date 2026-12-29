@@ -1,0 +1,33 @@
+# A BMP280 and an AHT20 on one board: 15 x 15 mm. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [15, 10.1, 15]
+shape:
+  - { box: [15, 1.6, 15], at: [0, 0.8, 0], color: '#3d1a5c' }
+look:
+  - {
+      plate: [15, 1.6, 15],
+      at: [0, 0.8, 0],
+      corner: 0.8,
+      color: '#3d1a5c',
+      finish: satin,
+      holes: [[-5.3, -0.8, 3], [5.8, -0.7, 3]],
+    }
+  - { box: [3, 1, 3], at: [3.2, 2.1, -5.2], round: 0.15, color: '#c9ccd0', finish: metal }
+  - { box: [1.6, 0.02, 0.4], at: [3.2, 2.61, -5.2], color: '#17181b' }
+  - { box: [2.5, 0.95, 2], at: [-1.3, 2.08, -5.4], round: 0.15, color: '#c9ccd0', finish: metal }
+  - { cylinder: [0.4, 0.02], at: [-0.6, 2.56, -5.8], color: '#17181b' }
+  - { use: capacitor-0603, at: [-1.6, 1.6, -1], count: 3, step: [1.8, 0, 0] }
+  - { use: pin-header, at: [-3.81, 1.6, 5.2], count: 4, step: [2.54, 0, 0] }
+  - { print: 'VDD', height: 0.8, at: [-3.81, 1.62, 2.6], color: '#e3e7ec' }
+  - { print: 'SDA', height: 0.8, at: [-1.27, 1.62, 2.6], color: '#e3e7ec' }
+  - { print: 'GND', height: 0.8, at: [1.27, 1.62, 2.6], color: '#e3e7ec' }
+  - { print: 'SCL', height: 0.8, at: [3.81, 1.62, 2.6], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  {
+    is: climate,
+    pins: { V+: VCC, GND: GND, SCL: SCL, SDA: SDA },
+    chips: [bmp280, aht20],
+    measures: [temperature, humidity, pressure],
+  }

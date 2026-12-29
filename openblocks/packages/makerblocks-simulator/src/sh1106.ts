@@ -55,29 +55,24 @@ export function makeSh1106(spec: DeviceSpec, _wires: Wires): Device {
     else if (byte >= 0xb0 && byte <= 0xb7) page = byte & 7
     else if (byte >= 0xc0 && byte <= 0xcf) isUpsideDown = byte >= 0xc8
   }
-  const [scl, sda] = [spec.pins.SCL, spec.pins.SDA]
-  if (scl && 'gpio' in scl && sda && 'gpio' in sda) {
-    device.i2c = {
-      scl: scl.gpio,
-      sda: sda.gpio,
-      address: typeof spec.settings.address === 'number' ? spec.settings.address : 0x3c,
-      // bit 6: the screen is off; the lowest three are always 0
-      read: (count) => new Uint8Array(count).fill(device.state.on === true ? 0x08 : 0x48),
-      write: (bytes) => {
-        let i = 0
-        while (i < bytes.length) {
-          const control = bytes[i++]
-          // the top bit: one byte follows, then another control byte
-          const until = control & 0x80 ? Math.min(i + 1, bytes.length) : bytes.length
-          for (; i < until; i++) {
-            if (control & 0x40) {
-              if (column < columns) memory[page * columns + column++] = bytes[i]
-            } else command(bytes[i])
-          }
+  device.i2c = {
+    address: typeof spec.settings.address === 'number' ? spec.settings.address : 0x3c,
+    // bit 6: the screen is off; the lowest three are always 0
+    read: (count) => new Uint8Array(count).fill(device.state.on === true ? 0x08 : 0x48),
+    write: (bytes) => {
+      let i = 0
+      while (i < bytes.length) {
+        const control = bytes[i++]
+        // the top bit: one byte follows, then another control byte
+        const until = control & 0x80 ? Math.min(i + 1, bytes.length) : bytes.length
+        for (; i < until; i++) {
+          if (control & 0x40) {
+            if (column < columns) memory[page * columns + column++] = bytes[i]
+          } else command(bytes[i])
         }
-        show({ pixels: picture() })
-      },
-    }
+      }
+      show({ pixels: picture() })
+    },
   }
   return device
 }

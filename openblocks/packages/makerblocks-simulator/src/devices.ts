@@ -13,13 +13,16 @@ import {
 } from './basics'
 import { makeBattery } from './battery'
 import { gpioOf } from './chip'
+import { makeClimate } from './climate'
 import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
+import { makeCurrentSensor, makeGauge } from './gauges'
 import { makeClocked, makeComparator, makeLogic, makeMux } from './logic'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
+import { makeDht, makeThermometer, type OneWire } from './one-wire'
 import { makePowerChip } from './power-chip'
 import { makeSensingResistor, makeTiltSwitch } from './quantities'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
@@ -60,6 +63,8 @@ export interface Wires {
   around(): readonly number[]
   /** Whether a wire is on one of its pins. */
   isWired(pin: string): boolean
+  /** The pin of the board that one of its pins is on as part of a bus, also behind a level shifter; null for none. */
+  gpioOn(pin: string): number | null
   /** Whether there are at least 2.7 V between V+ and GND; always, for one without supply pins (on the board). */
   isPowered(): boolean
   /** Whether two of its pins are on one net, or joined by resistors only. */
@@ -80,6 +85,16 @@ export interface Wires {
    * @returns up, as the board counts: x to its right, y out of its face, z to its front
    */
   upOf(device: string): Vector
+}
+
+/** What answers at an address of an I2C bus. */
+export interface I2cChip {
+  address: number
+  /** Whether it answers; always when not given. */
+  isOn?(): boolean
+  write(bytes: Uint8Array): void
+  /** Null when it has nothing to say and does not answer. */
+  read(count: number): Uint8Array | null
 }
 
 /** The half of a behaviour that runs beside the program. */
@@ -121,15 +136,14 @@ export interface Device {
   isMoving?(): boolean
   /** Bytes for a chain of colour lights. */
   pixels?(gpio: number, perLight: number, bytes: Uint8Array): void
-  i2c?: {
-    scl: number
-    sda: number
-    address: number
-    /** Whether it answers; always when not given. */
-    isOn?(): boolean
-    write(bytes: Uint8Array): void
-    read(count: number): Uint8Array
-  }
+  /** The chips it has on the I2C bus at its pins SCL and SDA. */
+  i2c?: I2cChip | I2cChip[]
+  /** What it does on the one-wire bus at its pin DQ. */
+  oneWire?: OneWire
+  /** The answer of a DHT at its pin DATA; null when it gives none. */
+  dht?(): Uint8Array | null
+  /** Its pins that are the same wire to a bus now: the two sides of a level shifter, an open channel. */
+  passes?(): [string, string][]
   /** What it gets on an SPI bus it is on; whether it is selected, it sees for itself. */
   spi?: { sck: number; mosi: number; write(bytes: Uint8Array): void }
   /**
@@ -287,6 +301,9 @@ export function servoAngle(state: DeviceState, now: number): number {
   return Math.abs(to - from) <= turned ? to : from + Math.sign(to - from) * turned
 }
 
+/** Why a screen is dark, when its wires alone say it. */
+const BY_WIRING = new Set<unknown>(['power', 'unwired'])
+
 /**
  * An SSD1306 screen: its memory as the driver fills it, a byte for eight pixels one above the other.
  * @param spec - its settings and connections
@@ -296,7 +313,6 @@ export function servoAngle(state: DeviceState, now: number): number {
 function makeScreen(spec: DeviceSpec, wires: Wires): Device {
   const width = numberOf(spec.settings.width, 128)
   const pages = numberOf(spec.settings.height, 64) / 8
-  const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
   const memory = new Uint8Array(width * pages)
   const window = { firstColumn: 0, lastColumn: width - 1, firstPage: 0, lastPage: pages - 1, column: 0, page: 0 }
   let mode = 2 // page addressing, as after power-on
@@ -330,29 +346,26 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
   }
   let state: DeviceState = {
     on: false,
-    why: darkByWiring(spec, wires.isPowered()),
+    why: darkByWiring(wires),
     inverted: false,
     contrast: 127,
     pixels: memory.slice(),
   }
   const device: Device = {
     get state() {
+      const why = darkByWiring(wires)
       // without its supply it forgets that it was on
-      if (wires.isPowered() !== (state.why !== 'power'))
-        state = { ...state, on: false, why: darkByWiring(spec, wires.isPowered()) }
+      if (why === 'power' ? state.why !== why : !state.on && (why !== 'idle' || BY_WIRING.has(state.why)))
+        state = { ...state, on: false, why }
       return state
     },
     busUsed: (busScl, busSda, missed) => {
       if (device.state.on) return
-      const why = darkByCall(device.state.why as DarkReason, spec, { scl: busScl, sda: busSda, missed })
+      const why = darkByCall(device.state.why as DarkReason, wires, { scl: busScl, sda: busSda, missed })
       if (why !== device.state.why) show({ why })
     },
-  }
-  if (scl !== null && sda !== null) {
-    device.i2c = {
+    i2c: {
       isOn: () => wires.isPowered(),
-      scl,
-      sda,
       address: numberOf(spec.settings.address, 0x3c),
       read: (count) => new Uint8Array(count),
       write: (bytes) => {
@@ -375,7 +388,7 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
         }
         show({ pixels: memory.slice() })
       },
-    }
+    },
   }
   return device
 }
@@ -393,6 +406,11 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   levers: makeLevers,
   load: makeLoad,
   digits: makeDigits,
+  climate: makeClimate,
+  gauge: makeGauge,
+  'current-sensor': makeCurrentSensor,
+  thermometer: makeThermometer,
+  dht: makeDht,
   logic: makeLogic,
   clocked: makeClocked,
   mux: makeMux,

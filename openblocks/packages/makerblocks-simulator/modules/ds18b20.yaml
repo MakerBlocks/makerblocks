@@ -1,0 +1,18 @@
+# A DS18B20 thermometer on a board of 18 x 15 mm (KY-001). Sizes: TO-92, the board estimated.
+module: 1
+size: [18.5, 7.8, 15]
+shape:
+  - { box: [18.5, 1.6, 15], at: [0, 0.8, 0], color: '#15171b' }
+  - { box: [3.8, 4.6, 4.6], at: [4.6, 5.4, 0], color: '#17181b' }
+look:
+  - { plate: [18.5, 1.6, 15], at: [0, 0.8, 0], corner: 0.5, color: '#15171b', finish: satin }
+  - { use: to-92, at: [4.6, -3, 0], yaw: -90 }
+  - { use: resistor-0805, at: [-1.5, 1.6, -4.6] }
+  - { use: led-0805, at: [-1.5, 1.6, 4.6] }
+  - { use: pin-header-bent, at: [-7.5, 1.6, -2.54], yaw: 180, count: 3, step: [0, 0, 2.54] }
+  - { print: 'GND', height: 1, at: [-4, 1.62, -2.54], color: '#e3e7ec' }
+  - { print: 'VCC', height: 1, at: [-4, 1.62, 0], color: '#e3e7ec' }
+  - { print: 'DAT', height: 1, at: [-4, 1.62, 2.54], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: thermometer, pins: { V+: VCC, GND: GND, DQ: DQ }, measures: [temperature] }

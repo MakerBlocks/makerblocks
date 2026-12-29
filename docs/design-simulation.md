@@ -449,6 +449,16 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **At rest only:** a capacitor is a gap and a coil is a wire; the tab says so. Smoothing, filters, oscillators and amplifiers with
   feedback are not simulated. That needs time steps.
 - **Bare sensors** (thermistor, flex sensor, force sensor) are resistors that change, for dividers of the person's own.
+- **Chips** (`src/logic.ts`): gates, decoders, shift registers and counters act on their inputs; a shift register gets every bit of an
+  SPI message. Multiplexers join their channels. An LM358 only compares; as an amplifier it is marked as not simulated.
+- **A 555** (`src/timer.ts`) is recognised in its two usual circuits, from the resistors and the capacitor around it. A program that
+  counts its pulses with an interrupt hears of every edge.
+- **I2C** follows the wires: a chip is found also behind a small resistor, a level shifter or an open channel of a multiplexer, and a
+  part may have several chips.
+- **Sensors with registers** (`src/climate.ts`, `src/clock-chip.ts`, `src/one-wire.ts`): BME280, BMP280, AHT20, SHT3x, DS1307,
+  DS3231, DS18B20 and DHT11/22 answer as the real ones do, tested with the drivers that the blocks fetch.
+- **Sensor boards with a voltage** (`src/gauges.ts`): typical curves, not measured ones. The screw sets when the digital output
+  switches. One whose supply is too low says so. An ACS712 measures the current of its circuit.
 - **What is around a sensor** (`src/quantities.ts`: temperature, humidity, pressure, water, gas, bend, force) is set with sliders on its
   card. The 3D world has none of it.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.

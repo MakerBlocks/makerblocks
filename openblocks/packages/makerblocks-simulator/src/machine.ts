@@ -1,7 +1,9 @@
+import { gpioOf } from './chip'
 import { Clock } from './clock'
-import { BEHAVIOURS, type Device, type Wires } from './devices'
-import { Electric, netlistOf, type VoltsAt } from './electric'
+import { BEHAVIOURS, type Device, type I2cChip, type Wires } from './devices'
+import { Electric, netlistOf, type Netlist, type VoltsAt } from './electric'
 import { Ears } from './microphone'
+import type { OneWire } from './one-wire'
 import type { Physics } from './physics'
 import type { Senses } from './senses'
 import { SOUND_EVENT, Sounds } from './sound'
@@ -66,6 +68,7 @@ export class Machine {
   readonly #noticing: Device[] = []
   /** What is joined to what; not there while the devices are made. */
   readonly #electric: Electric
+  readonly #nets: Netlist['pins']
   readonly #events: number[] = []
   readonly #timers = new Map<number, { at: number; every: number }>()
   /** Timers that only serve the screen: they do not keep a program going that is at its end. */
@@ -105,6 +108,7 @@ export class Machine {
       ears,
     }
     const list = circuit.nets ?? netlistOf(circuit.devices, circuit.pulls)
+    this.#nets = list.pins
     const capacitors = circuit.devices
       .filter(({ is, settings }) => is === 'at-rest' && settings.isOpen === true)
       .map(({ id, settings }) => ({
@@ -126,6 +130,8 @@ export class Machine {
             0,
           ),
         around: () => electric?.gpiosAround(id) ?? [],
+        gpioOn: (pin) =>
+          electric ? electric.gpioAlong(list.pins[id]?.[pin] ?? '', this.#passes) : gpioOf(pins[pin]),
         isWired: (pin) => (electric ? electric.isWired(id, pin) : Boolean(pins[pin])),
         isPowered: () => {
           if (!('V+' in pins)) return true
@@ -518,10 +524,9 @@ export class Machine {
     },
     i2c_scan: (scl: number, sda: number): string => {
       for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
-      return Array.from(this.#devices.values(), (device) => device.i2c)
-        .filter((i2c) => i2c?.scl === scl && i2c.sda === sda && i2c.isOn?.() !== false)
-        .map((i2c) => i2c?.address)
-        .sort((a, b) => Number(a) - Number(b))
+      const found = new Set(this.#chipsOn(scl, sda).map(({ address }) => address))
+      return Array.from(found)
+        .sort((a, b) => a - b)
         .join(' ')
     },
     i2c_write: (scl: number, sda: number, address: number, hex: string): boolean => {
@@ -531,7 +536,35 @@ export class Machine {
     },
     i2c_read: (scl: number, sda: number, address: number, count: number): string | null => {
       const i2c = this.#onBus(scl, sda, address)
-      return i2c ? toHex(i2c.read(count)) : null
+      const bytes = i2c?.read(count)
+      return bytes ? toHex(bytes) : null
+    },
+    wire_reset: (gpio: number): boolean => {
+      const chips = this.#oneWireOn(gpio)
+      for (const chip of chips) chip.reset()
+      return chips.length > 0
+    },
+    wire_write: (gpio: number, value: number, bits: number) => {
+      for (const chip of this.#oneWireOn(gpio)) for (let i = 0; i < bits; i++) chip.write(((value >> i) & 1) as 0 | 1)
+    },
+    // the wire is low when any of them pulls it down
+    wire_read: (gpio: number, bits: number): number => {
+      const chips = this.#oneWireOn(gpio)
+      let value = 0
+      for (let i = 0; i < bits; i++) value |= chips.reduce<number>((level, chip) => chip.read() & level, 1) << i
+      return value
+    },
+    /**
+     * Ask the DHT on a pin.
+     * @param gpio - its data pin
+     * @returns its five bytes; null when nothing answers
+     */
+    dht: (gpio: number): string | null => {
+      const wire = this.#electric.along(gpio, this.#passes)
+      const bytes = Array.from(this.#devices, ([id, device]) =>
+        wire.has(this.#netOf(id, 'DATA')) ? device.dht?.() : null,
+      ).find((answer) => answer)
+      return bytes ? toHex(bytes) : null
     },
     timer: (id: number, ms: number, isPeriodic: boolean) => {
       if (ms > 0) this.#timers.set(id, { at: this.clock.now() + ms, every: isPeriodic ? ms : 0 })
@@ -559,14 +592,47 @@ export class Machine {
         Array.from(this.#pins.values()).some((pin) => pin.watched)),
   }
 
-  #onBus(scl: number, sda: number, address: number): Device['i2c'] {
-    const devices = Array.from(this.#devices.values())
-    const found = devices.find(
-      ({ i2c }) => i2c?.scl === scl && i2c.sda === sda && i2c.address === address && i2c.isOn?.() !== false,
-    )
-    for (const device of devices) device.busUsed?.(scl, sda, found ? null : address)
-    return found?.i2c
+  #onBus(scl: number, sda: number, address: number): I2cChip | undefined {
+    const found = this.#chipsOn(scl, sda).find((chip) => chip.address === address)
+    for (const device of this.#devices.values()) device.busUsed?.(scl, sda, found ? null : address)
+    return found
   }
+
+  /**
+   * What answers on an I2C bus, along its wires.
+   * @param scl - its clock pin
+   * @param sda - its data pin
+   * @returns the chips
+   */
+  #chipsOn(scl: number, sda: number): I2cChip[] {
+    const [clock, data] = [this.#electric.along(scl, this.#passes), this.#electric.along(sda, this.#passes)]
+    // the two on one wire: nothing understands that
+    if (Array.from(clock).some((net) => data.has(net))) return []
+    return Array.from(this.#devices).flatMap(([id, { i2c = [] }]) =>
+      clock.has(this.#netOf(id, 'SCL')) && data.has(this.#netOf(id, 'SDA'))
+        ? [i2c].flat().filter((chip) => chip.isOn?.() !== false)
+        : [],
+    )
+  }
+
+  #oneWireOn(gpio: number): OneWire[] {
+    const wire = this.#electric.along(gpio, this.#passes)
+    return Array.from(this.#devices).flatMap(([id, { oneWire, state }]) =>
+      oneWire && state.why === null && wire.has(this.#netOf(id, 'DQ')) ? [oneWire] : [],
+    )
+  }
+
+  #netOf(id: string, pin: string): string {
+    return this.#nets[id]?.[pin] ?? ''
+  }
+
+  // the pairs of nets that are one wire to a bus at the moment
+  readonly #passes = (): [string, string][] =>
+    Array.from(this.#devices).flatMap(([id, device]) =>
+      (device.passes?.() ?? [])
+        .map(([a, b]): [string, string] => [this.#netOf(id, a), this.#netOf(id, b)])
+        .filter(([a, b]) => a !== '' && b !== ''),
+    )
 
   /**
    * The same numbers on every run, so that a program behaves the same twice.

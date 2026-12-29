@@ -270,7 +270,7 @@ while out.value(): time.sleep_ms(1)
 print(time.ticks_diff(time.ticks_ms(), t))
 time.sleep_ms(200)
 print(out.value())`
-    const { printed } = await go(parts, wires, program, { speed: 1 })
+    const { printed } = await go(parts, wires, program, { speed: Infinity })
     expect(printed[0]).toBe('0')
     // 1.1 R C
     expect(Math.abs(Number(printed[1]) - 100)).toBeLessThan(6)

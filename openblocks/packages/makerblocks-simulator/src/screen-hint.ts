@@ -1,4 +1,4 @@
-import type { DeviceSpec, Reach } from './types'
+import type { Wires } from './devices'
 
 /**
  * Why a screen on I2C stays dark: `power` no supply, `unwired` SCL or SDA on no pin, `swapped` the program has the two
@@ -7,23 +7,20 @@ import type { DeviceSpec, Reach } from './types'
  */
 export type DarkReason = 'power' | 'unwired' | 'swapped' | 'pins' | 'address' | 'idle'
 
-const gpioOf = (reach: Reach | undefined): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
-
 /**
  * What the wiring alone says.
- * @param spec - the screen's connections
- * @param isPowered - whether it gets its supply
+ * @param wires - what is on the screen's pins
  * @returns the reason, `idle` when the wiring is right
  */
-export function darkByWiring(spec: DeviceSpec, isPowered: boolean): DarkReason {
-  if (!isPowered) return 'power'
-  return gpioOf(spec.pins.SCL) === null || gpioOf(spec.pins.SDA) === null ? 'unwired' : 'idle'
+export function darkByWiring(wires: Wires): DarkReason {
+  if (!wires.isPowered()) return 'power'
+  return wires.isWired('SCL') && wires.isWired('SDA') ? 'idle' : 'unwired'
 }
 
 /**
  * What a program's call on an I2C bus says about a screen that it did not reach.
  * @param before - the reason so far
- * @param spec - the screen's connections
+ * @param wires - what is on the screen's pins
  * @param call - the pins of the bus, and the address when one that nobody has was asked for
  * @param call.scl - its clock pin
  * @param call.sda - its data pin
@@ -32,11 +29,13 @@ export function darkByWiring(spec: DeviceSpec, isPowered: boolean): DarkReason {
  */
 export function darkByCall(
   before: DarkReason,
-  spec: DeviceSpec,
+  wires: Wires,
   call: { scl: number; sda: number; missed: number | null },
 ): DarkReason {
   if (before === 'power' || before === 'unwired') return before
-  const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
+  const [scl, sda] = [wires.gpioOn('SCL'), wires.gpioOn('SDA')]
+  // behind a chip that does not let the bus through now
+  if (scl === null || sda === null) return before
   if (call.scl === scl && call.sda === sda) return call.missed === null ? 'idle' : 'address'
   if (call.scl === sda && call.sda === scl) return 'swapped'
   return before === 'idle' ? 'pins' : before

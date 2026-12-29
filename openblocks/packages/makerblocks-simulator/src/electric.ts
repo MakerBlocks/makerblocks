@@ -88,6 +88,8 @@ const LEAK = 1e7
 const ROUNDS = 60
 /** How hard a net is pulled at to see how it gives way, in ohms. */
 const PROBE = 1e5
+/** The largest resistor that a bus still works through, in ohms. */
+const IN_LINE = 1000
 /** Pulse trains in one group that are followed; more count as their average. */
 const PULSES = 3
 
@@ -170,6 +172,8 @@ export class Electric {
   readonly #now: () => number
   /** The groups with switches in them. */
   readonly #switching = new Set<Group>()
+  /** The nets with a small resistor between them. */
+  readonly #inLine: [string, string][]
   /** Counts the changes. */
   #version = 0
   /** What pulls at a net to see how it gives way. */
@@ -196,6 +200,7 @@ export class Electric {
     this.#pinOf = sources.pinOf
     this.#outOf = sources.outOf
     this.#now = sources.now
+    this.#inLine = list.resistors.filter(({ ohms }) => ohms <= IN_LINE).map(({ a, b }) => [a, b])
     const root = new Map<string, string>()
     const find = (net: string): string => {
       const up = root.get(net) ?? net
@@ -359,6 +364,43 @@ export class Electric {
       ...Object.values(this.#list.pins).flatMap(namesIn),
     ]
     return ends.filter((end) => end === net).length > 1
+  }
+
+  /**
+   * The nets that are one wire to a bus on a pin of the board: small resistors are in the way of none.
+   * @param gpio - the pin's number
+   * @param passes - the pairs of nets that devices join
+   * @returns their names; none when nothing is on the pin
+   */
+  along(gpio: number, passes: () => [string, string][]): Set<string> {
+    return this.#wire(this.#list.gpios[gpio], passes)
+  }
+
+  /**
+   * The pin of the board that a net is on as part of a bus.
+   * @param net - its name
+   * @param passes - the pairs of nets that devices join
+   * @returns its number, null for none
+   */
+  gpioAlong(net: string, passes: () => [string, string][]): number | null {
+    const wire = this.#wire(net, passes)
+    const found = Object.entries(this.#list.gpios).find(([, own]) => wire.has(own))
+    return found ? Number(found[0]) : null
+  }
+
+  #wire(from: string | undefined, passes: () => [string, string][]): Set<string> {
+    const joined = passes()
+    const wire = new Set(from === undefined ? [] : [from])
+    for (const net of wire) {
+      if (Object.hasOwn(this.#list.rails, net)) wire.delete(net)
+      else {
+        for (const [a, b] of [...this.#inLine, ...joined]) {
+          if (a === net) wire.add(b)
+          else if (b === net) wire.add(a)
+        }
+      }
+    }
+    return wire
   }
 
   /**

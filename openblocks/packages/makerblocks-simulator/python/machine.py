@@ -103,6 +103,14 @@ def time_pulse_us(pin, pulse_level, timeout_us=1000000):
     return time.ticks_diff(time.ticks_us(), begin)
 
 
+def dht_readinto(pin, buf):
+    """The five bytes a DHT11 or DHT22 on the pin answers with."""
+    data = _sim.dht(_gpio(pin))
+    if data is None:
+        raise OSError(110, "ETIMEDOUT")
+    buf[:] = unhexlify(data)
+
+
 class PWM:
     def __init__(self, pin, freq=5000, duty_u16=0, duty=None, duty_ns=None, invert=False):
         self._pin = _gpio(pin)

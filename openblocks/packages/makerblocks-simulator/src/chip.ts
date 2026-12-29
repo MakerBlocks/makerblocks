@@ -1,4 +1,4 @@
-import type { Device } from './devices'
+import type { I2cChip } from './devices'
 import type { DeviceSpec, Reach } from './types'
 
 export const gpioOf = (reach: Reach | undefined): number | null => (reach && 'gpio' in reach ? reach.gpio : null)
@@ -14,18 +14,14 @@ export interface Registers {
 /**
  * The I2C side of a chip that has numbered registers: the first byte of a message says which one is next, and after each byte it is
  * the one behind that.
- * @param spec - its connections, SCL and SDA; its own `address` setting counts more than the chip's
+ * @param spec - its own `address` setting counts more than the chip's
  * @param address - the chip's usual address
  * @param registers - what is behind the numbers
- * @returns what it does on its bus, undefined when it is on none
+ * @returns what it does on its bus
  */
-export function registerBus(spec: DeviceSpec, address: number, registers: Registers): Device['i2c'] {
-  const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
-  if (scl === null || sda === null) return undefined
+export function registerBus(spec: DeviceSpec, address: number, registers: Registers): I2cChip {
   let next = 0
   return {
-    scl,
-    sda,
     address: typeof spec.settings.address === 'number' ? spec.settings.address : address,
     write: (bytes) => {
       if (bytes.length === 0) return

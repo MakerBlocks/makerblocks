@@ -1,0 +1,26 @@
+# A water level sensor: 20 x 60 mm, its tracks 40 mm long. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [20, 4.1, 60]
+shape:
+  - { box: [17, 1.6, 60], at: [0, 0.8, 0], color: '#a3221c' }
+look:
+  - {
+      outline:
+        [-8.5, -30, 8.5, -30, 8.5, 10, 7, 12, 7, 17, 10, 20, 10, 30, -10, 30, -10, 20, -7, 17, -7, 12, -8.5, 10],
+      height: 1.6,
+      at: [0, 0.8, 0],
+      color: '#a3221c',
+      finish: satin,
+    }
+  - { box: [1, 0.05, 39], at: [-7.65, 1.62, -10], color: '#c3c6ca', finish: metal, count: 10, step: [1.7, 0, 0] }
+  - { print: 'Water Sensor', height: 1.8, at: [0, 1.62, 13.5], color: '#e3e7ec' }
+  - { use: sot-23, at: [0.6, 1.6, 18.4] }
+  - { use: led-0805, at: [-5.1, 1.6, 22.7] }
+  - { use: resistor-0805, at: [4.6, 1.6, 22.2] }
+  - { use: pin-header-bent, at: [-2.54, 1.6, 27.2], yaw: -90, count: 3, step: [2.54, 0, 0] }
+  - { print: '-', height: 1.6, at: [-2.54, 1.62, 24.4], color: '#e3e7ec' }
+  - { print: '+', height: 1.6, at: [0, 1.62, 24.4], color: '#e3e7ec' }
+  - { print: 'S', height: 1.6, at: [2.54, 1.62, 24.4], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: gauge, pins: { V+: VCC, GND: GND, AO: S }, type: water-level, measures: [water], needs: 3 }

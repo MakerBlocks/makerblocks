@@ -14,7 +14,7 @@ import CircuitNotes from './circuit-notes.jsx';
 import ownDevices from './device-names';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
-import PartReadout, {DOING, QuantitySliders} from './part-card.jsx';
+import PartReadout, {DOING, LevelSlider, QuantitySliders} from './part-card.jsx';
 import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
 import TiltCard from './tilt-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
@@ -276,6 +276,11 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     state={state}
                 /> : null}
                 {device.settings && device.settings.measures ? <QuantitySliders
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'gauge' && device.settings.acts ? <LevelSlider
                     device={device}
                     state={state}
                     onSet={onSet}

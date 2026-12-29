@@ -1,0 +1,61 @@
+# A resistive soil moisture sensor: a fork of 60 x 20 mm and its board of 30 x 15 mm, joined by two wires. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [104, 10.1, 20]
+shape:
+  - { box: [30, 1.6, 15], at: [-37, 0.8, 0], color: '#154a85' }
+  - { box: [6.6, 4.9, 7], at: [-34, 4.05, 3.2], color: '#1f5fb8' }
+  - { box: [48, 1.6, 6.8], at: [28, 0.8, -6.6], color: '#24262b' }
+  - { box: [48, 1.6, 6.8], at: [28, 0.8, 6.6], color: '#24262b' }
+  - { box: [12, 1.6, 20], at: [-2, 0.8, 0], color: '#24262b' }
+look:
+  - {
+      plate: [30, 1.6, 15],
+      at: [-37, 0.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-5.8, -0.2, 5]],
+    }
+  - { use: pin-header-bent, at: [-48.2, 1.6, -3.81], yaw: 180, count: 4, step: [0, 0, 2.54] }
+  - { use: pin-header, at: [-24, 1.6, -1.27], count: 2, step: [0, 0, 2.54] }
+  - { use: sop-8, at: [-34, 1.6, -4.4], yaw: 90 }
+  - { box: [6.6, 4.9, 7], at: [-34, 4.05, 3.2], round: 0.25, color: '#1f5fb8', finish: satin }
+  - { use: led-0805, at: [-41.8, 1.6, -5.6] }
+  - { use: led-0805, at: [-41.8, 1.6, 5.6] }
+  - { use: capacitor-0805, at: [-27.7, 1.6, -5.4] }
+  - { use: resistor-0805, at: [-27.7, 1.6, 5.1] }
+  - { use: resistor-0805, at: [-38.8, 1.6, -5.6] }
+  - { use: capacitor-0805, at: [-38.8, 1.6, 5.6] }
+  - {
+      outline: [52, -6.65, 45, -10, -8, -10, -8, 10, 45, 10, 52, 6.65, 45, 3.2, 6, 3.2, 3.6, 0, 6, -3.2, 45, -3.2],
+      height: 1.6,
+      at: [0, 0.8, 0],
+      color: '#24262b',
+      finish: satin,
+    }
+  - { box: [40, 0.05, 3.4], at: [26, 1.62, -6.6], color: '#c3c6ca', finish: metal }
+  - { box: [40, 0.05, 3.4], at: [26, 1.62, 6.6], color: '#c3c6ca', finish: metal }
+  - { use: pin-header-bent, at: [-4, 1.6, -1.27], yaw: 180, count: 2, step: [0, 0, 2.54] }
+  - { cylinder: [1.9, 16], at: [-14, 2.85, -1.27], axis: [1, 0, 0], color: '#b8322c' }
+  - { cylinder: [1.9, 16], at: [-14, 2.85, 1.27], axis: [1, 0, 0], color: '#1c1d21' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  level:
+    {
+      kind: knob,
+      at: [-34, 6.5, 3.2],
+      axis: [0, 1, 0],
+      turn: [-135, 135],
+      size: [6.6, 7],
+      cap: [{ use: trimmer-3362-screw, at: [0, 0, 0], axis: [0, 0, 1] }],
+    }
+  light: { kind: light, at: [-41.8, 2.5, 5.6], size: 1.4, color: '#58e06a' }
+behaviour:
+  {
+    is: gauge,
+    pins: { V+: VCC, GND: GND, AO: AO, DO: DO },
+    type: soil-moisture,
+    measures: [moisture],
+    needs: 3,
+    acts: low,
+  }

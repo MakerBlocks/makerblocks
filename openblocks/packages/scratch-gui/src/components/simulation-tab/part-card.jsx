@@ -81,6 +81,21 @@ const messages = defineMessages({
         defaultMessage: '{frequency} times a second',
         description: 'How often a simulated 555 timer switches its output on and off'
     },
+    amperes: {
+        id: 'gui.simulation.part.amperes',
+        defaultMessage: '{current} A',
+        description: 'The current that a simulated current sensor measures'
+    },
+    level: {
+        id: 'gui.simulation.part.level',
+        defaultMessage: 'Switches at',
+        description: 'Label of a slider: the screw on a sensor board that sets when its digital output switches'
+    },
+    levelOf: {
+        id: 'gui.simulation.part.levelOf',
+        defaultMessage: 'Switching level of {name}',
+        description: 'Accessibility label of the slider for the screw on a sensor board'
+    },
     around: {
         id: 'gui.simulation.part.around',
         defaultMessage: '{quantity} at {name}',
@@ -209,9 +224,40 @@ QuantitySliders.propTypes = {
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
 
+/** The screw that sets when the digital output of a sensor board switches. */
+const LevelSlider = ({device, state, onSet}) => {
+    const intl = useIntl();
+    const {position = 0.5} = state;
+    const handleChange = useCallback(event => {
+        onSet(device.id, {position: Number(event.target.value) / 100});
+    }, [device.id, onSet]);
+    return (
+        <div className={styles.sensor}>
+            <span>{intl.formatMessage(messages.level)}</span>
+            <input
+                aria-label={intl.formatMessage(messages.levelOf, {name: device.name})}
+                className={styles.slider}
+                max="100"
+                min="0"
+                type="range"
+                value={Math.round(position * 100)}
+                onChange={handleChange}
+            />
+            <span>{intl.formatNumber(position, {style: 'percent'})}</span>
+        </div>
+    );
+};
+LevelSlider.propTypes = {
+    device: DEVICE.isRequired,
+    onSet: PropTypes.func.isRequired,
+    state: PropTypes.objectOf(PropTypes.any).isRequired
+};
+
 const joined = (intl, other, one = 'COM') => intl.formatMessage(messages.joined, {one, other});
 const outputs = (intl, {high}) => (high ? intl.formatMessage(messages.high, {pins: high}) :
     intl.formatMessage(messages.allLow));
+const gives = (intl, volts) =>
+    intl.formatMessage(messages.gives, {volts: intl.formatNumber(volts, {maximumFractionDigits: 2})});
 const conducts = (intl, {isOn}) => intl.formatMessage(isOn ? messages.conducts : messages.conductsNot);
 
 /** For each basic part with something to say: what it does now. */
@@ -224,8 +270,10 @@ const DOES = {
     'levers': (intl, {levers}, {isDouble}) => (isDouble ? joined(intl, levers && levers['1'] ? 'L2' : 'L1') : null),
     'load': (intl, {isOn}) => intl.formatMessage(isOn ? messages.switchedOn : messages.switchedOff),
     'regulator': (intl, {volts}) => (typeof volts === 'number' ?
-        intl.formatMessage(messages.gives, {volts: intl.formatNumber(volts, {maximumFractionDigits: 2})}) :
-        intl.formatMessage(messages.givesNothing)),
+        gives(intl, volts) : intl.formatMessage(messages.givesNothing)),
+    'gauge': (intl, {volts}) => (typeof volts === 'number' ? gives(intl, volts) : null),
+    'current-sensor': (intl, {amps = 0}) =>
+        intl.formatMessage(messages.amperes, {current: intl.formatNumber(amps, {maximumFractionDigits: 3})}),
     'at-rest': (intl, state, {isOpen}) => intl.formatMessage(isOpen ? messages.atRestCapacitor : messages.atRest),
     'logic': outputs,
     'clocked': outputs,
@@ -257,4 +305,4 @@ PartReadout.propTypes = {
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
 
-export {PartReadout as default, DOING, QuantitySliders};
+export {PartReadout as default, DOING, LevelSlider, QuantitySliders};

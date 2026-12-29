@@ -132,6 +132,11 @@ const deviceMessages = defineMessages({
         defaultMessage: '{name} measures nothing: it has no power. Connect its plus pin and GND.',
         description: 'Note on the Simulation tab: why a simulated sensor gives the program no reading'
     },
+    sensorVolts: {
+        id: 'gui.simulation.sensor.volts',
+        defaultMessage: '{name} does not measure: it needs {volts} V or more.',
+        description: 'Note on the Simulation tab about a simulated sensor whose supply is too low'
+    },
     motorPin: {
         id: 'gui.simulation.motor.pin',
         defaultMessage: '{name} does not turn: a pin is too weak for a motor. Use a motor driver with its own supply.',
@@ -176,12 +181,15 @@ const deviceMessages = defineMessages({
 });
 
 /** The behaviours of chips that only need a supply to work. */
-const CHIPS = ['clocked', 'comparator', 'logic', 'mux', 'timer'];
+const CHIPS = ['clock-chip', 'clocked', 'comparator', 'logic', 'mux', 'timer'];
+/** The sensors that measure what the person sets. */
+const MEASURING = ['climate', 'current-sensor', 'dht', 'gauge', 'thermometer'];
 
 /** The message for the reason why a sensor, a motor or its driver does nothing. */
 const deviceReason = (is, why) => {
     if (!why) return null;
-    if (SENSING.includes(is)) return deviceMessages.sensorPower;
+    if (why === 'volts') return deviceMessages.sensorVolts;
+    if ([...SENSING, ...MEASURING].includes(is)) return deviceMessages.sensorPower;
     if (is === 'motor') return why === 'pin' ? deviceMessages.motorPin : deviceMessages.motorUnwired;
     if (CHIPS.includes(is)) return why === 'feedback' ? deviceMessages.chipFeedback : deviceMessages.chipPower;
     if (is === 'load') return why === 'pin' ? deviceMessages.loadPin : deviceMessages.loadUnwired;
@@ -218,7 +226,7 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
             notes.push(intl.formatMessage(soundMessages[state.why], {name}));
         }
         const reason = view.status === 'stopped' ? null : deviceReason(is, state && state.why);
-        if (reason) notes.push(intl.formatMessage(reason, {name}));
+        if (reason) notes.push(intl.formatMessage(reason, {name, volts: intl.formatNumber(settings.needs || 0)}));
         if (is === 'microphone') {
             // the board's own microphone is there whether the program needs it or not
             const deaf = id.startsWith('board/') ? null : lateReason(state, view.status);

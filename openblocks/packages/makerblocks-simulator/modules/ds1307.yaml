@@ -1,0 +1,40 @@
+# A DS1307 clock on its board (Tiny RTC): 27.7 x 26.7 mm, the coin cell below. Sizes: a data sheet of a shop; the places of the parts from photos.
+module: 1
+size: [27.7, 15.1, 26.7]
+shape:
+  - { box: [27.7, 1.6, 26.7], at: [0, 5.8, 0], color: '#154a85' }
+  - { cylinder: [22.5, 5], at: [0, 2.5, 0], color: '#1c1d21' }
+look:
+  - {
+      plate: [27.7, 1.6, 26.7],
+      at: [0, 5.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-11.6, -11.3, 3.2], [-11.8, 10.8, 3.2]],
+    }
+  - { cylinder: [22.5, 4.4], at: [0, 2.8, 0], color: '#1c1d21', finish: satin }
+  - { cylinder: [20, 3.2], at: [0, 1.6, 0], round: 0.4, color: '#a4a7ab', finish: metal }
+  - { use: sop-8, at: [-6.2, 6.6, -6.3] }
+  - { use: sop-8, at: [-6.1, 6.6, 4.3] }
+  - { use: crystal-can, at: [4.8, 6.6, -5.7] }
+  - { cylinder: [1.7, 3.4], at: [7.4, 7.5, 4], axis: [0, 0, -1], color: '#a8501c', finish: gloss }
+  - { cylinder: [1.75, 0.4], at: [7.4, 7.5, 5.2], axis: [0, 0, -1], color: '#1c1d21' }
+  - { use: capacitor-0805, at: [0.2, 6.6, -6] }
+  - { use: resistor-0805, at: [0.2, 6.6, -2.5] }
+  - { use: resistor-0805, at: [0.2, 6.6, 3] }
+  - { use: capacitor-0805, at: [0.2, 6.6, 6] }
+  - { use: resistor-0805, at: [10.5, 6.6, -4] }
+  - { use: resistor-0805, at: [-6, 6.6, -1] }
+  - { use: pin-header, at: [-6.9, 6.6, 12], count: 7, step: [2.54, 0, 0] }
+  - { print: 'BAT', height: 0.8, at: [-6.9, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'GND', height: 0.8, at: [-4.36, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'VCC', height: 0.8, at: [-1.82, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'SDA', height: 0.8, at: [0.72, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'SCL', height: 0.8, at: [3.26, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'DS', height: 0.8, at: [5.8, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'SQ', height: 0.8, at: [8.34, 6.62, 9.4], color: '#e3e7ec' }
+  - { print: 'Tiny RTC', height: 1.8, at: [6.5, 6.62, 0], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: clock-chip, pins: { V+: VCC, GND: GND, SCL: SCL, SDA: SDA }, chip: ds1307 }

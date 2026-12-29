@@ -224,8 +224,6 @@ export function makeLaser(spec: DeviceSpec, wires: Wires): Device {
     if (register === 0x83) return here()[register] || 1
     return here()[register]
   }
-  const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
-  const isThere = scl !== null && sda !== null
   return {
     get state() {
       return reading.state
@@ -233,26 +231,20 @@ export function makeLaser(spec: DeviceSpec, wires: Wires): Device {
     set: (change) => {
       reading.set(change)
     },
-    ...(isThere
-      ? {
-          i2c: {
-            scl,
-            sda,
-            isOn: () => wires.isPowered(),
-            address: number(spec.settings.address) ? spec.settings.address : 0x29,
-            write: (bytes: Uint8Array) => {
-              if (bytes.length === 0) return
-              at = bytes[0]
-              for (const byte of bytes.subarray(1)) {
-                if (at === 0xff) page = byte
-                else here()[at] = byte
-                at = (at + 1) & 255
-              }
-            },
-            read: (count: number) => Uint8Array.from({ length: count }, (_, i) => read((at + i) & 255)),
-          },
+    i2c: {
+      isOn: () => wires.isPowered(),
+      address: number(spec.settings.address) ? spec.settings.address : 0x29,
+      write: (bytes: Uint8Array) => {
+        if (bytes.length === 0) return
+        at = bytes[0]
+        for (const byte of bytes.subarray(1)) {
+          if (at === 0xff) page = byte
+          else here()[at] = byte
+          at = (at + 1) & 255
         }
-      : {}),
+      },
+      read: (count: number) => Uint8Array.from({ length: count }, (_, i) => read((at + i) & 255)),
+    },
   }
 }
 
@@ -401,8 +393,6 @@ export function makeColourSensor(spec: DeviceSpec, wires: Wires): Device {
     memory[0x12] = 0x44
     memory[0x13] = isOn ? 1 : 0
   }
-  const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
-  const isThere = scl !== null && sda !== null
   return {
     get state() {
       return reading.state
@@ -410,28 +400,22 @@ export function makeColourSensor(spec: DeviceSpec, wires: Wires): Device {
     set: (change) => {
       reading.set(change)
     },
-    ...(isThere
-      ? {
-          i2c: {
-            scl,
-            sda,
-            isOn: () => wires.isPowered(),
-            address: number(spec.settings.address) ? spec.settings.address : 0x29,
-            write: (bytes: Uint8Array) => {
-              // the command bit, then the register; 0x60 in it clears the interrupt
-              if (!(bytes[0] & 0x80) || (bytes[0] & 0x60) === 0x60) return
-              at = bytes[0] & 0x1f
-              bytes.subarray(1).forEach((byte, i) => {
-                if (at + i < 0x12) memory[at + i] = byte
-              })
-            },
-            read: (count: number) => {
-              measure()
-              return Uint8Array.from({ length: count }, (_, i) => memory[(at + i) & 31])
-            },
-          },
-        }
-      : {}),
+    i2c: {
+      isOn: () => wires.isPowered(),
+      address: number(spec.settings.address) ? spec.settings.address : 0x29,
+      write: (bytes: Uint8Array) => {
+        // the command bit, then the register; 0x60 in it clears the interrupt
+        if (!(bytes[0] & 0x80) || (bytes[0] & 0x60) === 0x60) return
+        at = bytes[0] & 0x1f
+        bytes.subarray(1).forEach((byte, i) => {
+          if (at + i < 0x12) memory[at + i] = byte
+        })
+      },
+      read: (count: number) => {
+        measure()
+        return Uint8Array.from({ length: count }, (_, i) => memory[(at + i) & 31])
+      },
+    },
   }
 }
 

@@ -302,6 +302,19 @@ describe('the Simulation tab', () => {
         expect(sensor.container.textContent).toContain('990 hPa');
         fireEvent.change(sensor.getByLabelText('Temperature at It 1'), {target: {value: '-10'}});
         expect(sensor.handlers.onSet).toHaveBeenLastCalledWith('it-1', {readings: {temperature: -10}});
+        sensor.unmount();
+
+        const gas = {type: 'mq-gas', measures: ['gas'], needs: 4.5, acts: 'low'};
+        expect(said('gauge', {readings: {gas: 2}, volts: 0, position: 0.5, why: 'volts'}, gas))
+            .toContain('It 1 does not measure: it needs 4.5 V or more.');
+        const board = shown('gauge', {readings: {gas: 50}, volts: 2.5, position: 0.3, why: null}, gas);
+        expect(board.container.textContent).toContain('Gives 2.5 V');
+        fireEvent.change(board.getByLabelText('Switching level of It 1'), {target: {value: '70'}});
+        expect(board.handlers.onSet).toHaveBeenLastCalledWith('it-1', {position: 0.7});
+        board.unmount();
+        expect(said('current-sensor', {amps: -0.25, why: null})).toContain('-0.25 A');
+        expect(said('dht', {readings: {temperature: 20, humidity: 40}, why: 'power'}, {measures: ['humidity']}))
+            .toContain('It 1 measures nothing: it has no power.');
     });
 
     test('a motor and its driver: how fast, blocked, and why it stands still', () => {
