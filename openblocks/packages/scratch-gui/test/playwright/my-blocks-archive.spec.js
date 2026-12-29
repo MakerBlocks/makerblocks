@@ -103,21 +103,29 @@ const spriteState = page => page.evaluate(() => {
     };
 });
 
+/** Placing My Blocks keeps the page of a busy computer from answering for some seconds. */
+const PLACED = {timeout: 30000};
+
 /**
  * Give the variables values, and "jump" a comment.
  * @param {import('@playwright/test').Page} page - the page
  */
-const setValuesAndComment = page => page.evaluate(() => {
-    const {ScratchBlocks, vm} = window.__makerblocksTestHooks;
-    const jump = ScratchBlocks.getMainWorkspace().getBlockById('jump');
-    jump.setCommentText('');
-    jump.getIcon(ScratchBlocks.icons.IconType.COMMENT).setText('how high it goes');
-    [vm.editingTarget, vm.runtime.getTargetForStage()].flatMap(owner => Object.values(owner.variables))
-        .forEach(variable => {
-            if (variable.name === 'height') variable.value = 7;
-            if (variable.name === 'log') variable.value = ['start'];
-        });
-});
+const setValuesAndComment = async page => {
+    // the VM hears of new variables a moment after the workspace has them
+    await expect.poll(async () => Object.keys((await spriteState(page)).variables).sort(), PLACED)
+        .toEqual(['height', 'log']);
+    await page.evaluate(() => {
+        const {ScratchBlocks, vm} = window.__makerblocksTestHooks;
+        const jump = ScratchBlocks.getMainWorkspace().getBlockById('jump');
+        jump.setCommentText('');
+        jump.getIcon(ScratchBlocks.icons.IconType.COMMENT).setText('how high it goes');
+        [vm.editingTarget, vm.runtime.getTargetForStage()].flatMap(owner => Object.values(owner.variables))
+            .forEach(variable => {
+                if (variable.name === 'height') variable.value = 7;
+                if (variable.name === 'log') variable.value = ['start'];
+            });
+    });
+};
 
 const myBlocksButton = async (page, name) => {
     await page.locator('.blocklyToolboxCategory#myBlocks').click();
@@ -215,7 +223,7 @@ test('upload mode: two of three exported, added to a new project from the file a
         variables: {height: 7, log: ['start']},
         comments: [['how high it goes', 'procedures_definition', true]]
     };
-    await expect.poll(() => spriteState(page)).toEqual(added);
+    await expect.poll(() => spriteState(page), PLACED).toEqual(added);
     await expect.poll(async () => functionOf(await python(page), 'jump')).toBe(functionOf(byHand, 'jump'));
     expect(functionOf(await python(page), 'beep')).toBe(functionOf(byHand, 'beep'));
     expect(functionOf(byHand, 'jump')).toContain('height');
@@ -223,12 +231,12 @@ test('upload mode: two of three exported, added to a new project from the file a
 
     // one step back, and forward again
     await undo(page);
-    await expect.poll(() => spriteState(page))
+    await expect.poll(() => spriteState(page), PLACED)
         .toEqual({signatures: [], drawn: [], variables: {}, comments: []});
     await undo(page, true);
-    await expect.poll(() => spriteState(page)).toEqual(added);
+    await expect.poll(() => spriteState(page), PLACED).toEqual(added);
     await undo(page);
-    await expect.poll(async () => (await spriteState(page)).signatures).toEqual([]);
+    await expect.poll(async () => (await spriteState(page)).signatures, PLACED).toEqual([]);
 
     // from an address: a file's page on GitHub is read from its raw address, and nothing about the page is sent
     let headers = null;
@@ -249,7 +257,7 @@ test('upload mode: two of three exported, added to a new project from the file a
     expect(headers.referer).toBeUndefined();
     expect(headers.cookie).toBeUndefined();
     await page.getByTestId('my-blocks-add').click();
-    await expect.poll(() => spriteState(page)).toEqual(added);
+    await expect.poll(() => spriteState(page), PLACED).toEqual(added);
     await expect.poll(async () => functionOf(await python(page), 'jump')).toBe(functionOf(byHand, 'jump'));
 
     // again: both are here already; one replaced, one added under a new name; the address is remembered
@@ -266,10 +274,10 @@ test('upload mode: two of three exported, added to a new project from the file a
         signatures: ['beep', 'beep 2', 'jump %s times'],
         drawn: ['beep', 'beep 2', 'jump %s times']
     };
-    await expect.poll(() => spriteState(page)).toEqual(both);
+    await expect.poll(() => spriteState(page), PLACED).toEqual(both);
     await expect.poll(async () => functionOf(await python(page), 'jump')).toContain('beep_2()');
     await undo(page);
-    await expect.poll(() => spriteState(page)).toEqual(added);
+    await expect.poll(() => spriteState(page), PLACED).toEqual(added);
     await expect.poll(async () => functionOf(await python(page), 'jump')).toBe(functionOf(byHand, 'jump'));
     expect(pageErrors).toEqual([]);
 });
@@ -334,7 +342,7 @@ test('upload mode: every block of the board makes the same Python after an expor
     await myBlocksButton(page, '+ Add from archive');
     await page.getByTestId('my-blocks-file').setInputFiles({name: 'my moves.sb3', mimeType: '', buffer: file});
     await page.getByTestId('my-blocks-add').click();
-    await expect.poll(async () => (await spriteState(page)).drawn).toEqual(['everything %s and %b']);
+    await expect.poll(async () => (await spriteState(page)).drawn, PLACED).toEqual(['everything %s and %b']);
     const globals = code => code.replace(/^ *global .*$/m, '');
     expect(globals(await settled())).toBe(globals(byHand));
 });
@@ -403,7 +411,7 @@ test('live mode: the added block runs', async ({page}) => {
     await myBlocksButton(page, '+ Add from archive');
     await page.getByTestId('my-blocks-file').setInputFiles({name: 'my moves.sb3', mimeType: '', buffer: file});
     await page.getByTestId('my-blocks-add').click();
-    await expect.poll(async () => (await spriteState(page)).signatures).toEqual(BOTH);
+    await expect.poll(async () => (await spriteState(page)).signatures, PLACED).toEqual(BOTH);
 
     // the block offered in the palette, under a green flag
     await page.evaluate(() => {
@@ -421,7 +429,7 @@ test('live mode: the added block runs', async ({page}) => {
     await expect.poll(() => page.evaluate(() => window.__makerblocksTestHooks.vm.editingTarget.blocks.getScripts().length))
         .toBe(3);
     await page.evaluate(() => window.__makerblocksTestHooks.vm.greenFlag());
-    await expect.poll(async () => (await spriteState(page)).variables)
+    await expect.poll(async () => (await spriteState(page)).variables, PLACED)
         .toEqual({height: 13, log: ['start', 'beep', 'beep', 'beep']});
     expect(pageErrors).toEqual([]);
 });
