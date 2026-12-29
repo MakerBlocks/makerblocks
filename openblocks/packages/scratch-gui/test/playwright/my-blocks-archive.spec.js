@@ -128,9 +128,12 @@ const setValuesAndComment = async page => {
 };
 
 const myBlocksButton = async (page, name) => {
-    await page.locator('.blocklyToolboxCategory#myBlocks').click();
-    await page.locator('.blocklyFlyoutButton').filter({hasText: name})
-        .click();
+    // the palette scrolls to the category, and starts again when its blocks arrive on the way
+    await expect(async () => {
+        await page.locator('.blocklyToolboxCategory#myBlocks').click({timeout: 5000});
+        await page.locator('.blocklyFlyoutButton').filter({hasText: name})
+            .click({timeout: 5000});
+    }).toPass({timeout: 40000});
 };
 const archive = page => page.getByTestId('add-my-blocks');
 const box = (page, name) => page.getByRole('checkbox', {name, exact: true});

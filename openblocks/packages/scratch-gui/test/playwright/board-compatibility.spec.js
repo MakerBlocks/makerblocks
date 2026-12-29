@@ -138,8 +138,10 @@ const expectConnected = async (page, toastText) => {
  * @param root0.verdict
  * @param root0.lines
  * @param root0.link - what the board says about how it is found without its cable (firmware with makerblocks_net)
+ * @param root0.byHand - nothing by a timer: the test says the lines (`sayFlash`) and calls the page's `__finishFlash`
  */
-const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true, link = null} = {}) =>
+const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict = true, lines = true, link = null,
+    byHand = false} = {}) =>
     page.evaluate(options => {
         const {vm} = window.__makerblocksTestHooks;
         vm.uploadFirmwareToPeripheral = () => {
@@ -174,6 +176,13 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
                     uploadBlocked: false
                 });
             };
+            if (options.byHand) {
+                window.__finishFlash = () => {
+                    report();
+                    vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false});
+                };
+                return;
+            }
             if (options.verdictAfterMs === options.successAfterMs) {
                 // the real link: the verdict and the success in the same tick (TODO 106)
                 setTimeout(() => {
@@ -185,7 +194,10 @@ const stubFlash = (page, {verdictAfterMs = 3000, successAfterMs = 3300, verdict 
             setTimeout(report, options.verdictAfterMs);
             setTimeout(() => vm.emit('PERIPHERAL_UPLOAD_SUCCESS', {aborted: false}), options.successAfterMs);
         };
-    }, {verdictAfterMs, successAfterMs, verdict, lines, link});
+    }, {verdictAfterMs, successAfterMs, verdict, lines, link, byHand});
+
+const sayFlash = (page, message) => page.evaluate(
+    said => window.__makerblocksTestHooks.vm.emit('PERIPHERAL_UPLOAD_STDOUT', {message: `${said}\n`}), message);
 
 test.describe('Offline mode', () => {
     test('picking a board lands in the editor with nothing verified and no connection', async ({page}) => {
@@ -413,16 +425,22 @@ test.describe('Connect dialog (docs/design-connect-flow.md decisions 9-22)', () 
     test('installing: four stages and one bar, the log folded; then it connects by itself (decisions 19-20)', async ({page}) => {
         const pageErrors = await openWithFakeBoard(page, {});
         await connectAndExpect(page, 'unknownSoftware');
-        await stubFlash(page);
+        await stubFlash(page, {lines: false, byHand: true});
         await page.getByTestId('connect-flash').click();
         await expect(page.getByTestId('connect-outcome')).toHaveAttribute('data-outcome', 'flashing');
+        await sayFlash(page, 'Downloading firmware images...');
+        await sayFlash(page, 'Connected to ESP32-C3');
+        await sayFlash(page, 'Writing app: 40%');
         const stages = page.getByTestId('flash-stages').locator('li');
         await expect(stages).toHaveCount(4);
-        await expect(stages.nth(2)).toHaveAttribute('data-stage-state', 'current', {timeout: 5000});
-        await expect(page.getByTestId('flash-percent')).toHaveAttribute('data-percent', '100', {timeout: 5000});
+        await expect(stages.nth(2)).toHaveAttribute('data-stage-state', 'current');
+        await sayFlash(page, 'Writing app: 100%');
+        await expect(page.getByTestId('flash-percent')).toHaveAttribute('data-percent', '100');
         await expect(page.getByTestId('flash-log')).toHaveCount(0);
         await page.getByTestId('flash-log-toggle').click();
         await expect(page.getByTestId('flash-log')).toContainText('Writing app: 40%');
+        await sayFlash(page, 'Finished writing the firmware, the device is restarting.');
+        await page.evaluate(() => window.__finishFlash());
         await expectConnected(page, 'up to date');
         expect(pageErrors).toEqual([]);
     });
