@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const {chromium} = require('@playwright/test');
+const JSZip = require('jszip');
 const {MODULES, bestJoin, jointsOf, posesOf} = require('@makerblocks/simulator');
 
 const {addBlocks, blocksOf, chooseBoard, openEditor, serveBuild} = require('../test/helpers/simulation-page');
@@ -318,7 +319,10 @@ const make = async (page, server, {device, kit, packs = [], wiring, blocks, buil
         return Array.from(new Uint8Array(await (await vm.saveProjectSb3()).arrayBuffer()));
     }, made);
     if (errors.length) throw new Error(errors.join('\n'));
-    return Buffer.from(bytes);
+    // The same project gives the same file, whenever it is made.
+    const zip = await JSZip.loadAsync(Buffer.from(bytes));
+    for (const file of Object.values(zip.files)) file.date = new Date(Date.UTC(1980, 0, 1));
+    return zip.generateAsync({type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: {level: 9}});
 };
 
 const main = async () => {
