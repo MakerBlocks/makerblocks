@@ -15,7 +15,7 @@ look:
       holes: [[8.3, -0.4, 3]],
     }
   - { use: pin-header-bent, at: [46, 1.6, -3.81], count: 4, step: [0, 0, 2.54] }
-  - { box: [6.6, 4.9, 7], at: [32, 4.05, -3.4], round: 0.25, color: '#1f5fb8', finish: satin }
+  - { use: trimmer-3362, at: [32, 1.6, -3.4] }
   - { use: sop-8, at: [32, 1.6, 3.6], yaw: 90 }
   - { use: led-0805, at: [40, 1.6, -4.4] }
   - { use: led-0805, at: [40, 1.6, 4] }

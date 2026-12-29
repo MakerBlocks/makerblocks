@@ -1,4 +1,5 @@
-# Adafruit's DRV8833 board: two motors, each on two PWM inputs. Both inputs low: the motor runs out; both high: it brakes.
+# Adafruit's DRV8833 board: two motors, each on two PWM inputs. Both inputs low: the motor runs out; both high: it brakes. 26.7 x 17.8 mm;
+# the places of its parts from a photo.
 module: 1
 size: [26.7, 5, 17.8]
 shape:
@@ -6,6 +7,38 @@ shape:
   - { box: [5, 1.2, 4.4], at: [0, 2.2, 0], color: '#20242c' }
   - { box: [20.3, 2.5, 2.5], at: [0, 2.9, 7.3], color: '#3a3f4b' }
   - { box: [15.2, 2.5, 2.5], at: [0, 2.9, -7.3], color: '#3a3f4b' }
+look:
+  - {
+      plate: [26.7, 1.6, 17.8],
+      at: [0, 0.8, 0],
+      corner: 2.5,
+      color: '#14508f',
+      finish: satin,
+      holes: [[-10.8, -6.4, 3], [10.8, -6.4, 3]],
+    }
+  - { use: pin-header, at: [-8.89, 1.6, 7.3], count: 8, step: [2.54, 0, 0] }
+  - { use: pin-header, at: [-6.35, 1.6, -7.3], count: 6, step: [2.54, 0, 0] }
+  - { use: sop-16, at: [1.5, 1.6, -0.2] }
+  - { use: capacitor-1206, at: [-4.7, 1.6, 2.6], yaw: 90 }
+  - { use: capacitor-0805, at: [-4.7, 1.6, -1.6], yaw: 90 }
+  - { use: resistor-0805, at: [9.3, 1.6, -1.4], yaw: 90 }
+  - { use: resistor-0805, at: [11.6, 1.6, -1.4], yaw: 90 }
+  - { use: sot23, at: [-7.4, 1.6, -1] }
+  - { print: 'DRV8833', height: 1.4, at: [4.5, 1.62, -3.9], color: '#e3e7ec' }
+  - {
+      print: ['VM', 'GND', 'FLT', 'BIN1', 'BIN2', 'SLP', 'AIN2', 'AIN1'],
+      height: 0.68,
+      at: [-8.89, 1.62, 5.4],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }
+  - {
+      print: ['BS', 'AS', 'BO1', 'BO2', 'AO2', 'AO1'],
+      height: 0.7,
+      at: [-6.35, 1.62, -5.4],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }
 spots:
   bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
 behaviour:

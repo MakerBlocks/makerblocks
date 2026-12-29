@@ -19,7 +19,7 @@ look:
   - { use: pin-header-bent, at: [-48.2, 1.6, -3.81], yaw: 180, count: 4, step: [0, 0, 2.54] }
   - { use: pin-header, at: [-24, 1.6, -1.27], count: 2, step: [0, 0, 2.54] }
   - { use: sop-8, at: [-34, 1.6, -4.4], yaw: 90 }
-  - { box: [6.6, 4.9, 7], at: [-34, 4.05, 3.2], round: 0.25, color: '#1f5fb8', finish: satin }
+  - { use: trimmer-3362, at: [-34, 1.6, 3.2] }
   - { use: led-0805, at: [-41.8, 1.6, -5.6] }
   - { use: led-0805, at: [-41.8, 1.6, 5.6] }
   - { use: capacitor-0805, at: [-27.7, 1.6, -5.4] }

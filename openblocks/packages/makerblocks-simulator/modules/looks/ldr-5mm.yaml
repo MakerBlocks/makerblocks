@@ -1,0 +1,8 @@
+# A light-dependent resistor, 5.1 x 4.3 mm, face up, 0 is its lower side: a pale disc with a dark winding track.
+look: 1
+parts:
+  - { cylinder: [5.1, 1.7], at: [0, 0.85, 0], round: 0.2, color: '#c9a184', finish: satin }
+  - { box: [3.2, 0.05, 0.35], at: [0, 1.7, -1.4], color: '#6e2f22', count: 5, step: [0, 0, 0.7] }
+  - { box: [0.35, 0.05, 0.7], at: [1.5, 1.7, -1.05], color: '#6e2f22', count: 2, step: [0, 0, 1.4] }
+  - { box: [0.35, 0.05, 0.7], at: [-1.5, 1.7, -0.35], color: '#6e2f22', count: 2, step: [0, 0, 1.4] }
+  - { cylinder: [0.8, 0.06], at: [-1.95, 1.71, 0], color: '#b9bcc0', finish: metal, count: 2, step: [3.9, 0, 0] }

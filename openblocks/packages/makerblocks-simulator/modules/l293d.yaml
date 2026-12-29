@@ -1,9 +1,12 @@
-# An L293D chip: two motors. It takes about 2 V for itself; both inputs alike: the motor brakes.
+# An L293D chip: two motors. It takes about 2 V for itself; both inputs alike: the motor brakes. Sizes: DIP-16.
 module: 1
-size: [19.6, 7.5, 7.6]
+size: [19.6, 3.8, 7.8]
 shape:
-  - { box: [19.6, 4, 6.4], at: [0, 5.5, 0], color: '#20242c' }
-  - { box: [18, 3.5, 7.6], at: [0, 1.75, 0], color: '#c4ccd6' }
+  - { box: [19.2, 3.3, 6.4], at: [0, 2.15, 0], color: '#17181b' }
+  - { box: [18.2, 1.6, 7.8], at: [0, 1.2, 0], color: '#9b9ea2' }
+look:
+  - { use: dip-16, at: [0, 0, 0] }
+  - { print: 'L293D', height: 1.5, at: [0.6, 3.82, 0], color: '#c9ccd1' }
 spots:
   bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
 behaviour:

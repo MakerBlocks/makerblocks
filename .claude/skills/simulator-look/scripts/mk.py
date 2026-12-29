@@ -46,6 +46,7 @@ class Part:
         s._put(f"use: {look}",x,y,0,None,z,yaw=yaw,**k); return s
     def text(s,t,h,x,y,yaw=0,color='#e3e7ec',z=None,**k):
         rows=t if isinstance(t,list) else None
+        if rows: k={**k}; step=k.pop('step'); k['extra']=f", step: {v(step[0],0,-step[1])}"
         s._put(f"print: {'['+', '.join(q(r) for r in rows)+']' if rows else q(t)}, height: {n(h)}",x,y,0.04,color,z,yaw=yaw,**k); return s
     def head(s,x,y,count,step,yaw=None,z=None):
         """A pin header; with `yaw` its pins are bent to that side."""

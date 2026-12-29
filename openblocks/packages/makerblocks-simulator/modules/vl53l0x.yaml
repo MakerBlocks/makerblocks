@@ -1,9 +1,13 @@
-# A VL53L0X laser distance sensor on its board, upright: it looks to the front.
+# A VL53L0X laser distance sensor on its board, upright: it looks to the front. 25 x 11 mm.
 module: 1
 size: [25, 11, 4]
 shape:
   - { box: [25, 11, 1.6], at: [0, 5.5, -1.2], color: '#4b2f86' }
   - { box: [4.4, 2.4, 1], at: [0, 6.5, 0.1], color: '#16181d' }
+look:
+  - { use: vl53l0x-board, at: [0, 5.5, -2], axis: [0, 0, 1] }
+  - { box: [15.3, 2.5, 2.5], at: [0, 1.5, -3.25], color: '#1c1d21', finish: satin }
+  - { box: [0.64, 0.64, 6], at: [-6.35, 1.5, -7.5], color: '#b0b3b7', finish: metal, count: 6, step: [2.54, 0, 0] }
 spots:
   bottom: { kind: anchor, at: [0, 0, -1.2], axis: [0, -1, 0] }
   back: { kind: anchor, at: [0, 5.5, -2], axis: [0, 0, -1] }

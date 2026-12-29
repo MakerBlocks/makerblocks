@@ -1,9 +1,13 @@
-# A 5 mm LED. A red one: about 2 V; 20 mA is its full brightness, more than 30 mA is too much.
+# A 5 mm LED: 8.6 mm high, its rim 5.8 mm wide. A red one: about 2 V; 20 mA is its full brightness, more than 30 mA is too much.
 module: 1
 size: [5, 8.6, 5]
 shape:
   - { cylinder: [5, 6.1], at: [0, 3.05, 0], color: '#e0443a' }
   - { sphere: 5, at: [0, 6.1, 0], color: '#e0443a' }
+look:
+  - { cylinder: [5.8, 1], at: [0, 0.5, 0], round: 0.2, color: '#b8322c', finish: gloss }
+  - { cylinder: [5, 6.1], at: [0, 3.05, 0], color: '#b8322c', finish: gloss }
+  - { sphere: 5, at: [0, 6.1, 0], color: '#b8322c', finish: gloss }
 spots:
   light: { kind: light, at: [0, 6, 0] }
 behaviour: { is: led, volts: 2, full: 20, most: 30 }

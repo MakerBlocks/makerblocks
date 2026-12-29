@@ -1,0 +1,6 @@
+# An AA cell, lying along x with its plus end to the right, 0 is its middle: 14.5 x 50.5 mm (IEC R6).
+look: 1
+parts:
+  - { cylinder: [14, 48], at: [-0.6, 0, 0], axis: [1, 0, 0], round: 0.5, color: '#1d1f24', finish: satin }
+  - { cylinder: [14.04, 14], at: [16.4, 0, 0], axis: [1, 0, 0], color: '#b8742c', finish: metal }
+  - { cylinder: [5.4, 1.6], at: [24.2, 0, 0], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }

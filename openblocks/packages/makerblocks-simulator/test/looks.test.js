@@ -9,7 +9,7 @@ describe('looks', () => {
     const { look, shape } = MODULES['push-button']
     expect(shape).toHaveLength(1)
     expect(look.length).toBeGreaterThan(5)
-    expect(MODULES.led.look).toBeUndefined()
+    expect(MODULES['dog-battery'].look).toBeUndefined()
   })
 
   test('every part of a bundled look has a place, a colour and a finish', () => {

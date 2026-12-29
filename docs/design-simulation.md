@@ -540,6 +540,14 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Not simulated:** its three servo sockets and sensor sockets (the catalogue has no pins for them), the switch, the lamp's
   blinking when the battery is low. A battery does not run down. The compass of a micro:bit that stands upright points nowhere.
 
+## Built: drawn looks for the first parts too (2026-12-29)
+
+- The 23 parts that were there before the library (LEDs, buttons, motor drivers, the 0.96" OLED, the first sensors, …) are drawn like the
+  rest, from the same shared looks. What only a board uses and nobody sees has none, and the AI Dog still has its simple shape.
+- **Other than before:** the reed switch is the bare glass tube of the catalogue, no board; the button of `button-module` sits on a board of
+  18.5 x 15 mm; the microphone of the INMP441 is underneath; the colour sensor is where Adafruit's board has it.
+- **Estimated:** the places of the small parts on the L298N, the VL53L0X and the TCRT5000 board.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls

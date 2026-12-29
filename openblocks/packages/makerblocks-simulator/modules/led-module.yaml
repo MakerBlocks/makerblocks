@@ -1,10 +1,19 @@
-# An LED with its resistor on a small board.
+# An LED with its resistor on a small board: 15 x 10 mm, a usual size.
 module: 1
 size: [15, 9, 10]
 shape:
   - { box: [15, 1.6, 10], at: [0, 0.8, 0], color: '#1b4f9c' }
   - { cylinder: [5, 5], at: [4, 4, 0], color: '#e0443a' }
   - { sphere: 5, at: [4, 6.5, 0], color: '#e0443a' }
+look:
+  - { plate: [15, 1.6, 10], at: [0, 0.8, 0], corner: 0.5, color: '#154a85', finish: satin }
+  - { cylinder: [5.8, 1], at: [4, 2.1, 0], round: 0.2, color: '#b8322c', finish: gloss }
+  - { cylinder: [5, 4.9], at: [4, 4.05, 0], color: '#b8322c', finish: gloss }
+  - { sphere: 5, at: [4, 6.5, 0], color: '#b8322c', finish: gloss }
+  - { use: pin-header-bent, at: [-6.1, 1.6, -1.27], yaw: 180, count: 2, step: [0, 0, 2.54] }
+  - { use: resistor-0805, at: [-1.2, 1.6, 0], yaw: 90 }
+  - { print: 'SIG', height: 1.1, at: [-3.1, 1.62, -3.2], color: '#e3e7ec' }
+  - { print: 'GND', height: 1.1, at: [-3.1, 1.62, 3.2], color: '#e3e7ec' }
 spots:
   light: { kind: light, at: [4, 7, 0] }
 behaviour: { is: led, pins: { A: SIG, K: GND }, volts: 2, full: 5, most: 30, ohms: 220 }

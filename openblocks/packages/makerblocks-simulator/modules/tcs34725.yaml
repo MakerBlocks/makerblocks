@@ -1,13 +1,17 @@
-# A TCS34725 colour sensor on its board, upright: the sensor and its white LED look to the front.
+# A TCS34725 colour sensor on its board, upright: the sensor and its white LED look to the front. Drawn after Adafruit's.
 module: 1
 size: [20.4, 20.4, 4]
 shape:
-  - { box: [20.4, 20.4, 1.6], at: [0, 10.2, -1.2], color: '#1c1c1c' }
-  - { box: [2.4, 2.4, 0.8], at: [0, 11.5, 0], color: '#c1ccda' }
-  - { box: [3.2, 3.2, 1.6], at: [0, 16.5, 0.4], color: '#fff4c2' }
+  - { box: [20.4, 20.4, 1.6], at: [0, 10.2, -1.2], color: '#123a6b' }
+  - { box: [2.4, 2.4, 0.8], at: [0.5, 10.2, 0], color: '#c1ccda' }
+  - { box: [1.9, 3.3, 1.6], at: [-2.7, 10.5, 0.4], color: '#fff4c2' }
+look:
+  - { use: tcs34725-board, at: [0, 10.2, -2], axis: [0, 0, 1] }
+  - { box: [17.8, 2.5, 2.5], at: [0, 1.6, -3.25], color: '#1c1d21', finish: satin }
+  - { box: [0.64, 0.64, 6], at: [-7.62, 1.6, -7.5], color: '#b0b3b7', finish: metal, count: 7, step: [2.54, 0, 0] }
 spots:
   bottom: { kind: anchor, at: [0, 0, -1.2], axis: [0, -1, 0] }
   back: { kind: anchor, at: [0, 10.2, -2], axis: [0, 0, -1] }
-  eye: { kind: eye, at: [0, 11.5, 0.5], axis: [0, 0, 1] }
+  eye: { kind: eye, at: [0.5, 10.2, 0.5], axis: [0, 0, 1] }
 seen: front
 behaviour: { is: colour-sensor, pins: { V+: VIN, GND: GND, SCL: SCL, SDA: SDA, LED: LED } }

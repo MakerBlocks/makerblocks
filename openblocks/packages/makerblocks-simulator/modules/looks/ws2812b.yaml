@@ -1,0 +1,8 @@
+# A WS2812 colour light of 5 x 5 mm, switched off.
+look: 1
+parts:
+  - { box: [5, 1.55, 5], at: [0, 0.83, 0], round: 0.12, color: '#dfe0dc', finish: satin }
+  - { cylinder: [3.6, 0.03], at: [0, 1.6, 0], color: '#c9c3a4', finish: gloss }
+  - { box: [0.65, 0.05, 0.65], at: [0.5, 1.61, 0], color: '#4a3a22' }
+  - { box: [0.8, 0.25, 1], at: [-2.6, 0.14, -1.6], color: '#b6b9bc', finish: metal, count: 2, step: [5.2, 0, 0] }
+  - { box: [0.8, 0.25, 1], at: [-2.6, 0.14, 1.6], color: '#b6b9bc', finish: metal, count: 2, step: [5.2, 0, 0] }
