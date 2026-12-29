@@ -15,7 +15,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
+    HORN, LAMP_LIGHT, LIT, MATERIALS, MAT_PICTURE, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
     innerDevice, jointsOf, placeOf, readShapeUse, standing
 } from '@makerblocks/simulator';
 
@@ -207,11 +207,12 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
             group.add(place);
             return new Light(place);
         });
+        const own = Object.values(new Color(spot.color || LIT).getRGB({r: 0, g: 0, b: 0}, SRGBColorSpace));
         return [state => lights.forEach((light, i) => {
             const rgb = state.colours && state.colours[i];
             // a WS2812 at 20 of 255 is well visible
             if (rgb) light.show(rgb.map(c => Math.pow(c / 255, SEEN)), rgb.some(c => c > 0) ? 1 : 0);
-            else light.show([1, 0.42, 0.33], Math.pow(state.brightness || 0, SEEN));
+            else light.show(own, Math.pow(state.brightness || 0, SEEN));
         })];
     }
     if (spot.kind === 'button') {

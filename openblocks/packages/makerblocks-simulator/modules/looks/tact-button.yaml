@@ -1,0 +1,24 @@
+# A small push button (4.3 x 3 mm, 2 mm high) without what is pressed (tact-button-cap): a dark body in a metal frame with a leg at
+# each end. Sizes from photos of boards with pins 2.54 mm apart.
+look: 1
+parts:
+  - { box: [4.2, 1.3, 3], at: [0, 0.7, 0], round: 0.1, color: '#1b1c1f', finish: satin }
+  - {
+      plate: [4.2, 0.45, 3],
+      at: [0, 1.55, 0],
+      corner: 0.35,
+      round: 0.1,
+      color: '#a9acb0',
+      finish: metal,
+      holes: [[0, 0, 2.3]],
+    }
+  - { cylinder: [2.2, 0.3], at: [0, 1.35, 0], color: '#0c0d0f' }
+  - {
+      box: [0.75, 0.3, 1.6],
+      at: [-2.35, 0.17, 0],
+      round: 0.08,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [4.7, 0, 0],
+    }

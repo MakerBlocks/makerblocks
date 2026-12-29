@@ -1,0 +1,5 @@
+# A crystal in a metal case (3.2 x 2.5 mm), along x.
+look: 1
+parts:
+  - { box: [3.2, 0.5, 2.5], at: [0, 0.27, 0], round: 0.08, color: '#8e8a80', finish: satin }
+  - { box: [2.8, 0.4, 2.1], at: [0, 0.6, 0], round: 0.15, color: '#aaa69b', finish: metal }

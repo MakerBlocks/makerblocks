@@ -9,8 +9,11 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {cornersOf, hullOf} from '@makerblocks/simulator';
 
-/** Sides of what is round. */
-const ROUND = 40;
+/** Sides of what is round, by its width: a board has a hundred tiny things on it. */
+const sidesOf = width => {
+    if (width > 3) return 40;
+    return width > 1.2 ? 20 : 12;
+};
 /** Steps around a rounded edge. */
 const BEND = 3;
 
@@ -24,8 +27,8 @@ const flatSided = body => {
 };
 
 /** Lines turned around the y axis, each by itself, so that the edges between them are sharp. */
-const turnedLines = lines => {
-    const sides = lines.map(line => new LatheGeometry(line.map(at => new Vector2(...at)), ROUND));
+const turnedLines = (lines, width) => {
+    const sides = lines.map(line => new LatheGeometry(line.map(at => new Vector2(...at)), sidesOf(width)));
     const geometry = mergeGeometries(sides);
     sides.forEach(side => side.dispose());
     return geometry;
@@ -34,7 +37,7 @@ const turnedLines = lines => {
 const pipe = ([outer, inner, height]) => {
     const [r, hole, h] = [outer / 2, inner / 2, height / 2];
     const corners = [[hole, -h], [r, -h], [r, h], [hole, h], [hole, -h]];
-    return turnedLines(corners.slice(1).map((to, i) => [corners[i], to]));
+    return turnedLines(corners.slice(1).map((to, i) => [corners[i], to]), outer);
 };
 
 const roundedCylinder = ([width, height], round) => {
@@ -48,7 +51,7 @@ const roundedCylinder = ([width, height], round) => {
         [[r, edge - h], [r, h - edge]],
         bend,
         [[r - edge, h], [0, h]]
-    ]);
+    ], width);
 };
 
 /** A rectangle with round corners as the outline of a shape or of a hole in it. */
@@ -98,13 +101,19 @@ const plate = ({plate: size, outline, height, corner, round = 0, holes = []}) =>
  */
 const geometryOf = body => {
     if (body.plate || body.outline) return plate(body);
-    if (body.box) return body.round ? new RoundedBoxGeometry(...body.box, 2, body.round) : new BoxGeometry(...body.box);
+    if (body.box) {
+        if (!body.round) return new BoxGeometry(...body.box);
+        return new RoundedBoxGeometry(...body.box, body.round < 0.25 ? 1 : 2, body.round);
+    }
     if (body.sphere) return new SphereGeometry(body.sphere / 2, 32, 20);
-    if (body.cone) return new CylinderGeometry(body.cone[1] / 2, body.cone[0] / 2, body.cone[2], ROUND);
+    if (body.cone) {
+        const [below, above, height] = body.cone;
+        return new CylinderGeometry(above / 2, below / 2, height, sidesOf(Math.max(below, above)));
+    }
     if (body.cylinder) {
         const [width, height] = body.cylinder;
         if (body.round) return roundedCylinder(body.cylinder, body.round);
-        if (!body.sides) return new CylinderGeometry(width / 2, width / 2, height, ROUND);
+        if (!body.sides) return new CylinderGeometry(width / 2, width / 2, height, sidesOf(width));
         const smooth = new CylinderGeometry(width / 2, width / 2, height, body.sides);
         const geometry = smooth.toNonIndexed();
         smooth.dispose();

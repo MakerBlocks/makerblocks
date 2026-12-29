@@ -34,10 +34,25 @@ describe('looks', () => {
     expect(grille('axis: [0, 0, 1]').at).toEqual(near([5, 20, 10.1]))
   })
 
+  test('a list of texts is a row, and an empty one leaves its place free', () => {
+    const row = lookIn("  - { print: [3V3, '', 4], height: 1, at: [1, 0, 0], step: [0, 0, 2.54], color: '#ffffff' }")
+    expect(row.map(({ print, at }) => [print, at[2]])).toEqual([
+      ['3V3', 0],
+      ['4', 5.08],
+    ])
+    expect(() => lookIn("  - { print: [a, b], height: 1, color: '#ffffff' }")).toThrow('a row of texts needs "at"')
+  })
+
   test('what lies on an underside is as it is seen from below', () => {
     const boot = MODULES['spotpear-c3-minitv-144'].look.find(({ print }) => print === 'BOOT')
     // right of the middle from above, below the board, near the USB socket
     expect(boot.at).toEqual(near([10.8, 9.98, 13.2]))
+  })
+
+  test('a button that is only drawn is as high as one that works', () => {
+    const cap = lookIn('  - { use: tact-button-drawn, at: [0, 0, 0] }').at(-1)
+    const { at } = MODULES['tact-button'].spots.cap
+    expect(cap.at).toEqual(near([0, at[1] - 0.5, 0]))
   })
 
   test('a mistake is named', () => {

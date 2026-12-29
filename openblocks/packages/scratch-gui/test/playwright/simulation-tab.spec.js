@@ -184,7 +184,7 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         await expect(page.locator('.cm-content').first()).toContainText('set_led_color(');
         await openTab(page, 'simulation');
         await page.getByTestId('simulation-run').click();
-        await expect(device(page, 'board').locator('[data-module="rgb-led"] circle[fill="rgb(255,0,0)"]')
+        await expect(device(page, 'board').locator('[data-module="rgb-led-3535"] circle[fill="rgb(255,0,0)"]')
             .first())
             .toBeVisible({timeout: 20000});
         await expect(page.getByTestId('simulation-console')).toHaveText('');

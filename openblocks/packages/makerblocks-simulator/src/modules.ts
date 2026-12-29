@@ -55,6 +55,8 @@ export interface Spot {
   at: Vector
   axis?: Vector
   size?: [number, number]
+  /** What a light without colours of its own shines in; `LIT` when not given. */
+  color?: string
   /** The next one of several (the lights of a strip, the holes of a beam). */
   step?: Vector
   /** How many anchors there are in the row. */
@@ -145,6 +147,9 @@ export interface Module {
   /** A board's settings that its firmware reads: id -> the value that stands for "nothing chosen". */
   settings: Record<string, Setting>
 }
+
+/** The usual light of a plain LED: red. */
+export const LIT = '#ff6a55'
 
 /** The arm on a servo's spindle, in the spindle's frame: how it is drawn, and what it hits. */
 export const HORN: readonly Body[] = [

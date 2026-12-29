@@ -1,0 +1,12 @@
+{
+  "esp32-s3-devkitc-1": "ESP32S3DEVKIT",
+  "freenove-esp32-s3-wroom-lite": "ESP32S3DEVKIT",
+  "yd-esp32-s3": "ESP32S3DEVKIT",
+  "esp32-s3-n8r2": "ESP32S3DEVKITR2",
+  "esp32-c6-devkitc-1": "ESP32C6DEVKIT",
+  "nanoesp32-c6": "ESP32C6DEVKIT",
+  "makergo-esp32c3-supermini": "MAKERGOC3SUPERMINI",
+  "esp32-c3-oled-042": "ESP32C3OLED042",
+  "spotpear-c3-minitv-144": "SPOTPEARC3",
+  "spotpear-s3-ai-dog": "SPOTPEARS3AIDOG"
+}

@@ -17,7 +17,8 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |
 | `src/worker.ts`             | the half that runs in a Web Worker (`serveSimulator(self)`)                                             |
 | `python/`                   | `machine` and `neopixel` for the pretend hardware; `sim_screen`: LVGL at a program's end                |
-| `scripts/bundle-boards.mjs` | gathers a board's Python files from `board-firmware`                                                    |
+| `src/boards.json`           | the boards that can be simulated, and which firmware each runs                                          |
+| `scripts/bundle-boards.mjs` | gathers a firmware's Python files from `board-firmware`                                                 |
 | `scripts/build-wasm.sh`     | builds `wasm/`; `npm run check:wasm` compares the committed build with its checksums                    |
 
 `npm run build`, `npm test` and `npm run lint` as in the other packages.
@@ -25,7 +26,8 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 `wasm/` has two builds of MicroPython: `micropython` and, for boards whose firmware draws with LVGL, `micropython-lvgl`. The licences of
 what is in them are in `wasm/LICENSES.txt`.
 
-A board is added in `scripts/bundle-boards.mjs` (with `hasLvgl` when it draws with LVGL), `SIMULATED_BOARDS` and
-`modules/<board id>.yaml`, which puts components (`side-button`, `lcd-1.44`, `led-0603`) in their places; `spotpear-c3-minitv-144` is an
-example. Wi-Fi and Bluetooth do nothing: their modules are the
+A board is added in `src/boards.json` (its id and the folder of its firmware in `board-firmware`, which boards can share) and as
+`modules/<board id>.yaml`, which puts components (`tact-button`, `rgb-led-3535`, `oled-0.42`) in their places and draws the rest with
+looks that boards share (`modules/looks`: `esp32-s3-wroom-1`, `usb-c`, `sot-223`). A firmware that draws with LVGL gets `hasLvgl` in
+`scripts/bundle-boards.mjs`. `nanoesp32-c6` is an example. Wi-Fi and Bluetooth do nothing: their modules are the
 stand-ins of the firmware's tests.

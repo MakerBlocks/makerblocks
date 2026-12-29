@@ -54,9 +54,13 @@ const isNumbers = (value: unknown, least: number, most = least): value is number
   value.length <= most &&
   value.every((n) => typeof n === 'number' && Number.isFinite(n))
 
-/** A part as a file has it: `use` stands for all parts of another look, `count` for a row of them. */
+/**
+ * A part as a file has it: `use` stands for all parts of another look, `count` for a row of them. A list of texts is a row
+ * too, one after the other; an empty text leaves its place free.
+ */
 interface Entry {
   use?: string
+  print?: string | string[]
   at: Vector
   axis?: Vector
   yaw?: number
@@ -87,6 +91,17 @@ export function readLook(raw: unknown, entriesOf: (id: string) => unknown): Look
     if (!Array.isArray(list)) throw new Error('a look must be a list of parts')
     if (depth > DEEPEST) throw new Error('a look uses itself')
     return list.flatMap((entry: Entry) => {
+      if (Array.isArray(entry.print)) {
+        const { print, count: _count, step = [0, 0, 0], ...rest } = entry
+        if (!isNumbers(rest.at, 3) || !isNumbers(step, 3)) throw new Error('a row of texts needs "at" and "step"')
+        return read(
+          print.flatMap((text, i) => {
+            const at = rest.at.map((n, j) => n + step[j] * i)
+            return text === '' ? [] : [{ ...rest, print: String(text), at }]
+          }),
+          depth,
+        )
+      }
       const { use, at, axis, yaw, color, finish = 'matt', count = 1, step = [0, 0, 0], ...shape } = entry
       if (!isNumbers(at, 3)) throw new Error('a part of a look needs "at"')
       if (!Number.isInteger(count) || count < 1 || !isNumbers(step, 3))

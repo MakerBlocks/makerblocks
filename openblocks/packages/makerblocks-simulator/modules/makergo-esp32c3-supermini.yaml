@@ -1,0 +1,46 @@
+# The MakerGO ESP32-C3 SuperMini, its USB-C socket to the back, as its print is read: a blue LED on IO8 that is lit while the pin is
+# low, and the BOOT button on the board. RST and the red light for the power are only drawn.
+# Sizes: the board, the pads and the pins' rows from a drawing with measures, what is on it from drawings and a photo.
+module: 1
+size: [18, 4.3, 23.42]
+shape:
+  - { box: [18, 1, 22.52], at: [0, 0.5, 0.45], color: '#0d0e10' }
+  - { box: [8.94, 3.2, 7.35], at: [0, 2.65, -8.05], color: '#aeb1b5' }
+  - { box: [5, 0.9, 5], at: [0.35, 1.45, 4.15], color: '#17181b' }
+look:
+  - { plate: [18, 1, 22.52], at: [0, 0.5, 0.45], corner: 0.9, color: '#0d0e10', finish: satin }
+  - { use: usb-c, at: [0, 1, -11.71], yaw: 180 }
+  # the pads at both edges
+  - { use: pin-pad, at: [-7.62, 1.6, -9.15], count: 8, step: [0, 0, 2.54] }
+  - { use: pin-pad, at: [7.62, 1.6, -9.15], yaw: 180, count: 8, step: [0, 0, 2.54] }
+  # the ESP32-C3, its crystal and antenna, the regulator, and what is around them
+  - { use: qfn-5x5, at: [0.35, 1.6, 4.15], yaw: 45 }
+  - { use: crystal-3225, at: [-4.35, 1.6, 6.95] }
+  - { use: chip-antenna, at: [0, 1.6, 10.4] }
+  - { use: sot23, at: [-4.9, 1.6, 2.1], yaw: 90 }
+  - { use: diode-sod-123, at: [-5.8, 1.6, -8.75], yaw: 90 }
+  - { use: resistor-0402, at: [-5.8, 1.6, -6.9] }
+  - { use: led-0603, at: [-5.8, 1.6, -5.6] }
+  - { use: capacitor-0603, at: [-5.6, 1.6, -0.15] }
+  - { use: capacitor-0603, at: [-5.4, 1.6, 4.1] }
+  - { use: capacitor-0402, at: [-5.4, 1.6, 4.9] }
+  - { use: resistor-0402, at: [-2.2, 1.6, 0.25], yaw: 90, count: 2, step: [0.65, 0, 0] }
+  - { use: resistor-0402, at: [1.85, 1.6, 0.25], yaw: 90, count: 2, step: [0.65, 0, 0] }
+  - { use: resistor-0402, at: [5.3, 1.6, -8.3], count: 2, step: [0, 0, 0.5] }
+  - { use: capacitor-0402, at: [5.1, 1.6, 3.05], yaw: 90, count: 2, step: [0.6, 0, 0] }
+  - { use: capacitor-0402, at: [-1.2, 1.6, 7.65], yaw: 90 }
+  - { use: capacitor-0402, at: [1.5, 1.6, 7.9], yaw: -45 }
+  - { use: capacitor-0402, at: [3.75, 1.6, 6.95], yaw: 90, count: 2, step: [0.65, 0, 0] }
+  - { use: capacitor-0603, at: [5.1, 1.6, 6.95], yaw: 90 }
+  - { print: ['5V', '', 'G', '', '3.3'], height: 0.62, at: [5.4, 1.62, -9.15], step: [0, 0, 1.27], color: '#e8e8e8' }
+  - { print: 'PW', height: 0.6, at: [-5.35, 1.62, -4.25], color: '#e8e8e8' }
+  - { print: 'BOOT', height: 0.6, at: [-5.75, 1.62, -1.95], yaw: 90, color: '#e8e8e8' }
+  - { print: 'RST', height: 0.6, at: [5.75, 1.62, -1.65], yaw: 90, color: '#e8e8e8' }
+  - { print: '8', height: 0.7, at: [3.5, 1.62, 1.3], color: '#e8e8e8' }
+  - { print: '21', height: 0.95, at: [-7.6, 1.62, 10.35], color: '#e8e8e8' }
+  - { print: '0', height: 0.95, at: [7.6, 1.62, 10.35], color: '#e8e8e8' }
+  # RST, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [2.5, 1.6, -1.95] }
+modules:
+  led: { use: led-0603-blue, name: LED, at: [3.5, 1.6, 0.35], yaw: 90, connect: { A: 3v3, K: 8 } }
+  boot: { use: tact-button, name: BOOT, at: [-2.5, 1.6, -1.95], connect: { A: 9, B: gnd } }

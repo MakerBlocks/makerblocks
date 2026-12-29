@@ -1,0 +1,16 @@
+# A voltage regulator or transistor with a wide tab (SOT-223): its three legs to the front, its tab to the back.
+look: 1
+parts:
+  - { box: [6.5, 1.6, 3.5], at: [0, 0.9, 0], round: 0.15, color: '#131417', finish: satin }
+  - { box: [3, 0.28, 1.8], at: [0, 0.16, -2.6], round: 0.05, color: '#b6b9bc', finish: metal }
+  - { box: [3, 0.7, 0.28], at: [0, 0.5, -1.85], color: '#b6b9bc', finish: metal }
+  - {
+      box: [0.75, 0.28, 1.4],
+      at: [-2.3, 0.16, 2.8],
+      round: 0.05,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 3,
+      step: [2.3, 0, 0],
+    }
+  - { box: [0.75, 0.7, 0.28], at: [-2.3, 0.5, 1.9], color: '#b6b9bc', finish: metal, count: 3, step: [2.3, 0, 0] }

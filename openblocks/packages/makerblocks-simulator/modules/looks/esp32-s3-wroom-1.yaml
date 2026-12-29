@@ -1,0 +1,22 @@
+# The ESP32-S3-WROOM-1: the module with twelve more pads at the edge away from its antenna.
+look: 1
+parts:
+  - { use: esp32-wroom-1, at: [0, 0, 0] }
+  - {
+      box: [0.85, 0.04, 0.95],
+      at: [-6.985, 0.81, 12.2],
+      color: '#c9a24a',
+      finish: metal,
+      count: 12,
+      step: [1.27, 0, 0],
+    }
+  - {
+      box: [0.8, 0.75, 0.7],
+      at: [-6.985, 0.37, 12.85],
+      round: 0.2,
+      color: '#b0b3b7',
+      finish: metal,
+      count: 12,
+      step: [1.27, 0, 0],
+    }
+  - { print: ESP32-S3-WROOM-1, height: 0.95, at: [0, 3.12, -1.6], color: '#6b675f' }

@@ -1,0 +1,6 @@
+# A small voltage regulator with a tab (SOT-89): its three legs to the front, its tab to the back.
+look: 1
+parts:
+  - { box: [4.5, 1.5, 2.5], at: [0, 0.78, 0], round: 0.12, color: '#131417', finish: satin }
+  - { box: [1.8, 0.35, 1], at: [0, 0.2, -1.6], color: '#b6b9bc', finish: metal }
+  - { box: [0.5, 0.35, 1], at: [-1.5, 0.2, 1.6], color: '#b6b9bc', finish: metal, count: 3, step: [1.5, 0, 0] }

@@ -1,4 +1,6 @@
 /** Runs a board's program in the browser (docs/design-simulation.md). The part that runs in a worker is `./worker`. */
+import boards from './boards.json'
+
 export {
   addModel,
   addPiece,
@@ -41,6 +43,7 @@ export {
   HORN,
   innerDevice,
   insideOf,
+  LIT,
   LOOK_IDS,
   MODULES,
   OBJECTS,
@@ -79,9 +82,5 @@ export {
 } from './vectors'
 
 /** The boards that can be simulated. */
-export const SIMULATED_BOARDS: readonly string[] = [
-  'esp32-s3-devkitc-1',
-  'spotpear-c3-minitv-144',
-  'spotpear-s3-ai-dog',
-]
+export const SIMULATED_BOARDS: readonly string[] = Object.keys(boards)
 export { forRun, modulesWith, type World } from './world'

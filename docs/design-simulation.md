@@ -400,6 +400,21 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   drawn. Its firmware's LVGL swaps the two bytes of each colour itself (`LV_COLOR_16_SWAP`), the simulator's does not, so
   `scripts/bundle-boards.mjs` changes that one line of its driver.
 
+## Built: the boards with pins and no colour screen (2026-12-29)
+
+- **Seven more boards:** ESP32-S3 N8R2, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3, ESP32-C6-DevKitC-1, nanoESP32-C6, MakerGO
+  ESP32-C3 SuperMini and the ESP32-C3 with a 0.42" OLED. The ESP32-S3-DevKitC-1 is made of the same components now.
+- **Shared components:** the small push button, colour LEDs in three sizes, a blue LED, the 0.42" OLED; and only as looks: the ESP32
+  module, the USB-C socket, voltage regulators, chips, diodes, capacitors, soldered pins, empty holes.
+- **Firmware:** `src/boards.json` says which firmware a board runs. Boards that share one in life share it here.
+- **What works on them:** pins, the LED and the BOOT button (the Freenove board's blue LED on IO2 as well), and the OLED. RESET, the
+  lights for power and for the serial line, and the USB sockets are only drawn.
+- **Which way up:** as the print or the picture on the screen is read. The OLED's data sheet has its cable below the picture, and the
+  cable points to the USB socket, so that is at the bottom.
+- **The 0.42" OLED** is an SSD1306 that is written page by page, so it has the behaviour `sh1106` with 128 `columns`.
+- **Rows of pin names:** `print` takes a list, one text a `step` after the other.
+- **Not compared with real boards.** Sizes come from drawings with measures and from photos; each module file says which.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls

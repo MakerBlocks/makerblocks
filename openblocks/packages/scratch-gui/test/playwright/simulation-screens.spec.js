@@ -54,3 +54,39 @@ test('the C3 MiniTV: its screen shows what is drawn, and a side button is presse
     await page.screenshot({path: test.info().outputPath('minitv-3d.png')});
     expect(errors).toEqual([]);
 });
+
+test('the C3 board with an OLED: its screen, its BOOT button and its blue LED', async ({page}) => {
+    test.setTimeout(90000);
+    const errors = await openEditor(page, server);
+    await chooseBoard(page, 'esp32c3oled042');
+    await typeProgram(page, [
+        'from makerblocks import *',
+        'set_led(1)',
+        'display_text_at_position("Hi", 4, 4, 0xffffff)',
+        'while not get_button(1, "pressed"):',
+        '    time.sleep(0.02)',
+        'clear_screen(0xffffff)',
+        'time.sleep(0.2)',
+        'raise SystemExit'
+    ]);
+    await openTab(page, 'simulation');
+    const board = page.locator('[data-module="esp32-c3-oled-042"]').first();
+    const lit = () => board.locator('[data-testid="simulated-screen"]').evaluate(
+        path => (path.getAttribute('d').match(/h(\d+)/g) || []).reduce((sum, run) => sum + Number(run.slice(1)), 0));
+    await page.getByTestId('simulation-run').click();
+    await expect.poll(() => lit().catch(() => 0), {timeout: 30000}).toBeGreaterThan(20);
+    expect(await lit()).toBeLessThan(400);
+    // the light of its LED is blue
+    await expect(board.locator('circle[fill="#3f8cff"]')).toHaveCount(2);
+    await page.screenshot({path: test.info().outputPath('oled-flat.png')});
+    const button = board.getByRole('button', {name: 'BOOT'});
+    await button.focus();
+    await page.keyboard.down(' ');
+    await expect.poll(lit).toBe(72 * 40);
+    await page.keyboard.up(' ');
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end');
+    await page.getByTestId('simulation-3d').click();
+    await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+    await page.screenshot({path: test.info().outputPath('oled-3d.png')});
+    expect(errors).toEqual([]);
+});

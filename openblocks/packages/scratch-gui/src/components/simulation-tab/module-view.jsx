@@ -5,7 +5,7 @@
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {MODULES, innerDevice} from '@makerblocks/simulator';
+import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
 import {angleOf} from '../../lib/simulation/drives';
 import {paintColours} from '../../lib/simulation/colour-screen';
@@ -81,11 +81,13 @@ Glow.propTypes = {
 
 const Lights = ({side, spot, state}) => {
     const [x, y] = seenFrom(side, spot.at);
+    // the usual one is 3.4 mm wide
+    const share = spot.size ? spot.size[0] / 3.4 : 1;
     if (!state.colours) {
         return (
             <Glow
-                colour="#ff6a55"
-                r={2}
+                colour={spot.color || LIT}
+                r={2 * share}
                 strength={Math.pow(state.brightness || 0, 1 / 2.2)}
                 x={x}
                 y={y}
@@ -97,7 +99,7 @@ const Lights = ({side, spot, state}) => {
         <Glow
             colour={seenColour(rgb)}
             key={i}
-            r={1.7}
+            r={1.7 * share}
             strength={rgb.some(c => c > 0) ? 1 : 0}
             x={x + (step[0] * i)}
             y={y + (step[1] * i)}

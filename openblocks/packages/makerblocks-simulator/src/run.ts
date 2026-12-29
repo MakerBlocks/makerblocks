@@ -1,4 +1,5 @@
 import { loadMicroPython } from '../wasm/load.mjs'
+import boards from './boards.json'
 import { Machine } from './machine'
 import type { Circuit } from './types'
 
@@ -10,7 +11,9 @@ export interface RunResult {
   reset: boolean
 }
 
-const boardFiles: Partial<Record<string, () => Promise<unknown>>> = import.meta.glob('./generated/boards/*.json')
+/** Which firmware each board runs. */
+const firmwareOf: Partial<Record<string, string>> = boards
+const firmwareFiles: Partial<Record<string, () => Promise<unknown>>> = import.meta.glob('./generated/firmware/*.json')
 
 /**
  * Run a program on a machine. One at a time in a worker: MicroPython's JavaScript side is global.
@@ -33,7 +36,7 @@ export async function runProgram(
     onPrint: (text: string) => void
   },
 ): Promise<RunResult> {
-  const load = boardFiles[`./generated/boards/${options.board}.json`]
+  const load = firmwareFiles[`./generated/firmware/${firmwareOf[options.board] ?? ''}.json`]
   if (!load) throw new Error(`simulator: no board "${options.board}"`)
   const { hasLvgl, files: board } = (
     (await load()) as { default: { hasLvgl: boolean; files: Record<string, string> } }

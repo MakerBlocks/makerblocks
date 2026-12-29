@@ -1,0 +1,14 @@
+# A 0.42" OLED of 72x40 pixels as it lies on a board; the middle of what lights up is at 0. Its glass is longer to the front (z), where
+# its cable is. It is an SSD1306 that shows the middle 72 of its 128 columns and is written page by page. Sizes from the data sheet
+# of the N042-7240TSWEG01.
+module: 1
+size: [12, 1.5, 11]
+shape:
+  - { box: [12, 1.45, 11], at: [0, 0.72, 1.5], color: '#0d1117' }
+look:
+  - { box: [12, 0.7, 11], at: [0, 0.6, 1.5], round: 0.05, color: '#23262b', finish: gloss }
+  - { box: [11.8, 0.55, 8], at: [0, 1.17, 0.05], round: 0.05, color: '#0a0c10', finish: gloss }
+  - { box: [9, 0.1, 1.6], at: [0, 0.5, 7.4], color: '#8a5a1e', finish: satin }
+spots:
+  screen: { kind: surface, at: [0, 1.47, 0], size: [9.2, 5.18] }
+behaviour: { is: sh1106, width: 72, height: 40, columns: 128 }

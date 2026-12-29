@@ -1,16 +1,15 @@
 import type { Device, Wires } from './devices'
 import type { DeviceSpec, DeviceState } from './types'
 
-/** The controller's memory: 132 columns, of which the glass shows the middle 128, and 64 rows, eight to a page. */
-const COLUMNS = 132
+/** The controller's memory: 64 rows, eight to a page. */
 const PAGES = 8
-/** Commands that take a parameter in the byte after them. */
-const WITH_PARAMETER = new Set([0x81, 0xa8, 0xad, 0xd3, 0xd5, 0xd9, 0xda, 0xdb])
+/** Commands that take a parameter in the byte after them; an SSD1306 has 0x20 and 0x8d as well. */
+const WITH_PARAMETER = new Set([0x20, 0x81, 0x8d, 0xa8, 0xad, 0xd3, 0xd5, 0xd9, 0xda, 0xdb])
 
 /**
- * An SH1106 screen of 128x64 pixels. It has page addressing only, 132 columns, and it answers a read with its status. Its
- * state is that of the SSD1306: a byte for eight pixels one above the other, as a person sees them.
- * @param spec - its settings and connections. `turned`: its glass is mounted the other way up, so that the picture is upright
+ * An SH1106 screen, or one like it that is written page by page (an SSD1306 in its page mode). It answers a read with its
+ * status. The glass shows the middle of its columns and the first of its rows. Its state is that of the SSD1306: a byte for eight pixels one above the other, as a person sees them.
+ * @param spec - its settings and connections. `columns`: how many its memory has, 132 when not given; `turned`: its glass is mounted the other way up, so that the picture is upright
  * with the segments and the rows in their own order (A0, C0)
  * @param _wires - the pins
  * @returns the device
@@ -18,7 +17,8 @@ const WITH_PARAMETER = new Set([0x81, 0xa8, 0xad, 0xd3, 0xd5, 0xd9, 0xda, 0xdb])
 export function makeSh1106(spec: DeviceSpec, _wires: Wires): Device {
   const width = typeof spec.settings.width === 'number' ? spec.settings.width : 128
   const height = typeof spec.settings.height === 'number' ? spec.settings.height : 64
-  const memory = new Uint8Array(COLUMNS * PAGES)
+  const columns = typeof spec.settings.columns === 'number' ? spec.settings.columns : 132
+  const memory = new Uint8Array(columns * PAGES)
   let [page, column, firstRow] = [0, 0, 0]
   let [isMirrored, isUpsideDown] = [false, false]
   let waiting: number | null = null
@@ -31,12 +31,12 @@ export function makeSh1106(spec: DeviceSpec, _wires: Wires): Device {
   const picture = (): Uint8Array => {
     const pixels = new Uint8Array((width * height) / 8)
     const isTurned = spec.settings.turned === true
-    const edge = (COLUMNS - width) / 2
+    const edge = (columns - width) / 2
     for (let y = 0; y < height; y++) {
       const row = ((isUpsideDown === isTurned ? height - 1 - y : y) + firstRow) % (PAGES * 8)
       for (let x = 0; x < width; x++) {
         const from = edge + (isMirrored === isTurned ? width - 1 - x : x)
-        if (memory[(row >> 3) * COLUMNS + from] & (1 << (row & 7))) pixels[(y >> 3) * width + x] |= 1 << (y & 7)
+        if (memory[(row >> 3) * columns + from] & (1 << (row & 7))) pixels[(y >> 3) * width + x] |= 1 << (y & 7)
       }
     }
     return pixels
@@ -71,7 +71,7 @@ export function makeSh1106(spec: DeviceSpec, _wires: Wires): Device {
           const until = control & 0x80 ? Math.min(i + 1, bytes.length) : bytes.length
           for (; i < until; i++) {
             if (control & 0x40) {
-              if (column < COLUMNS) memory[page * COLUMNS + column++] = bytes[i]
+              if (column < columns) memory[page * columns + column++] = bytes[i]
             } else command(bytes[i])
           }
         }

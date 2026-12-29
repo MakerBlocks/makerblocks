@@ -1,0 +1,6 @@
+# The upper end of a header pin in its hole in a board, soldered: 0 is the board's upper side.
+look: 1
+parts:
+  - { cylinder: [1.75, 0.04], at: [0, 0.02, 0], color: '#a9acaf', finish: metal }
+  - { cone: [1.55, 0.7, 0.9], at: [0, 0.47, 0], color: '#a9acaf', finish: metal }
+  - { cylinder: [0.62, 0.4], at: [0, 1.05, 0], round: 0.12, color: '#c2a45c', finish: metal }
