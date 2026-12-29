@@ -1,0 +1,6 @@
+# A small light of 2 x 1.25 x 0.8 mm (0805), along x, switched off.
+look: 1
+parts:
+  - { box: [2, 0.35, 1.25], at: [0, 0.17, 0], color: '#cfd3d6' }
+  - { box: [1.2, 0.75, 1.2], at: [0, 0.38, 0], round: 0.1, color: '#c6cfb0', finish: gloss }
+  - { box: [0.3, 0.4, 1.25], at: [-0.85, 0.2, 0], color: '#b08d45', finish: metal, count: 2, step: [1.7, 0, 0] }

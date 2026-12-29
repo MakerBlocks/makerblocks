@@ -1,0 +1,45 @@
+# The underside of the C3 MiniTV's board as it is seen from below: up is out of the board, the USB socket is at the front (z), so left
+# and right are those of the photo turned upside down. Its other buttons and its LED are modules of the board. Read off a photo with the pads' pitch of 2.54 mm, to about half a millimetre.
+look: 1
+parts:
+  - { use: micro-usb, at: [0, 0, 16] }
+  # RESET, which is not simulated: only drawn
+  - { use: side-button, at: [11.2, 0, 16.2] }
+  - { use: side-button-cap, at: [11.2, 1, 18.45] }
+  - { use: battery-socket, at: [-12.9, 0, 10] }
+  - { box: [5, 0.85, 5], at: [3, 0.45, -5.7], round: 0.08, color: '#17181b', finish: satin }
+  - { print: 'ESP32-C3', height: 0.6, at: [3, 0.89, -6.2], yaw: 180, color: '#9a9ca2' }
+  - { use: flash-chip, at: [-3.8, 0, -6] }
+  - { box: [2.5, 0.8, 2], at: [2.7, 0.45, -1.2], round: 0.12, color: '#d8d2cb', finish: metal }
+  - { use: sot23, at: [3.3, 0, 8] }
+  - { use: sot23, at: [-4.3, 0, 8] }
+  - { use: sot23, at: [-2, 0, 3.2] }
+  - { box: [1.2, 1, 2.6], at: [-0.5, 0.55, 7.2], round: 0.08, color: '#131417', finish: satin }
+  - { use: capacitor-0603, at: [4.5, 0, 10.1], count: 2, step: [-7.9, 0, 0] }
+  - { use: capacitor-0603, at: [4.5, 0, 5.3], count: 2, step: [-2.3, 0, 0] }
+  - { use: capacitor-0603, at: [-7.3, 0, 3.2] }
+  - { use: resistor-0603, at: [2.2, 0, 10.1], count: 2, step: [-7.8, 0, 0] }
+  - { use: capacitor-0603, at: [2.9, 0, 0.5] }
+  - { use: capacitor-0603, at: [-2.3, 0, -0.4] }
+  - { use: capacitor-0603, at: [5.3, 0, -0.8] }
+  - { use: capacitor-0603, at: [8.1, 0, -4], count: 5, step: [0, 0, -1.05] }
+  - { use: resistor-0603, at: [-7.5, 0, -2.8] }
+  # the light that shows that a battery is charged
+  - { box: [0.8, 0.6, 1.6], at: [-7.3, 0.3, 16.6], round: 0.1, color: '#f5e6c8', finish: gloss }
+  # the antenna
+  - { box: [0.5, 0.03, 13.5], at: [13.2, 0.01, 0.6], color: '#1c8a58', finish: satin }
+  - { box: [2.8, 0.03, 0.5], at: [15.6, 0.01, 5.6], color: '#1c8a58', finish: satin, count: 5, step: [0, 0, -2.7] }
+  - { box: [0.5, 0.03, 2.7], at: [14.4, 0.01, 4.25], color: '#1c8a58', finish: satin, count: 2, step: [0, 0, -5.4] }
+  - { box: [0.5, 0.03, 2.7], at: [16.8, 0.01, 1.55], color: '#1c8a58', finish: satin, count: 2, step: [0, 0, -5.4] }
+  - { print: 'RESET', height: 0.95, at: [11.2, 0.02, 13.5], yaw: 180, color: '#ffffff' }
+  - { print: '3V3', height: 0.95, at: [5.5, 0.02, 14.4], yaw: 180, color: '#ffffff' }
+  - { print: '5V', height: 0.95, at: [-5.3, 0.02, 14.3], yaw: 180, color: '#ffffff' }
+  - { print: 'BOOT', height: 0.95, at: [-10.8, 0.02, 13.2], yaw: 180, color: '#ffffff' }
+  - { print: 'IO8', height: 0.95, at: [11.4, 0.02, -12.7], yaw: 180, color: '#ffffff' }
+  - { print: 'IO10', height: 0.95, at: [-11.4, 0.02, -12.5], yaw: 180, color: '#ffffff' }
+  - { print: 'IO1', height: 0.95, at: [6.35, 0.02, -13.3], yaw: -90, color: '#ffffff' }
+  - { print: 'IO6', height: 0.95, at: [3.81, 0.02, -13.3], yaw: -90, color: '#ffffff' }
+  - { print: 'IO7', height: 0.95, at: [1.27, 0.02, -13.3], yaw: -90, color: '#ffffff' }
+  - { print: 'IO20', height: 0.95, at: [-1.27, 0.02, -13], yaw: -90, color: '#ffffff' }
+  - { print: 'IO21', height: 0.95, at: [-3.81, 0.02, -13], yaw: -90, color: '#ffffff' }
+  - { print: 'GND', height: 0.95, at: [-6.35, 0.02, -13.1], yaw: -90, color: '#ffffff' }

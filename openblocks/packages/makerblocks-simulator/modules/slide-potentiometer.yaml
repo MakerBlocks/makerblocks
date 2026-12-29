@@ -1,0 +1,25 @@
+# A slide potentiometer with 45 mm of way: 60 x 9 x 7 mm; typical sizes, its cap from photos.
+module: 1
+size: [60, 22, 9]
+shape:
+  - { box: [60, 7, 9], at: [0, 3.5, 0], color: '#8d9197' }
+look:
+  - { box: [60, 7, 9], at: [0, 3.5, 0], round: 0.3, color: '#7f8389', finish: metal }
+  - { box: [49, 0.06, 1.8], at: [0, 7.02, 0], color: '#0b0c0e' }
+  - { cylinder: [2.4, 0.08], at: [-27.5, 7.03, 0], color: '#0b0c0e', count: 2, step: [55, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  slide:
+    {
+      kind: knob,
+      at: [-22.5, 7, 0],
+      size: [6, 12],
+      slide: [45, 0, 0],
+      cap:
+        [
+          { box: [4, 1.2, 6], at: [0, 0, 3], color: '#b9bcc0', finish: metal },
+          { box: [6, 12, 9], at: [0, 0, 10], round: 1, color: '#1b1d22', finish: satin },
+          { box: [0.7, 11.4, 0.1], at: [0, 0, 14.51], color: '#f2f3f5' },
+        ],
+    }
+behaviour: { is: divider }

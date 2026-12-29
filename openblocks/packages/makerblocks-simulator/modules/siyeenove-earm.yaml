@@ -1,0 +1,266 @@
+# The siyeenove eArm (E1R0000), facing away from the person at its joysticks (z), all its joints at 90 degrees: upright, the gripper open. Each
+# joint sits on the one before it. The switch, the battery and its lights are only drawn: the arm always has power. In reality the
+# joysticks' plate is loose, on its two cables.
+# Sizes: from the measures in the maker's assembly guide (76.5, 58 and 75 mm between the joints, 114 mm across the open claws) and,
+# with them as the scale, its drawings.
+module: 1
+size: [131, 215, 246]
+shape:
+  - { box: [72, 3, 76], at: [0, 1.5, -85], color: '#25282d' }
+  - { box: [95, 3, 75], at: [0, 1.5, -10], color: '#25282d' }
+  - { box: [131, 3, 42], at: [0, 1.5, 64], color: '#25282d' }
+  - { box: [30, 3, 38], at: [-46, 1.5, 104], color: '#25282d' }
+  - { box: [30, 3, 38], at: [46, 1.5, 104], color: '#25282d' }
+  - { box: [71, 3, 71], at: [0, 24.5, -85], color: '#2f3339' }
+  - { box: [6, 20, 6], at: [-30.3, 13, -115.3], color: '#2f3339' }
+  - { box: [6, 20, 6], at: [-30.3, 13, -54.7], color: '#2f3339' }
+  - { box: [6, 20, 6], at: [30.3, 13, -115.3], color: '#2f3339' }
+  - { box: [6, 20, 6], at: [30.3, 13, -54.7], color: '#2f3339' }
+  - { cylinder: [62, 7.5], at: [0, 29.7, -85], color: '#8d9095' }
+  - { box: [78, 1.6, 51], at: [0, 23.8, -10], color: '#1c5c38' }
+  - { box: [77, 20, 21], at: [0, 13, -10], color: '#17181b' }
+  - { box: [13.2, 2.4, 16.6], at: [-23.02, 25.8, -26.98], color: '#a4a7ab' }
+  - { box: [15.2, 8.5, 7.6], at: [0, 28.8, -30.43], color: '#b89a1c' }
+  - { box: [9, 3.2, 7.4], at: [-35, 26.2, 1.47], color: '#8d9095' }
+look:
+  - {
+      outline:
+        [
+          -36,
+          -115,
+          -35.61,
+          -117.47,
+          -34.47,
+          -119.7,
+          -32.7,
+          -121.47,
+          -30.47,
+          -122.61,
+          -28,
+          -123,
+          28,
+          -123,
+          30.47,
+          -122.61,
+          32.7,
+          -121.47,
+          34.47,
+          -119.7,
+          35.61,
+          -117.47,
+          36,
+          -115,
+          36,
+          -60,
+          37,
+          -55,
+          41,
+          -50,
+          46,
+          -45,
+          47.5,
+          -39,
+          47.5,
+          19.5,
+          47.11,
+          21.97,
+          45.97,
+          24.2,
+          44.2,
+          25.97,
+          41.97,
+          27.11,
+          39.5,
+          27.5,
+          -39.5,
+          27.5,
+          -41.97,
+          27.11,
+          -44.2,
+          25.97,
+          -45.97,
+          24.2,
+          -47.11,
+          21.97,
+          -47.5,
+          19.5,
+          -47.5,
+          -39,
+          -46,
+          -45,
+          -41,
+          -50,
+          -37,
+          -55,
+          -36,
+          -60,
+        ],
+      at: [0, 1.5, 0],
+      height: 3,
+      round: 0.15,
+      holes: [[0, -85, 42, 47, 5], [0, -10, 76, 34, 3]],
+      color: '#25282d',
+      finish: satin,
+    }
+  - {
+      outline:
+        [
+          0,
+          -31.75,
+          -4.98,
+          -31.75,
+          -10.9,
+          -33.65,
+          -16.82,
+          -38.39,
+          -25.12,
+          -40.28,
+          -34.6,
+          -39.1,
+          -44.08,
+          -34.83,
+          -51.18,
+          -27.73,
+          -55.21,
+          -19.43,
+          -60.19,
+          -0.47,
+          -65.4,
+          30.33,
+          -63.03,
+          36.26,
+          -58.29,
+          39.81,
+          -53.55,
+          40.28,
+          -46.45,
+          36.97,
+          -39.34,
+          30.33,
+          -31.04,
+          20.85,
+          -22.75,
+          12.56,
+          -12.09,
+          8.29,
+          0,
+          7.11,
+          12.09,
+          8.29,
+          22.75,
+          12.56,
+          31.04,
+          20.85,
+          39.34,
+          30.33,
+          46.45,
+          36.97,
+          53.55,
+          40.28,
+          58.29,
+          39.81,
+          63.03,
+          36.26,
+          65.4,
+          30.33,
+          60.19,
+          -0.47,
+          55.21,
+          -19.43,
+          51.18,
+          -27.73,
+          44.08,
+          -34.83,
+          34.6,
+          -39.1,
+          25.12,
+          -40.28,
+          16.82,
+          -38.39,
+          10.9,
+          -33.65,
+          4.98,
+          -31.75,
+        ],
+      at: [0, 1.5, 82.5],
+      height: 3,
+      round: 0.15,
+      holes: [[0, -26, 16, 5, 1.5]],
+      color: '#25282d',
+      finish: satin,
+    }
+  - { cylinder: [5.8, 20], at: [-30.3, 13, -115.3], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [-30.3, 26.6, -115.3], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-30.3, 27.3, -115.3], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [-30.3, 13, -54.7], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [-30.3, 26.6, -54.7], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-30.3, 27.3, -54.7], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [30.3, 13, -115.3], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [30.3, 26.6, -115.3], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [30.3, 27.3, -115.3], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [30.3, 13, -54.7], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [30.3, 26.6, -54.7], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [30.3, 27.3, -54.7], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [-35, 13, -31.5], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [-35, 25.2, -31.5], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-35, 25.9, -31.5], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [-35, 13, 11.5], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [-35, 25.2, 11.5], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-35, 25.9, 11.5], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [35, 13, -31.5], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [35, 25.2, -31.5], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [35, 25.9, -31.5], color: '#2a2c30' }
+  - { cylinder: [5.8, 20], at: [35, 13, 11.5], sides: 6, color: '#2f3339', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [35, 25.2, 11.5], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [35, 25.9, 11.5], color: '#2a2c30' }
+  - {
+      plate: [71, 3, 71],
+      at: [0, 24.5, -85],
+      corner: 5,
+      round: 0.15,
+      holes: [[0, -5.5, 12.6, 23, 0.5]],
+      color: '#2f3339',
+      finish: satin,
+    }
+  - { tube: [62, 46, 3.4], at: [0, 27.7, -85], color: '#a4a7ab', finish: metal }
+  - { tube: [58, 50, 3], at: [0, 30.8, -85], color: '#8d9095', finish: metal }
+  - { use: earm-board, at: [0, 23, -10] }
+  - { box: [77, 3, 21], at: [0, 20.9, -10], round: 0.4, color: '#17181b', finish: satin }
+  - { box: [2.5, 17, 21], at: [-37.2, 12.5, -10], round: 0.4, color: '#17181b', finish: satin }
+  - { box: [2.5, 17, 21], at: [37.2, 12.5, -10], round: 0.4, color: '#17181b', finish: satin }
+  - { cylinder: [18.3, 65], at: [0, 10.6, -10], axis: [1, 0, 0], round: 0.8, color: '#1b4f9e', finish: satin }
+  - { cylinder: [6, 1.2], at: [33.1, 10.6, -10], axis: [1, 0, 0], color: '#b0b3b7', finish: metal }
+  - {
+      cylinder: [1.3, 43.27],
+      at: [-24.3, 16.05, 32.05],
+      axis: [-0.52, -0.46, 0.72],
+      color: '#1b4f7a',
+      count: 5,
+      step: [2.54, 0, 0],
+    }
+  - {
+      cylinder: [1.3, 43.18],
+      at: [14.22, 16.05, 32.05],
+      axis: [0.52, -0.46, 0.72],
+      color: '#1b4f7a',
+      count: 5,
+      step: [2.54, 0, 0],
+    }
+modules:
+  base: { use: earm-turn, name: Base, at: [0, 0, -85], connect: { SIG: 4 } }
+  rear-arm: { use: earm-rear, name: Rear arm, on: base, at: [0, 76.5, -94], connect: { SIG: 5 } }
+  forearm: { use: earm-fore, name: Forearm, on: rear-arm, at: [0, 134.5, -94], connect: { SIG: 6 } }
+  gripper: { use: earm-grip, name: Gripper, on: forearm, at: [0, 209.5, -94], connect: { SIG: 7 } }
+  stick-left:
+    use: earm-stick
+    name: Left joystick
+    at: [-30.5, 4.8, 66.6]
+    yaw: 180
+    connect: { V+: 3v3, GND: gnd, VRX: 1, VRY: 0, SW: 10 }
+  stick-right:
+    use: earm-stick
+    name: Right joystick
+    at: [30.5, 4.8, 66.6]
+    yaw: 180
+    connect: { V+: 3v3, GND: gnd, VRX: 3, VRY: 2, SW: 8 }
+  buzzer: { use: earm-buzzer, name: Buzzer, at: [-7.67, 24.6, -9.22], connect: { SIG: 9, GND: 3v3 } }

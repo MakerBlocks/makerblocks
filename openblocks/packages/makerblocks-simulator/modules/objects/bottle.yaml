@@ -1,0 +1,9 @@
+# A bottle.
+module: 1
+material: plastic
+size: [36, 110, 36]
+shape:
+  - { cylinder: [36, 68], at: [0, 34, 0], color: '#2fa84f' }
+  - { cone: [36, 14, 18], at: [0, 77, 0], color: '#2fa84f' }
+  - { cylinder: [14, 16], at: [0, 94, 0], color: '#2fa84f' }
+  - { cylinder: [17, 8], at: [0, 106, 0], color: '#f4f6f9' }

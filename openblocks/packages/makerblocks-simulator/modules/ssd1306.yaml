@@ -1,0 +1,35 @@
+# A 0.96" OLED of 128x64 pixels on its board: 27 x 27 mm; the places of its parts from photos.
+module: 1
+size: [27, 4, 27]
+shape:
+  - { box: [27, 1.6, 27], at: [0, 0.8, 0], color: '#1b4f9c' }
+  - { box: [26.7, 1.6, 19.3], at: [0, 2.4, 0], color: '#0d1117' }
+look:
+  - {
+      plate: [27, 1.6, 27],
+      at: [0, 0.8, 0],
+      corner: 1,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-11.6, -11.6, 2.2], [11.6, -11.6, 2.2], [-11.6, 11.6, 2.2], [11.6, 11.6, 2.2]],
+    }
+  - { tube: [3.8, 2.2, 0.06], at: [-11.6, 1.62, -11.6], color: '#c3c6ca', finish: metal }
+  - { tube: [3.8, 2.2, 0.06], at: [-11.6, 1.62, 11.6], color: '#c3c6ca', finish: metal }
+  - { tube: [3.8, 2.2, 0.06], at: [11.6, 1.62, -11.6], color: '#c3c6ca', finish: metal }
+  - { tube: [3.8, 2.2, 0.06], at: [11.6, 1.62, 11.6], color: '#c3c6ca', finish: metal }
+  - { use: pin-soldered, at: [-3.81, 1.6, -12], count: 4, step: [2.54, 0, 0] }
+  - {
+      print: ['GND', 'VCC', 'SCL', 'SDA'],
+      height: 0.75,
+      at: [-3.81, 1.62, -10.3],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }
+  - { box: [26.7, 1.6, 19.3], at: [0, 2.4, 0], round: 0.1, color: '#0a0c12', finish: gloss }
+  - { box: [26.6, 0.02, 5.8], at: [0, 3.21, 6.6], color: '#14161c', finish: satin }
+  - { box: [12.6, 0.25, 4.4], at: [0, 1.82, 10.8], color: '#8a5f12', finish: gloss }
+  - { box: [12.4, 0.1, 2.8], at: [0, 3.25, 9.9], color: '#101114', finish: satin }
+  - { box: [12.6, 1.5, 0.6], at: [0, 1.15, 13], color: '#8a5f12', finish: gloss }
+spots:
+  screen: { kind: surface, at: [0, 3.21, -2], size: [21.7, 10.9] }
+behaviour: { is: ssd1306, pins: { SCL: SCL, SDA: SDA, V+: VCC, GND: GND }, width: 128, height: 64 }

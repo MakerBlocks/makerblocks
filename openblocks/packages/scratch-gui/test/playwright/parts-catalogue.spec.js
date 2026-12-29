@@ -86,7 +86,7 @@ const openWiringOnC3 = async (page, listing, locale = 'en') => {
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     await page.getByRole('tablist').getByRole('tab')
-        .last()
+        .nth(3)
         .click();
     await expect(page.locator('[data-part="board"]').first()).toBeVisible();
     return pageErrors;
@@ -215,7 +215,7 @@ test.describe('The parts catalogue', () => {
         await page.unrouteAll();
         await page.route(/^https:\/\/([a-z.]*github\.com|raw\.githubusercontent\.com)\//, () => {});
         await page.getByRole('tablist').getByRole('tab')
-            .last()
+            .nth(3)
             .click();
         library = await openLibrary(page);
         await library.getByRole('searchbox').fill('wukong');

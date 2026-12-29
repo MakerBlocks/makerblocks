@@ -1,0 +1,51 @@
+# A DIP switch with 4 switches 2.54 mm apart: body 11.6 x 9.9 x 6.2 mm, typical; a slide pushed to the back is on.
+module: 1
+size: [11.6, 7.4, 9.9]
+shape:
+  - { box: [11.6, 5.7, 9.9], at: [0, 3.35, 0], color: '#c2362e' }
+look:
+  - { box: [11.6, 5.7, 9.9], at: [0, 3.35, 0], round: 0.15, color: '#b32a23', finish: satin }
+  - { box: [1.4, 0.06, 4], at: [-3.81, 6.2, 0], color: '#4a1210', count: 4, step: [2.54, 0, 0] }
+  - { print: ['1', '2', '3', '4'], height: 1.2, at: [-3.81, 6.21, 3.5], step: [2.54, 0, 0], color: '#f2f3f5' }
+  - { print: 'ON', height: 1.2, at: [-3.31, 6.21, -3.6], color: '#f2f3f5' }
+  - { box: [0.5, 3.4, 0.25], at: [-3.81, -1.2, 3.81], color: '#b9bcc0', finish: metal, count: 4, step: [2.54, 0, 0] }
+  - { box: [0.5, 3.4, 0.25], at: [-3.81, -1.2, -3.81], color: '#b9bcc0', finish: metal, count: 4, step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  s1:
+    {
+      kind: lever,
+      of: '1',
+      at: [-3.81, 6.3, 0.95],
+      size: [1.2, 1.7],
+      slide: [0, 0, -1.9],
+      cap: [{ box: [1.2, 1.7, 1.4], at: [0, 0, 0.4], round: 0.1, color: '#f2f3f5', finish: satin }],
+    }
+  s2:
+    {
+      kind: lever,
+      of: '2',
+      at: [-1.27, 6.3, 0.95],
+      size: [1.2, 1.7],
+      slide: [0, 0, -1.9],
+      cap: [{ box: [1.2, 1.7, 1.4], at: [0, 0, 0.4], round: 0.1, color: '#f2f3f5', finish: satin }],
+    }
+  s3:
+    {
+      kind: lever,
+      of: '3',
+      at: [1.27, 6.3, 0.95],
+      size: [1.2, 1.7],
+      slide: [0, 0, -1.9],
+      cap: [{ box: [1.2, 1.7, 1.4], at: [0, 0, 0.4], round: 0.1, color: '#f2f3f5', finish: satin }],
+    }
+  s4:
+    {
+      kind: lever,
+      of: '4',
+      at: [3.81, 6.3, 0.95],
+      size: [1.2, 1.7],
+      slide: [0, 0, -1.9],
+      cap: [{ box: [1.2, 1.7, 1.4], at: [0, 0, 0.4], round: 0.1, color: '#f2f3f5', finish: satin }],
+    }
+behaviour: { is: levers, count: 4 }

@@ -1,0 +1,30 @@
+# A Raspberry Pi Camera Module: lying with its lens up and its cable edge to the front (z), y 0 at the back of the 1 mm board. Sizes: the board
+# (25 x 24 mm), its holes and the 9 mm over all are Raspberry Pi's; the lens and the small parts from photos of version 2.
+look: 1
+parts:
+  - {
+      plate: [25, 1, 24],
+      at: [0, 0.5, 0],
+      corner: 2,
+      color: '#1d6b3c',
+      finish: satin,
+      holes: [[-10.5, -10, 2.2], [-10.5, 2.5, 2.2], [10.5, -10, 2.2], [10.5, 2.5, 2.2]],
+    }
+  - { tube: [3.6, 2.2, 1.04], at: [-10.5, 0.5, -10], color: '#c8a85a', finish: metal }
+  - { tube: [3.6, 2.2, 1.04], at: [-10.5, 0.5, 2.5], color: '#c8a85a', finish: metal }
+  - { tube: [3.6, 2.2, 1.04], at: [10.5, 0.5, -10], color: '#c8a85a', finish: metal }
+  - { tube: [3.6, 2.2, 1.04], at: [10.5, 0.5, 2.5], color: '#c8a85a', finish: metal }
+  - { box: [8.6, 3.2, 8.6], at: [0, 2.6, 2.5], round: 0.3, color: '#17181b', finish: satin }
+  - { cylinder: [7.4, 1.6], at: [0, 5, 2.5], round: 0.15, color: '#1d1e22', finish: satin }
+  - { cylinder: [3.6, 0.2], at: [0, 5.8, 2.5], color: '#050608', finish: gloss }
+  - { cylinder: [1.6, 0.08], at: [0, 5.92, 2.5], color: '#22304c', finish: gloss }
+  - { box: [6.4, 0.2, 5.6], at: [0, 1.1, -4.6], color: '#b98a3c', finish: satin }
+  - { box: [9.4, 1, 2.6], at: [0, 1.5, -8.2], round: 0.1, color: '#1b1c20', finish: satin }
+  - { box: [8.2, 0.05, 0.9], at: [0, 2.02, -8.2], color: '#caa84f', finish: metal }
+  - { use: capacitor-0402, at: [-9.6, 1, -4.6], count: 3, step: [0, 0, 1.6] }
+  - { use: resistor-0402, at: [7.4, 1, -5.4], count: 3, step: [0, 0, 1.6] }
+  - { use: capacitor-0402, at: [-7, 1, 8.6], count: 4, step: [1.6, 0, 0] }
+  - { use: sot-23, at: [6.4, 1, 8.6] }
+  - { print: 'Camera Module', height: 1.1, at: [0, 1.02, -10.9], color: '#e3e7ec' }
+  - { box: [20.8, 2.7, 5.4], at: [0, -1.35, 8.6], round: 0.2, color: '#e8e2d2', finish: satin }
+  - { box: [20.8, 2, 1.2], at: [0, -1.4, 11.1], round: 0.1, color: '#2b2c30', finish: satin }

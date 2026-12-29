@@ -1,0 +1,34 @@
+# LilyGO's T-Watch S3 with its screen up and its crown to the right, without its strap: a touch screen, the crown, and inside a speaker, a
+# vibration motor, a motion sensor, a clock and a battery. The radio, the infrared light and the microphone are not simulated.
+# Where the parts inside sit is a guess. Sizes: 47.45 x 40 x 13 mm from the maker, the rest from its photos, to about a millimetre.
+module: 1
+size: [45.4, 13, 47.45]
+shape:
+  - { box: [40, 9.7, 47.45], at: [0, 7, 0], color: '#55575c' }
+  - { box: [36.4, 1, 43.6], at: [0, 12.4, 0], color: '#0a0b0d' }
+  - { box: [35, 2.4, 41], at: [0, 1.2, 0], color: '#141518' }
+look:
+  - { plate: [40, 9.8, 47.45], at: [0, 7, 0], corner: 7.6, round: 1.5, color: '#5a5c61', finish: metal }
+  - { use: t-watch-front, at: [0, 0, 0] }
+modules:
+  screen:
+    use: lcd-1.54
+    name: Screen
+    at: [0, 11.4, -2.6]
+    connect: { SCK: 18, MOSI: 13, CS: 12, DC: 38, BL: 45 }
+  touch: { use: touch-1.54, name: Touch screen, at: [0, 12.97, -2.6], connect: { SCL: 40, SDA: 39, INT: 16 } }
+  crown:
+    use: watch-power-axp2101
+    name: Crown
+    at: [21.2, 4.4, -11]
+    yaw: 90
+    connect: { SCL: 11, SDA: 10, INT: 21 }
+  speaker:
+    use: speaker-i2s
+    name: Speaker
+    at: [0, 5, 10]
+    axis: [0, -1, 0]
+    connect: { SCK: 48, WS: 15, SD: 46, EN: { module: crown, out: SPEAKER } }
+  vibration: { use: vibration-motor-drv2605, name: Vibration motor, at: [-10, 5, 10], connect: { SCL: 11, SDA: 10 } }
+  motion: { use: motion-bma423, name: Motion sensor, at: [-8, 8, 0], connect: { SCL: 11, SDA: 10 } }
+  clock: { use: clock-pcf8563, name: Clock, at: [8, 8, 0], connect: { SCL: 11, SDA: 10 } }

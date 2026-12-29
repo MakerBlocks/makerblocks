@@ -1,0 +1,5 @@
+# The thermometer in the micro:bit's chip.
+module: 1
+size: [0.1, 0.1, 0.1]
+shape: []
+behaviour: { is: chip-thermometer, measures: [temperature] }

@@ -1,0 +1,13 @@
+first: 20.0 cm
+TRIG, level, at us: [(5, 0, 0), (5, 1, 2), (5, 0, 12)]
+waits for [(4, 30000)]
+116 us: 2.0 cm
+1000 us: 17.2 cm
+23200 us: 400 cm
+25000 us: 400 cm
+-1 us: 400 cm
+-2 us: 400 cm
+in a second: 17 measurements
+nearer than 20: True nearer than 10: False
+nothing there: nearer than 20: False
+two sensors: 400 50.0

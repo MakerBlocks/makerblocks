@@ -137,6 +137,7 @@ const AddPackModal = props => {
                         rateLimit={importResult.rateLimit}
                         report={importResult.report}
                         requests={importResult.requests}
+                        simulated={importResult.simulated}
                     />
                 ) : null}
                 <div className={styles.buttons}>
@@ -185,7 +186,8 @@ AddPackModal.propTypes = {
         native: MakeCodeReport.propTypes.native,
         rateLimit: PropTypes.shape({limit: PropTypes.number, remaining: PropTypes.number}),
         report: MakeCodeReport.propTypes.report,
-        requests: PropTypes.number
+        requests: PropTypes.number,
+        simulated: MakeCodeReport.propTypes.simulated
     }),
     intl: intlShape.isRequired,
     /** The URL is a GitHub repository: the button imports a MakeCode extension. */

@@ -124,7 +124,7 @@ Thumbnail.propTypes = {
     part: PropTypes.shape({id: PropTypes.string}).isRequired
 };
 
-const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary, onShowDetails}) => {
+const PartCatalogue = ({bin, catalogue, categories, onAdd, onDragPart, onOpenLibrary, onShowDetails}) => {
     const intl = useIntl();
     const [query, setQuery] = useState('');
     const [folded, setFolded] = useState(() => readPreference('folded', []));
@@ -219,7 +219,9 @@ const PartCatalogue = ({bin, catalogue, categories, onAdd, onOpenLibrary, onShow
                                         onDragStart={event => {
                                             event.dataTransfer.setData(PART_MIME, part.id);
                                             event.dataTransfer.effectAllowed = 'copy';
+                                            onDragPart(part.id);
                                         }}
+                                        onDragEnd={() => onDragPart(null)}
                                     >
                                         <Thumbnail part={part} />
                                         <span className={styles.catalogueText}>
@@ -303,6 +305,8 @@ PartCatalogue.propTypes = {
     catalogue: PropTypes.objectOf(PropTypes.object).isRequired,
     categories: PropTypes.objectOf(PropTypes.string),
     onAdd: PropTypes.func.isRequired,
+    /** The part that is dragged out of the list, or null once it is dropped */
+    onDragPart: PropTypes.func.isRequired,
     onOpenLibrary: PropTypes.func.isRequired,
     /** Shows the details of a part (its ⓘ) */
     onShowDetails: PropTypes.func.isRequired

@@ -35,10 +35,10 @@ const devToolchainDir = process.env.MAKERBLOCKS_TOOLCHAIN_DIR ||
     path.join(os.homedir(), '.cache', 'makerblocks', 'clang-wasm');
 const devToolchain = process.env.NODE_ENV !== 'production' &&
     fs.existsSync(path.join(devToolchainDir, 'clang.wasm.gz'));
-// The ESP32 boards' back ends (toolchain/clang-wasm-xtensa.json, clang-wasm-riscv.json), the same way: the development
-// server serves MAKERBLOCKS_TOOLCHAIN_DIR_XTENSA / _RISCV (a clang.wasm.gz, the ESP header bundles and a SHA256SUMS
-// listing them) when they exist.
-const espToolchains = ['xtensa', 'riscv'].map(backend => {
+// The ESP32 boards' back ends and the simulator's (toolchain/clang-wasm-xtensa.json, -riscv, -wasm), the same way: the
+// development server serves MAKERBLOCKS_TOOLCHAIN_DIR_XTENSA / _RISCV / _WASM (a clang.wasm.gz, the ESP header bundles
+// and a SHA256SUMS listing them) when they exist.
+const moreToolchains = ['xtensa', 'riscv', 'wasm'].map(backend => {
     const pin = require(`../../../toolchain/clang-wasm-${backend}.json`);
     const dir = process.env[`MAKERBLOCKS_TOOLCHAIN_DIR_${backend.toUpperCase()}`] ||
         path.join(os.homedir(), '.cache', 'makerblocks', `clang-wasm-${backend}`, 'out');
@@ -110,6 +110,11 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         }
     })
     .addModuleRule({
+        // OpenBlock / MakerBlocks: the simulator's physics asks for this only when it runs in Node
+        test: /[\\/]@mujoco[\\/]mujoco[\\/]mujoco\.js$/,
+        resolve: {fallback: {module: false}}
+    })
+    .addModuleRule({
         test: /\.(svg|png|wav|mp3|gif|jpg)$/,
         resourceQuery: /^$/, // reject any query string
         type: 'asset' // let webpack decide on the best type of asset
@@ -121,7 +126,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.GTM_ID': process.env.GTM_ID ? `"${process.env.GTM_ID}"` : null,
         'process.env.MAKERBLOCKS_BUILD': JSON.stringify(buildVersion()),
         'process.env.MAKERBLOCKS_CLANG_PIN': JSON.stringify(Object.assign({}, clangPin, {dev: devToolchain})),
-        'process.env.MAKERBLOCKS_CLANG_PINS': JSON.stringify(Object.fromEntries(espToolchains.map(
+        'process.env.MAKERBLOCKS_CLANG_PINS': JSON.stringify(Object.fromEntries(moreToolchains.map(
             ({backend, pin, dev}) => [backend, Object.assign({}, pin, {dev})])))
     }))
     .addPlugin(new CopyWebpackPlugin({
@@ -165,13 +170,19 @@ const baseConfig = new ScratchWebpackConfigBuilder(
                 from: path.join(path.dirname(require.resolve('@makerblocks/native-build/package.json')), 'firmware'),
                 to: 'static/toolchain/native-build',
                 noErrorOnMissing: true
+            },
+            {
+                // the simulator's own, with the headers
+                from: 'makerblocks-simulator.*',
+                context: path.join(path.dirname(require.resolve('@makerblocks/simulator/package.json')), 'wasm'),
+                to: 'static/toolchain/native-build'
             }
         ]
     }));
 
 const devStatic = [
     ...(devToolchain ? [{dir: devToolchainDir, tag: clangPin.tag}] : []),
-    ...espToolchains.filter(({dev}) => dev).map(({dir, pin}) => ({dir, tag: pin.tag}))
+    ...moreToolchains.filter(({dev}) => dev).map(({dir, pin}) => ({dir, tag: pin.tag}))
 ];
 if (devStatic.length) {
     baseConfig.merge({

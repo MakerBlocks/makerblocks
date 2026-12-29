@@ -1,0 +1,11 @@
+# A table that a small robot drives under.
+module: 1
+material: wood
+fixed: true
+size: [300, 160, 200]
+shape:
+  - { box: [300, 10, 200], at: [0, 155, 0], color: '#c98b4e' }
+  - { box: [14, 150, 14], at: [-138, 75, -88], color: '#8a5a2b' }
+  - { box: [14, 150, 14], at: [138, 75, -88], color: '#8a5a2b' }
+  - { box: [14, 150, 14], at: [-138, 75, 88], color: '#8a5a2b' }
+  - { box: [14, 150, 14], at: [138, 75, 88], color: '#8a5a2b' }

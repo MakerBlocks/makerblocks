@@ -672,6 +672,9 @@ class VirtualMachine extends EventEmitter {
         this.runtime.wiring = require('./devices/wiring').recordedWiring(projectJSON);
         this.runtime.emit(Runtime.WIRING_LOADED, this.runtime.wiring);
         this.runtime.emit(Runtime.WIRING_CHANGED, this.runtime.wiring);
+        // OpenBlock / MakerBlocks: and so does what was built with it in the Simulation tab
+        this.runtime.assembly = (projectJSON.makerblocks && projectJSON.makerblocks.assembly) || null;
+        this.emit('ASSEMBLY_LOADED', this.runtime.assembly);
         // OpenBlock / MakerBlocks: and so does the kit it was made from
         this.runtime.kit = require('./devices/kit').recordedKit(projectJSON);
         this.emit('KIT_CHANGED', this.runtime.kit);
@@ -1026,6 +1029,15 @@ class VirtualMachine extends EventEmitter {
     }
 
     /**
+     * OpenBlock / MakerBlocks: something was moved or built in the Simulation tab.
+     * @param {?object} assembly - where everything sits (`Assembly` of `@makerblocks/simulator`), or null for nothing
+     */
+    setAssembly (assembly) {
+        this.runtime.assembly = assembly;
+        this.runtime.emitProjectChanged();
+    }
+
+    /**
      * OpenBlock / MakerBlocks: a diagram made outside the Wiring tab (a kit laid out, docs/design-kits.md) replaces
      * the project's. It is handed to the GUI as a loaded one, since the Wiring tab keeps its own copy and writes
      * that back (`setWiring`).
@@ -1050,6 +1062,17 @@ class VirtualMachine extends EventEmitter {
      */
     boardSettings (chosen) {
         return require('./devices/board-settings').boardSettingsState(this.runtime, chosen);
+    }
+
+    /**
+     * OpenBlock / MakerBlocks: the drivers of the project's packs that a program needs on the loaded board, as an
+     * upload writes them.
+     * @param {string} code - the program
+     * @returns {Array.<object>} see `driversForProgram` (devices/drivers.js); empty without a board
+     */
+    programDrivers (code) {
+        const {board} = this.boardSettings();
+        return board ? require('./devices/drivers').driversForProgram(this.runtime, board.id, code) : [];
     }
 
     /**
@@ -2133,6 +2156,54 @@ class VirtualMachine extends EventEmitter {
                 target.fixUpVariableReferences();
             }
         });
+    }
+
+    /**
+     * MakerBlocks: the project's My Blocks, of every sprite and the stage (docs/design-my-blocks-archive.md).
+     * @returns {Array.<object>} `listMyBlocks` of serialization/my-blocks.js
+     */
+    listMyBlocks () {
+        const {listMyBlocks, projectSources} = require('./serialization/my-blocks');
+        return listMyBlocks(projectSources(this.runtime), this.runtime);
+    }
+
+    /**
+     * MakerBlocks: save some of the project's My Blocks, and those they use, as an .sb3.
+     * @param {Array.<string>} ids - their ids (`listMyBlocks`)
+     * @returns {Promise<Blob>} the file
+     */
+    exportMyBlocks (ids) {
+        return require('./serialization/my-blocks-export').exportMyBlocks(this.runtime, ids);
+    }
+
+    /**
+     * MakerBlocks: read an .sb3 or .sprite3 and list its My Blocks. The project is not changed.
+     * @param {ArrayBuffer} input - the file
+     * @returns {Promise<object>} `readArchive` of serialization/my-blocks-import.js
+     */
+    readMyBlocks (input) {
+        return require('./serialization/my-blocks-import').readArchive(this, input);
+    }
+
+    /**
+     * MakerBlocks: what a choice of an archive's My Blocks brings into the sprite being edited.
+     * @param {object} archive - `readMyBlocks`
+     * @param {Object.<string, string>} choices - entry id -> `add`, `replace` or `rename`
+     * @returns {object} `planImport` of serialization/my-blocks-import.js
+     */
+    planMyBlocks (archive, choices) {
+        return require('./serialization/my-blocks-import').planImport(this, archive, choices);
+    }
+
+    /**
+     * MakerBlocks: load what the chosen My Blocks need, and make their blocks and variables for the sprite being
+     * edited. The editor puts them on its workspace, where they can be undone.
+     * @param {object} archive - `readMyBlocks`
+     * @param {Object.<string, string>} choices - entry id -> `add`, `replace` or `rename`
+     * @returns {Promise<object>} `prepareImport` of serialization/my-blocks-import.js
+     */
+    prepareMyBlocks (archive, choices) {
+        return require('./serialization/my-blocks-import').prepareImport(this, archive, choices);
     }
 
     /**

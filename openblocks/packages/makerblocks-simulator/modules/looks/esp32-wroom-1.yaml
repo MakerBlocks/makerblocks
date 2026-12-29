@@ -1,0 +1,49 @@
+# Espressif's module of 18 x 25.5 x 3.1 mm for an ESP32-S3 or C6, without its name: its antenna to the back, the 14 pads of each side
+# 1.27 mm apart. Sizes from the data sheet of the ESP32-S3-WROOM-1, the antenna's trace and the cover's edges from photos.
+look: 1
+parts:
+  - { box: [18, 0.8, 25.5], at: [0, 0.4, 0], color: '#121417', finish: satin }
+  - { box: [16, 1.4, 17.9], at: [0, 1.5, 2.75], round: 0.15, color: '#8f8b82', finish: metal }
+  - { box: [15.4, 1.6, 17.3], at: [0, 2.3, 2.75], round: 0.45, color: '#a39e94', finish: metal }
+  - { cylinder: [0.7, 0.02], at: [-6, 3.1, 9.6], color: '#0a0a0b' }
+  # the antenna
+  - { box: [15.4, 0.03, 0.7], at: [0, 0.81, -11.9], color: '#23272c', finish: satin }
+  - { box: [0.7, 0.03, 5], at: [7.35, 0.81, -9.6], color: '#23272c', finish: satin, count: 2, step: [-2.4, 0, 0] }
+  - { box: [0.7, 0.03, 3.2], at: [2.6, 0.81, -10.4], color: '#23272c', finish: satin, count: 5, step: [-2.4, 0, 0] }
+  - { box: [2.4, 0.03, 0.7], at: [1.4, 0.81, -8.9], color: '#23272c', finish: satin, count: 2, step: [-4.8, 0, 0] }
+  # its pads, and the solder at them
+  - {
+      box: [0.95, 0.04, 0.85],
+      at: [-8.5, 0.81, 11.35],
+      color: '#c9a24a',
+      finish: metal,
+      count: 14,
+      step: [0, 0, -1.27],
+    }
+  - {
+      box: [0.95, 0.04, 0.85],
+      at: [8.5, 0.81, 11.35],
+      color: '#c9a24a',
+      finish: metal,
+      count: 14,
+      step: [0, 0, -1.27],
+    }
+  - {
+      box: [0.7, 0.75, 0.8],
+      at: [-9.1, 0.37, 11.35],
+      round: 0.2,
+      color: '#b0b3b7',
+      finish: metal,
+      count: 14,
+      step: [0, 0, -1.27],
+    }
+  - {
+      box: [0.7, 0.75, 0.8],
+      at: [9.1, 0.37, 11.35],
+      round: 0.2,
+      color: '#b0b3b7',
+      finish: metal,
+      count: 14,
+      step: [0, 0, -1.27],
+    }
+  - { print: ESPRESSIF, height: 1.5, at: [1, 3.12, -4], color: '#6b675f' }

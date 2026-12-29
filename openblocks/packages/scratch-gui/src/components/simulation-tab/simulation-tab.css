@@ -1,0 +1,693 @@
+@import "../../css/units.css";
+@import "../../css/colors.css";
+
+$simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
+
+/* As large as the tab's panel, whatever is in it: the parts scroll, not the page. */
+.simulation-tab {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr minmax(14rem, 32%);
+    grid-template-areas: "toolbar toolbar" "devices output";
+    background: $ui-white;
+    border: 1px solid $ui-black-transparent;
+    border-top-right-radius: $space;
+    color: $text-primary;
+    font-size: 0.75rem;
+}
+
+.toolbar {
+    grid-area: toolbar;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space;
+    padding: $space;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.button,
+.run-button,
+.stop-button {
+    min-width: 5rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+    border-color: $motion-primary;
+}
+
+.button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.run-button,
+.stop-button {
+    border-color: transparent;
+    background: $motion-primary;
+    color: $ui-white;
+    font-weight: bold;
+}
+
+.run-button:hover {
+    background: $motion-tertiary;
+}
+
+.stop-button {
+    background: $simulation-refuse;
+}
+
+.button[aria-pressed="true"] {
+    border-color: $motion-primary;
+    background: $motion-primary;
+    color: $ui-white;
+}
+
+.views {
+    display: inline-flex;
+    gap: $space;
+    margin-inline-start: auto;
+}
+
+.speed {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.speed select {
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.time {
+    min-width: 4.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.devices {
+    grid-area: devices;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 0.75rem;
+    overflow: auto;
+    background: $ui-secondary;
+}
+
+.stage {
+    grid-area: devices;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.world,
+.world-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.world-canvas:focus-visible {
+    outline: 2px solid $motion-primary;
+    outline-offset: -2px;
+}
+
+.show-all,
+.open-card,
+.action {
+    padding: 0.35rem 0.6rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+}
+
+.action:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.show-all {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+}
+
+.open-cards {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-width: calc(100% - 11rem);
+    max-height: 40%;
+    overflow: auto;
+}
+
+.open-card[aria-pressed="true"] {
+    border-color: $motion-primary;
+    color: $motion-primary;
+    font-weight: bold;
+}
+
+/* Over the world: only the cards take the pointer, not the room beside them. */
+.cards {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.cards .card {
+    flex-shrink: 0;
+    pointer-events: auto;
+}
+
+.close-card {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.3rem;
+    padding: 0.2rem 0.5rem;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.build-panel {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 13.5rem;
+    height: max-content;
+    max-height: calc(100% - 4.25rem);
+    padding: 0.6rem;
+    box-sizing: border-box;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    /* Not quite solid: under a solid panel that grows, Chromium leaves out more of the canvas than the panel covers. */
+    background: hsla(0, 0%, 100%, 0.96);
+    overflow-y: auto;
+}
+
+.build-panel > * {
+    flex-shrink: 0;
+}
+
+.actions,
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.selected,
+.joint-angle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.selected select {
+    width: 100%;
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.swatch {
+    width: 1.3rem;
+    height: 1.3rem;
+    padding: 0;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.swatch[aria-pressed="true"] {
+    outline: 2px solid $motion-primary;
+    outline-offset: 1px;
+}
+
+.measures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3rem;
+}
+
+.measure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.2rem;
+    font-size: 0.7rem;
+}
+
+.measure input {
+    width: 100%;
+    padding: 0.3rem 0.2rem;
+    box-sizing: border-box;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.fixed {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.kinds {
+    display: flex;
+    border-bottom: 1px solid $ui-black-transparent;
+}
+
+.kind {
+    flex: 1 1 0;
+    padding: 0.35rem 0.2rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.kind[aria-pressed="true"] {
+    border-bottom-color: $motion-primary;
+    color: $motion-primary;
+    font-weight: bold;
+}
+
+.goals {
+    position: absolute;
+    top: 0.75rem;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    transform: translateX(-50%);
+    list-style: none;
+    pointer-events: none;
+}
+
+.goals li {
+    padding: 0.3rem 0.8rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 1rem;
+    background: hsla(0, 0%, 100%, 0.92);
+}
+
+.build-hint {
+    margin: 0;
+    color: $text-primary-transparent;
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.pieces {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem;
+}
+
+.piece {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-secondary;
+    color: inherit;
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: grab;
+    touch-action: none;
+}
+
+.piece:hover {
+    border-color: $motion-primary;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 15rem;
+    padding: 0.6rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $space;
+    background: $ui-white;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+.drawing {
+    max-width: 100%;
+    overflow: visible;
+}
+
+.outline {
+    stroke: $ui-black-transparent;
+    stroke-width: 0.25;
+}
+
+.glow {
+    opacity: 0.35;
+}
+
+.colour-screen {
+    display: block;
+    image-rendering: pixelated;
+}
+
+.push-button {
+    outline: none;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.push-button:focus-visible .cap {
+    stroke: $motion-primary;
+    stroke-width: 0.8;
+}
+
+.readout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.slider {
+    width: 8rem;
+}
+
+.turn-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+}
+
+.key {
+    min-width: 2.4rem;
+    padding: 0.25rem 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: $text-primary;
+    font: inherit;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.key:hover {
+    border-color: $motion-primary;
+}
+
+.key[aria-pressed="true"] {
+    border-color: $motion-primary;
+    background: $motion-primary;
+    color: $ui-white;
+}
+
+.remote {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3rem;
+}
+
+.serial {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 100%;
+    text-align: start;
+}
+
+.heard {
+    min-height: 2.6em;
+    max-height: 8em;
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    overflow: auto;
+    font-family: monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.output {
+    grid-area: output;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-inline-start: 1px solid $ui-black-transparent;
+}
+
+.note {
+    margin: $space $space 0;
+    padding: 0.4rem 0.5rem;
+    border-left: 3px solid $control-primary;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.problems {
+    margin: $space $space 0;
+    padding: 0.4rem 0.5rem;
+    border-left: 3px solid $simulation-refuse;
+    border-radius: $form-radius;
+    background: $ui-alert-orange;
+    font-size: 0.75rem;
+    line-height: 1.4;
+}
+
+.note ul,
+.problems ul {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.1rem;
+}
+
+.console {
+    flex-grow: 1;
+    min-height: 0;
+    margin: 0;
+    padding: $space;
+    overflow: auto;
+    direction: ltr;
+    font-family: monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+
+.limits {
+    margin: 0;
+    padding: $space;
+    border-top: 1px solid $ui-black-transparent;
+    color: $text-primary-transparent;
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.error,
+.too-much {
+    color: $simulation-refuse;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $space;
+    padding: 2rem;
+    text-align: center;
+}
+
+.empty-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.empty-text {
+    max-width: 26rem;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.sound-readout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.level {
+    width: 9rem;
+    max-width: 100%;
+}
+
+.wave {
+    max-width: 100%;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+}
+
+.sensor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.seenColor {
+    width: 2.5rem;
+    height: 1.25rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: 0.25rem;
+}
+
+.tilt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.touch {
+    outline: none;
+    cursor: pointer;
+    /* a finger draws on the simulated screen, it does not scroll the page */
+    touch-action: none;
+}
+
+.touch:focus-visible rect {
+    stroke: $motion-primary;
+    stroke-width: 0.8;
+}
+
+.camera-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+.camera-picture {
+    position: relative;
+    overflow: hidden;
+    line-height: 0;
+    background: #000;
+    border-radius: 4px;
+    touch-action: none;
+}
+.seen-frame {
+    position: absolute;
+    padding: 0;
+    overflow: visible;
+    border: 2px solid #ffd23f;
+    border-radius: 3px;
+    background: transparent;
+    cursor: move;
+    line-height: 1.2;
+}
+.seen-frame span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0 0.2rem;
+    font-size: 0.65rem;
+    color: #1f2330;
+    background: #ffd23f;
+}
+.seen-frame[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px $ui-white;
+}
+.seen-hand {
+    border-color: #5fd4ff;
+}
+.seen-hand span {
+    background: #5fd4ff;
+}
+.camera-marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+.camera-marks label {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.camera-marks input[type="range"] {
+    width: 5rem;
+}
+.camera-help {
+    margin: 0;
+    font-size: 0.7rem;
+    text-align: left;
+}
+.card-switch {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}

@@ -1,0 +1,49 @@
+# SpotPear's ESP32-S3 1.43 inch AMOLED (Waveshare's ESP32-S3-Touch-AMOLED-1.43C) with its round screen up and its USB socket to the front (z), in
+# its black case: a touch screen under domed glass, the BOOT button at the right, a speaker, two microphones and a battery. PWR, the lower
+# one of the two buttons, is only drawn. The LED sits inside behind the hole beside the socket; that this is the hole is a guess, and so is
+# where the parts inside are.
+# Sizes from the maker's drawing (50.2 mm wide, 14.5 mm high, glass 48 mm, lit 36.55 mm), what is in the wall from its photos.
+module: 1
+size: [52, 14.5, 52]
+shape:
+  - { cylinder: [50.2, 12.5], at: [0, 6.25, 0], color: '#1d1e21' }
+  - { cylinder: [48, 2], at: [0, 13.5, 0], color: '#0a0b0d' }
+look:
+  - { cylinder: [50.2, 12.6], at: [0, 6.3, 0], round: 0.7, color: '#1b1c1f', finish: satin }
+  - { cylinder: [48, 4], at: [0, 12.5, 0], round: 1.9, color: '#040506', finish: gloss }
+  - { plate: [10.6, 0.6, 4.8], at: [0, 5.6, 25], axis: [0, 0, 1], corner: 2.4, color: '#050506' }
+  - { use: usb-c, at: [0, 3.95, 25.3] }
+  # PWR, and the holes of the microphones
+  - { plate: [6.9, 0.5, 4.5], at: [23.34, 6, 8.96], axis: [0.93, 0, 0.36], corner: 2.25, color: '#060607' }
+  - {
+      plate: [6.4, 1.6, 4],
+      at: [23.53, 6, 9.03],
+      axis: [0.93, 0, 0.36],
+      corner: 2,
+      round: 0.35,
+      color: '#1b1c1f',
+      finish: satin,
+    }
+  - { cylinder: [1.2, 0.4], at: [16.69, 6, 18.54], axis: [0.67, 0, 0.74], color: '#020203' }
+  - { cylinder: [1.2, 0.4], at: [16.69, 6, -18.54], axis: [0.67, 0, -0.74], color: '#020203' }
+modules:
+  screen:
+    use: amoled-round-1.43
+    name: Screen
+    at: [0, 13.49, 0]
+    connect: { SCK: 14, MOSI: 9, CS: 15, RST: 13 }
+  touch: { use: touch-round-1.43, name: Touch screen, at: [0, 14.55, 0], connect: { SCL: 48, SDA: 47, INT: 17 } }
+  boot: { use: case-button, name: BOOT, at: [23.53, 4, -9.03], yaw: 111, connect: { A: 0, B: gnd } }
+  led: { use: led-in-wall, name: LED, at: [9.75, 6, 22.97], yaw: 23, connect: { A: 3v3, K: 5 } }
+  speaker:
+    use: speaker-es8311
+    name: Speaker
+    at: [0, 5, 0]
+    axis: [0, -1, 0]
+    connect: { SCK: 39, WS: 40, SD: 41, SCL: 48, SDA: 47, EN: 46 }
+  microphone:
+    use: microphone-es7210
+    name: Microphone
+    at: [14, 6, 0]
+    connect: { SCK: 39, WS: 40, SD: 42, SCL: 48, SDA: 47 }
+  battery: { use: battery-lipo, name: Battery, at: [0, 6, 0], connect: { OUT: 4, STAT: 7 } }

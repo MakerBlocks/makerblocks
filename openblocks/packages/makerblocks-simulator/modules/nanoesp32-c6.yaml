@@ -1,0 +1,64 @@
+# MuseLab's nanoESP32-C6, its USB-C sockets to the front (z) and its antenna to the back, without pins in its holes: a colour LED and
+# the BOOT button on the board. RST is only drawn.
+# Sizes from the maker's photo, with the pins' pitch of 2.54 mm, to about a quarter of a millimetre.
+module: 1
+size: [27.4, 5.2, 53.45]
+shape:
+  - { box: [27.4, 1.6, 46.2], at: [0, 0.8, 2.83], color: '#101114' }
+  - { box: [18, 0.8, 25.5], at: [0, 2, -13.97], color: '#121417' }
+  - { box: [16, 2.3, 17.9], at: [0, 3.55, -11.22], color: '#a39e94' }
+  - { box: [8.94, 3.2, 7.35], at: [-7.4, 3.25, 23.05], color: '#aeb1b5' }
+  - { box: [8.94, 3.2, 7.35], at: [7.3, 3.25, 23.05], color: '#aeb1b5' }
+  - { box: [2.2, 0.9, 38.1], at: [-12.7, 2.05, -0.96], color: '#a9acaf' }
+  - { box: [2.2, 0.9, 38.1], at: [12.7, 2.05, -0.96], color: '#a9acaf' }
+look:
+  - { plate: [27.4, 1.6, 46.2], at: [0, 0.8, 2.83], corner: 0.6, color: '#101114', finish: satin }
+  - { use: esp32-c6-wroom-1, at: [0, 1.6, -13.97] }
+  - { use: usb-c, at: [-7.4, 1.6, 26.73] }
+  - { use: usb-c, at: [7.3, 1.6, 26.73] }
+  # the pins and their names
+  - { use: pin-hole, at: [-12.7, 1.6, -18.74], count: 15, step: [0, 0, 2.54] }
+  - { use: pin-hole, at: [12.7, 1.6, -18.74], count: 15, step: [0, 0, 2.54] }
+  - {
+      print: ['GND', '3V3', 'RST', '4', '5', '6', '7', '0', '1', '8', '10', '11', '12', '13', '5V'],
+      height: 1,
+      at: [-11.1, 1.62, -18.74],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  - {
+      print: ['GND', '2', '3', 'TX', 'RX', '15', '23', '22', '21', '20', '19', '18', '9', 'GND', '5V'],
+      height: 1,
+      at: [11.1, 1.62, -18.74],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  # the regulator, the chip of the CH343 socket, and what is around them
+  - { use: sot-23, at: [-4.2, 1.6, 1.03] }
+  - { use: capacitor-0603, at: [-8.8, 1.6, 1.03], yaw: 90, count: 3, step: [1.15, 0, 0] }
+  - { use: resistor-0603, at: [3.45, 1.6, 1.03], yaw: 90 }
+  - { use: capacitor-1206, at: [5.1, 1.6, 1.03], yaw: 90 }
+  - { use: capacitor-0603, at: [6.7, 1.6, 1.03], yaw: 90 }
+  - { use: qfn-3x3, at: [0, 1.6, 5.83] }
+  - { use: capacitor-0603, at: [-4.2, 1.6, 5.93], yaw: 90, count: 2, step: [1.4, 0, 0] }
+  - { use: sot23, at: [4.2, 1.6, 6.12] }
+  - { use: resistor-0603, at: [4, 1.6, 8.12] }
+  - { use: resistor-0603, at: [4, 1.6, 4.12] }
+  - { use: capacitor-1206, at: [6.7, 1.6, 6.03], yaw: 90 }
+  - { use: sot-89, at: [2.2, 1.6, 12.62] }
+  - { use: resistor-0603, at: [5.6, 1.6, 12.73], yaw: 90 }
+  - { use: capacitor-0603, at: [-1, 1.6, 12.73], yaw: 90 }
+  - { use: capacitor-0603, at: [-3.5, 1.6, 12.02], count: 2, step: [0, 0, 1.3] }
+  - { use: resistor-0603, at: [-1.9, 1.6, 16.93], yaw: 90, count: 4, step: [1.2, 0, 0] }
+  - { print: 'BOOT', height: 1, at: [-8.3, 1.62, 7.83], yaw: 90, color: '#e8e8e8' }
+  - { print: 'RST', height: 1, at: [8.5, 1.62, 8.33], yaw: 90, color: '#e8e8e8' }
+  - { print: 'CH343', height: 1.1, at: [-7.4, 1.62, 16.93], color: '#e8e8e8' }
+  - { print: 'ESP32C6', height: 0.95, at: [7, 1.62, 16.93], color: '#e8e8e8' }
+  - { print: 'MUSE LAB', height: 0.95, at: [8.8, 1.62, 2.83], yaw: 90, color: '#e8e8e8' }
+  # RST, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [8.5, 1.6, 12.62], yaw: 90 }
+modules:
+  led: { use: rgb-led-3535, name: RGB LED, at: [0, 1.6, 0.93], connect: { DIN: 8 } }
+  boot: { use: tact-button, name: BOOT, at: [-8.3, 1.6, 12.62], yaw: 90, connect: { A: 9, B: gnd } }

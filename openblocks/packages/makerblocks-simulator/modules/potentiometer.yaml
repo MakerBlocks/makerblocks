@@ -1,0 +1,38 @@
+# A potentiometer: its knob turns 270 degrees. 17 mm wide, its shaft 6 mm (a shop); the rest from photos.
+module: 1
+size: [17, 22, 24]
+shape:
+  - { cylinder: [17, 7], at: [0, 3.5, 0], color: '#c4ccd6' }
+  - { cylinder: [6, 15], at: [0, 14.5, 0], color: '#e8edf2' }
+look:
+  - { cylinder: [17, 5.4], at: [0, 2.7, 0], round: 0.4, color: '#9c8648', finish: metal }
+  - { cylinder: [16.6, 1.6], at: [0, 6.2, 0], color: '#7d4a1c', finish: satin }
+  - { box: [13, 1.6, 6], at: [0, 6.2, 9.5], color: '#7d4a1c', finish: satin }
+  - { cylinder: [3, 0.12], at: [-5.08, 7.04, 10.6], color: '#b9bcc0', finish: metal, count: 3, step: [5.08, 0, 0] }
+  - { box: [1.2, 0.4, 5], at: [-5.08, 5.4, 13.6], color: '#b9bcc0', finish: metal, count: 3, step: [5.08, 0, 0] }
+  - { box: [12, 0.8, 14], at: [0, 7.4, 0], round: 0.2, color: '#a9acb0', finish: metal }
+  - { cylinder: [7, 5.7], at: [0, 10.65, 0], color: '#a9acb0', finish: metal }
+  - { tube: [7.3, 7, 0.4], at: [0, 9, 0], color: '#8a8d92', finish: metal, count: 5, step: [0, 0.9, 0] }
+spots:
+  shaft:
+    {
+      kind: knob,
+      at: [0, 22, 0],
+      axis: [0, 1, 0],
+      turn: [-135, 135],
+      size: [9, 9],
+      cap:
+        [
+          {
+            cylinder: [6, 8.5],
+            at: [0, 0, -4.25],
+            axis: [0, 0, 1],
+            round: 0.4,
+            sides: 18,
+            color: '#b4b7bb',
+            finish: metal,
+          },
+          { box: [1, 6.02, 5], at: [0, 0, -2.45], color: '#1c1d21' },
+        ],
+    }
+behaviour: { is: divider }

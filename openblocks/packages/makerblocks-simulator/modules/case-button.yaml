@@ -1,0 +1,17 @@
+# A flat oval button in the wall of a case, pressed from the front (z): joins its two ends. Sizes from the maker's drawing of the 1.43" AMOLED.
+module: 1
+seen: front
+size: [6.4, 4, 1.6]
+shape:
+  - { box: [6.4, 4, 1.4], at: [0, 2, -0.1], color: '#24262a' }
+look:
+  - { plate: [6.9, 0.3, 4.5], at: [0, 2, 0], axis: [0, 0, 1], corner: 2.25, color: '#060607', finish: matt }
+spots:
+  cap:
+    kind: button
+    at: [0, 2, 0.8]
+    axis: [0, 0, 1]
+    size: [6.4, 4]
+    cap: [{ use: case-button-cap, at: [0, 0, 0] }]
+    travel: 0.5
+behaviour: { is: switch }

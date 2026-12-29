@@ -1,0 +1,31 @@
+{
+  "packVersion": 2,
+  "id": "drv-hcsr04",
+  "name": "Distance sensor (HC-SR04)",
+  "description": "Ultrasonic distance sensors (HC-SR04, HC-SR04P, RCWL-1601) on two header pins: the distance in cm, 400 when nothing is in range, and whether something is nearer than you say.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3"
+  ],
+  "requires": {
+    "features": ["gpio"]
+  },
+  "peripherals": [
+    {
+      "id": "hc-sr04",
+      "name": "HC-SR04 distance sensor",
+      "bus": "gpio"
+    }
+  ],
+  "driver": "hcsr04.py",
+  "blocks": "blocks.json"
+}

@@ -1,0 +1,6 @@
+# The head of a black M2 screw with a cross.
+look: 1
+parts:
+  - { cylinder: [3.6, 1.1], at: [0, 0.55, 0], round: 0.5, color: '#121317', finish: gloss }
+  - { box: [2, 0.1, 0.45], at: [0, 1.08, 0], color: '#000000' }
+  - { box: [0.45, 0.1, 2], at: [0, 1.08, 0], color: '#000000' }

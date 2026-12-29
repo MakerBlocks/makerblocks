@@ -70,6 +70,11 @@
           "block": {
             "type": "string",
             "description": "The id of the setup block the part stands for in the program (a pack's \"parts\" in blocks.json); the editor keeps the two in step."
+          },
+          "extension": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "The id of the block pack whose blocks work the part, when they are not those of the part's own pack: an extension imported from MakeCode. The part then brings no blocks of its own."
           }
         }
       }
@@ -103,6 +108,24 @@
             "type": "array",
             "description": "Points [x, y] the wire is pinned to on its way, in order, in pin pitches: where the user dragged it.",
             "items": { "$ref": "#/$defs/point" }
+          }
+        }
+      }
+    },
+    "seats": {
+      "type": "array",
+      "description": "Parts with their legs in the holes of another part (a breadboard, whose header says holes: true). Each leg is joined to the hole it is in, as if by a wire. The place saved for the part is replaced by the one its first pin's hole gives it whenever the diagram is drawn; its rotation and flip are its own. A part sits in one part at most, and a part with holes sits in none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part", "into", "hole"],
+        "properties": {
+          "part": { "$ref": "#/$defs/instanceId", "description": "The instance whose legs are in the holes." },
+          "into": { "$ref": "#/$defs/instanceId", "description": "The instance with the holes." },
+          "hole": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_+.-]+$",
+            "description": "The hole the part's first pin (of its first header) is in."
           }
         }
       }

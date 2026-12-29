@@ -628,6 +628,8 @@ export interface BoardBlock {
   disableMonitor?: boolean
   /** Free-form note kept with the block (legacy quirks, for instance). */
   notes?: string
+  /** Features it needs beyond its pack's: on a board without one it is not in the palette and blocks an upload. */
+  requires?: string[]
   /** Pin-plan role of the block (enable blocks, blocks needing a sound output). */
   engine?: BoardBlockEngine
   python: BoardBlockPython
@@ -718,6 +720,8 @@ export interface PartLink {
   pins?: Record<string, string>
   /** Arguments of `pins` that may be `None`: the part's pin is wired to the part's supply then, or it has no such pin. */
   supply?: string[]
+  /** The part's pins that are wired to ground with it: one that chooses how the part works, as an I2S microphone's L/R. */
+  ground?: string[]
 }
 
 /** A `blocks.json` as written (may reference shared block sets). */
@@ -784,7 +788,7 @@ export interface BoardApi {
 }
 
 /** The buses a pack peripheral can sit on. */
-export type PackBus = 'i2c' | 'onewire' | 'gpio' | 'spi' | 'uart'
+export type PackBus = 'i2c' | 'onewire' | 'gpio' | 'spi' | 'uart' | 'i2s'
 
 export interface PackIdRegister {
   reg: number | string
@@ -850,6 +854,11 @@ export interface BlockPack {
   driver?: string
   /** `blocks.json` location, relative to `pack.json` unless absolute. */
   blocks: string
+  /**
+   * Part ids its blocks are for besides the parts that name this pack (`part.pack`): a motor driver has two motors, so
+   * no setup block belongs to it alone.
+   */
+  parts?: string[]
   /** Version 2: engines the pack adds (a sound output the Sound blocks can be routed to). */
   provides?: PackProvides
   /**

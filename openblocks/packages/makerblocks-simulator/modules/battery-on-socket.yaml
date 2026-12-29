@@ -1,0 +1,5 @@
+# A lithium cell on a board's battery socket, measured through two resistors: a third of its voltage. It is not drawn.
+module: 1
+size: [1, 1, 1]
+shape: []
+behaviour: { is: battery, volts: 3.9, between: [3, 4.2], divider: 3 }

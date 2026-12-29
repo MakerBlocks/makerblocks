@@ -1,0 +1,41 @@
+# A yellow TT gear motor, 1:48; its shaft comes out on both sides: 70 x 22.5 x 19 mm. About 200 turns a minute and 0.8 kgf cm at
+# 6 V, from its sellers' tables; not measured.
+module: 1
+size: [70, 22.5, 23]
+shape:
+  - { box: [37, 22.5, 19], at: [-16.5, 11.25, 0], color: '#f5b700' }
+  - { cylinder: [20, 28], at: [16, 11.25, 0], axis: [1, 0, 0], color: '#c4ccd6' }
+  - { box: [4, 6, 6], at: [32, 11.25, 0], color: '#f4f6f9' }
+look:
+  - { box: [37, 22.5, 19], at: [-16.5, 11.25, 0], round: 1.2, color: '#c98f06', finish: satin }
+  - { box: [37.1, 22.6, 0.3], at: [-16.5, 11.25, 0], color: '#8d6404' }
+  - { box: [5, 8, 5], at: [-36.4, 11.25, 0], round: 0.6, color: '#c98f06', finish: satin }
+  - { cylinder: [3.4, 19.2], at: [-32.5, 3, 0], axis: [0, 0, -1], color: '#5c5f64', finish: metal }
+  - { cylinder: [3.4, 19.2], at: [-32.5, 19.5, 0], axis: [0, 0, -1], color: '#5c5f64', finish: metal }
+  - { cylinder: [3.4, 19.2], at: [-4, 3, 0], axis: [0, 0, -1], color: '#5c5f64', finish: metal }
+  - { cylinder: [3.4, 19.2], at: [-4, 19.5, 0], axis: [0, 0, -1], color: '#5c5f64', finish: metal }
+  - { cylinder: [2.9, 19.12], at: [-12.6, 3, 0], axis: [0, 0, -1], color: '#2a1f05' }
+  - { cylinder: [2.9, 19.12], at: [-12.6, 3, 0], axis: [0, 0, -1], color: '#2a1f05' }
+  - { cylinder: [2.9, 19.12], at: [-12.6, 19.5, 0], axis: [0, 0, -1], color: '#2a1f05' }
+  - { cylinder: [8, 20.6], at: [-24, 11.25, 0], axis: [0, 0, -1], color: '#c98f06', finish: satin }
+  - { box: [20, 20, 15], at: [12, 11.25, 0], round: 3.5, color: '#a9acb0', finish: metal }
+  - { box: [4, 20, 15], at: [23.6, 11.25, 0], round: 3, color: '#dfe2e4', finish: satin }
+  - { cylinder: [6, 2], at: [26.4, 11.25, 0], axis: [1, 0, 0], color: '#dfe2e4' }
+  - { box: [2.4, 3, 0.5], at: [26.2, 11.25, -6.4], color: '#a8622a', finish: metal, count: 2, step: [0, 0, 12.8] }
+  - { box: [3, 2, 20.2], at: [4, 11.25, 0], round: 0.4, color: '#d5d8db', finish: satin }
+  - { box: [1.2, 22.9, 17], at: [3.4, 11.25, 0], color: '#d5d8db', finish: satin }
+spots:
+  top: { kind: anchor, at: [-24, 22.5, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 3 }
+  bottom: { kind: anchor, at: [-24, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 3 }
+  spindle:
+    kind: spindle
+    at: [-24, 11.25, 11.5]
+    axis: [0, 0, 1]
+    arm: [{ cylinder: [5.4, 2], at: [0, 0, -1], axis: [0, 0, 1], color: '#f4f6f9' }]
+  end:
+    kind: spindle
+    at: [-24, 11.25, -11.5]
+    axis: [0, 0, -1]
+    endOf: spindle
+    arm: [{ cylinder: [5.4, 2], at: [0, 0, -1], axis: [0, 0, 1], color: '#f4f6f9' }]
+behaviour: { is: motor, pins: { M1: M1, M2: M2 }, volts: 6, speed: 1200, torque: 0.8, friction: 0.12 }

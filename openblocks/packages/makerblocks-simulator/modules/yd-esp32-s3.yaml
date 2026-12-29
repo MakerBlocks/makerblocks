@@ -1,0 +1,104 @@
+# VCC-GND's YD-ESP32-S3, its USB-C sockets to the front (z) and its antenna to the back: a colour LED and the BOOT button on the board.
+# RST is only drawn, and so are the ends of the pins; the board lies flat.
+# Sizes from a photo, with the pins' pitch of 2.54 mm, to about half a millimetre.
+module: 1
+size: [27.7, 5.2, 63.9]
+shape:
+  - { box: [27.7, 1.6, 56.7], at: [0, 0.8, 2.5], color: '#101114' }
+  - { box: [18, 0.8, 25.5], at: [0, 2, -19.2], color: '#121417' }
+  - { box: [16, 2.3, 17.9], at: [0, 3.55, -16.45], color: '#a39e94' }
+  - { box: [8.94, 3.2, 7.35], at: [5.95, 3.25, 28.27], color: '#aeb1b5' }
+  - { box: [8.94, 3.2, 7.35], at: [-5.95, 3.25, 28.27], color: '#aeb1b5' }
+  - { box: [2.2, 0.9, 55.88], at: [-12.7, 2.05, 2.62], color: '#a9acaf' }
+  - { box: [2.2, 0.9, 55.88], at: [12.7, 2.05, 2.62], color: '#a9acaf' }
+look:
+  - { plate: [27.7, 1.6, 56.7], at: [0, 0.8, 2.5], corner: 0.6, color: '#101114', finish: satin }
+  - { use: esp32-s3-wroom-1, at: [0, 1.6, -19.2] }
+  - { print: 'N16R8', height: 0.95, at: [3.6, 4.72, -8.65], color: '#6b675f' }
+  - { use: usb-c, at: [5.95, 1.6, 31.95] }
+  - { use: usb-c, at: [-5.95, 1.6, 31.95] }
+  # the pins and their names
+  - { use: pin-soldered, at: [-12.7, 1.6, -24.05], count: 22, step: [0, 0, 2.54] }
+  - { use: pin-soldered, at: [12.7, 1.6, -24.05], count: 22, step: [0, 0, 2.54] }
+  - {
+      print:
+        [
+          '3V3',
+          '3V3',
+          'RST',
+          '4',
+          '5',
+          '6',
+          '7',
+          '15',
+          '16',
+          '17',
+          '18',
+          '8',
+          '3',
+          '46',
+          '9',
+          '10',
+          '11',
+          '12',
+          '13',
+          '14',
+          '5V',
+          'GND',
+        ],
+      height: 0.8,
+      at: [-11.2, 1.62, -24.05],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  - {
+      print:
+        [
+          'GND',
+          'TX',
+          'RX',
+          '1',
+          '2',
+          '42',
+          '41',
+          '40',
+          '39',
+          '38',
+          '37',
+          '36',
+          '35',
+          '0',
+          '45',
+          '48',
+          '47',
+          '21',
+          '20',
+          '19',
+          'GND',
+          'GND',
+        ],
+      height: 0.8,
+      at: [11.2, 1.62, -24.05],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  # the regulator, the chip of the COM socket, and what is around them
+  - { use: sot-223, at: [-4.9, 1.6, 2.75], yaw: -90 }
+  - { use: capacitor-1206, at: [-4.9, 1.6, -2.45] }
+  - { use: capacitor-1206, at: [-4.9, 1.6, 8.05] }
+  - { use: sot-23, at: [7.4, 1.6, 7.45] }
+  - { use: sot-23, at: [3, 1.6, 7.45] }
+  - { use: qfn-3x3, at: [7.4, 1.6, 17.15] }
+  - { use: led-0603, at: [8.4, 1.6, 11.15], count: 3, step: [-2.7, 0, 0] }
+  - { use: diode-sod-123, at: [-2.9, 1.6, 18.55], yaw: 90, count: 3, step: [-2.65, 0, 0] }
+  - { use: resistor-0402, at: [4, 1.6, 18.55], yaw: 90, count: 5, step: [-1.1, 0, 0] }
+  - { print: 'RST', height: 1.1, at: [9.2, 1.62, -2.25], yaw: -90, color: '#e8e8e8' }
+  - { print: 'BOOT', height: 0.9, at: [8.6, 1.62, 3.05], yaw: -90, color: '#e8e8e8' }
+  - { print: 'RGB', height: 0.95, at: [-0.6, 1.62, 10.35], color: '#e8e8e8' }
+  # RST, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [4.9, 1.6, -2.25] }
+modules:
+  led: { use: rgb-led, name: RGB LED, at: [-5.1, 1.6, 13.05], connect: { DIN: 48 } }
+  boot: { use: tact-button, name: BOOT, at: [4.9, 1.6, 3.05], connect: { A: 0, B: gnd } }

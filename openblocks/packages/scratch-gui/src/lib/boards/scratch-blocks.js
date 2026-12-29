@@ -45,7 +45,7 @@ const defineScratchBlockDefinitions = (ScratchBlocks, definitions, jsonOf = (typ
 /**
  * Define a board's or a pack's hats and shadows on a ScratchBlocks instance. A hat is worded when it is made, in
  * the language the VM has then (`vm.setTextPack`; a pack's own translations first), so the palette and the
- * workspace follow a change of language.
+ * workspace follow a change of language. Hovering it says what the check of the board found, as for the other blocks.
  * @param {object} ScratchBlocks - scratch-blocks module
  * @param {object} blocks - the board's or the pack's block catalogue
  * @param {object} [vm] - the VM, for the language
@@ -63,7 +63,11 @@ const defineBoardScratchBlocks = (ScratchBlocks, blocks, vm, pack) => {
         }
         return worded.get(say).get(type) || json;
     };
-    return defineScratchBlockDefinitions(ScratchBlocks, toScratchBlockDefinitions(blocks), jsonOf);
+    const checker = vm && vm.runtime.capabilities;
+    const hats = new Set(checker ? (blocks.hats || []).map(({opcode}) => opcode) : []);
+    const withTooltip = (type, json) => (hats.has(type) ?
+        Object.assign({}, jsonOf(type, json), {tooltip: () => checker.tooltipFor(type)}) : jsonOf(type, json));
+    return defineScratchBlockDefinitions(ScratchBlocks, toScratchBlockDefinitions(blocks), withTooltip);
 };
 
 /**

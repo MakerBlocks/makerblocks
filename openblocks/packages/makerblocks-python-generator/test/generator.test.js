@@ -152,6 +152,24 @@ describe('control', () => {
     )
   })
 
+  test('wait-until and repeat-until negate the whole condition', () => {
+    const pressed = (key) =>
+      `<block type="makerblocks_sensor_buttonIsPressed"><field name="KEY">${key}</field></block>`
+    const cond = (type) =>
+      `<value name="CONDITION"><block type="${type}"><value name="OPERAND1">${pressed('a')}</value>` +
+      `<value name="OPERAND2">${pressed('b')}</value></block></value>`
+    const program = xml(
+      begin(
+        `<block type="control_wait_until">${cond('operator_or')}<next>` +
+          `<block type="control_repeat_until">${cond('operator_and')}<statement name="SUBSTACK"><block type="makerblocks_display_setLED"><field name="STATE">0</field></block></statement>` +
+          `</block></next></block>`,
+      ),
+    )
+    const code = generate(createPythonGenerator(), program)
+    expect(code).toMatch(/while not \(get_button\(\d, 'pressed'\) or get_button\(\d, 'pressed'\)\):/)
+    expect(code).toMatch(/while not \(get_button\(\d, 'pressed'\) and get_button\(\d, 'pressed'\)\):/)
+  })
+
   test('empty repeat / if-else branches emit pass', () => {
     const program = xml(
       begin(

@@ -1,0 +1,4 @@
+# A small blue trimmer with its screw on top (3362P): 6.6 x 7 x 4.9 mm (data sheet).
+look: 1
+parts:
+  - { box: [6.6, 4.9, 7], at: [0, 2.45, 0], round: 0.25, color: '#1f5fb8', finish: satin }

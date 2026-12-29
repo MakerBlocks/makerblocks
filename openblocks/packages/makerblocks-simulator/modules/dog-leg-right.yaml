@@ -1,0 +1,21 @@
+# A leg on the right side of the SpotPear AI Dog, turned by the servo behind it: 180 degrees is the foot forward, 90 straight down.
+# Its measures are those of dog-leg-left.yaml.
+# The grip of the toe, a hard rubber or plastic, is estimated.
+module: 1
+seen: right
+size: [6, 20, 10]
+shape:
+  - { box: [1.5, 5, 5], at: [-0.75, 0, 0], color: '#2b2f3a' }
+spots:
+  hip:
+    kind: spindle
+    at: [-1.5, 0, 0]
+    axis: [-1, 0, 0]
+    arm:
+      - { box: [10, 5, 4], at: [0, 0, 2], color: '#2456c8' }
+      - { box: [7, 2.5, 4], at: [0, 3.75, 2], color: '#2456c8' }
+      - { box: [8.6, 3, 4], at: [0, -4, 2], color: '#2456c8' }
+      - { box: [6.8, 3, 4], at: [0, -7, 2], color: '#2456c8' }
+      - { box: [5, 3.5, 4], at: [0, -10.25, 2], color: '#2456c8' }
+      - { sphere: 3, at: [0, -13.5, 2], color: '#1c1c1c', grip: 0.6 }
+behaviour: { is: servo, pins: { SIG: SIG }, pulse: [500, 2500], range: 180, speed: 600 }

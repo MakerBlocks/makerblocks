@@ -4,6 +4,8 @@
 #   arm     the ARM back end (Cortex-M4 objects for the micro:bit), from YoWASP's LLVM fork
 #   xtensa  the Xtensa back end (ESP32-S3 objects, windowed ABI), from Espressif's LLVM fork
 #   riscv   the RISC-V back end (ESP32-C3 objects, rv32imc/ilp32), from YoWASP's LLVM fork
+#   wasm    the WebAssembly back end (for the simulator), from YoWASP's LLVM fork, with LLVM's linker for it in the
+#           same program: called as `clang`, `clang++` or `wasm-ld`
 # One back end per file keeps the browser's download small.
 #
 # @yowasp/clang on npm only has the WebAssembly back end (`clang --print-targets` lists wasm32
@@ -18,7 +20,7 @@
 # nothing from Espressif's fork (its RISC-V changes are for the ESP32-P4's vector extension), so
 # the RISC-V build takes the same source as the ARM one.
 #
-# Usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv]
+# Usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv|wasm]
 # Output: WORK_DIR/out/clang.wasm and WORK_DIR/out/clang-resource-headers/ (clang's own headers).
 # Use a separate WORK_DIR per back end.
 # Needs: git, curl, patch, cmake (3.28 or later), ninja, a host C++ compiler; about 4 GB of disk and
@@ -26,9 +28,12 @@
 set -eu
 HERE=$(dirname "$(realpath "$0")")
 
-WORK=$(realpath "${1:?usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv]}")
+WORK=$(realpath "${1:?usage: build.sh WORK_DIR [JOBS] [arm|xtensa|riscv|wasm]}")
 JOBS=${2:-$(nproc)}
 ARCH=${3:-arm}
+PROJECTS=clang
+PROGRAM=clang
+DRIVER=OFF
 case "$ARCH" in
 arm)
   LLVM_REPO=https://github.com/YoWASP/llvm-project.git
@@ -48,6 +53,19 @@ riscv)
   DEFAULT_TRIPLE=riscv32-unknown-elf
   PATCHES=
   ;;
+wasm)
+  LLVM_REPO=https://github.com/YoWASP/llvm-project.git
+  # The same commit as the ARM build: LLVM 22.1.0.
+  LLVM_COMMIT=97196c8eeb1d495fa43bb8af2fb26af5ef5b89fb
+  TARGETS=WebAssembly
+  EXPERIMENTAL_TARGETS=
+  DEFAULT_TRIPLE=wasm32-unknown-wasip1
+  PATCHES=lld-wasm-only.patch
+  # clang and lld share most of their code: LLVM's one program for all its tools, made of these two.
+  PROJECTS="clang;lld"
+  PROGRAM=llvm
+  DRIVER=ON
+  ;;
 xtensa)
   LLVM_REPO=https://github.com/espressif/llvm-project.git
   # Espressif's release esp-22.1.4_20260825: LLVM 22.1.4.
@@ -59,7 +77,7 @@ xtensa)
   PATCHES=llvm-wasi-yowasp.patch
   ;;
 *)
-  echo "build.sh: unknown back end $ARCH (arm, xtensa or riscv)" >&2
+  echo "build.sh: unknown back end $ARCH (arm, xtensa, riscv or wasm)" >&2
   exit 1
   ;;
 esac
@@ -131,15 +149,16 @@ cmake -G Ninja -B build -S llvm-src/llvm \
   -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_DOCS=OFF \
   -DLLVM_TARGETS_TO_BUILD="$TARGETS" -DLLVM_EXPERIMENTAL_TARGETS_TO_BUILD="$EXPERIMENTAL_TARGETS" \
   -DLLVM_DEFAULT_TARGET_TRIPLE=$DEFAULT_TRIPLE \
-  -DLLVM_ENABLE_PROJECTS=clang \
+  -DLLVM_ENABLE_PROJECTS="$PROJECTS" \
+  -DLLVM_TOOL_LLVM_DRIVER_BUILD=$DRIVER -DLLVM_DISTRIBUTION_COMPONENTS="$([ $DRIVER = OFF ] || echo "$PROJECTS")" \
   -DCLANG_ENABLE_ARCMT=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF -DCLANG_ENABLE_OBJC_REWRITER=OFF \
   -DCLANG_INCLUDE_TESTS=OFF -DCLANG_BUILD_TOOLS=OFF -DCLANG_BUILD_EXAMPLES=OFF -DCLANG_INCLUDE_DOCS=OFF \
   -DCLANG_PLUGIN_SUPPORT=OFF \
   -DCLANG_RESOURCE_DIR=/clang
-ninja -C build -j "$JOBS" clang clang-resource-headers
+ninja -C build -j "$JOBS" "$([ $DRIVER = OFF ] && echo clang || echo llvm-driver)" clang-resource-headers
 
 mkdir -p out
-cp build/bin/clang out/clang.wasm
+cp "build/bin/$PROGRAM" out/clang.wasm
 rm -rf out/clang-resource-headers
 cp -r build/lib/clang/*/include out/clang-resource-headers 2>/dev/null || cp -r build/clang/include out/clang-resource-headers
 ls -l out/clang.wasm

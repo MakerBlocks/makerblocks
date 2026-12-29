@@ -1,0 +1,16 @@
+# An open box for electronics, 88 by 56 mm inside.
+module: 1
+size: [92, 30, 60]
+shape:
+  - { box: [92, 2, 60], at: [0, 1, 0], color: '#c4ccd6' }
+  - { box: [92, 28, 2], at: [0, 16, -29], color: '#c4ccd6' }
+  - { box: [92, 28, 2], at: [0, 16, 29], color: '#c4ccd6' }
+  - { box: [2, 28, 56], at: [-45, 16, 0], color: '#c4ccd6' }
+  - { box: [2, 28, 56], at: [45, 16, 0], color: '#c4ccd6' }
+spots:
+  bottom: { kind: anchor, at: [-32, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 9 }
+  floor: { kind: anchor, at: [-32, 2, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 9 }
+  front: { kind: anchor, at: [-32, 16, 30], axis: [0, 0, 1], step: [8, 0, 0], count: 9 }
+  back: { kind: anchor, at: [-32, 16, -30], axis: [0, 0, -1], step: [8, 0, 0], count: 9 }
+  left: { kind: anchor, at: [-46, 16, -16], axis: [-1, 0, 0], step: [0, 0, 8], count: 5 }
+  right: { kind: anchor, at: [46, 16, -16], axis: [1, 0, 0], step: [0, 0, 8], count: 5 }

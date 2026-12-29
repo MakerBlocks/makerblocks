@@ -1,0 +1,209 @@
+{
+  "categories": [
+    {
+      "id": "dcmotor",
+      "name": "DC motors",
+      "color1": "#CF63CF",
+      "color2": "#C94FC9",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up motor [N] on pins [A] [B]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "A": {
+              "type": "string",
+              "menu": "pins",
+              "default": "5"
+            },
+            "B": {
+              "type": "string",
+              "menu": "pins",
+              "default": "10"
+            }
+          },
+          "python": {
+            "code": "dcmotor.setup(${N:field}, ${A:field}, ${B:field})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        {
+          "opcode": "otherWay",
+          "blockType": "command",
+          "text": "motor [N] turns the other way round",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "2"
+            }
+          },
+          "python": {
+            "code": "dcmotor.other_way(${N:field})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        "---",
+        {
+          "opcode": "turn",
+          "blockType": "command",
+          "text": "motor [N] turn at [SPEED] %",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "dcmotor.turn(${N:field}, ${SPEED=50})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        {
+          "opcode": "stop",
+          "blockType": "command",
+          "text": "motor [N] stop: [HOW]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "HOW": {
+              "type": "string",
+              "menu": "stops",
+              "default": "brake"
+            }
+          },
+          "python": {
+            "code": "dcmotor.stop(${N:field}, ${HOW:item})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        "---",
+        {
+          "opcode": "drive",
+          "blockType": "command",
+          "text": "drive: left [LEFT] % right [RIGHT] %",
+          "arguments": {
+            "LEFT": {
+              "type": "number",
+              "default": "50"
+            },
+            "RIGHT": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "dcmotor.drive(${LEFT=50}, ${RIGHT=50})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        {
+          "opcode": "steer",
+          "blockType": "command",
+          "text": "drive [DIRECTION] at [SPEED] %",
+          "arguments": {
+            "DIRECTION": {
+              "type": "string",
+              "menu": "directions",
+              "default": "forward"
+            },
+            "SPEED": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "dcmotor.steer(${DIRECTION:item}, ${SPEED=50})\n",
+            "imports": ["import dcmotor"]
+          }
+        },
+        {
+          "opcode": "stopDriving",
+          "blockType": "command",
+          "text": "stop driving",
+          "python": {
+            "code": "dcmotor.stop_driving()\n",
+            "imports": ["import dcmotor"]
+          }
+        }
+      ],
+      "menus": {
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins"
+        },
+        "stops": {
+          "items": [
+            {
+              "text": "brake",
+              "value": "brake",
+              "python": "'brake'"
+            },
+            {
+              "text": "roll out",
+              "value": "coast",
+              "python": "'coast'"
+            }
+          ]
+        },
+        "directions": {
+          "items": [
+            {
+              "text": "forward",
+              "value": "forward",
+              "python": "'forward'"
+            },
+            {
+              "text": "backward",
+              "value": "backward",
+              "python": "'backward'"
+            },
+            {
+              "text": "left",
+              "value": "left",
+              "python": "'left'"
+            },
+            {
+              "text": "right",
+              "value": "right",
+              "python": "'right'"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "categories": [
+    {
+      "id": "mic",
+      "name": "Microphone",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up microphone SD [SD] SCK [SCK] WS [WS]",
+          "arguments": {
+            "SD": {
+              "type": "string",
+              "menu": "pins",
+              "default": "6"
+            },
+            "SCK": {
+              "type": "string",
+              "menu": "pins",
+              "default": "5"
+            },
+            "WS": {
+              "type": "string",
+              "menu": "pins",
+              "default": "4"
+            }
+          },
+          "python": {
+            "code": "i2s_mic.setup(${SD:field}, ${SCK:field}, ${WS:field})\n",
+            "imports": ["import i2s_mic"]
+          }
+        },
+        "---",
+        {
+          "opcode": "loudness",
+          "blockType": "reporter",
+          "text": "microphone loudness",
+          "python": {
+            "code": "i2s_mic.loudness()",
+            "imports": ["import i2s_mic"]
+          }
+        },
+        {
+          "opcode": "isLouder",
+          "blockType": "boolean",
+          "text": "microphone louder than [LEVEL]?",
+          "arguments": {
+            "LEVEL": {
+              "type": "number",
+              "default": "50"
+            }
+          },
+          "python": {
+            "code": "i2s_mic.is_louder(${LEVEL=50})",
+            "imports": ["import i2s_mic"]
+          }
+        },
+        {
+          "opcode": "clap",
+          "blockType": "boolean",
+          "text": "clap heard?",
+          "python": {
+            "code": "i2s_mic.clap()",
+            "imports": ["import i2s_mic"]
+          }
+        },
+        "---",
+        {
+          "opcode": "record",
+          "blockType": "command",
+          "text": "record [SECONDS] seconds",
+          "arguments": {
+            "SECONDS": {
+              "type": "number",
+              "default": "2"
+            }
+          },
+          "python": {
+            "code": "i2s_mic.record(${SECONDS=2})\n",
+            "imports": ["import i2s_mic"]
+          }
+        },
+        {
+          "opcode": "play",
+          "blockType": "command",
+          "text": "play recording until done",
+          "engine": {
+            "needs": "sampled-audio"
+          },
+          "python": {
+            "code": "i2s_mic.play()\n",
+            "imports": ["import i2s_mic"]
+          }
+        }
+      ],
+      "menus": {
+        "pins": {
+          "source": "pins:digital"
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "mic",
+      "setup": "setup",
+      "part": "inmp441",
+      "pins": {
+        "SD": "SD",
+        "SCK": "SCK",
+        "WS": "WS"
+      },
+      "ground": ["LR"]
+    }
+  ]
+}

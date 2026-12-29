@@ -3,6 +3,7 @@ import {fireEvent} from '@testing-library/react';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import AddPackModal from '../../../src/components/pack-library/add-pack-modal.jsx';
+import MakeCodeReport from '../../../src/components/pack-library/makecode-report.jsx';
 import PackLibraryItem from '../../../src/components/pack-library/pack-library-item.jsx';
 
 const report = {
@@ -172,6 +173,24 @@ describe('the C++ part of the report', () => {
         expect(log.querySelector('pre').textContent).toContain('expected \';\'\n1 error');
     });
 
+    test('the simulation: nothing against it, blocks with a doubt, or why the C++ was not built for it', () => {
+        const said = simulated => {
+            const {container, unmount} = renderWithIntl(<MakeCodeReport
+                report={report}
+                simulated={{error: null, code: null, log: '', doubts: [], ...simulated}}
+            />);
+            const {textContent} = container.querySelector('[data-section="simulated"]');
+            unmount();
+            return textContent;
+        };
+        expect(said({isBuilt: true})).toContain('nothing is known that keeps its blocks from working');
+        const doubted = said({isBuilt: true, doubts: [{names: ['spawn', 'shut'], sentence: 'May not work.'}], log: 'error: x'});
+        expect(doubted).toContain('spawn, shut – May not work.');
+        expect(doubted).toContain('error: x');
+        expect(said({isBuilt: false, code: 'missing', error: 'x'})).toContain('this site does not have the compiler');
+        expect(said({isBuilt: false, error: 'offline.'})).toContain('not built for the Simulation tab: offline.');
+    });
+
     test('a failed build: no compiler on the site, or the reason', () => {
         const modules = [];
         expect(render({state: 'failed', code: 'missing', error: 'x', modules}).textContent)
@@ -255,5 +274,24 @@ describe('PackLibraryItem', () => {
         expect(badge.getAttribute('title')).toContain('Nobody has checked');
         const plain = renderWithIntl(<PackLibraryItem {...props} />);
         expect(plain.container.querySelector('[data-pack-draft]')).toBeNull();
+    });
+
+    test('an added draft offers to choose its part, without selecting the card', () => {
+        const onChoosePart = jest.fn();
+        const onSelect = jest.fn();
+        const card = more => renderWithIntl(<PackLibraryItem
+            added
+            id="makecode-pxt-pybit"
+            name="pxt-pybit"
+            onChoosePart={onChoosePart}
+            onSelect={onSelect}
+            {...more}
+        />).container.querySelector('[data-choose-part]');
+        fireEvent.click(card({draft: true}));
+        expect(onChoosePart).toHaveBeenCalledWith('makecode-pxt-pybit');
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(card({draft: false})).toBeNull();
+        expect(card({draft: true, added: false})).toBeNull();
+        expect(card({draft: true, onChoosePart: null})).toBeNull();
     });
 });

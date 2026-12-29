@@ -1,0 +1,5 @@
+# A clock crystal in a can of 3 x 8 mm, lying along y of its own, its legs to the front.
+look: 1
+parts:
+  - { cylinder: [3, 8], at: [0, 1.5, -1], axis: [0, 0, -1], round: 0.3, color: '#b0b3b7', finish: metal }
+  - { box: [0.35, 0.3, 2.6], at: [-0.6, 0.25, 4.2], color: '#b0b3b7', finish: metal, count: 2, step: [1.2, 0, 0] }

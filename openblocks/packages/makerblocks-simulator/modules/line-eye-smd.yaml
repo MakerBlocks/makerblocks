@@ -1,0 +1,12 @@
+# A small reflective light sensor (ITR8307 kind) with its comparator, on the underside of a car: DO is high over a light floor. How far it sees is estimated for a car whose board is 20 mm high.
+module: 1
+size: [5.4, 1.7, 3.6]
+shape:
+  - { box: [3.4, 1.7, 3.6], at: [0, 0.85, 0], color: '#1c1d21' }
+look:
+  - { box: [3.4, 1.7, 3.6], at: [0, 0.85, 0], round: 0.15, color: '#1c1d21', finish: satin }
+  - { box: [5.4, 0.2, 0.5], at: [0, 0.3, -1], color: '#b0b3b7', finish: metal, count: 2, step: [0, 0, 2] }
+  - { box: [2.1, 0.06, 1.1], at: [0, 1.71, -0.8], color: '#3b3440', finish: gloss, count: 2, step: [0, 0, 1.6] }
+spots:
+  eye: { kind: eye, at: [0, 1.7, 0], axis: [0, 1, 0] }
+behaviour: { is: line-sensor, pins: { V+: V+, GND: GND, DO: DO }, most: 40, best: [4, 24], isHighOnLight: true }

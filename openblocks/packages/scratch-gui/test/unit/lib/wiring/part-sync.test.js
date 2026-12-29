@@ -350,6 +350,83 @@ describe('the other packs with a setup block', () => {
     });
 });
 
+describe('a part with a pin that chooses how it works: the I2S microphone', () => {
+    test('its block places it wired, L/R to ground too; a wire to another pin changes the block', () => {
+        const s3 = getBundledBoard('esp32-s3-devkitc-1');
+        const pack = getBundledPack('drv-inmp441');
+        const [mic] = linksOf([{id: pack.id, blocks: pack.blocks}], s3.manifest.deviceId);
+        const empty = {version: 1, parts: [{id: 'board', part: s3.id, name: 'S3', x: 0, y: 0}], wires: []};
+        const on = {catalogue: bundledPartsFor(s3.manifest), manifest: s3.manifest, enabledI2c: {}, graveyard: new Map()};
+        const block = {id: 'm1', link: mic, active: true, values: {SD: '6', SCK: '5', WS: '4'}};
+        const next = diagramForBlocks(empty, on, new Map(), [block]);
+        const {id, part} = next.parts.find(p => p.block === 'm1');
+        expect(part).toBe('inmp441');
+        const wires = wiresOf(next, id);
+        expect(wires).toHaveLength(6);
+        ['3V3 VDD', 'GND GND', 'GND LR', 'IO6 SD', 'IO5 SCK', 'IO4 WS'].forEach(pair => {
+            const [pad, pin] = pair.split(' ');
+            expect(wires).toContain(`board:${pad} ${id}:${pin}`);
+        });
+        const moved = Object.assign({}, next, {wires: next.wires.map(w => JSON.parse(
+            JSON.stringify(w).replace('board:IO6', 'board:IO7')))});
+        expect(blockChangesForDiagram(next, moved, on, [mic], [block]))
+            .toEqual([{type: 'set', block: 'm1', values: {SD: '7'}}]);
+    });
+});
+
+describe('the distance sensor and the colour sensor', () => {
+    const s3 = getBundledBoard('esp32-s3-devkitc-1');
+    const linkOf = id => linksOf([{id, blocks: getBundledPack(id).blocks}], s3.manifest.deviceId)[0];
+    const on = {catalogue: bundledPartsFor(s3.manifest), manifest: s3.manifest, enabledI2c: {}, graveyard: new Map()};
+    const dev = {id: 'board', part: s3.id, name: 'S3', x: 0, y: 0};
+    const sonar = linkOf('drv-hcsr04');
+
+    test('a distance sensor block places the 3.3 V sensor, wired; its number and pins follow each other', () => {
+        const block = {id: 's2', link: sonar, active: true, values: {N: '2', TRIG: '1', ECHO: '4'}};
+        const next = diagramForBlocks({version: 1, parts: [dev], wires: []}, on, new Map(), [block]);
+        const {id, part, config} = next.parts.find(p => p.block === 's2');
+        expect(part).toBe('hc-sr04');
+        expect(config).toEqual({sensor: 2});
+        expect(wiresOf(next, id).sort()).toEqual([
+            `board:3V3 ${id}:VCC`, `board:GND ${id}:GND`, `board:IO1 ${id}:TRIG`, `board:IO4 ${id}:ECHO`
+        ].sort());
+        const moved = Object.assign({}, next, {wires: next.wires.map(w => JSON.parse(
+            JSON.stringify(w).replace('board:IO4', 'board:IO7')))});
+        expect(blockChangesForDiagram(next, moved, on, [sonar], [block]))
+            .toEqual([{type: 'set', block: 's2', values: {ECHO: '7'}}]);
+    });
+
+    test('the 5 V sensor placed on the diagram gets the same block, and keeps its divider while it is not touched', () => {
+        const classic = {id: 'far', part: 'hc-sr04-5v', name: 'Far', x: 0, y: 0};
+        const wires = [['board:5V', 'far:VCC'], ['board:GND', 'far:GND'], ['board:IO1', 'far:TRIG'], ['far:ECHO', 'r:A'],
+            ['r:B', 'board:IO4']].map(([from, to], i) => ({id: `w${i}`, from, to}));
+        const empty = {version: 1, parts: [dev], wires: []};
+        const wired = {version: 1, parts: [dev, classic, {id: 'r', part: 'resistor', name: 'R', x: 9, y: 9}], wires};
+        const created = blockChangesForDiagram(empty, wired, on, [sonar], []).filter(c => c.type === 'create');
+        expect(created).toMatchObject([{instance: 'far', values: {N: '1', TRIG: '1'}}]);
+        const linked = Object.assign({}, wired, {
+            parts: wired.parts.map(p => (p.id === 'far' ? Object.assign({}, p, {block: 's1'}) : p))
+        });
+        const values = {N: '1', TRIG: '1', ECHO: '4'};
+        const block = {id: 's1', link: sonar, active: true, values: Object.assign({}, values, {TRIG: '2'})};
+        const next = diagramForBlocks(linked, on, new Map([['s1', values]]), [block]);
+        expect(wiresOf(next, 'far')).toContain('board:IO2 far:TRIG');
+        expect(next.wires.filter(w => `${w.from} ${w.to}`.includes('far:ECHO'))).toHaveLength(1);
+    });
+
+    test('a colour sensor or VL53L0X block places its sensor on the board\'s I2C bus', () => {
+        for (const [pack, sensor] of [['drv-tcs34725', 'tcs34725'], ['drv-vl53l0x', 'vl53l0x']]) {
+            const next = diagramForBlocks({version: 1, parts: [dev], wires: []}, on, new Map(),
+                [{id: 'c1', link: linkOf(pack), active: true, values: {ENGINE: '1'}}]);
+            const {id, part} = next.parts.find(p => p.block === 'c1');
+            expect(part).toBe(sensor);
+            expect(wiresOf(next, id).sort()).toEqual([
+                `board:3V3 ${id}:VIN`, `board:GND ${id}:GND`, `board:IO8 ${id}:SDA`, `board:IO9 ${id}:SCL`
+            ].sort());
+        }
+    });
+});
+
 describe('an SPI part: the e-Paper Driver HAT', () => {
     const s3 = getBundledBoard('esp32-s3-devkitc-1');
     const pack = getBundledPack('drv-epaper');

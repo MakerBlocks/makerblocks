@@ -1,0 +1,16 @@
+# An HC-SR501 motion sensor, its dome up, 0 is the lower side of its board: 32.5 x 24 mm; the places of its parts from photos.
+look: 1
+parts:
+  - {
+      plate: [32.5, 1.6, 24],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#1c5c38',
+      finish: satin,
+      holes: [[-14.4, 0, 2], [14.4, 0, 2]],
+    }
+  - { box: [23, 3.4, 23], at: [0, 3.3, 0], round: 0.6, color: '#dfe3e6', finish: satin }
+  - { cylinder: [22.6, 4], at: [0, 6.8, 0], round: 0.3, color: '#e3e7ea', finish: gloss }
+  - { sphere: 22.6, at: [0, 8.8, 0], color: '#e3e7ea', finish: gloss }
+  - { use: pin-soldered, at: [-14.9, 1.6, -10.6], count: 2, step: [0, 0, 1.8] }
+  - { use: pin-soldered, at: [14.9, 1.6, 5], count: 3, step: [0, 0, 2.54] }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Distance sensor</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="24" y="48" width="134" height="80" rx="8" fill="#1f5fa8"/>
+  <circle cx="57" cy="88" r="27" fill="#c1ccda"/>
+  <circle cx="57" cy="88" r="19" fill="#3a3f4a"/>
+  <circle cx="125" cy="88" r="27" fill="#c1ccda"/>
+  <circle cx="125" cy="88" r="19" fill="#3a3f4a"/>
+  <path d="M176 68a28 28 0 0 1 0 40M194 56a46 46 0 0 1 0 64M212 44a64 64 0 0 1 0 88" fill="none" stroke="#0fbd8c" stroke-width="5" stroke-linecap="round"/>
+  <rect x="250" y="34" width="16" height="108" rx="4" fill="#8a94a6"/>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">HC-SR04</text>
+</svg>

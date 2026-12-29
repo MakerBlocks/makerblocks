@@ -1,0 +1,32 @@
+# SpotPear's ESP32-S3 AI Dog, facing to the front (z), its feet on the floor. It has no tail, fan or touch button, as the dog that
+# was looked at, and BOOT cannot be reached. Where the speaker and the microphone sit in the body is a guess.
+# Estimated, from the measured legs (dog-leg-left.yaml), the size of the 1.3" screen and the maker's photo: the box of the body, the
+# wide plate in front with the screen, and where the hips and the lights are.
+module: 1
+seen: front
+size: [48, 37, 56]
+shape:
+  - { box: [36, 27, 52], at: [0, 21.5, -2], color: '#2456c8' }
+  - { box: [30, 2, 46], at: [0, 36, -3], color: '#1f4bb0' }
+  - { box: [42, 30, 4], at: [0, 21.5, 26], color: '#2f66dd' }
+modules:
+  screen:
+    use: dog-screen
+    name: Screen
+    at: [0, 12, 28]
+    connect: { SDA: 41, SCL: 42 }
+  leg-front-left: { use: dog-leg-left, name: Front left leg, at: [18, 15, 14], connect: { SIG: 17 } }
+  leg-front-right: { use: dog-leg-right, name: Front right leg, at: [-18, 15, 14], connect: { SIG: 13 } }
+  leg-back-left: { use: dog-leg-left, name: Back left leg, at: [18, 15, -18], connect: { SIG: 18 } }
+  leg-back-right: { use: dog-leg-right, name: Back right leg, at: [-18, 15, -18], connect: { SIG: 14 } }
+  status-light: { use: rgb-led, name: Status light, at: [0, 35.8, -12], connect: { DIN: 48 } }
+  lamp: { use: dog-lamp, name: Lamp, at: [0, 8, -14], connect: { DIN: 8 } }
+  battery: { use: dog-battery, name: Battery, at: [0, 12, -8], connect: { OUT: 2 } }
+  speaker: { use: dog-speaker, name: Speaker, at: [0, 9, 8], connect: { SCK: 15, WS: 16, SD: 7 } }
+  microphone:
+    use: dog-microphone
+    name: Microphone
+    at: [0, 34, 20]
+    connect: { SCK: 5, WS: 4, SD: 6, LR: gnd, V+: 3v3, GND: gnd }
+# At these values nothing is kept on the board (its manifest).
+settings: { dog-screen: auto, dog-flip: 'off', dog-fan: none }

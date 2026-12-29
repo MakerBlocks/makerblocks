@@ -1,0 +1,8 @@
+# A ball: a head, an eye or a foot.
+module: 1
+size: [16, 16, 16]
+shape:
+  - { sphere: 16, at: [0, 8, 0], color: '#e0443a' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  top: { kind: anchor, at: [0, 16, 0], axis: [0, 1, 0] }

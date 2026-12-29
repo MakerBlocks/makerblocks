@@ -5,9 +5,10 @@
  * (`makerblocks_board.probe(request)`) into one report the badges, tooltips and the upload gate read. The VM
  * (`scratch-vm/src/devices/capabilities.js`) gathers the inputs, caches the report and emits `CAPABILITY_UPDATE`.
  */
-import { auditBlocks, moduleFromPython, type Problem } from './api-audit'
+import { auditBlocks, EXTERNAL_MODULES, moduleFromPython, type Problem } from './api-audit'
 import { BADGE_TEXT, type CapabilityState } from './badges'
-import { capabilityFeaturesOf } from './features'
+import { boardMayHave, capabilityFeaturesOf } from './features'
+import { compatModules, compatTarget, fetchedModuleNames } from './pack-fetch'
 import { extractCalls } from './template-calls'
 import type { BlockPack, BoardApi, BoardBlocks, BoardManifest, PackPeripheral } from './types'
 import { apiSatisfies, driverModuleName } from './validate-pack'
@@ -330,12 +331,17 @@ const withCategoryOpcodes = (blocks: BoardBlocks): BoardBlocks => ({
  * @param options - the main module and the extra modules (a pack's driver)
  * @param options.module - the board's main module
  * @param options.modules - extra modules (a pack's driver)
+ * @param options.externalModules - modules whose calls are not checked
  * @returns opcode with its category -> call checks
  */
 function callChecks(
   written: BoardBlocks,
   api: BoardApi | null,
-  options: { module: string; modules?: Record<string, ReturnType<typeof moduleFromPython>> },
+  options: {
+    module: string
+    modules?: Record<string, ReturnType<typeof moduleFromPython>>
+    externalModules?: string[]
+  },
 ): Map<string, CallCheck[]> {
   const blocks = withCategoryOpcodes(written)
   const out = new Map<string, CallCheck[]>()
@@ -387,6 +393,27 @@ const opcodesOf = (deviceId: string, blocks: BoardBlocks): Map<string, string> =
   for (const hat of blocks.hats ?? []) out.set(hat.opcode, hat.opcode)
   return out
 }
+
+/**
+ * The features single blocks of a catalogue need, by opcode as `callChecks` has them.
+ * @param blocks - a resolved catalogue
+ * @returns only the blocks that need some
+ */
+const needsOf = (blocks: BoardBlocks): Map<string, string[]> => {
+  const out = new Map<string, string[]>()
+  for (const category of blocks.categories) {
+    for (const block of category.blocks) {
+      if (block !== '---' && block.requires) out.set(`${category.id}_${block.opcode}`, block.requires)
+    }
+  }
+  return out
+}
+
+const lackOf = (feature: string): CapabilityReason => ({
+  kind: 'feature',
+  requirement: feature,
+  text: `needs ${feature}, which the board does not have`,
+})
 
 /**
  * Runs the check.
@@ -500,11 +527,7 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
           })
         } else if (hasFeatureList) {
           packState = worstState(packState, 'missing')
-          packReasons.push({
-            kind: 'feature',
-            requirement: feature,
-            text: `needs ${feature}, which the board does not have`,
-          })
+          packReasons.push(lackOf(feature))
         } else {
           packState = worstState(packState, 'unknown')
           packReasons.push({
@@ -524,22 +547,32 @@ export function checkCapabilities(input: CapabilityInput): CapabilityReport {
     report.packs[entry.id] = { state: packState, reasons: packReasons, requirements, peripherals }
     const modules =
       entry.driver && pack.driver ? { [driverModuleName(pack.driver)]: moduleFromPython(entry.driver) } : {}
+    // Uploaded with a fetched driver: our compatibility modules, whose source is at hand, and the driver itself.
+    if (pack.fetch?.compat) {
+      const compat = compatModules(compatTarget(board.manifest))
+      for (const name of pack.fetch.compat) if (name in compat) modules[name] = moduleFromPython(compat[name])
+    }
+    const externalModules = [...EXTERNAL_MODULES, ...fetchedModuleNames(pack)]
     const checks = entry.placeholder
       ? new Map<string, CallCheck[]>()
-      : callChecks(entry.blocks, api, { module, modules })
+      : callChecks(entry.blocks, api, { module, modules, externalModules })
+    const needs = needsOf(entry.blocks)
     for (const [opcode, full] of opcodesOf(board.deviceId, entry.blocks)) {
       const calls = checks.get(opcode) ?? []
-      const callState = entry.placeholder ? 'missing' : stateOfCalls(calls, api)
+      const lacks = hasFeatureList
+        ? (needs.get(opcode) ?? []).filter((f) => !features.includes(f) && !boardMayHave(board.manifest, f))
+        : []
+      const callState = entry.placeholder || lacks.length ? 'missing' : stateOfCalls(calls, api)
       const reasons: CapabilityReason[] = calls
         .filter((call) => !call.ok)
         .map((call) => ({ kind: 'call', text: `${call.name}: ${call.detail ?? 'not in the board API'}` }))
-        .concat(packReasons)
+        .concat(lacks.map(lackOf), packReasons)
       if (!api && !entry.placeholder)
         reasons.push({ kind: 'api', text: 'the board has no api.json to check the calls against' })
       report.blocks[full] = {
         state: worstState(callState, packState),
         reasons,
-        requirements,
+        requirements: Array.from(new Set(requirements.concat(needs.get(opcode) ?? []))),
         calls,
         origin,
         checkedAt: now,

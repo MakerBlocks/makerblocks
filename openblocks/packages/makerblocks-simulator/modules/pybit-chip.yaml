@@ -1,0 +1,37 @@
+# What the helper chip of a Pybit car works: its two headlights of 8 mm (drawn here, the left one first), its motors (outputs L1, L2, R1, R2) and the measuring of its battery.
+module: 1
+size: [52, 8.5, 15]
+shape:
+  - { cylinder: [8, 11], at: [22, 4.3, 0], axis: [0, 0, 1], color: '#c9d0d8' }
+  - { cylinder: [8, 11], at: [-22, 4.3, 0], axis: [0, 0, 1], color: '#c9d0d8' }
+look:
+  - {
+      cylinder: [8, 7.4],
+      at: [22, 4.3, -1.8],
+      axis: [0, 0, 1],
+      color: '#c9d0d8',
+      finish: gloss,
+      count: 2,
+      step: [-44, 0, 0],
+    }
+  - { sphere: 7.9, at: [22, 4.3, 1.9], color: '#c9d0d8', finish: gloss, count: 2, step: [-44, 0, 0] }
+  - {
+      cylinder: [9, 1],
+      at: [22, 4.5, -5.5],
+      axis: [0, 0, 1],
+      color: '#c9d0d8',
+      finish: gloss,
+      count: 2,
+      step: [-44, 0, 0],
+    }
+  - { box: [0.5, 0.5, 2.4], at: [20.1, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [21.37, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [22.64, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [23.91, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [-23.9, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [-22.63, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [-21.36, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+  - { box: [0.5, 0.5, 2.4], at: [-20.09, 4.3, -7.1], color: '#b0b3b7', finish: metal }
+spots:
+  light: { kind: light, at: [22, 4.3, 3.5], axis: [0, 0, 1], step: [-44, 0, 0], size: [7, 7] }
+behaviour: { is: pybit-chip, pins: { SDA: SDA, SCL: SCL }, count: 2, volts: 4.5, between: [3, 5.5] }

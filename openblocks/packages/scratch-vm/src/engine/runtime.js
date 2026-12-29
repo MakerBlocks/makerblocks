@@ -440,6 +440,13 @@ class Runtime extends EventEmitter {
         this.wiring = null;
 
         /**
+         * OpenBlock / MakerBlocks: where the parts of the Simulation tab's 3D view sit and what is built around them
+         * (`Assembly` of `@makerblocks/simulator`, which checks it), or null when the project has none.
+         * @type {?object}
+         */
+        this.assembly = null;
+
+        /**
          * OpenBlock / MakerBlocks: the values the project saved for its board's settings (devices/board-settings):
          * setting id -> `{value, source}`.
          * @type {object}

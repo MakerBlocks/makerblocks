@@ -154,6 +154,11 @@ describe('MakeCodeImportWindow', () => {
         expect(container.querySelector('#makecodeReport')).toBeNull();
         fireEvent.click(getByTestId('makecode-import-report-toggle'));
         expect(container.querySelector('#makecodeReport')).not.toBeNull();
+        // without a board there is no wiring to put a part on
+        expect(container.querySelector('[data-testid="makecode-import-part"]')).toBeNull();
+        const onChoosePart = jest.fn();
+        fireEvent.click(show({phase: 'done', stage: 3, onChoosePart}).getByTestId('makecode-import-part'));
+        expect(onChoosePart).toHaveBeenCalled();
     });
 
     test('without a commit, the default branch; a licence the authors did not state says so', () => {

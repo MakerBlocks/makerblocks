@@ -18,6 +18,7 @@ import {
   parseYaml,
   pinFunctions,
   planMeta,
+  resolveBindings,
   validateDiagram,
   wiringAddressItems,
   wiringMenuDefault,
@@ -128,6 +129,22 @@ describe('part references', () => {
       'IO20 (RX) ⚠',
       'IO21 (TX) ⚠',
     ])
+  })
+  test('a part an imported extension works is offered in its menus, not in those of its own pack', () => {
+    const own = servoOn('IO21')
+    const theirs = {
+      ...own,
+      parts: own.parts.map((p) => (p.id === 'servo-1' ? { ...p, extension: 'makecode-x' } : p)),
+    }
+    const { ok, value } = validateDiagram(theirs)
+    expect(ok).toBe(true)
+    const code = codeWiring(value, parts, rules)
+    expect(code.devices).toEqual([])
+    const names = (pack) => wiringMenuItems(code, manifest, PINS_MENU, pack).map((i) => i.text)
+    expect(names('makecode-x')).toContain('Servo 1 (IO21)')
+    expect(names('c3-header-servo')).not.toContain('Servo 1 (IO21)')
+    expect(resolveBindings(value, parts).packs).toEqual([])
+    expect(resolveBindings(own, parts).packs).toEqual(['c3-header-servo'])
   })
   test('a part without a pack is offered in the menus of the board', () => {
     const diagram = diagramOf([{ id: 'led-1', part: 'led-module', name: 'LED 1' }], [['led-1:SIG', 'board:IO7']])
@@ -243,6 +260,19 @@ describe('part references', () => {
 
 describe('the pin plan of a wired board', () => {
   const servoSetup = (pin) => ({ id: 'b1', type: type('servo', 'setup'), fields: { N: '1', PIN: pin } })
+  test('a pack’s block on the pin of its own part, or of one the pack names, is meant for it', () => {
+    const code = codeWiring(servoOn('IO6'), parts, rules)
+    const warningsOf = (pack) =>
+      computeWiredPinPlan(
+        [servoSetup('2')],
+        { ...meta, ...planMeta(servoPack.blocks, manifest.deviceId, pack) },
+        manifest,
+        code,
+      ).warnings?.b1 ?? []
+    expect(warningsOf(servoPack.pack)).toEqual([])
+    expect(warningsOf({ id: 'other', parts: ['servo'] })).toEqual([])
+    expect(warningsOf({ id: 'other' })).toEqual([expect.stringContaining('is wired to Servo 1')])
+  })
   test('a part reference claims the pin the part is wired to, wherever that is', () => {
     for (const [pin, value] of [
       ['IO6', '2'],

@@ -1,0 +1,5 @@
+# An electret microphone, its opening up: 9.7 mm wide, 6.7 mm high, with a black felt.
+look: 1
+parts:
+  - { cylinder: [9.7, 6.6], at: [0, 3.3, 0], round: 0.4, color: '#a9acb0', finish: metal }
+  - { cylinder: [8, 0.12], at: [0, 6.61, 0], color: '#0f1012' }

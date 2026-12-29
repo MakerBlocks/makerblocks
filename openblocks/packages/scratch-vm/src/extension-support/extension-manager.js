@@ -122,6 +122,15 @@ class ExtensionManager {
     }
 
     /**
+     * MakerBlocks: check whether an extension comes with the editor.
+     * @param {string} extensionID - the ID of the extension
+     * @returns {boolean} - true if `loadExtensionURL` can load it by its ID
+     */
+    isBuiltinExtension (extensionID) {
+        return Object.prototype.hasOwnProperty.call(builtinExtensions, extensionID);
+    }
+
+    /**
      * Check whether a device is loaded.
      * @param {string} deviceID - the ID of the device.
      * @returns {boolean} - true if loaded, false otherwise.

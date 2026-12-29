@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Stands for a module the catalogue does not have, for the blocks of an imported extension: what is usually on such a
+# module, a supply, an I2C bus and signals. Its supply and levels are not those of any real module.
+part: 1
+id: plain-block
+name: Plain block
+kind: module
+category: other
+description: 'Stands for a module that is not in the list: a supply, an I2C bus and four signals. In the simulation it takes everything and answers 0.'
+art: art.svg
+onboard: [i2c-pullups]
+headers:
+  - { id: J1, side: left, pins: [VCC, GND, SCL, SDA] }
+  - { id: J2, side: right, pins: [S1, S2, S3, S4] }
+pins:
+  VCC: { type: power-in, needs: [2.7, 5.5] }
+  GND: { type: ground }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.5 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.5 }
+  S1: { type: passive }
+  S2: { type: passive }
+  S3: { type: passive }
+  S4: { type: passive }
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Einfacher Block'
+    description: 'Steht für ein Modul, das nicht in der Liste ist: Versorgung, I2C-Bus und vier Signale. In der Simulation nimmt er alles an und antwortet mit 0.'
+  es:
+    name: 'Bloque simple'
+    description: 'Representa un módulo que no está en la lista: alimentación, bus I2C y cuatro señales. En la simulación lo acepta todo y responde 0.'
+  ja:
+    name: 'ただのブロック'
+    description: 'リストにないモジュールの代わりです。電源、I2Cバス、4本の信号があります。シミュレーションでは何でも受け取り、0を返します。'
+  ko:
+    name: '단순 블록'
+    description: '목록에 없는 모듈을 대신해요. 전원, I2C 버스, 신호 네 개가 있어요. 시뮬레이션에서는 모든 것을 받고 0으로 답해요.'
+  zh-cn:
+    name: '普通方块'
+    description: '代表列表里没有的模块：电源、I2C 总线和四个信号。在仿真中它什么都接收，并回答 0。'
+  zh-tw:
+    name: '普通方塊'
+    description: '代表清單裡沒有的模組：電源、I2C 匯流排和四個訊號。在模擬中它什麼都接收，並回答 0。'

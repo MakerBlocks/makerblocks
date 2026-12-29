@@ -1,0 +1,11 @@
+# A house with its door to the front.
+module: 1
+material: wood
+fixed: true
+size: [170, 160, 130]
+shape:
+  - { box: [150, 90, 110], at: [0, 45, 0], color: '#f0d9b0' }
+  - { ramp: [130, 70, 85], at: [-42.5, 125, 0], yaw: -90, color: '#c23a3a' }
+  - { ramp: [130, 70, 85], at: [42.5, 125, 0], yaw: 90, color: '#c23a3a' }
+  - { box: [30, 55, 2], at: [-30, 27.5, 55.5], color: '#8a5a2b' }
+  - { box: [36, 30, 2], at: [35, 52, 55.5], color: '#9fd3ee' }

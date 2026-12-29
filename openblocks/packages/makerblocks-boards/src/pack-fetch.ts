@@ -4,7 +4,8 @@
  * The driver's files are never part of this package: a pack lists their URLs and sha256, and the editor fetches
  * them when the pack is added.
  */
-import { compatFiles, compatMicrobitFiles } from './bundled-files'
+import { compatFiles, compatMicrobitFiles, compatPlainFiles } from './bundled-files'
+import { boardMayHave } from './features'
 import type { BlockPack, BoardManifest } from './types'
 import type { Checker } from './validation'
 
@@ -40,32 +41,35 @@ const BRANCHES = new Set(['main', 'master', 'HEAD', 'develop', 'dev', 'trunk'])
 const RAW_GITHUB = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([^/]+)\//
 
 /**
- * The layers of the compatibility layer other than the ESP32's, by the board's MicroPython module
- * (`manifest.python.module`): the micro:bit's has its own `busio`, `digitalio` and `board` over the `microbit`
- * module (docs/design-driver-import-microbit.md).
+ * The layers of the compatibility layer other than that of an ESP32 with LVGL. `microbit`, by the board's MicroPython
+ * module (`manifest.python.module`), has its own `busio`, `digitalio` and `board` over the `microbit` module
+ * (docs/design-driver-import-microbit.md); `plain`, for a firmware without LVGL, its own `makerblocks_screens`.
  */
-export type CompatTarget = 'microbit'
+export type CompatTarget = 'microbit' | 'plain'
 
 /** The boards whose layer is not the ESP32's, by id, for the validator (it has no manifests at hand). */
 const COMPAT_TARGET_BOARDS: Readonly<Record<string, CompatTarget>> = { 'bbc-microbit': 'microbit' }
 
-const TARGET_NAMES: Readonly<Record<CompatTarget, string>> = { microbit: 'micro:bit' }
+const TARGET_NAMES: Readonly<Record<CompatTarget, string>> = { microbit: 'micro:bit', plain: 'LVGL-free' }
 
 const moduleName = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.py$/, '')
 
 /**
  * The layer a board gets.
  * @param manifest - the board manifest
- * @returns `microbit` for a board whose MicroPython is the micro:bit's, else null (the ESP32 layer)
+ * @returns `microbit` for a board whose MicroPython is the micro:bit's, `plain` when no firmware of the board has
+ * LVGL, else null
  */
-export function compatTarget(manifest: Pick<BoardManifest, 'python'>): CompatTarget | null {
-  return manifest.python.module === 'microbit' ? 'microbit' : null
+export function compatTarget(manifest: Pick<BoardManifest, 'python' | 'features' | 'variants'>): CompatTarget | null {
+  if (manifest.python.module === 'microbit') return 'microbit'
+  return boardMayHave(manifest, 'lvgl') ? null : 'plain'
 }
 
 /**
  * The text of every compatibility module, by module name.
- * @param target - the layer: null for the ESP32 boards, `microbit` for the micro:bit (its own `busio`, `digitalio`
- * and `board`; `makerblocks_screens` needs LVGL and is not part of it)
+ * @param target - the layer: null for ESP32 boards with LVGL, `plain` for those without (its own
+ * `makerblocks_screens`), `microbit` for the micro:bit (its own `busio`, `digitalio` and `board`, no
+ * `makerblocks_screens`)
  * @returns `{busio: '...', ...}`
  */
 export function compatModules(target: CompatTarget | null = null): Record<string, string> {
@@ -75,6 +79,7 @@ export function compatModules(target: CompatTarget | null = null): Record<string
     delete out.makerblocks_screens
     for (const [path, text] of Object.entries(compatMicrobitFiles)) out[moduleName(path)] = text
   }
+  if (target === 'plain') for (const [path, text] of Object.entries(compatPlainFiles)) out[moduleName(path)] = text
   return out
 }
 

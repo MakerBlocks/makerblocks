@@ -6,6 +6,8 @@ import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   bundledPartsFor,
+  compatModules,
+  compatTarget,
   getBundledBoard,
   getBundledPack,
   loadBundledPacks,
@@ -63,6 +65,17 @@ describe('loadBundledPacks', () => {
     expect(category.menus.pins.items.map((i) => i.text)).toEqual(['IO1', 'IO6', 'IO7', 'IO20 (RX) ⚠', 'IO21 (TX) ⚠'])
   })
 
+  test('the OLED pack: a board without LVGL has no blocks that switch the drawing blocks to the OLED', () => {
+    const { blocks } = getBundledPack('drv-ssd1306')
+    const shown = (id) =>
+      toDeviceInfo(getBundledBoard(id).manifest, blocks)[0]
+        .blocks.filter((block) => !block.hideFromPalette)
+        .map((block) => block.opcode ?? block)
+    const drawing = ['clear', 'text', 'line', 'rect', '---', 'brightness', 'invertColours']
+    expect(shown('spotpear-c3-minitv-144')).toEqual(['setup', '---', 'useOled', 'useBoard', '---', ...drawing])
+    expect(shown('esp32-s3-devkitc-1')).toEqual(['setup', '---', ...drawing])
+  })
+
   test('the e-paper pack: the setup block, the HAT and the driver know the same panels; the block fits both HATs', () => {
     const pack = getBundledPack('drv-epaper')
     const [category] = pack.blocks.categories
@@ -94,6 +107,92 @@ describe('loadBundledPacks', () => {
       expect(manifest.features).toEqual(expect.arrayContaining(['gpio', 'spi']))
       expect(manifest.pins.filter((pin) => pin.capabilities.includes('spi')).length).toBeGreaterThanOrEqual(7)
     }
+  })
+
+  test('the microphone pack: its part, L/R to ground, and only blocks of its driver', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-inmp441')
+    const [link] = blocks.parts
+    const parts = bundledPartsFor(getBundledBoard('esp32-s3-devkitc-1').manifest)
+    const part = parts[link.part]
+    expect(part.pack).toBe(pack.id)
+    for (const pin of [...Object.values(link.pins), ...link.ground]) expect(Object.keys(part.pins)).toContain(pin)
+    for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
+      const [, name] = /^i2s_mic\.(\w+)\(/.exec(block.python.code)
+      expect(driver).toContain(`def ${name}(`)
+    }
+    // the sound output has the first I2S controller, so a board needs a second one
+    for (const id of pack.boards) expect(getBundledBoard(id).manifest.mcu).toBe('ESP32-S3')
+  })
+
+  test('the distance sensor and motor packs: a board they are for has every pin their blocks start with', () => {
+    for (const [id, capability] of [
+      ['drv-hcsr04', 'digital'],
+      ['drv-dc-motor', 'pwm'],
+    ]) {
+      const { pack, blocks } = getBundledPack(id)
+      const setup = blocks.categories[0].blocks.find((block) => block.opcode === 'setup')
+      const defaults = Object.values(setup.arguments)
+        .filter((argument) => argument.menu === 'pins')
+        .map((argument) => argument.default)
+      expect(defaults).toHaveLength(2)
+      for (const board of pack.boards) {
+        const { pins } = getBundledBoard(board).manifest
+        for (const value of defaults) {
+          const pin = pins.find((p) => String(p.id) === value)
+          expect(pin?.capabilities, `${id} on ${board}, pin ${value}`).toContain(capability)
+        }
+      }
+    }
+  })
+
+  test('the distance sensor pack: one setup block for the 3.3 V sensor and the 5 V one', () => {
+    const { pack, blocks } = getBundledPack('drv-hcsr04')
+    const [link] = blocks.parts
+    const parts = bundledPartsFor(getBundledBoard('esp32-s3-devkitc-1').manifest)
+    for (const id of [link.part, ...link.alternatives]) {
+      expect(parts[id].pack).toBe(pack.id)
+      for (const pin of Object.values(link.pins)) expect(Object.keys(parts[id].pins)).toContain(pin)
+      expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
+    }
+  })
+
+  test('the VL53L0X pack: the ESP32-S3 and C6 development boards have what its fetched driver needs', () => {
+    const { pack } = getBundledPack('drv-vl53l0x')
+    for (const id of [
+      'esp32-c6-devkitc-1',
+      'nanoesp32-c6',
+      'esp32-s3-devkitc-1',
+      'esp32-s3-n8r2',
+      'freenove-esp32-s3-wroom-lite',
+      'yd-esp32-s3',
+    ]) {
+      expect(pack.boards).toContain(id)
+      const { manifest } = getBundledBoard(id)
+      expect(manifest.features, id).toEqual(expect.arrayContaining(pack.requires.features))
+      expect(Object.keys(compatModules(compatTarget(manifest))), id).toEqual(
+        expect.arrayContaining(pack.fetch.compat),
+      )
+      expect(bundledPartsFor(manifest).vl53l0x.pack, id).toBe(pack.id)
+    }
+  })
+
+  test('the colour sensor pack: the menu has every colour name of the driver and no other', () => {
+    const { blocks, driver } = getBundledPack('drv-tcs34725')
+    const { items } = blocks.categories[0].menus.colours
+    const hues = [...driver.match(/^HUES = (.*)$/m)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])
+    expect(items.map((item) => item.value).sort()).toEqual([...new Set([...hues, 'white', 'black'])].sort())
+  })
+
+  test('the motor pack calls only functions of its driver, on boards whose every pin has PWM', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-dc-motor')
+    for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
+      const [, name] = /^dcmotor\.(\w+)\(/.exec(block.python.code)
+      expect(driver).toContain(`def ${name}(`)
+    }
+    // the pin menu has to offer a pin wired to an L298N's IN1 (a digital input) as well as one wired to a DRV8833's AIN1
+    expect(blocks.categories[0].menus.pins.source).toBe('pins')
+    for (const board of pack.boards)
+      for (const pin of getBundledBoard(board).manifest.pins) expect(pin.capabilities, board).toContain('pwm')
   })
 
   test('getBundledPack rejects unknown ids', () => {

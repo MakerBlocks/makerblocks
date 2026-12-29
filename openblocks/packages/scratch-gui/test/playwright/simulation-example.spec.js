@@ -1,0 +1,187 @@
+// @ts-check
+const path = require('path');
+const {test, expect} = require('@playwright/test');
+const {card, openEditor, openTab, pitchPlayed, recordSound, serveBuild} = require('../helpers/simulation-page');
+
+/**
+ * OpenBlock / MakerBlocks: the example projects of docs/examples/simulator (scripts/make-simulator-examples.js) open in a
+ * fresh editor and do what they say.
+ */
+const EXAMPLES = path.resolve(__dirname, '../../../../../docs/examples/simulator');
+
+/** @type {import('http').Server} */
+let server;
+test.beforeAll(async () => {
+    server = await serveBuild();
+});
+test.afterAll(() => new Promise(resolve => server.close(resolve)));
+
+const load = async (page, name) => {
+    page.on('dialog', dialog => dialog.accept());
+    await page.getByText('File', {exact: true}).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByText('Load from your computer').click();
+    await (await chooser).setFiles(path.join(EXAMPLES, name));
+    await page.keyboard.press('Escape');
+};
+
+test('talk to the DevKit: the loudness is a bar on the OLED, and a clap is answered with a melody', async ({page}) => {
+    test.setTimeout(60000);
+    await recordSound(page);
+    const errors = await openEditor(page, server);
+    await load(page, 'talk-to-the-devkit.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('i2s_mic.clap()', {timeout: 20000});
+
+    // the board, the wiring and the arrangement came with it
+    const project = await page.evaluate(() => {
+        const {runtime} = window.__makerblocksTestHooks.vm;
+        return {
+            device: runtime.getDevice().deviceId,
+            parts: runtime.wiring.parts.map(({part}) => part),
+            joined: runtime.assembly.items.filter(({place}) => place.to).map(({use}) => use),
+            blocked: runtime.capabilities.uploadBlock().opcodes
+        };
+    });
+    expect(project).toEqual({
+        device: 'esp32s3devkitc1',
+        parts: ['esp32-s3-devkitc-1', 'ssd1306', 'inmp441', 'buzzer'],
+        joined: ['esp32-s3-devkitc-1', 'bracket', 'ssd1306', 'buzzer', 'inmp441'],
+        blocked: []
+    });
+
+    await openTab(page, 'simulation');
+    const microphone = card(page, 'inmp441-1').getByTestId('simulation-hears');
+    await microphone.selectOption('quiet');
+    await page.getByTestId('simulation-run').click();
+    // the pixels of the screen between two rows: each run of lit ones is "M<x> <y>h<length>" in the drawing
+    const lit = (top, bottom) => page.evaluate(([first, last]) => {
+        const screen = document.querySelector('[data-testid="simulated-screen"]');
+        const runs = Array.from((screen ? screen.getAttribute('d') : '').matchAll(/M(\d+) ([\d.]+)h(\d+)/g));
+        return runs.filter(([, , y]) => y >= first && y < last).reduce((sum, [, , , length]) => sum + Number(length), 0);
+    }, [top, bottom]);
+    await expect.poll(() => lit(0, 8), {timeout: 20000}).toBeGreaterThan(100);
+    await expect.poll(() => lit(24, 40)).toBe(0);
+    await microphone.selectOption('tone');
+    // the tone swells: more than half of the bar's 128 x 16 pixels, then less again
+    await expect.poll(() => lit(24, 40), {intervals: [50]}).toBeGreaterThan(1200);
+    await expect.poll(() => lit(24, 40), {intervals: [50]}).toBeLessThan(700);
+    expect(await lit(52, 60)).toBe(0);
+    expect(await pitchPlayed(page, 523)).toBe(0);
+
+    await microphone.selectOption('quiet');
+    await page.waitForTimeout(500);
+    await card(page, 'inmp441-1').getByTestId('simulation-clap')
+        .click();
+    await expect.poll(() => lit(52, 60), {intervals: [50]}).toBeGreaterThan(30);
+    await expect.poll(() => lit(52, 60), {intervals: [50]}).toBe(0);
+    for (const pitch of [523, 659, 784, 1047]) expect(await pitchPlayed(page, pitch)).toBeGreaterThan(0.2);
+    // once: its own melody is no clap
+    const played = await page.evaluate(() => window.__played.length);
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => window.__played.length)).toBe(played);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('follow the line: a car with two line sensors drives along the oval of its mat', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'follow-the-line.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('dcmotor.drive(40, 40)', {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    // the motor blocks are meant for the driver on their pins
+    const notes = await page.evaluate(() => window.__makerblocksTestHooks.ScratchBlocks.getMainWorkspace()
+        .getBlocksByType('esp32s3devkitc1_dcmotor_setup', false)
+        .map(block => block.getField('A').getTooltip()));
+    expect(notes).toHaveLength(2);
+    expect(notes.join()).not.toContain('Check the pins');
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    const eyes = ['tcrt5000-1', 'tcrt5000-2'].map(id => card(page, id).getByTestId('simulation-readout'));
+    for (const eye of eyes) await expect(eye).toContainText('of the light comes back', {timeout: 20000});
+    const motors = ['dc-motor-1', 'dc-motor-2'].map(id => card(page, id).getByTestId('simulation-readout'));
+    const volts = async () => Promise.all(motors.map(async motor => parseFloat(await motor.textContent())));
+    // straight on first; in the bend to the left the left wheel is slower. The wires of both motors are swapped.
+    await expect.poll(volts, {timeout: 20000, intervals: [50]}).toEqual([-2.4, -2.4]);
+    await expect.poll(volts, {timeout: 40000, intervals: [50]}).toEqual([-0.3, -2.7]);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('walk the dog: the AI Dog walks on its legs and pushes a ball into a goal', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'walk-the-dog.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText("dog_walk('forward', 8, 50)", {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    await openTab(page, 'simulation');
+    // the goals are told over the 3D view
+    await page.getByTestId('simulation-3d').click();
+    await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+    await page.getByTestId('simulation-run').click();
+    await expect(page.getByText('Nothing in Goal (1)')).toBeVisible({timeout: 20000});
+    await expect(page.getByText(/^In Goal \(1\): Ball \(1\) after [\d.]+ sec$/)).toBeVisible({timeout: 60000});
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 40000});
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    expect(errors).toEqual([]);
+});
+
+test('drive the Pybit: the car follows the line, and stops where something is in its way', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'drive-the-pybit.sb3');
+    await expect(page.locator('.cm-content').first())
+        .toContainText(/while not \(_?distance > 0 and _?distance < 12\):/, {timeout: 20000});
+    const {parts, place} = await page.evaluate(() => {
+        const {assembly, wiring} = window.__makerblocksTestHooks.vm.runtime;
+        return {parts: wiring.parts.map(({part}) => part), place: assembly.items.find(({id}) => id === 'board').place};
+    });
+    expect(parts).toEqual(['bbc-microbit', 'siyeenove-pybit']);
+    expect(place).toEqual({to: 'pybit', spot: 'socket', by: 'edge', roll: 180});
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-speed').selectOption('2');
+    await page.getByTestId('simulation-run').click();
+    const distance = card(page, 'pybit/sonar').getByTestId('simulation-readout');
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 90000});
+    await expect(distance).toContainText(/1[0-2](\.\d)? ?cm|1[0-2]\d ?mm/);
+    // only that the micro:bit's speaker is not heard at this speed
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveText([/1×/]);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    expect(errors).toEqual([]);
+});
+
+test('watch the ball: the display of the ESP32-P4 shows how the camera sees it roll', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'watch-the-ball.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('camera_picture(1, 360, 640)', {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    // where the red of the ball is on the display, 0 to 1 from the left, or null
+    const ball = () => card(page, 'display-1').getByTestId('simulated-screen')
+        .evaluate(canvas => {
+            const {width, height} = canvas;
+            const {data} = canvas.getContext('2d').getImageData(0, 0, width, height);
+            let count = 0;
+            let sum = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] < 120 || data[i] < 2 * data[i + 1] || data[i] < 2 * data[i + 2]) continue;
+                count++;
+                sum += (i / 4) % width;
+            }
+            return count > 50 ? sum / count / width : null;
+        });
+    // down the ramp to the right, until the block stops it
+    await expect.poll(ball, {timeout: 60000, intervals: [100]}).toBeGreaterThan(0.6);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});

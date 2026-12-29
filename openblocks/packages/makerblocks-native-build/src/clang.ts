@@ -30,16 +30,16 @@ export interface Clang {
 /**
  * The clang.wasm builds, one back end each (tools/makecode-import/clang-wasm/build.sh): `arm` for the
  * micro:bit (Cortex-M4), `xtensa` for the ESP32-S3 (Espressif's LLVM), `riscv` for the ESP32-C3.
- * Each is its own download.
+ * `wasm`, for the simulator, has LLVM's linker as well: called as `wasm-ld`. Each is its own download.
  */
-export type ClangBackend = 'arm' | 'xtensa' | 'riscv'
+export type ClangBackend = 'arm' | 'xtensa' | 'riscv' | 'wasm'
 
 /**
  * Which clang.wasm compiles for a firmware's native architecture.
  * @param arch MicroPython's native architecture name (armv7em, xtensawin, ...)
  * @returns the back end
  */
-export function clangBackend(arch: string): ClangBackend {
+export function clangBackend(arch: string): Exclude<ClangBackend, 'wasm'> {
   if (/^armv(6m|7m|7em|7emsp|7emdp)$/.test(arch)) return 'arm'
   if (arch === 'xtensawin') return 'xtensa'
   if (arch === 'rv32imc') return 'riscv'

@@ -220,6 +220,7 @@ const registerPackInVM = (vm, record) => {
         natives: record.natives || [],
         nativeBlocks: record.nativeBlocks || [],
         unbuiltBlocks: record.unbuiltBlocks || [],
+        simulated: record.simulated || null,
         translations: record.translations || {},
         targetDrivers: record.targetDrivers || {},
         libraries: record.libraries || []

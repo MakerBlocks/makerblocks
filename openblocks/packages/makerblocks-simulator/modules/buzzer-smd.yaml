@@ -1,0 +1,11 @@
+# A square passive buzzer of 5 mm on a board, sounding to its side. Sizes from a photo of Waveshare's 1.69" board.
+module: 1
+size: [5, 2, 5]
+shape:
+  - { box: [5, 2, 5], at: [0, 1, 0], color: '#20242c' }
+look:
+  - { box: [5, 1.9, 5], at: [0, 1, 0], round: 0.12, color: '#1a1d24', finish: satin }
+  - { cylinder: [0.5, 0.02], at: [1.2, 1.96, -0.6], color: '#8d9095' }
+  - { box: [0.4, 0.3, 1.2], at: [-2.5, 0.15, -1.4], color: '#b6b9bc', finish: metal, count: 2, step: [0, 0, 2.8] }
+  - { box: [0.4, 0.3, 1.2], at: [2.5, 0.15, -1.4], color: '#b6b9bc', finish: metal, count: 2, step: [0, 0, 2.8] }
+behaviour: { is: sounder, pins: { A: SIG, B: GND }, ohms: 1000 }

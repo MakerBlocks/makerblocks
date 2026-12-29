@@ -1,0 +1,217 @@
+# The shoulder of the siyeenove eArm, which stands on the turntable, with its servo and the rear arm that it swings: 90 degrees is
+# upright, more leans it back to the person at the joysticks. Its frame has 0 in the middle of the shaft's line.
+# Sizes: from the measures in the maker's assembly guide (76.5, 58 and 75 mm between the joints, 114 mm across the open claws) and,
+# with them as the scale, its drawings.
+# Which way it goes: from the maker's own program and the drawing of the joints' ways; not checked on an arm.
+module: 1
+seen: left
+size: [45, 50.5, 34.6]
+shape:
+  - { box: [3, 50.5, 34.6], at: [-15, -10.75, 8.7], color: '#25282d' }
+  - { box: [3, 50.5, 34.6], at: [15, -10.75, 8.7], color: '#25282d' }
+  - { box: [20, 22.8, 12.2], at: [4, -5.5, 0], color: '#1d4c96' }
+look:
+  - {
+      outline:
+        [
+          8.6,
+          36,
+          8.6,
+          -3.5,
+          7.4,
+          -8.5,
+          4.4,
+          -12.5,
+          0,
+          -14.5,
+          -6,
+          -13.9,
+          -13,
+          -11,
+          -19.5,
+          -6,
+          -24,
+          0.5,
+          -26,
+          8.5,
+          -26,
+          36,
+        ],
+      at: [-15, 0, 0],
+      axis: [1, 0, 0],
+      height: 3,
+      round: 0.15,
+      holes: [[0, 0, 3.2]],
+      color: '#2f3339',
+      finish: satin,
+    }
+  - {
+      outline:
+        [
+          8.6,
+          36,
+          8.6,
+          -3.5,
+          7.4,
+          -8.5,
+          4.4,
+          -12.5,
+          0,
+          -14.5,
+          -6,
+          -13.9,
+          -13,
+          -11,
+          -19.5,
+          -6,
+          -24,
+          0.5,
+          -26,
+          8.5,
+          -26,
+          36,
+        ],
+      at: [15, 0, 0],
+      axis: [1, 0, 0],
+      height: 3,
+      round: 0.15,
+      holes: [[0, 5.5, 12.6, 23, 0.5]],
+      color: '#2f3339',
+      finish: satin,
+    }
+  - { use: servo-9g, at: [-5, -5.5, 0], axis: [1, 0, 0], yaw: 90 }
+  - { cylinder: [5.6, 27], at: [0, -7.5, 19.7], axis: [1, 0, 0], sides: 6, color: '#25282d', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [17, -7.5, 19.7], axis: [1, 0, 0], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [17.7, -7.5, 19.7], axis: [1, 0, 0], color: '#2a2c30' }
+  - { cylinder: [5.2, 1.4], at: [-17, -7.5, 19.7], axis: [-1, 0, 0], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-17.7, -7.5, 19.7], axis: [-1, 0, 0], color: '#2a2c30' }
+  - { cylinder: [5.6, 27], at: [0, -17.5, 19.7], axis: [1, 0, 0], sides: 6, color: '#25282d', finish: satin }
+  - { cylinder: [5.2, 1.4], at: [17, -17.5, 19.7], axis: [1, 0, 0], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [17.7, -17.5, 19.7], axis: [1, 0, 0], color: '#2a2c30' }
+  - { cylinder: [5.2, 1.4], at: [-17, -17.5, 19.7], axis: [-1, 0, 0], round: 0.5, color: '#8d9095', finish: metal }
+  - { cylinder: [2.6, 0.06], at: [-17.7, -17.5, 19.7], axis: [-1, 0, 0], color: '#2a2c30' }
+  - { cylinder: [5.5, 2.4], at: [-12.4, 0, 0], axis: [1, 0, 0], sides: 6, color: '#8d9095', finish: metal }
+spots:
+  shaft:
+    kind: spindle
+    at: [0, 0, 0]
+    axis: [1, 0, 0]
+    arm:
+      - { box: [15, 73, 3], at: [0, 29, -18.5], color: '#565c66' }
+      - { box: [15, 73, 3], at: [0, 29, 25], color: '#565c66' }
+      - { box: [5, 5, 40.5], at: [0, 23, 3.25], color: '#565c66' }
+      - { box: [5, 5, 40.5], at: [0, 35, 3.25], color: '#565c66' }
+    armLook:
+      - {
+          outline:
+            [
+              -7.5,
+              -58,
+              -6.93,
+              -60.87,
+              -5.3,
+              -63.3,
+              -2.87,
+              -64.93,
+              0,
+              -65.5,
+              2.87,
+              -64.93,
+              5.3,
+              -63.3,
+              6.93,
+              -60.87,
+              7.5,
+              -58,
+              7.5,
+              0,
+              6.93,
+              2.87,
+              5.3,
+              5.3,
+              2.87,
+              6.93,
+              0,
+              7.5,
+              -2.87,
+              6.93,
+              -5.3,
+              5.3,
+              -6.93,
+              2.87,
+              -7.5,
+              0,
+            ],
+          at: [0, 0, -18.5],
+          axis: [0, 0, 1],
+          height: 3,
+          round: 0.15,
+          color: '#25282d',
+          finish: satin,
+        }
+      - {
+          outline:
+            [
+              -7.5,
+              -58,
+              -6.93,
+              -60.87,
+              -5.3,
+              -63.3,
+              -2.87,
+              -64.93,
+              0,
+              -65.5,
+              2.87,
+              -64.93,
+              5.3,
+              -63.3,
+              6.93,
+              -60.87,
+              7.5,
+              -58,
+              7.5,
+              0,
+              6.93,
+              2.87,
+              5.3,
+              5.3,
+              2.87,
+              6.93,
+              0,
+              7.5,
+              -2.87,
+              6.93,
+              -5.3,
+              5.3,
+              -6.93,
+              2.87,
+              -7.5,
+              0,
+            ],
+          at: [0, 0, 25],
+          axis: [0, 0, 1],
+          height: 3,
+          round: 0.15,
+          color: '#25282d',
+          finish: satin,
+        }
+      - { cylinder: [5.6, 40.5], at: [0, 23, 3.25], axis: [0, 0, 1], sides: 6, color: '#2f3339', finish: satin }
+      - { cylinder: [5.6, 40.5], at: [0, 35, 3.25], axis: [0, 0, 1], sides: 6, color: '#2f3339', finish: satin }
+      - { cylinder: [5.2, 1.4], at: [0, 0, 27], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 0, 27.7], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [7.5, 1.4], at: [0, 0, -20.5], axis: [0, 0, -1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [3.75, 0.06], at: [0, 0, -21.2], axis: [0, 0, -1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [0, 23, 27], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 23, 27.7], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [0, 23, -20.5], axis: [0, 0, -1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 23, -21.2], axis: [0, 0, -1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [0, 35, 27], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 35, 27.7], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [0, 35, -20.5], axis: [0, 0, -1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 35, -21.2], axis: [0, 0, -1], color: '#2a2c30' }
+      - { cylinder: [5.2, 1.4], at: [0, 58, 27], axis: [0, 0, 1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [2.6, 0.06], at: [0, 58, 27.7], axis: [0, 0, 1], color: '#2a2c30' }
+      - { cylinder: [7.5, 1.4], at: [0, 58, -20.5], axis: [0, 0, -1], round: 0.5, color: '#8d9095', finish: metal }
+      - { cylinder: [3.75, 0.06], at: [0, 58, -21.2], axis: [0, 0, -1], color: '#2a2c30' }
+behaviour: { is: servo, pins: { SIG: SIG, V+: V+, GND: GND }, pulse: [500, 2400], range: 180, speed: 600, torque: 2 }

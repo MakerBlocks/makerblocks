@@ -1,0 +1,13 @@
+# A ceramic antenna (6.4 x 2.2 mm), along x.
+look: 1
+parts:
+  - { box: [5.2, 1, 2.2], at: [0, 0.55, 0], round: 0.06, color: '#a8281f', finish: satin }
+  - {
+      box: [0.7, 1.02, 2.22],
+      at: [-2.9, 0.55, 0],
+      round: 0.06,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [5.8, 0, 0],
+    }

@@ -1,0 +1,8 @@
+# The clear body of a 5 mm LED, its rim 5 mm above 0: 8.6 mm high, the rim 5.8 mm wide (data sheets of common ones).
+look: 1
+parts:
+  - { cylinder: [5.8, 1], at: [0, 5.5, 0], round: 0.2, color: '#d8dee4', finish: glass }
+  - { cylinder: [5, 5.4], at: [0, 8.4, 0], color: '#d8dee4', finish: glass }
+  - { sphere: 5, at: [0, 11.1, 0], color: '#d8dee4', finish: glass }
+  - { box: [1.6, 2.6, 0.4], at: [-0.5, 7.4, 0], color: '#b9bcc0', finish: metal }
+  - { box: [0.7, 3, 0.4], at: [1.1, 7.4, 0], color: '#b9bcc0', finish: metal }

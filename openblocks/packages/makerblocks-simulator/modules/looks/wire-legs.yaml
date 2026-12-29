@@ -1,0 +1,6 @@
+# Two wire legs, bent down 10.16 mm apart, of a part that lies along x with its middle 1.6 mm high (four holes of a breadboard).
+look: 1
+parts:
+  - { cylinder: [0.55, 9.6], at: [0, 1.6, 0], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { cylinder: [0.55, 4.6], at: [-5.08, -0.5, 0], color: '#b9bcc0', finish: metal, count: 2, step: [10.16, 0, 0] }
+  - { sphere: 0.62, at: [-4.95, 1.65, 0], color: '#b9bcc0', finish: metal, count: 2, step: [9.9, 0, 0] }

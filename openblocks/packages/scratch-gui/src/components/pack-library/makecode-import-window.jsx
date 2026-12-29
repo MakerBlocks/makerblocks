@@ -17,6 +17,7 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import {ActionButton, BoardStep, FlashStages, FoldOut, Verdict} from '../connection-modal/board-steps.jsx';
 import boardStyles from '../connection-modal/connection-modal.css';
 import MakeCodeReport from './makecode-report.jsx';
+import {partMessages} from './part-choice-window.jsx';
 import styles from './makecode-import-window.css';
 
 const messages = defineMessages({
@@ -147,6 +148,11 @@ const messages = defineMessages({
         defaultMessage: 'Building the C++ ({index} of {count}): {module}',
         description: 'Progress while the C++ of a MakeCode extension is built into native modules'
     },
+    buildingSimulated: {
+        id: 'gui.packLibrary.import.buildingSimulated',
+        defaultMessage: 'Building the C++ for the simulation ({index} of {count}): {module}',
+        description: 'Progress while the C++ of a MakeCode extension is built for the Simulation tab'
+    },
     adding: {
         id: 'gui.packLibrary.import.adding',
         defaultMessage: 'Adding the blocks to the palette',
@@ -221,7 +227,7 @@ const importProgressText = (progress, intl) => {
         return intl.formatMessage(progress.dependency ? messages.translatingDependency : messages.translating,
             {repo: progress.repo});
     case 'build':
-        return intl.formatMessage(messages.buildingNative,
+        return intl.formatMessage(progress.simulator ? messages.buildingSimulated : messages.buildingNative,
             {index: progress.index + 1, count: progress.count, module: progress.module});
     case 'add':
         return intl.formatMessage(messages.adding);
@@ -345,7 +351,9 @@ SourcePanel.propTypes = {
  * @returns {React.ReactElement} the window
  */
 const MakeCodeImportWindow = props => {
-    const {error, extension, onCancel, onClose, onRetry, phase, progress, request, result, stage} = props;
+    const {
+        error, extension, onCancel, onChoosePart, onClose, onRetry, phase, progress, request, result, stage
+    } = props;
     const intl = useIntl();
     const name = request.name || request.repo;
     const failed = phase === 'failed';
@@ -374,13 +382,25 @@ const MakeCodeImportWindow = props => {
         );
     } else if (done) {
         footer = (
-            <ActionButton
-                testId="makecode-import-close"
-                variant="primary"
-                onClick={onClose}
-            >
-                {intl.formatMessage(messages.close)}
-            </ActionButton>
+            <React.Fragment>
+                <ActionButton
+                    left={!!onChoosePart}
+                    testId="makecode-import-close"
+                    variant={onChoosePart ? 'secondary' : 'primary'}
+                    onClick={onClose}
+                >
+                    {intl.formatMessage(messages.close)}
+                </ActionButton>
+                {onChoosePart ? (
+                    <ActionButton
+                        testId="makecode-import-part"
+                        variant="primary"
+                        onClick={onChoosePart}
+                    >
+                        {intl.formatMessage(partMessages.choose)}
+                    </ActionButton>
+                ) : null}
+            </React.Fragment>
         );
     } else {
         footer = (
@@ -494,6 +514,7 @@ const MakeCodeImportWindow = props => {
                                 rateLimit={result.rateLimit}
                                 report={result.report}
                                 requests={result.requests}
+                                simulated={result.simulated}
                             />
                         </FoldOut>
                     ) : null}
@@ -509,6 +530,8 @@ MakeCodeImportWindow.propTypes = {
     /** The extension's name and version from its pxt.json, once read. */
     extension: PropTypes.shape({name: PropTypes.string, version: PropTypes.string}),
     onCancel: PropTypes.func.isRequired,
+    /** Goes on to the part the extension works; absent without a board. */
+    onChoosePart: PropTypes.func,
     onClose: PropTypes.func.isRequired,
     onRetry: PropTypes.func.isRequired,
     phase: PropTypes.oneOf(['running', 'done', 'failed']).isRequired,
@@ -522,7 +545,8 @@ MakeCodeImportWindow.propTypes = {
         native: MakeCodeReport.propTypes.native,
         rateLimit: PropTypes.shape({limit: PropTypes.number, remaining: PropTypes.number}),
         report: MakeCodeReport.propTypes.report,
-        requests: PropTypes.number
+        requests: PropTypes.number,
+        simulated: MakeCodeReport.propTypes.simulated
     }),
     /** The stage under way (IMPORT_STAGES), or the one that failed. */
     stage: PropTypes.number

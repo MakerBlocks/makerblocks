@@ -1,0 +1,46 @@
+# A flame sensor (KY-026): 36 x 15 mm; the places of its parts from photos.
+module: 1
+size: [36, 11.64, 15]
+shape:
+  - { box: [36, 1.6, 15], at: [0, 0.8, 0], color: '#a3221c' }
+  - { box: [9.5, 10, 4.8], at: [0.7, 6.6, -5], color: '#1f5fb8' }
+look:
+  - { plate: [36, 1.6, 15], at: [0, 0.8, 0], corner: 0.5, color: '#a3221c', finish: satin, holes: [[-9, -0.2, 5]] }
+  - { cylinder: [5, 7], at: [20.4, 4.2, -1.2], axis: [1, 0, 0], round: 0.4, color: '#1c1a24', finish: gloss }
+  - { sphere: 5, at: [23.9, 4.2, -1.2], color: '#1c1a24', finish: gloss }
+  - { cylinder: [5.8, 1], at: [16.6, 4.2, -1.2], axis: [1, 0, 0], color: '#1c1a24', finish: gloss }
+  - { box: [6, 0.5, 0.5], at: [13.5, 4.15, -2.47], color: '#b0b3b7', finish: metal }
+  - { box: [6, 0.5, 0.5], at: [13.5, 4.15, 0.07], color: '#b0b3b7', finish: metal }
+  - { use: trimmer-3296, at: [0.7, 1.6, -5] }
+  - { use: sop-8, at: [0.3, 1.6, 4], yaw: 90 }
+  - { use: led-0805, at: [-6.7, 1.6, 6] }
+  - { use: led-0805, at: [-6.7, 1.6, -6.1] }
+  - { use: capacitor-0805, at: [-11.7, 1.6, -6.2] }
+  - { use: resistor-0805, at: [-11.7, 1.6, 5.9] }
+  - { use: resistor-0805, at: [8.8, 1.6, -6.2] }
+  - { use: capacitor-0805, at: [8.8, 1.6, -4] }
+  - { use: resistor-0805, at: [8.6, 1.6, 3.6] }
+  - { use: resistor-0805, at: [8.6, 1.6, 5.9] }
+  - { use: pin-header-bent, at: [-15.3, 1.6, -3.81], yaw: 180, count: 4, step: [0, 0, 2.54] }
+  - { print: 'A0', height: 1.2, at: [-13, 1.62, -3.81], color: '#e3e7ec' }
+  - { print: 'G', height: 1.2, at: [-13, 1.62, -1.27], color: '#e3e7ec' }
+  - { print: '+', height: 1.2, at: [-13, 1.62, 1.27], color: '#e3e7ec' }
+  - { print: 'D0', height: 1.2, at: [-13, 1.62, 3.81], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  level:
+    {
+      kind: knob,
+      at: [-2.6, 11.6, -5],
+      axis: [0, 1, 0],
+      turn: [-135, 135],
+      size: [3, 3],
+      cap:
+        [
+          { cylinder: [2.4, 1], at: [0, 0, 0.5], axis: [0, 0, 1], color: '#b08d45', finish: metal },
+          { box: [2, 0.4, 0.06], at: [0, 0, 1], color: '#4a3b1a' },
+        ],
+    }
+  light: { kind: light, at: [-6.7, 2.5, -6.1], size: 1.4, color: '#ff5a3a' }
+behaviour:
+  { is: gauge, pins: { V+: VCC, GND: GND, AO: AO, DO: DO }, type: flame, measures: [flame], needs: 3, acts: high }

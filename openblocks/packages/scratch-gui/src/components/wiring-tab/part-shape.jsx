@@ -7,6 +7,9 @@
  */
 import PropTypes from 'prop-types';
 import React from 'react';
+import {holesOf} from '@makerblocks/boards';
+
+import {HoleFaces, HoleTargets} from './part-holes.jsx';
 
 const BODY_COLORS = {
     controllers: '#2f3b52',
@@ -167,7 +170,7 @@ const describeControl = control => {
 
 const CONTROL_SIZE = 0.9;
 
-const PartBody = ({part, layout, selected, flat, placement}) => (
+const PartBody = ({part, layout, selected, flat, placement, isBare}) => (
     <g>
         {selected ? outlineShape(layout, 0.3, {
             fill: 'none',
@@ -177,8 +180,8 @@ const PartBody = ({part, layout, selected, flat, placement}) => (
             transform: layout.outline.shape === 'polygon' ? selectionGrowth(layout) : null
         }) : null}
         {outlineShape(layout, 0, {
-            fill: bodyColor(part),
-            stroke: 'rgba(0, 0, 0, 0.35)',
+            fill: isBare ? 'transparent' : bodyColor(part),
+            stroke: isBare ? 'none' : 'rgba(0, 0, 0, 0.35)',
             strokeWidth: 0.06
         })}
         {part.artSvg ? (
@@ -189,6 +192,12 @@ const PartBody = ({part, layout, selected, flat, placement}) => (
                 transform={placement}
                 preserveAspectRatio="none"
                 pointerEvents="none"
+            />
+        ) : null}
+        {holesOf(part).length ? (
+            <HoleFaces
+                layout={layout}
+                part={part}
             />
         ) : null}
         {Object.keys(layout.controls).map(id => {
@@ -220,6 +229,8 @@ const PartBody = ({part, layout, selected, flat, placement}) => (
 );
 
 PartBody.propTypes = {
+    // Only the picture, without the card behind it: a resistor in a breadboard, which leaves the rows beside it free
+    isBare: PropTypes.bool,
     // The part's layout before it was flipped or turned, and the SVG transform that places its picture: the
     // picture is drawn for the part as its file describes it. Left out when the part is neither flipped nor turned.
     flat: PropTypes.shape({width: PropTypes.number, height: PropTypes.number}),
@@ -245,9 +256,17 @@ PartBody.propTypes = {
 // is lit: 'source', 'ok', 'warning', 'refuse', 'problem' or 'net' by pin reference. `hot` is the pad under the
 // pointer, drawn larger. `hidden` pads are not drawn: a socket's pads under the part plugged into it.
 const PartPads = ({
-    part, layout, instanceId, name, note, value, showLabels, labelMode, functions, hidden, hot, states
+    part, layout, instanceId, name, note, value, showLabels, labelMode, functions, hidden, hot, states, isBare
 }) => (
     <g>
+        {instanceId && holesOf(part).length ? (
+            <HoleTargets
+                hidden={hidden}
+                instanceId={instanceId}
+                layout={layout}
+                part={part}
+            />
+        ) : null}
         {name ? (
             <text
                 x={layout.width / 2}
@@ -273,7 +292,7 @@ const PartPads = ({
                     dy="0.35em"
                     fontSize={LABEL_SIZE}
                     fill="#ffffff"
-                    stroke={bodyColor(part)}
+                    stroke={isBare ? 'none' : bodyColor(part)}
                     strokeWidth={0.16}
                     strokeLinejoin="round"
                     paintOrder="stroke"
@@ -330,6 +349,7 @@ const PartPads = ({
         )) : null}
         {Object.keys(layout.pins).map(id => {
             if (hidden && hidden.includes(id)) return null;
+            if (holesOf(part).includes(id)) return null;
             const place = layout.pins[id];
             const pin = part.pins[id];
             const ref = instanceId ? `${instanceId}:${id}` : null;
@@ -376,6 +396,7 @@ const PartPads = ({
 );
 
 PartPads.propTypes = {
+    isBare: PropTypes.bool,
     functions: PropTypes.objectOf(PropTypes.string),
     hidden: PropTypes.arrayOf(PropTypes.string),
     hot: PropTypes.string,

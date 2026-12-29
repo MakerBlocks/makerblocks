@@ -94,20 +94,33 @@ const SRC = '/work/src'
 const UNITS = '/work/units'
 const OUT = '/work/out'
 
-export async function buildNativeModule(options: BuildOptions): Promise<BuildResult> {
-  const { cpp, module, firmware, clang } = options
-  if (!/^[A-Za-z_]\w*$/.test(module)) throw new BuildError(`not a Python module name: ${module}`)
+/** The functions an extension offers to blocks and TypeScript. */
+interface Exposed {
+  functions: CppFunction[]
+  /** The ones each .cpp file defines. */
+  byFile: Map<string, CppFunction[]>
+  skipped: SkippedFunction[]
+  /** Those left out, as messages. */
+  warnings: string[]
+  enums: Set<string>
+  /** The .cpp files, sorted. */
+  cppFiles: string[]
+}
 
+/**
+ * Finds the //% functions of an extension's C++.
+ * @param cpp its files, by path
+ * @param arrays whether MakeCode's arrays are converted
+ * @returns the functions a Python module can have
+ */
+export function findExposed(cpp: Record<string, string>, arrays: boolean): Exposed {
   const functions: CppFunction[] = []
-  /** The exposed functions each .cpp file defines. */
   const byFile = new Map<string, CppFunction[]>()
   const skipped: SkippedFunction[] = []
   const cppFiles = Object.keys(cpp)
     .filter((f) => f.endsWith('.cpp'))
     .sort()
   const enums = findEnums(Object.values(cpp))
-  // MakeCode's arrays as Python lists, where the firmware converts them.
-  const arrays = firmware.table?.includes('makerblocks_pxt_array_from_mp') ?? false
   const qualified = (ns: string | null, name: string) => (ns ? `${ns}::${name}` : name)
   const warnings: string[] = []
   for (const file of cppFiles) {
@@ -142,6 +155,18 @@ export async function buildNativeModule(options: BuildOptions): Promise<BuildRes
     }),
   )
   if (!functions.length) throw new BuildError('no //% functions with supported types found', warnings.join('\n'))
+  return { functions, byFile, skipped, warnings, enums, cppFiles }
+}
+
+export async function buildNativeModule(options: BuildOptions): Promise<BuildResult> {
+  const { cpp, module, firmware, clang } = options
+  if (!/^[A-Za-z_]\w*$/.test(module)) throw new BuildError(`not a Python module name: ${module}`)
+
+  const { functions, byFile, skipped, warnings, enums, cppFiles } = findExposed(
+    cpp,
+    // MakeCode's arrays as Python lists, where the firmware converts them.
+    firmware.table?.includes('makerblocks_pxt_array_from_mp') ?? false,
+  )
 
   const units: Record<string, string> = {}
   for (const file of cppFiles) units[file] = genBridge([`${SRC}/${file}`], module, byFile.get(file) ?? [], enums)

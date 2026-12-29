@@ -1,0 +1,13 @@
+# A diode like the 1N4007, its ring at K, to the right. Body 4.6 x 2.4 mm (DO-41).
+module: 1
+size: [10.8, 2.8, 2.4]
+shape:
+  - { cylinder: [2.4, 4.6], at: [0, 1.6, 0], axis: [1, 0, 0], color: '#1a1b1e' }
+  - { box: [10.6, 0.6, 0.6], at: [0, 1.6, 0], color: '#b9bcc0' }
+look:
+  - { use: wire-legs, at: [0, 0, 0] }
+  - { cylinder: [2.4, 4.6], at: [0, 1.6, 0], axis: [1, 0, 0], round: 0.43, color: '#1a1b1e', finish: satin }
+  - { cylinder: [2.44, 0.8], at: [1.5, 1.6, 0], axis: [1, 0, 0], color: '#c4c7cc', finish: gloss }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: diode }

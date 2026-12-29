@@ -13,6 +13,7 @@ import { describe, expect, test } from 'vitest'
 import {
   auditBlocks,
   compatModules,
+  compatTarget,
   driverModuleName,
   EXTERNAL_MODULES,
   fetchedModuleNames,
@@ -76,6 +77,22 @@ describe('bundled boards against their api.json', () => {
   }
 })
 
+/**
+ * A pack's catalogue without the blocks that a board is not offered.
+ * @param {object} board - a bundled board
+ * @param {object} blocks - the pack's catalogue
+ * @returns {object} the blocks whose `requires` the board meets
+ */
+const blocksFor = (board, blocks) => ({
+  ...blocks,
+  categories: blocks.categories.map((category) => ({
+    ...category,
+    blocks: category.blocks.filter(
+      (block) => block === '---' || (block.requires ?? []).every((f) => board.manifest.features.includes(f)),
+    ),
+  })),
+})
+
 describe('bundled packs against the boards they apply to', () => {
   for (const pack of loadBundledPacks()) {
     for (const board of boards) {
@@ -89,10 +106,10 @@ describe('bundled packs against the boards they apply to', () => {
         // A pack that fetches its driver: calls into our compatibility layer are audited against its source; the
         // fetched modules are not in the repository, so calls into them are not checked here (the driver
         // importer's draft step reads them).
-        const compat = compatModules()
+        const compat = compatModules(compatTarget(board.manifest))
         for (const name of pack.pack.fetch?.compat ?? []) modules[name] = moduleFromPython(compat[name])
         const externalModules = [...EXTERNAL_MODULES, ...fetchedModuleNames(pack.pack)]
-        const problems = auditBlocks(pack.blocks, api, {
+        const problems = auditBlocks(blocksFor(board, pack.blocks), api, {
           module: board.manifest.python.module,
           modules,
           externalModules,

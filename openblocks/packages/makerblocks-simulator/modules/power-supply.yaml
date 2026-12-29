@@ -1,0 +1,20 @@
+# A supply of its own: here a desk supply in small, drawn freely.
+module: 1
+size: [60, 40, 46]
+shape:
+  - { box: [60, 40, 46], at: [0, 20, 0], color: '#3a4152' }
+look:
+  - { box: [60, 36, 44], at: [0, 20, -1], round: 1.5, color: '#3a4152', finish: satin }
+  - { box: [60, 36, 2], at: [0, 20, 21.4], round: 0.8, color: '#d5d7da', finish: satin }
+  - { box: [34, 13, 0.6], at: [-8, 28, 22.6], round: 0.2, color: '#0b0c0e', finish: gloss }
+  - { print: 'DC', height: 5, at: [-8, 28, 22.92], axis: [0, 0, 1], color: '#ff5a3c' }
+  - { cylinder: [10, 6], at: [20, 28, 25], axis: [0, 0, 1], round: 0.8, color: '#1b1d22', finish: satin }
+  - { cylinder: [7, 7], at: [-14, 11, 25.6], axis: [0, 0, 1], round: 0.8, color: '#17181b', finish: satin }
+  - { cylinder: [7, 7], at: [6, 11, 25.6], axis: [0, 0, 1], round: 0.8, color: '#b3261e', finish: satin }
+  - { box: [6, 2, 6], at: [-22, 1, -14], color: '#17181b', count: 2, step: [44, 0, 0] }
+  - { box: [6, 2, 6], at: [-22, 1, 14], color: '#17181b', count: 2, step: [44, 0, 0] }
+  - { print: '-', height: 4, at: [-14, 18, 22.42], axis: [0, 0, 1], color: '#17181b' }
+  - { print: '+', height: 4, at: [6, 18, 22.42], axis: [0, 0, 1], color: '#b3261e' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+seen: front

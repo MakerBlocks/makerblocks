@@ -1,0 +1,32 @@
+# The gold logo of a micro:bit V2, which feels a finger. Only its outline is drawn.
+module: 1
+size: [8.8, 0.04, 5]
+shape:
+  - { box: [3.8, 0.04, 5], at: [0, 0.02, 0], color: '#a8822e' }
+  - { cylinder: [5, 0.04], at: [-1.9, 0.02, 0], color: '#a8822e' }
+  - { cylinder: [5, 0.04], at: [1.9, 0.02, 0], color: '#a8822e' }
+look: []
+spots:
+  ring:
+    kind: button
+    at: [0, 0.04, 0]
+    size: [6.4, 2.6]
+    travel: 0
+    cap:
+      - { box: [3.8, 1.2, 0.04], at: [0, 1.9, 0], color: '#a8822e', finish: metal }
+      - { box: [3.8, 1.2, 0.04], at: [0, -1.9, 0], color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [2.39, -1.84, 0], axis: [0, 0, 1], yaw: -75, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [3.12, -1.46, 0], axis: [0, 0, 1], yaw: -50, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [3.62, -0.8, 0], axis: [0, 0, 1], yaw: -25, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [3.8, 0, 0], axis: [0, 0, 1], yaw: 0, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [3.62, 0.8, 0], axis: [0, 0, 1], yaw: 25, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [3.12, 1.46, 0], axis: [0, 0, 1], yaw: 50, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [2.39, 1.84, 0], axis: [0, 0, 1], yaw: 75, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-2.39, -1.84, 0], axis: [0, 0, 1], yaw: 255, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-3.12, -1.46, 0], axis: [0, 0, 1], yaw: 230, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-3.62, -0.8, 0], axis: [0, 0, 1], yaw: 205, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-3.8, 0, 0], axis: [0, 0, 1], yaw: 180, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-3.62, 0.8, 0], axis: [0, 0, 1], yaw: 155, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-3.12, 1.46, 0], axis: [0, 0, 1], yaw: 130, color: '#a8822e', finish: metal }
+      - { box: [1.2, 0.04, 1.13], at: [-2.39, 1.84, 0], axis: [0, 0, 1], yaw: 105, color: '#a8822e', finish: metal }
+behaviour: { is: touch-ring }

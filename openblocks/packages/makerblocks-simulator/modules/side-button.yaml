@@ -1,0 +1,16 @@
+# A small button at the edge of a board, pressed from the front (z): joins its two ends.
+module: 1
+seen: front
+size: [4.4, 1.8, 4.3]
+shape:
+  - { box: [4.4, 1.7, 2.2], at: [0, 0.95, 0], color: '#c9b99f' }
+look: [{ use: side-button, at: [0, 0, 0] }]
+spots:
+  cap:
+    kind: button
+    at: [0, 1, 2.25]
+    axis: [0, 0, 1]
+    size: [1.9, 0.9]
+    cap: [{ use: side-button-cap, at: [0, 0, 0] }]
+    travel: 0.6
+behaviour: { is: switch }

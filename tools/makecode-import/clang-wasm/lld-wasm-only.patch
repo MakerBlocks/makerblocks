@@ -1,0 +1,47 @@
+diff --git a/lld/tools/lld/CMakeLists.txt b/lld/tools/lld/CMakeLists.txt
+index 8498a9159..e8bc9ad15 100644
+--- a/lld/tools/lld/CMakeLists.txt
++++ b/lld/tools/lld/CMakeLists.txt
+@@ -27,10 +27,6 @@ endfunction()
+ lld_target_link_libraries(lld
+   PRIVATE
+   lldCommon
+-  lldCOFF
+-  lldELF
+-  lldMachO
+-  lldMinGW
+   lldWasm
+   )
+ 
+@@ -46,3 +42,13 @@ endforeach()
+ if(LLVM_TOOL_LLVM_DRIVER_BUILD)
+   set_property(GLOBAL APPEND PROPERTY LLVM_DRIVER_HIDDEN_TOOL_ALIASES_lld ld)
+ endif()
++
++# LLVM_DISTRIBUTION_COMPONENTS (clang and lld in one program) asks for these; nothing is installed.
++foreach(tool clang lld)
++  if(NOT TARGET install-${tool})
++    add_custom_target(install-${tool})
++  endif()
++  if(NOT TARGET install-${tool}-stripped)
++    add_custom_target(install-${tool}-stripped)
++  endif()
++endforeach()
+diff --git a/lld/tools/lld/lld.cpp b/lld/tools/lld/lld.cpp
+index d6800fa1e..d812d4c75 100644
+--- a/lld/tools/lld/lld.cpp
++++ b/lld/tools/lld/lld.cpp
+@@ -66,11 +66,9 @@ static unsigned inTestVerbosity() {
+   return v;
+ }
+ 
+-LLD_HAS_DRIVER(coff)
+-LLD_HAS_DRIVER(elf)
+-LLD_HAS_DRIVER(mingw)
+-LLD_HAS_DRIVER(macho)
+ LLD_HAS_DRIVER(wasm)
++#undef LLD_ALL_DRIVERS
++#define LLD_ALL_DRIVERS {{lld::Wasm, &lld::wasm::link}}
+ 
+ int lld_main(int argc, char **argv, const llvm::ToolContext &) {
+   sys::Process::UseANSIEscapeCodes(true);

@@ -1,0 +1,12 @@
+# A four-pin socket of 1 mm pitch (Qwiic) lying on a board, its opening to the front (z) at 0.
+look: 1
+parts:
+  - plate: [6, 4.2, 2.9]
+    at: [0, 1.5, -2.1]
+    axis: [0, 0, 1]
+    corner: 0.2
+    color: '#cfc3a8'
+    finish: satin
+    holes: [[0, 0.1, 4.8, 1.9, 0.1]]
+  - { box: [5.8, 2.7, 0.4], at: [0, 1.5, -4], color: '#cfc3a8', finish: satin }
+  - { box: [0.25, 0.25, 2.6], at: [-1.5, 1.4, -2.6], color: '#b0b3b7', finish: metal, count: 4, step: [1, 0, 0] }

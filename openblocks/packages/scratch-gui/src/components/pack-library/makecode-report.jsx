@@ -1,7 +1,8 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
+import {translateText} from '../../lib/makerblocks-l10n';
 import styles from './makecode-report.css';
 
 /*
@@ -268,6 +269,96 @@ NativeSection.propTypes = {
 };
 
 /**
+ * What the extension's C++ does in the simulation: whether it was built for it, and what its blocks may not do there.
+ * @param {object} props - `simulated` (`simulatedReportOf` of the pack library)
+ * @returns {React.ReactElement} the section
+ */
+const SimulatedSection = ({simulated}) => {
+    const {locale} = useIntl();
+    const {code, doubts, error, isBuilt, log} = simulated;
+    let status;
+    if (!isBuilt) {
+        status = code === 'missing' ? (
+            <FormattedMessage
+                defaultMessage={'The C++ was not built for the Simulation tab: this site does not have the compiler ' +
+                    'for it. The blocks that need it stop a simulated program.'}
+                description="MakeCode import report: the website has no C++ compiler for the simulator"
+                id="gui.packLibrary.makecode.simulated.noCompiler"
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage={'The C++ was not built for the Simulation tab: {error} The blocks that need it stop ' +
+                    'a simulated program.'}
+                description="MakeCode import report: the C++ could not be built for the simulator. {error} says why"
+                id="gui.packLibrary.makecode.simulated.failed"
+                values={{error: error || ''}}
+            />
+        );
+    } else if (doubts.length) {
+        status = (
+            <FormattedMessage
+                defaultMessage="Some blocks may not do in the simulation what they do on the board:"
+                description="MakeCode import report, before a list of blocks and what they may not do there"
+                id="gui.packLibrary.makecode.simulated.doubts"
+            />
+        );
+    } else {
+        status = (
+            <FormattedMessage
+                defaultMessage={'The C++ was built for the Simulation tab too, and nothing is known that keeps its ' +
+                    'blocks from working there.'}
+                description="MakeCode import report: the C++ of the extension also runs in the simulator"
+                id="gui.packLibrary.makecode.simulated.built"
+            />
+        );
+    }
+    return (
+        <section data-section="simulated">
+            <div className={styles.subheading}>
+                <FormattedMessage
+                    defaultMessage="In the simulation"
+                    description="Heading in the MakeCode import report: how the extension does in the Simulation tab"
+                    id="gui.packLibrary.makecode.simulated.heading"
+                />
+            </div>
+            <p className={isBuilt && !doubts.length ? styles.nativeBuilt : styles.nativeNeeded}>{status}</p>
+            {isBuilt && doubts.length ? (
+                <ul className={styles.list}>
+                    {doubts.map(({sentence, names}) => (
+                        <li key={sentence}><b>{names.join(', ')}</b>{` – ${translateText(sentence, locale)}`}</li>
+                    ))}
+                </ul>
+            ) : null}
+            {log ? (
+                <details className={styles.log}>
+                    <summary>
+                        <FormattedMessage
+                            defaultMessage="The compiler's messages for the simulation"
+                            description="Fold-out of the MakeCode import report with what the C++ compiler wrote"
+                            id="gui.packLibrary.makecode.simulated.log"
+                        />
+                    </summary>
+                    <pre>{log}</pre>
+                </details>
+            ) : null}
+        </section>
+    );
+};
+
+SimulatedSection.propTypes = {
+    simulated: PropTypes.shape({
+        code: PropTypes.string,
+        doubts: PropTypes.arrayOf(PropTypes.shape({
+            names: PropTypes.arrayOf(PropTypes.string),
+            sentence: PropTypes.string
+        })),
+        error: PropTypes.string,
+        isBuilt: PropTypes.bool,
+        log: PropTypes.string
+    })
+};
+
+/**
  * What became of an extension the imported one depends on.
  * @param {object} dep - the report's dependency (`status`, `note`, `pack`)
  * @param {Array<object>} dependencies - the dependencies imported as drafts (`id`, `name`, `report`, `native`)
@@ -311,7 +402,7 @@ const dependencyStatus = (dep, dependencies) => {
     );
 };
 
-const MakeCodeReport = ({report, native, requests, rateLimit, dependencies}) => {
+const MakeCodeReport = ({report, native, simulated, requests, rateLimit, dependencies}) => {
     const ext = report.extension;
     const others = report.dependencies.filter(dep => dep.kind !== 'core');
     return (
@@ -395,6 +486,7 @@ const MakeCodeReport = ({report, native, requests, rateLimit, dependencies}) => 
                     report={report}
                 />
             ) : null}
+            {simulated ? <SimulatedSection simulated={simulated} /> : null}
             {(report.targets || []).map(target => (
                 <section
                     data-section={`target-${target.name}`}
@@ -573,14 +665,16 @@ MakeCodeReport.propTypes = {
         translated: PropTypes.arrayOf(PropTypes.string),
         warnings: PropTypes.arrayOf(PropTypes.string)
     }).isRequired,
-    requests: PropTypes.number
+    requests: PropTypes.number,
+    simulated: SimulatedSection.propTypes.simulated
 };
 
 MakeCodeReport.defaultProps = {
     dependencies: [],
     native: null,
     rateLimit: null,
-    requests: 0
+    requests: 0,
+    simulated: null
 };
 
 export default MakeCodeReport;

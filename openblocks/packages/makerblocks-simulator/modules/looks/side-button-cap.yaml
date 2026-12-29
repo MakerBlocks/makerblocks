@@ -1,0 +1,4 @@
+# What is pressed of a side-button: the middle of its face is at 0, it goes in to the back.
+look: 1
+parts:
+  - { box: [1.9, 0.9, 1.7], at: [0, 0, -0.85], round: 0.12, color: '#55565b', finish: satin }

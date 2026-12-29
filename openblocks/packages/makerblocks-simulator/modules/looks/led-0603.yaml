@@ -1,0 +1,5 @@
+# A tiny LED (1.6 x 0.8 mm), along z.
+look: 1
+parts:
+  - { box: [0.8, 0.3, 1.6], at: [0, 0.15, 0], color: '#b9a87c', finish: satin }
+  - { box: [0.8, 0.35, 1], at: [0, 0.45, 0], round: 0.08, color: '#ece9dc', finish: gloss }

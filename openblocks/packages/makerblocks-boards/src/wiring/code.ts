@@ -9,7 +9,7 @@ import { resolveMenuItems } from '../device-info'
 import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
 import type { BoardManifest, BoardMenu, BoardMenuItem, PinProvider } from '../types'
-import { alongLine, resolveBindings } from './bindings'
+import { alongLine, CABLE_ROLE, resolveBindings } from './bindings'
 import { partFromSource } from './library'
 import { buildNets, type NetPin } from './nets'
 import { i2cAddress, paramValue } from './params'
@@ -80,6 +80,9 @@ export interface CodePinUser {
   label: string
   /** The part's name on the diagram. */
   name: string
+  /** The part's id in the catalogue, and the pack it asks for. */
+  part: string
+  pack: string | null
 }
 
 export interface CodeWiring {
@@ -105,6 +108,8 @@ const REFERENCE = /^@([A-Za-z0-9_-]+):(.+)$/
 const BUS_CAPABILITIES: readonly string[] = ['i2c', 'uart', 'spi']
 /** The pins of a part that belong to a bus: an engine reaches them, not a pin dropdown. A chip select is a pin. */
 const BUS_ROLE = /^(?:i2c|uart)\.|^spi\.(?:sck|mosi|miso)$/
+// A part's pin that is reached through a bus or a cable, not as a pin of its own.
+const isShared = (role: string): boolean => BUS_ROLE.test(role) || CABLE_ROLE.test(role)
 
 /**
  * The value a block stores for a part's pin.
@@ -156,7 +161,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
   if (!diagram) return out
   for (const placed of diagram.parts) {
     const part = catalogue[placed.part]
-    if (!part?.pack || part.kind === 'board') continue
+    if (!part?.pack || part.kind === 'board' || placed.extension) continue
     const settings: CodeDevice['settings'] = {}
     for (const param of Object.values(part.params ?? {})) settings[param.id] = paramValue(param, placed.config)
     out.devices.push({
@@ -196,7 +201,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
   }
   // How many pins of a part a dropdown offers: with more than one, each is named with its label.
   const signals = (instance: string): number =>
-    bindings.pins.filter((b) => b.instance === instance && b.role !== null && !BUS_ROLE.test(b.role)).length
+    bindings.pins.filter((b) => b.instance === instance && b.role !== null && !isShared(b.role)).length
   for (const binding of bindings.pins) {
     const placed = diagram.parts.find((p) => p.id === binding.instance)
     const part = placed && catalogue[placed.part]
@@ -205,14 +210,14 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
     const needs = Object.hasOwn(rules.signals, binding.role) ? rules.signals[binding.role].needs : undefined
     // The wire says what the pin is for, unless a function was chosen for it.
     if (value && needs && !Object.hasOwn(out.reserved, value)) out.reserved[value] = needs
-    if (BUS_ROLE.test(binding.role)) continue
+    if (isShared(binding.role)) continue
     out.pins.push({
       ref: partReference(binding.instance, binding.pin),
       instance: binding.instance,
       pin: binding.pin,
       name: signals(binding.instance) > 1 ? `${placed.name} ${part.pins[binding.pin].label}` : placed.name,
       role: binding.role,
-      pack: part.pack ?? null,
+      pack: placed.extension ?? part.pack ?? null,
       boardPin: value ?? null,
       capabilities: binding.boardPin ? (boardPart?.pins[binding.boardPin.pin]?.caps ?? []) : [],
       ...(binding.expanderPin && {
@@ -267,7 +272,14 @@ function pinUsers(
     for (const m of alongLine(nets, from)) {
       if (m.part.element === 'resistor' || joinsWires(m)) continue
       if (users.some((u) => u.instance === m.instance.id && u.pin === m.pin.id)) continue
-      users.push({ instance: m.instance.id, pin: m.pin.id, label: m.pin.label, name: m.instance.name })
+      users.push({
+        instance: m.instance.id,
+        pin: m.pin.id,
+        label: m.pin.label,
+        name: m.instance.name,
+        part: m.part.id,
+        pack: m.instance.extension ?? m.part.pack ?? null,
+      })
     }
     if (!users.length) delete out[value]
   }
@@ -286,12 +298,14 @@ function pinUsers(
 /**
  * What is wired to each board pin, by menu value: the names of the parts on its line, whatever they are.
  * @param code - the diagram as the Code tab reads it
+ * @param pack - the pack of a block, whose own parts are left out: the block is meant for them
  * @returns menu value -> the names of the parts wired to the pin
  */
-export function wiredPartNames(code: CodeWiring): Map<string, string[]> {
+export function wiredPartNames(code: CodeWiring, pack?: PlanBlockMeta['pack']): Map<string, string[]> {
   const names = new Map<string, string[]>()
   for (const [value, users] of Object.entries(code.users)) {
-    names.set(value, [...new Set(users.map((u) => u.name))])
+    const others = users.filter((u) => !pack || (u.pack !== pack.id && !pack.parts.includes(u.part)))
+    names.set(value, [...new Set(others.map((u) => u.name))])
   }
   // A part wired to a pin an I/O expander adds is named under that pin's reference.
   for (const p of code.pins) {
@@ -511,7 +525,6 @@ export function computeWiredPinPlan(
   const expanderByRef = new Map(code.expanderPins.map((x) => [x.ref, x]))
   // Expander instance -> the blocks that use one of its pins: its bus is checked once the engines are known.
   const expanderUses = new Map<string, string[]>()
-  const wiredTo = wiredPartNames(code)
   const mapped = blocks.map((block) => {
     const pinArgs = Object.hasOwn(meta, block.type) ? Object.keys(meta[block.type].pins) : []
     const fields = { ...block.fields }
@@ -521,7 +534,7 @@ export function computeWiredPinPlan(
         // A block that names a board pin a part is wired to, not the part: said, as the block may be for the part.
         // An enable block on the pins of a wired bus is what the bus needs.
         const value = fields[arg]
-        const parts = value ? (wiredTo.get(value) ?? []) : []
+        const parts = value ? (wiredPartNames(code, meta[block.type].pack).get(value) ?? []) : []
         const advice =
           value && !meta[block.type].provides
             ? wiredPinAdvice(pinOfValue(manifest, value)?.name ?? value, parts)

@@ -1,0 +1,5 @@
+# An empty hole for a header pin in a board, and the ring around it: 0 is the board's upper side.
+look: 1
+parts:
+  - { cylinder: [1.8, 0.04], at: [0, 0.02, 0], color: '#c9a24a', finish: metal }
+  - { cylinder: [1, 0.02], at: [0, 0.045, 0], color: '#060607' }

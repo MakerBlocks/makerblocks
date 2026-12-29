@@ -1,0 +1,35 @@
+# A KY-037 / KY-038 sound sensor: the microphone at one end, the pins at the other, the level's screw between. 36 x 15 mm (a shop); the
+# places of its parts from photos.
+module: 1
+size: [15, 12, 36]
+shape:
+  - { box: [15, 1.6, 36], at: [0, 0.8, 0], color: '#9c211c' }
+  - { cylinder: [9.7, 8], at: [0, 5.6, -12], color: '#c1ccda' }
+  - { cylinder: [8, 0.2], at: [0, 9.7, -12], color: '#1c1d21' }
+  - { box: [4.8, 10, 9.5], at: [-5, 6.6, 0.7], color: '#1f5fb8' }
+  - { box: [10, 2.5, 2.5], at: [0, 2.9, 15.5], color: '#20242c' }
+look:
+  - {
+      outline: [-7.5, -18, -4.6, -18, -4.6, -14, 4.6, -14, 4.6, -18, 7.5, -18, 7.5, 18, -7.5, 18],
+      height: 1.6,
+      at: [0, 0.8, 0],
+      color: '#9c211c',
+      finish: satin,
+      holes: [[-0.2, 9, 5]],
+    }
+  - { use: electret-9.7, at: [0, 2.9, -12] }
+  - { use: trimmer-3296, at: [-5, 1.6, 0.7], yaw: 90 }
+  - { cylinder: [2.4, 1], at: [-5, 12, 4], color: '#b08d45', finish: metal }
+  - { box: [0.4, 0.06, 2], at: [-5, 12.53, 4], color: '#4a3b1a' }
+  - { use: sop-8, at: [4, 1.6, 0.3], yaw: 180 }
+  - { use: led-0805, at: [6, 1.6, 6.7], yaw: 90 }
+  - { use: led-0805, at: [-6.1, 1.6, 6.7], yaw: 90 }
+  - { use: capacitor-0805, at: [-6.2, 1.6, 11.7], yaw: 90 }
+  - { use: resistor-0805, at: [5.9, 1.6, 11.7], yaw: 90 }
+  - { use: resistor-0805, at: [-6.2, 1.6, -8.8], yaw: 90 }
+  - { use: resistor-0805, at: [6, 1.6, -8.6], yaw: 90 }
+  - { use: pin-header-bent, at: [-3.81, 1.6, 15.3], yaw: -90, count: 4, step: [2.54, 0, 0] }
+  - { print: ['AO', 'G', '+', 'DO'], height: 1.2, at: [-3.81, 1.62, 12.8], color: '#e3e7ec', step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sound-sensor, pins: { V+: VCC, GND: GND, AO: AO, DO: DO } }

@@ -86,9 +86,9 @@ describe('the bundled listing', () => {
       }
     }
     // An entry whose status is driver may still be imported as a MakeCode extension today.
-    const hcsr04 = LISTING.entries.find((e) => e.id === 'hcsr04')
-    expect(hcsr04.status).toBe('driver')
-    expect(hcsr04.routes.some((r) => r.kind === 'makecode')).toBe(true)
+    const pca9685 = LISTING.entries.find((e) => e.id === 'pca9685')
+    expect(pca9685.status).toBe('driver')
+    expect(pca9685.routes.some((r) => r.kind === 'makecode')).toBe(true)
     // A bundled part whose pack fetches its driver is ready, and keeps its MakeCode routes after its own.
     const ssd1306 = LISTING.entries.find((e) => e.id === 'ssd1306')
     expect(ssd1306.status).toBe('ready')

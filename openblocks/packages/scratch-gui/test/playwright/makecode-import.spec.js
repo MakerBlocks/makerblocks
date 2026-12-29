@@ -153,18 +153,22 @@ const importPybit = async page => {
     return report;
 };
 
-// "Add as draft", then the pack's card in the library.
+// "Add as draft", "Not now" to the part it works, then the pack's card in the library.
 const addDraft = async page => {
     await page.locator('button#addPackSubmit').click();
     await expect(page.locator('#makecodeReport')).toHaveCount(0);
+    await page.getByTestId('part-choice-later').click();
     const card = page.locator(`button[data-pack-id="${PACK_ID}"]`);
     await expect(card).toBeVisible();
     return card;
 };
 
 const nativeSection = page => page.locator('#makecodeReport [data-section="native"]');
-// The toolchain files the import asked this site for, by name.
-const toolchainAsked = page => page.evaluate(() => window.__toolchainAsked.map(url => url.split('/').pop()));
+const simulatedSection = page => page.locator('#makecodeReport [data-section="simulated"]');
+// The toolchain files the import asked this site for, by name; without the simulator's, which every board's import asks for.
+const toolchainAsked = page => page.evaluate(() => window.__toolchainAsked
+    .filter(url => !/makerblocks-simulator\.|clang-wasm-wasm/.test(url))
+    .map(url => url.split('/').pop()));
 
 /**
  * What the capability check says of the imported blocks on the selected board.
@@ -220,6 +224,7 @@ test.describe('MakeCode import', () => {
         await expect(nativeSection(page)).toHaveAttribute('data-native-state', 'unknown');
         await expect(nativeSection(page)).toContainText('pybit_infrared');
         await expect(nativeSection(page)).toContainText(HAT);
+        await expect(simulatedSection(page)).toContainText('this site does not have the compiler');
         expect(await toolchainAsked(page)).toEqual([]);
         // only the files pxt.json lists, from raw.githubusercontent.com (README.md is not needed)
         expect(github.every(url => url.startsWith('https://raw.githubusercontent.com/siyeenove/pxt_pybit/HEAD/')))
@@ -267,6 +272,32 @@ test.describe('MakeCode import', () => {
         // the editor's own texts changed with them
         await expect(page.getByRole('tablist').getByRole('tab')
             .first()).toHaveText('代码');
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('the part an extension works: offered after the import, changed on its card, kept in the project', async ({page}) => {
+        const {pageErrors} = await openWith(page, 'bbcmicrobit');
+        await importPybit(page);
+        await page.locator('button#addPackSubmit').click();
+        const choice = page.getByTestId('part-choice');
+        await expect(choice.getByRole('radio').first()).toBeChecked();
+        await expect(choice.getByRole('radio').first()).toHaveValue('siyeenove-pybit');
+        await expect(choice.getByRole('radio').last()).toHaveValue('plain-block');
+        await page.getByTestId('part-choice-add').click();
+        await expect(choice).toHaveCount(0);
+        await expect(page.locator('#packLibraryNotice')).toContainText('on the Wiring tab now');
+        const placed = () => page.evaluate(() => {
+            const {wiring} = JSON.parse(window.__makerblocksTestHooks.vm.toJSON()).makerblocks;
+            return wiring.parts.filter(part => part.extension).map(({part, extension}) => `${part} ${extension}`);
+        });
+        expect(await placed()).toEqual([`siyeenove-pybit ${PACK_ID}`]);
+
+        await page.locator(`[data-choose-part="${PACK_ID}"]`).click();
+        await expect(page.getByTestId('part-choice-siyeenove-pybit')).toContainText('on the Wiring tab now');
+        await page.getByTestId('part-choice-plain-block').click();
+        await page.getByTestId('part-choice-add').click();
+        await expect(choice).toHaveCount(0);
+        expect(await placed()).toEqual([`plain-block ${PACK_ID}`]);
         expect(pageErrors).toEqual([]);
     });
 

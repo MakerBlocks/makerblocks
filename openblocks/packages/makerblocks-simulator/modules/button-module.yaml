@@ -1,0 +1,24 @@
+# A 6 mm push button on a small board, to ground: 18.5 x 15 mm, a usual size.
+module: 1
+size: [18.5, 6, 15]
+shape:
+  - { box: [18.5, 1.6, 15], at: [0, 0.8, 0], color: '#15171b' }
+  - { box: [6, 3.5, 6], at: [4, 3.35, 0], color: '#c4ccd6' }
+look:
+  - {
+      plate: [18.5, 1.6, 15],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#15171b',
+      finish: satin,
+      holes: [[-1.2, -5.6, 2.6], [-1.2, 5.6, 2.6]],
+    }
+  - { use: button-6mm, at: [4, 1.6, 0] }
+  - { use: pin-header-bent, at: [-6.8, 1.6, -1.27], yaw: 180, count: 2, step: [0, 0, 2.54] }
+  - { print: 'OUT', height: 1.1, at: [-2.6, 1.62, -3], color: '#e3e7ec' }
+  - { print: 'GND', height: 1.1, at: [-2.6, 1.62, 3], color: '#e3e7ec' }
+  - { use: resistor-0805, at: [-1.6, 1.6, 0], yaw: 90 }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  cap: { kind: button, at: [4, 5.1, 0], size: [3.5, 3.5] }
+behaviour: { is: switch, pins: { A: OUT, B: GND } }

@@ -1,0 +1,76 @@
+# The red L298N board: 43 x 43 x 27 mm. Its old transistors take about 2 V for themselves; both inputs alike: the motor brakes.
+# The places of its parts are estimated.
+module: 1
+size: [43, 27, 43]
+shape:
+  - { box: [43, 1.6, 43], at: [0, 0.8, 0], color: '#b3261e' }
+  - { box: [23, 25, 16], at: [0, 14, -10], color: '#20242c' }
+  - { box: [8, 10, 10], at: [-17, 6.6, 0], color: '#2a6fdb' }
+  - { box: [8, 10, 10], at: [17, 6.6, 0], color: '#2a6fdb' }
+  - { box: [15, 10, 8], at: [-12, 6.6, 17], color: '#2a6fdb' }
+  - { box: [15, 8, 2.5], at: [8, 5.6, 19], color: '#3a3f4b' }
+look:
+  - {
+      plate: [43, 1.6, 43],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#a3221c',
+      finish: satin,
+      holes: [[-18.5, -18.5, 3], [18.5, -18.5, 3], [-18.5, 18.5, 3], [18.5, 18.5, 3]],
+    }
+  - { box: [23, 25, 2], at: [0, 14.1, -16.4], color: '#8e9196', finish: metal }
+  - { box: [1.4, 25, 8], at: [-10.8, 14.1, -13.4], color: '#8e9196', finish: metal, count: 2, step: [21.6, 0, 0] }
+  - { box: [1.2, 25, 5], at: [-8.4, 14.1, -19.4], color: '#8e9196', finish: metal, count: 5, step: [4.2, 0, 0] }
+  - { box: [19.6, 15.7, 4.6], at: [0, 13.35, -13.1], round: 0.4, color: '#17181b', finish: satin }
+  - { box: [19.6, 3, 1.4], at: [0, 22.5, -14.7], color: '#a9acb0', finish: metal }
+  - { cylinder: [0.1, 0.1], at: [0, 2.05, -12], color: '#17181b' }
+  - { cylinder: [5.4, 2.4], at: [0, 22.4, -12.4], axis: [0, 0, -1], color: '#b0b3b7', finish: metal }
+  - { print: 'L298N', height: 1.8, at: [0, 1.62, -9], color: '#e3e7ec' }
+  - { box: [0.7, 5.4, 0.5], at: [-8.9, 2.7, -10.6], color: '#b0b3b7', finish: metal, count: 8, step: [2.54, 0, 0] }
+  - { box: [0.7, 3.4, 0.5], at: [-7.6, 3.3, -7.2], color: '#b0b3b7', finish: metal, count: 7, step: [2.54, 0, 0] }
+  - { box: [0.7, 0.5, 3.4], at: [-7.6, 5.05, -8.9], color: '#b0b3b7', finish: metal, count: 7, step: [2.54, 0, 0] }
+  - { use: screw-terminal, at: [-17.7, 1.6, -5.04], count: 2, step: [0, 0, 5.08] }
+  - { use: screw-terminal, at: [17.7, 1.6, -5.04], yaw: 180, count: 2, step: [0, 0, 5.08] }
+  - { use: screw-terminal, at: [-13.4, 1.6, 17.7], yaw: 90, count: 3, step: [5.08, 0, 0] }
+  - { use: pin-header, at: [1.6, 1.6, 19.3], count: 6, step: [2.54, 0, 0] }
+  - { use: pin-header, at: [1.6, 1.6, 16.76], count: 2, step: [12.7, 0, 0] }
+  - {
+      box: [2.4, 5, 5],
+      at: [1.6, 6.7, 18.03],
+      round: 0.2,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [12.7, 0, 0],
+    }
+  - { use: sot-223, at: [-3.8, 1.6, 6.6] }
+  - { cylinder: [8, 10.5], at: [-11.4, 6.85, 6.8], round: 0.4, color: '#16181c', finish: gloss }
+  - { cylinder: [7.2, 0.05], at: [-11.4, 12.11, 6.8], color: '#a9acb0', finish: metal }
+  - { cylinder: [6.3, 9], at: [6.6, 6.1, 7.6], round: 0.4, color: '#16181c', finish: gloss }
+  - { cylinder: [5.6, 0.05], at: [6.6, 10.61, 7.6], color: '#a9acb0', finish: metal }
+  - { use: diode-sma, at: [-13.4, 1.6, -15.6], yaw: 90 }
+  - { use: diode-sma, at: [13.4, 1.6, -15.6], yaw: 90 }
+  - { use: diode-sma, at: [-14.4, 1.6, -12] }
+  - { use: diode-sma, at: [14.4, 1.6, -12] }
+  - { use: diode-sma, at: [-14.4, 1.6, -8.6] }
+  - { use: diode-sma, at: [14.4, 1.6, -8.6] }
+  - { use: led-0805, at: [12.4, 1.6, 9.6] }
+  - { use: resistor-0805, at: [12.4, 1.6, 7.4] }
+  - { print: ['OUT1', 'OUT2'], height: 1.1, at: [-12.1, 1.62, -5.04], yaw: 90, color: '#e3e7ec', step: [0, 0, 5.08] }
+  - { print: ['OUT4', 'OUT3'], height: 1.1, at: [12.1, 1.62, -5.04], yaw: 90, color: '#e3e7ec', step: [0, 0, 5.08] }
+  - { print: ['12V', 'GND', '5V'], height: 1.2, at: [-13.4, 1.62, 12.7], color: '#e3e7ec', step: [5.08, 0, 0] }
+  - {
+      print: ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'],
+      height: 0.85,
+      at: [1.6, 1.62, 14.4],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  is: bridge
+  pins: { VM: VS, GND: GND, A1: IN1, A2: IN2, AE: ENA, B1: IN3, B2: IN4, BE: ENB }
+  outs: { AO1: OUT1, AO2: OUT2, BO1: OUT3, BO2: OUT4 }
+  drop: 2
+  coasts: false

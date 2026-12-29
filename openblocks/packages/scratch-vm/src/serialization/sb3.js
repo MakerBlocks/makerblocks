@@ -669,6 +669,12 @@ const serialize = function (runtime, targetId) {
         if (makerblocks) obj.makerblocks = makerblocks;
         const wiring = serializeWiring(runtime); // OpenBlock / MakerBlocks: the Wiring tab's diagram
         if (wiring) obj.makerblocks = Object.assign({}, obj.makerblocks, {wiring});
+        // OpenBlock / MakerBlocks: what was built in the Simulation tab
+        if (runtime.assembly) {
+            obj.makerblocks = Object.assign({}, obj.makerblocks, {
+                assembly: JSON.parse(JSON.stringify(runtime.assembly))
+            });
+        }
         const kit = require('../devices/kit').serializeKit(runtime); // OpenBlock / MakerBlocks: the kit it came from
         if (kit) obj.makerblocks = Object.assign({}, obj.makerblocks, {kit});
         // OpenBlock / MakerBlocks: the board's settings that are not at their default

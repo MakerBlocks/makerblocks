@@ -1,0 +1,14 @@
+# A socket for a plug with two wires, 1.25 mm apart, lying on a board, its opening to the front (z) at 0: a loudspeaker's or a battery's.
+look: 1
+parts:
+  - {
+      plate: [7, 4.6, 3.2],
+      at: [0, 1.65, -2.3],
+      axis: [0, 0, 1],
+      corner: 0.2,
+      color: '#cfc9ba',
+      finish: satin,
+      holes: [[0, 0.1, 4.2, 2.1, 0.1]],
+    }
+  - { box: [6.8, 3, 0.4], at: [0, 1.65, -4.4], color: '#cfc9ba', finish: satin }
+  - { box: [0.3, 0.3, 3], at: [-0.625, 1.5, -2.8], color: '#b0b3b7', finish: metal, count: 2, step: [1.25, 0, 0] }

@@ -1,0 +1,16 @@
+# A small coil that looks like a green resistor. Body 6.8 x 2.8 mm, typical for 0.25 W ones.
+module: 1
+size: [10.8, 3.0, 2.8]
+shape:
+  - { cylinder: [2.8, 6.8], at: [0, 1.6, 0], axis: [1, 0, 0], color: '#5f9e6e' }
+  - { box: [10.6, 0.6, 0.6], at: [0, 1.6, 0], color: '#b9bcc0' }
+look:
+  - { use: wire-legs, at: [0, 0, 0] }
+  - { cylinder: [2.8, 6.8], at: [0, 1.6, 0], axis: [1, 0, 0], round: 0.50, color: '#5f9e6e', finish: gloss }
+  - { cylinder: [2.84, 0.6], at: [-1.7, 1.6, 0], axis: [1, 0, 0], color: '#5a3a22', finish: gloss }
+  - { cylinder: [2.84, 0.6], at: [-0.4, 1.6, 0], axis: [1, 0, 0], color: '#17181b', finish: gloss }
+  - { cylinder: [2.84, 0.6], at: [0.9, 1.6, 0], axis: [1, 0, 0], color: '#5a3a22', finish: gloss }
+  - { cylinder: [2.84, 0.6], at: [2.2, 1.6, 0], axis: [1, 0, 0], color: '#c9a24a', finish: metal }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: at-rest }

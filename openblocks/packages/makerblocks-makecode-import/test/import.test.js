@@ -105,7 +105,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
   test('the IR handler runs in the background: a generator whose pause hands the board back', () => {
     expect(result.driver).toContain(
       '    def _handler1():\n        global irVal\n        while True:\n            irVal = ir_code()\n' +
-        '            if irVal > 0xff:\n                handler()\n            yield 20\n    _background(_handler1)\n',
+        '            if irVal > 0xff:\n                handler()\n                yield 0\n            yield 20\n    _background(_handler1)\n',
     )
     expect(result.driver).toContain(
       'def when_ir_call_back():\n    return _when(("ir_call_back",), lambda h: ir_call_back(h))',
@@ -236,6 +236,7 @@ namespace car {
     )
     expect(result.report.nativeModules).toEqual([{ module: 'car_ir', functions: ['code'], blocks: ['value'] }])
     expect(result.report.nativeBlocks).toEqual(['value'])
+    expect(result.report.nativeCalls).toEqual({ value: ['car_ir.code'] })
   })
 
   test('each native module lists the blocks that reach it', async () => {

@@ -1,0 +1,34 @@
+# A CD74HC4067 on a board: 18 x 40 mm; the places of its parts from a photo.
+module: 1
+size: [18, 10, 40]
+shape:
+  - { box: [18, 1.6, 40], at: [0, 0.8, 0], color: '#154a85' }
+look:
+  - {
+      plate: [18, 1.6, 40],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[6.1, -17.7, 3.5], [6.4, 17.3, 3.5]],
+    }
+  - { use: tssop-24, at: [0, 1.6, -0.5], yaw: 90 }
+  - { use: pin-header, at: [-7.6, 1.6, -18.75], count: 16, step: [0, 0, 2.54] }
+  - { use: pin-header, at: [7.5, 1.6, -9.2], count: 8, step: [0, 0, 2.54] }
+  - {
+      print: ['C15', 'C14', 'C13', 'C12', 'C11', 'C10', 'C9', 'C8', 'C7', 'C6', 'C5', 'C4', 'C3', 'C2', 'C1', 'C0'],
+      height: 1.1,
+      at: [-4.9, 1.62, -18.75],
+      step: [0, 0, 2.54],
+      color: '#e3e7ec',
+    }
+  - {
+      print: [SIG, S3, S2, S1, S0, EN, VCC, GND],
+      height: 1.1,
+      at: [4.4, 1.62, -9.2],
+      step: [0, 0, 2.54],
+      color: '#e3e7ec',
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: mux, common: SIG, channels: C, count: 16, enable: EN }

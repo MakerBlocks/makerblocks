@@ -1,0 +1,7 @@
+# The touch panel over a 1.69" screen of 240x280 pixels, a CST816: only where it feels a finger, its glass is part of what it is built into.
+module: 1
+size: [27.97, 0.1, 32.63]
+shape: []
+spots:
+  touch: { kind: touch, at: [0, 0.05, 0], size: [27.97, 32.63], corner: 5.2 }
+behaviour: { is: touch, chip: cst816, width: 240, height: 280 }

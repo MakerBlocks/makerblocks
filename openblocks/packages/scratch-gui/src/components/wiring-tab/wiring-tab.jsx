@@ -15,8 +15,11 @@ import {
     checkConnection,
     checkDiagram,
     connectionTargets,
+    holesOf,
+    joinSeat,
     pinFunctions,
-    resolveBindings
+    resolveBindings,
+    seatParts
 } from '@makerblocks/boards';
 
 import {
@@ -166,6 +169,8 @@ const WiringTab = props => {
     const [highlight, setHighlight] = useState([]);
     const [toast, setToast] = useState(null);
     const [partDrag, setPartDrag] = useState(null);
+    // The part on its way from the parts list to the sheet
+    const [newPart, setNewPart] = useState(null);
     const [libraryOpen, setLibraryOpen] = useState(false);
     // The part of the parts list whose details (its ⓘ) are shown
     const [detailsOf, setDetailsOf] = useState(null);
@@ -199,20 +204,26 @@ const WiringTab = props => {
 
     /**
      * The pins of other parts on the same net, by name; a pin the board uses itself with what for, as a pin menu
-     * names it: "BBC micro:bit P3 (LED Col 3)".
+     * names it: "BBC micro:bit P3 (LED Col 3)". Of a breadboard only the hole the pin itself is in.
      */
     const connectionsOf = useCallback(ref => {
         const net = nets.netOf.get(ref);
         const own = nets.pins.get(ref);
         if (!net || !own) return [];
+        const seat = (diagram.seats || []).find(({part}) => part === own.instance.id);
+        const [, home] = (seat ? joinSeat(seat, diagram.parts, catalogue) : []).find(([leg]) => leg === ref) || [];
         return net.pins
-            .filter(other => nets.pins.get(other).instance.id !== own.instance.id)
+            .filter(other => {
+                const {instance, part, pin} = nets.pins.get(other);
+                if (instance.id === own.instance.id) return false;
+                return other === home || !holesOf(part).includes(pin.id);
+            })
             .map(other => {
                 const {pin} = nets.pins.get(other);
                 const used = pin.note && (pin.tags || []).includes(BOARD_USE_TAG);
                 return used ? `${nameOfPin(other)} (${translateText(pin.note, intl.locale)})` : nameOfPin(other);
             });
-    }, [nets, nameOfPin, intl.locale]);
+    }, [nets, nameOfPin, intl.locale, diagram, catalogue]);
 
     const checkWire = useCallback((from, to) => {
         const check = checkConnection(diagram, catalogue, rules, {from, to});
@@ -313,9 +324,12 @@ const WiringTab = props => {
         select({type: 'part', id: split.id});
     };
 
+    /** The change is made; the parts named were put down and take the holes under their legs, if there are any. */
+    const putDown = (next, ids) => onChange(seatParts(next, catalogue, ids));
+
     const handleAdd = (partId, at = null) => {
         const added = addPart(diagram, catalogue, partId, at);
-        onChange(added.diagram);
+        putDown(added.diagram, [added.id]);
         select({type: 'part', id: added.id});
     };
 
@@ -340,18 +354,20 @@ const WiringTab = props => {
     };
 
     const handleRotate = () => {
-        if (selection && selection.type === 'part') onChange(rotatePart(diagram, catalogue, selection.id));
+        if (selection && selection.type === 'part') {
+            putDown(rotatePart(diagram, catalogue, selection.id), [selection.id]);
+        }
     };
 
     const handleFlip = () => {
-        if (selection && selection.type === 'part') onChange(flipPart(diagram, selection.id));
+        if (selection && selection.type === 'part') putDown(flipPart(diagram, selection.id), [selection.id]);
     };
 
     /** Puts a copied piece on the diagram and selects it. */
     const paste = (piece, at = null) => {
         const pasted = piece ? pasteItems(diagram, catalogue, piece, at) : null;
         if (!pasted || !pasted.parts.length) return;
-        onChange(pasted.diagram);
+        putDown(pasted.diagram, pasted.parts);
         selectMany({parts: pasted.parts, wires: pasted.wires});
     };
 
@@ -359,7 +375,7 @@ const WiringTab = props => {
         if (selection && selection.type === 'part') {
             const copied = duplicatePart(diagram, catalogue, selection.id);
             if (!copied.id) return;
-            onChange(copied.diagram);
+            putDown(copied.diagram, [copied.id]);
             select({type: 'part', id: copied.id});
         } else if (picked.parts.length > 1) {
             paste(copyItems(diagram, picked.parts));
@@ -420,6 +436,7 @@ const WiringTab = props => {
                 catalogue={catalogue}
                 categories={library.categories}
                 onAdd={handleAdd}
+                onDragPart={setNewPart}
                 onOpenLibrary={() => setLibraryOpen(true)}
                 onShowDetails={setDetailsOf}
             />
@@ -460,6 +477,7 @@ const WiringTab = props => {
                         highlight={highlight}
                         lockedPart={BOARD_INSTANCE}
                         nets={nets}
+                        newPart={newPart}
                         canPaste={canPaste}
                         picked={picked}
                         selection={selection}
@@ -477,7 +495,7 @@ const WiringTab = props => {
                         onFlip={handleFlip}
                         onCopy={handleCopy}
                         onCut={handleCut}
-                        onMoveParts={(ids, dx, dy) => onChange(moveParts(diagram, ids, dx, dy))}
+                        onMoveParts={(ids, dx, dy) => putDown(moveParts(diagram, ids, dx, dy), ids)}
                         onPaste={handlePaste}
                         onSelectAll={handleSelectAll}
                         onSelectMany={selectMany}
@@ -569,6 +587,7 @@ WiringTab.propTypes = {
     projectTitle: PropTypes.string,
     diagram: PropTypes.shape({
         parts: PropTypes.arrayOf(PropTypes.object),
+        seats: PropTypes.arrayOf(PropTypes.object),
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
     onChange: PropTypes.func.isRequired,

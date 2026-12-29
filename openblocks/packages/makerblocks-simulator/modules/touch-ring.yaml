@@ -1,0 +1,15 @@
+# A gold ring at the edge of a micro:bit, for a finger or a 4 mm plug.
+module: 1
+size: [5, 0.04, 5]
+shape:
+  - { cylinder: [5, 0.04], at: [0, 0.02, 0], color: '#a8822e' }
+look: []
+spots:
+  ring:
+    kind: button
+    at: [0, 0.04, 0]
+    size: [4, 4]
+    travel: 0
+    cap:
+      - { tube: [5, 4, 0.04], at: [0, 0, 0], axis: [0, 0, 1], color: '#a8822e', finish: metal }
+behaviour: { is: touch-ring }

@@ -272,6 +272,9 @@
       "title": "Optocoupler",
       "pinLevel": true
     },
+    "plain-block": {
+      "title": "Block in place of any other module"
+    },
     "pcf8574-module": {
       "chips": [
         "PCF8574",
@@ -418,6 +421,15 @@
       "bus": [
         "spi"
       ]
+    },
+    "waveshare-7-dsi-touch-a": {
+      "title": "7 inch touch screen"
+    },
+    "waveshare-10-1-dsi-touch-a": {
+      "title": "10.1 inch touch screen"
+    },
+    "raspberry-pi-camera": {
+      "title": "Camera"
     },
     "vibration-motor": {
       "title": "Coin vibration motor"
@@ -797,7 +809,7 @@
         ]
       },
       "adafruit_hcsr04": {
-        "id": "hcsr04",
+        "id": "hc-sr04",
         "chips": [
           "HC-SR04"
         ]
@@ -1466,6 +1478,27 @@
     ]
   },
   "entries": {
+    "waveshare-7-dsi-touch-a": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
+    "waveshare-10-1-dsi-touch-a": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
+    "raspberry-pi-camera": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the CAMERA socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
     "dht": {
       "name": "DHT11 / DHT22",
       "title": "Temperature and humidity sensor",
@@ -1486,7 +1519,7 @@
         "gpio"
       ]
     },
-    "hcsr04": {
+    "hc-sr04": {
       "name": "HC-SR04",
       "title": "Ultrasonic distance sensor",
       "chips": [
@@ -2877,7 +2910,7 @@
         "join": "neopixel"
       },
       "microsoft/pxt-sonar": {
-        "join": "hcsr04"
+        "join": "hc-sr04"
       },
       "microsoft/microbit-robot": {
         "kind": "kit",
@@ -3046,7 +3079,7 @@
         "join": "ky-040"
       },
       "sgbotic/pxt-sgbotic-ultimate-sr04-rgb": {
-        "join": "hcsr04"
+        "join": "hc-sr04"
       },
       "joy-it/pxt-rb-joypi-advanced": {
         "kind": "kit",

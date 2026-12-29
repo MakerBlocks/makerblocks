@@ -1,0 +1,48 @@
+# Espressif's ESP32-C6-DevKitC-1, its USB-C sockets to the front (z) and its antenna to the back: a colour LED and the BOOT button on
+# the board. RESET is only drawn, and so are the ends of the pins; the board lies flat.
+# Sizes from the drawing in Espressif's user guide, with the pins' pitch of 2.54 mm; small parts that it does not show are left out.
+module: 1
+size: [25.4, 5.2, 58.9]
+shape:
+  - { box: [25.4, 1.6, 51.6], at: [0, 0.8, 2.75], color: '#101114' }
+  - { box: [18, 0.8, 25.5], at: [0, 2, -16.7], color: '#121417' }
+  - { box: [16, 2.3, 17.9], at: [0, 3.55, -13.95], color: '#a39e94' }
+  - { box: [8.94, 3.2, 7.35], at: [7.15, 3.25, 25.77], color: '#aeb1b5' }
+  - { box: [8.94, 3.2, 7.35], at: [-7.2, 3.25, 25.77], color: '#aeb1b5' }
+  - { box: [2.2, 0.9, 40.64], at: [-11.4, 2.05, -2.57], color: '#a9acaf' }
+  - { box: [2.2, 0.9, 40.64], at: [11.4, 2.05, -2.57], color: '#a9acaf' }
+look:
+  - { plate: [25.4, 1.6, 51.6], at: [0, 0.8, 2.75], corner: 0.6, color: '#101114', finish: satin }
+  - { use: esp32-c6-wroom-1, at: [0, 1.6, -16.7] }
+  - { use: usb-c, at: [7.15, 1.6, 29.45] }
+  - { use: usb-c, at: [-7.2, 1.6, 29.45] }
+  # the pins and their names
+  - { use: pin-soldered, at: [-11.4, 1.6, -21.62], count: 16, step: [0, 0, 2.54] }
+  - { use: pin-soldered, at: [11.4, 1.6, -21.62], count: 16, step: [0, 0, 2.54] }
+  - {
+      print: ['3V3', 'RST', '4', '5', '6', '7', '0', '1', '8', '10', '11', '2', '3', '5V', 'G', 'NC'],
+      height: 0.85,
+      at: [-11.4, 1.62, -20.35],
+      step: [0, 0, 2.54],
+      color: '#e8e8e8',
+    }
+  - {
+      print: ['G', 'TX', 'RX', '15', '23', '22', '21', '20', '19', '18', '9', 'G', '13', '12', 'G', 'NC'],
+      height: 0.85,
+      at: [11.4, 1.62, -20.35],
+      step: [0, 0, 2.54],
+      color: '#e8e8e8',
+    }
+  # the regulator, the chip of the UART socket, and two holes for measuring the current
+  - { use: sot-223, at: [3.5, 1.6, -0.2], yaw: -90 }
+  - { use: qfn-5x5, at: [2.3, 1.6, 10.35] }
+  - { use: pin-soldered, at: [-5.3, 1.6, -0.25], count: 2, step: [-2.6, 0, 0] }
+  - { print: 'BOOT', height: 0.8, at: [5, 1.62, 13.75], color: '#e8e8e8' }
+  - { print: 'RESET', height: 0.8, at: [-5, 1.62, 13.75], color: '#e8e8e8' }
+  - { print: 'USB', height: 0.95, at: [7.15, 1.62, 19.55], color: '#e8e8e8' }
+  - { print: 'UART', height: 0.95, at: [-7.2, 1.62, 19.55], color: '#e8e8e8' }
+  # RESET, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [-5, 1.6, 15.85] }
+modules:
+  led: { use: rgb-led-3535, name: RGB LED, at: [-6.2, 1.6, 9.65], connect: { DIN: 8 } }
+  boot: { use: tact-button, name: BOOT, at: [5, 1.6, 15.85], connect: { A: 9, B: gnd } }

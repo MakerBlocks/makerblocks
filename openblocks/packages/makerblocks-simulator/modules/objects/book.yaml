@@ -1,0 +1,9 @@
+# A book that lies.
+module: 1
+material: wood
+size: [70, 16, 96]
+shape:
+  - { box: [70, 2, 96], at: [0, 1, 0], color: '#8a63d2' }
+  - { box: [70, 2, 96], at: [0, 15, 0], color: '#8a63d2' }
+  - { box: [2, 12, 96], at: [-34, 8, 0], color: '#8a63d2' }
+  - { box: [66, 12, 92], at: [0, 8, 0], color: '#f7f3e8' }

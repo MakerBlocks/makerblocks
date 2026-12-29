@@ -1,0 +1,28 @@
+# A plate of 15 by 9 holes, 8 mm apart: a floor, a wall or a lid.
+module: 1
+size: [120, 3, 72]
+shape:
+  - { box: [120, 3, 72], at: [0, 1.5, 0], color: '#8fa3bf' }
+spots:
+  top1: { kind: anchor, at: [-56, 3, -32], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom1: { kind: anchor, at: [-56, 0, -32], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top2: { kind: anchor, at: [-56, 3, -24], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom2: { kind: anchor, at: [-56, 0, -24], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top3: { kind: anchor, at: [-56, 3, -16], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom3: { kind: anchor, at: [-56, 0, -16], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top4: { kind: anchor, at: [-56, 3, -8], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom4: { kind: anchor, at: [-56, 0, -8], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top5: { kind: anchor, at: [-56, 3, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom5: { kind: anchor, at: [-56, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top6: { kind: anchor, at: [-56, 3, 8], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom6: { kind: anchor, at: [-56, 0, 8], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top7: { kind: anchor, at: [-56, 3, 16], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom7: { kind: anchor, at: [-56, 0, 16], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top8: { kind: anchor, at: [-56, 3, 24], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom8: { kind: anchor, at: [-56, 0, 24], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  top9: { kind: anchor, at: [-56, 3, 32], axis: [0, 1, 0], step: [8, 0, 0], count: 15 }
+  bottom9: { kind: anchor, at: [-56, 0, 32], axis: [0, -1, 0], step: [8, 0, 0], count: 15 }
+  front: { kind: anchor, at: [-56, 1.5, 36], axis: [0, 0, 1], step: [8, 0, 0], count: 15 }
+  back: { kind: anchor, at: [-56, 1.5, -36], axis: [0, 0, -1], step: [8, 0, 0], count: 15 }
+  left: { kind: anchor, at: [-60, 1.5, -32], axis: [-1, 0, 0], step: [0, 0, 8], count: 9 }
+  right: { kind: anchor, at: [60, 1.5, -32], axis: [1, 0, 0], step: [0, 0, 8], count: 9 }

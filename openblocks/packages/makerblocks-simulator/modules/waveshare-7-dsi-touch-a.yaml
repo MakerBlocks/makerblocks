@@ -1,0 +1,35 @@
+# Waveshare's 7-DSI-TOUCH-A, a 7" touch screen of 720x1280 pixels, lying on the posts of its back with its glass up. Sizes: the maker's
+# drawing; which end is up is a guess.
+module: 1
+size: [120.24, 14.8, 189.32]
+shape:
+  - { box: [120.24, 1.2, 189.32], at: [0, 14.3, 0], color: '#08090b' }
+  - { box: [93.25, 13.8, 168.5], at: [0, 6.9, -3.49], color: '#aab0b5' }
+look:
+  - { plate: [120.24, 1, 189.32], at: [0, 14.3, 0], corner: 8, color: '#08090b', finish: gloss }
+  - { plate: [93.25, 4.9, 168.5], at: [0, 11.35, -3.49], corner: 1, color: '#aab0b5', finish: satin }
+  - { cylinder: [5, 8.9], at: [24.5, 4.45, -20.21], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 8.9], at: [24.5, 4.45, 37.79], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 8.9], at: [-24.5, 4.45, -20.21], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 8.9], at: [-24.5, 4.45, 37.79], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 3.4], at: [35.36, 7.2, -70], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 3.4], at: [-35.35, 7.2, -70], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 3.4], at: [35.36, 7.2, 70], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 3.4], at: [-35.35, 7.2, 70], sides: 6, color: '#b8bcc0', finish: metal }
+  - { box: [62.7, 2.4, 24.7], at: [0, 7.7, -70.25], round: 1, color: '#a2a8ad', finish: satin }
+  - { box: [39.7, 2.4, 80], at: [0, 7.7, -22.9], round: 1, color: '#a2a8ad', finish: satin }
+  - { box: [30, 1.6, 6], at: [0, 7.2, 16.34], color: '#123f7d' }
+  - { use: ribbon-socket, at: [4.12, 6.5, 16.34], axis: [0, -1, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+modules:
+  screen:
+    use: lcd-dsi-7
+    name: Screen
+    at: [0, 14.8, 0]
+    connect: { V+: { pin: 5V }, GND: { pin: GND }, SCL: { pin: RIBBON.SCL }, SDA: { pin: RIBBON.SDA } }
+  touch:
+    use: touch-dsi-7
+    name: Touch screen
+    at: [0, 14.83, 0]
+    connect: { V+: { pin: 5V }, GND: { pin: GND }, SCL: { pin: RIBBON.SCL }, SDA: { pin: RIBBON.SDA } }

@@ -1,0 +1,46 @@
+# A matrix of 8 x 8 lamps with its MAX7219: 32 x 32 mm, 14 mm high. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [32, 14.1, 32]
+shape:
+  - { box: [32, 1.6, 32], at: [0, 0.8, 0], color: '#154a85' }
+  - { box: [20.3, 4.4, 2.5], at: [0, 3.8, -12.7], color: '#1c1d21' }
+  - { box: [20.3, 4.4, 2.5], at: [0, 3.8, 12.7], color: '#1c1d21' }
+  - { box: [32, 8, 32], at: [0, 10, 0], color: '#d3d5d6' }
+  - { box: [31.4, 0.1, 31.4], at: [0, 14, 0], color: '#1a1a1d' }
+  - { box: [30, 4.4, 28], at: [0, 3.8, 0], color: '#1c1d21' }
+look:
+  - {
+      plate: [32, 1.6, 32],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-13, 10.2, 3.2], [-13, -10.3, 3.2], [13, 10.2, 3.2], [13, -10.3, 3.2]],
+    }
+  - { use: sop-24w, at: [0.1, 1.6, 0.5] }
+  - { box: [20.3, 4.4, 2.5], at: [0, 3.8, -12.7], round: 0.2, color: '#1c1d21', finish: satin }
+  - { box: [20.3, 4.4, 2.5], at: [0, 3.8, 12.7], round: 0.2, color: '#1c1d21', finish: satin }
+  - { box: [32, 8, 32], at: [0, 10, 0], round: 0.2, color: '#d3d5d6', finish: satin }
+  - { box: [31.4, 0.1, 31.4], at: [0, 14, 0], color: '#1a1a1d' }
+  - { print: 1088AS, height: 2.4, at: [0, 10, 16.02], axis: [0, 0, 1], color: '#4a4c50' }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, -14], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, -10], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, -6], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, -2], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, 2], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, 6], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, 10], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { cylinder: [3, 0.05], at: [-14, 14.08, 14], color: '#a9abad', count: 8, step: [4, 0, 0] }
+  - { use: pin-header-bent, at: [-14.6, 1.6, -5.08], yaw: 180, count: 5, step: [0, 0, 2.54] }
+  - { use: pin-header, at: [14.6, 1.6, -5.08], count: 5, step: [0, 0, 2.54] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  glass: { kind: surface, at: [0, 14.14, 0], size: [31.4, 31.4] }
+behaviour:
+  {
+    is: matrix,
+    pins: { V+: VCC, GND: GND, DIN: DIN, CS: CS, CLK: CLK, DOUT: DOUT },
+    glass: [31.4, 31.4],
+    pitch: 4,
+    dot: 3,
+  }

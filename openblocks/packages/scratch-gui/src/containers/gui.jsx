@@ -18,7 +18,8 @@ import {
     BLOCKS_TAB_INDEX,
     COSTUMES_TAB_INDEX,
     SOUNDS_TAB_INDEX,
-    WIRING_TAB_INDEX
+    WIRING_TAB_INDEX,
+    SIMULATION_TAB_INDEX
 } from '../reducers/editor-tab';
 
 import {
@@ -237,6 +238,7 @@ const mapStateToProps = (state, ownProps) => {
         soundsTabVisible: state.scratchGui.editorTab.activeTabIndex === SOUNDS_TAB_INDEX,
         // OpenBlock / MakerBlocks
         wiringTabVisible: state.scratchGui.editorTab.activeTabIndex === WIRING_TAB_INDEX,
+        simulationTabVisible: state.scratchGui.editorTab.activeTabIndex === SIMULATION_TAB_INDEX,
         targetIsStage: (
             state.scratchGui.targets.stage &&
             state.scratchGui.targets.stage.id === state.scratchGui.targets.editingTarget

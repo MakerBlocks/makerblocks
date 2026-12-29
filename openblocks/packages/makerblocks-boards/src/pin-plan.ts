@@ -13,7 +13,7 @@
  * the pin cannot do what the block's menu asks of it.
  */
 import { pinAdvice } from './pin-advice'
-import type { BoardBlocks, BoardEngine, BoardManifest, BoardPin } from './types'
+import type { BlockPack, BoardBlocks, BoardEngine, BoardManifest, BoardPin } from './types'
 
 export interface PlanBlockMeta {
   /** Argument name -> the capability the pin needs (`''` for any pin): arguments whose menu lists pins. */
@@ -26,6 +26,8 @@ export interface PlanBlockMeta {
   needs: string | null
   /** The pin argument of a block that also works on a pin an I/O expander adds (`python.pinAccess`). */
   pinAccess?: string
+  /** The pack the block is from, and the parts it is for besides those that ask for the pack. */
+  pack?: { id: string; parts: readonly string[] }
 }
 
 /** A block instance of the workspace, with the text of the arguments the plan reads (null: a reporter feeds it). */
@@ -75,9 +77,14 @@ const label = engineLabel
  * The plan metadata of every block of a catalogue, keyed by the VM opcode (`<deviceId>_<category>_<opcode>`).
  * @param blocks - a board's or a pack's (resolved) catalogue
  * @param deviceId - the board's device id
+ * @param pack - the pack the blocks are from; none for a board's own
  * @returns metadata for blocks that touch pins or engines only
  */
-export function planMeta(blocks: BoardBlocks, deviceId: string): Record<string, PlanBlockMeta> {
+export function planMeta(
+  blocks: BoardBlocks,
+  deviceId: string,
+  pack?: Pick<BlockPack, 'id' | 'parts'>,
+): Record<string, PlanBlockMeta> {
   const meta: Record<string, PlanBlockMeta> = {}
   for (const category of blocks.categories) {
     for (const block of category.blocks) {
@@ -95,6 +102,7 @@ export function planMeta(blocks: BoardBlocks, deviceId: string): Record<string, 
       if (block.engine?.provides && block.engine.number) {
         entry.provides = { protocol: block.engine.provides, number: block.engine.number }
       }
+      if (pack) entry.pack = { id: pack.id, parts: pack.parts ?? [] }
       if (block.python.pinAccess) entry.pinAccess = block.python.pinAccess.pin
       if (Object.keys(entry.pins).length || Object.keys(entry.engines).length || entry.provides || entry.needs) {
         meta[`${deviceId}_${category.id}_${block.opcode}`] = entry

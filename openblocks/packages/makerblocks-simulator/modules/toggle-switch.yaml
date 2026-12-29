@@ -1,0 +1,38 @@
+# A toggle switch (MTS-102): body 13 x 8 x 10 mm, M6 thread, a lever of 10.5 mm; typical sizes.
+module: 1
+size: [13.2, 30, 8]
+shape:
+  - { box: [13.2, 10, 7.9], at: [0, 9, 0], color: '#2a5fb0' }
+  - { cylinder: [6, 9], at: [0, 18.5, 0], color: '#b9bcc0' }
+  - { box: [0.8, 4, 1.8], at: [-4.7, 2, 0], color: '#b9bcc0' }
+  - { box: [0.8, 4, 1.8], at: [0, 2, 0], color: '#b9bcc0' }
+  - { box: [0.8, 4, 1.8], at: [4.7, 2, 0], color: '#b9bcc0' }
+look:
+  - { box: [13.2, 9, 7.9], at: [0, 8.6, 0], round: 0.4, color: '#2456a6', finish: satin }
+  - { box: [13.2, 1, 7.9], at: [0, 13.5, 0], color: '#b9bcc0', finish: metal }
+  - { cylinder: [6, 9], at: [0, 18.5, 0], round: 0.3, color: '#b9bcc0', finish: metal }
+  - { cylinder: [9.2, 2], at: [0, 15.2, 0], sides: 6, color: '#b9bcc0', finish: metal }
+  - {
+      plate: [1.8, 0.8, 5],
+      at: [-4.7, 1.8, 0],
+      axis: [0, 0, 1],
+      color: '#b9bcc0',
+      finish: metal,
+      count: 3,
+      step: [4.7, 0, 0],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  lever:
+    {
+      kind: lever,
+      at: [0, 22, 0],
+      size: [4, 4],
+      tilt: 26,
+      cap:
+        [
+          { cone: [2, 3, 10.5], at: [0, 0, 5.2], axis: [0, 0, 1], color: '#c4c7cc', finish: metal },
+          { sphere: 3, at: [0, 0, 10.5], color: '#c4c7cc', finish: metal },
+        ],
+    }
+behaviour: { is: levers, isDouble: true }

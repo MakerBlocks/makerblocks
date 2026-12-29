@@ -1,0 +1,8 @@
+# A small red lamp on the back of a board that shines through it to the front.
+module: 1
+size: [1.6, 0.05, 1.6]
+shape:
+  - { cylinder: [1.4, 0.04], at: [0, 0.02, 0], color: '#3a3335' }
+spots:
+  light: { kind: light, at: [0, 0.05, 0], size: [1.4, 1.4], color: '#ff4a38' }
+behaviour: { is: led, volts: 2, full: 2, most: 30, ohms: 470 }

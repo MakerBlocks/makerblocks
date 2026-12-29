@@ -1,0 +1,13 @@
+# A 9 V block battery (IEC 6LR61): 26.5 x 48.5 x 17.5 mm, lying on its broad side.
+module: 1
+size: [48.5, 17.5, 26.5]
+shape:
+  - { box: [46.4, 17.5, 26.5], at: [1, 8.75, 0], color: '#20242c' }
+look:
+  - { box: [46.4, 17.5, 26.5], at: [1, 8.75, 0], round: 1.6, color: '#1d1f24', finish: satin }
+  - { box: [14, 17.56, 26.56], at: [-14.6, 8.75, 0], round: 1.6, color: '#b8742c', finish: metal }
+  - { tube: [8.4, 5, 2.4], at: [-23.4, 8.75, -6.35], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { cylinder: [5.8, 2.4], at: [-23.4, 8.75, 6.35], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { print: '9V', height: 9, at: [7, 17.52, 0], color: '#f2f3f5' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

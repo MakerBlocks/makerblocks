@@ -1,0 +1,7 @@
+# A PCF85063 clock chip.
+module: 1
+size: [2.5, 0.75, 2.5]
+shape:
+  - { box: [2.5, 0.75, 2.5], at: [0, 0.375, 0], color: '#17181b' }
+look: [{ use: qfn-3x3, at: [0, 0, 0] }]
+behaviour: { is: clock-chip, chip: pcf85063 }

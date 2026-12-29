@@ -1,0 +1,11 @@
+# A 1.69" colour screen of 240x280 pixels with round corners and an ST7789; the middle of what lights up is at 0. Its memory has 320 rows,
+# of which the glass shows 280. Lit: 27.97 x 32.63 mm, from Waveshare's drawing of its board; the corners from its photo.
+module: 1
+size: [28.6, 1.6, 33.2]
+shape:
+  - { box: [28.6, 1.5, 33.2], at: [0, 0.75, 0], color: '#050608' }
+look:
+  - { plate: [28.6, 1.5, 33.2], at: [0, 0.75, 0], corner: 5.5, color: '#050608', finish: gloss }
+spots:
+  screen: { kind: surface, at: [0, 1.53, 0], size: [27.97, 32.63], corner: 5.2 }
+behaviour: { is: colour-screen, width: 240, height: 280, memory: [240, 320], first: [0, 20], inverted: true }

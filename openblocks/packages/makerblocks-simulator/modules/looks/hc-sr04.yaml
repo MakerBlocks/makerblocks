@@ -1,0 +1,68 @@
+# An HC-SR04 that looks to the front (z), its pins down past 0. Board 45x20 mm and pin pitch: data sheet; cans 16 mm; the places of
+# the parts are read off photos of both sides, to about half a millimetre.
+look: 1
+parts:
+  - plate: [45, 1.6, 20]
+    at: [0, 10, -3.7]
+    axis: [0, 0, 1]
+    corner: 0.4
+    color: '#0f3f72'
+    finish: satin
+    holes: [[-21, -8.4, 2], [21, -8.4, 2], [-21, 8.4, 2], [21, 8.4, 2]]
+  - { use: sonar-can, at: [-13, 10, -2.9], axis: [0, 0, 1] }
+  - { use: sonar-can, at: [13, 10, -2.9], axis: [0, 0, 1] }
+  # the crystal
+  - {
+      plate: [11, 3.6, 4.6],
+      at: [0, 17.3, -1.1],
+      axis: [0, 0, 1],
+      corner: 2.3,
+      round: 0.5,
+      color: '#b3b5b8',
+      finish: metal,
+    }
+  - { print: 'HC-SR04', height: 1.6, at: [0, 13.2, -2.88], axis: [0, 0, 1], color: '#f3f6fa' }
+  - { print: 'T', height: 1.9, at: [-18.4, 1.8, -2.88], axis: [0, 0, 1], color: '#f3f6fa' }
+  - { print: 'R', height: 1.9, at: [18.4, 1.8, -2.88], axis: [0, 0, 1], color: '#f3f6fa' }
+  - { print: 'Vcc', height: 1.2, at: [-3.81, 4.2, -2.88], axis: [0, 0, 1], yaw: 90, color: '#f3f6fa' }
+  - { print: 'Trig', height: 1.2, at: [-1.27, 4.3, -2.88], axis: [0, 0, 1], yaw: 90, color: '#f3f6fa' }
+  - { print: 'Echo', height: 1.2, at: [1.27, 4.4, -2.88], axis: [0, 0, 1], yaw: 90, color: '#f3f6fa' }
+  - { print: 'Gnd', height: 1.2, at: [3.81, 4.2, -2.88], axis: [0, 0, 1], yaw: 90, color: '#f3f6fa' }
+  # the soldered ends of the pins, and the pins behind the board, bent down
+  - {
+      cylinder: [1.3, 0.5],
+      at: [-3.81, 1.5, -2.8],
+      axis: [0, 0, 1],
+      round: 0.24,
+      color: '#9da1a5',
+      finish: metal,
+      count: 4,
+      step: [2.54, 0, 0],
+    }
+  - {
+      box: [2.5, 2.5, 2.5],
+      at: [-3.81, 1.5, -5.8],
+      round: 0.3,
+      color: '#17181b',
+      finish: satin,
+      count: 4,
+      step: [2.54, 0, 0],
+    }
+  - {
+      box: [0.64, 7.6, 0.64],
+      at: [-3.81, -3.2, -5.8],
+      round: 0.1,
+      color: '#b3b5b8',
+      finish: metal,
+      count: 4,
+      step: [2.54, 0, 0],
+    }
+  # the chips on the back
+  - { use: sop-16, at: [-18.6, 10, -4.5], axis: [0, 0, -1], yaw: 90 }
+  - { use: sop-14, at: [0, 10.2, -4.5], axis: [0, 0, -1] }
+  - { use: sop-14, at: [17.6, 10, -4.5], axis: [0, 0, -1] }
+  - { use: capacitor-0603, at: [-8, 4, -4.5], axis: [0, 0, -1], yaw: 90, count: 3, step: [0, 4.2, 0] }
+  - { use: resistor-0603, at: [-8, 6.1, -4.5], axis: [0, 0, -1], yaw: 90, count: 3, step: [0, 4.2, 0] }
+  - { use: resistor-0603, at: [8, 4, -4.5], axis: [0, 0, -1], yaw: 90, count: 3, step: [0, 4.2, 0] }
+  - { use: capacitor-0603, at: [8, 6.1, -4.5], axis: [0, 0, -1], yaw: 90, count: 3, step: [0, 4.2, 0] }
+  - { print: 'HC-SR04', height: 1.2, at: [-14.6, 1.4, -4.52], axis: [0, 0, -1], color: '#f3f6fa' }

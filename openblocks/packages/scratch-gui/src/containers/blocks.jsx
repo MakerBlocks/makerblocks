@@ -27,6 +27,11 @@ import {
 import MakerBlocksPaletteSplitter from '../components/makerblocks-palette-splitter/makerblocks-palette-splitter.jsx';
 import extensionData from '../lib/libraries/extensions/index.jsx';
 import CustomProcedures from './custom-procedures.jsx';
+// OpenBlock / MakerBlocks: the archive of My Blocks (docs/design-my-blocks-archive.md)
+import AddMyBlocks from './add-my-blocks.jsx';
+import ExportMyBlocks from './export-my-blocks.jsx';
+import {buttonMessages as myBlocksMessages} from '../components/my-blocks-archive/messages';
+import placeMyBlocks from '../lib/my-blocks-archive/place';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {BLOCKS_DEFAULT_SCALE, STAGE_DISPLAY_SIZES} from '../lib/layout-constants';
 import DropAreaHOC from '../lib/drop-area-hoc.jsx';
@@ -43,7 +48,10 @@ import {
 import {connect} from 'react-redux';
 import {updateToolbox, setIsUpdating} from '../reducers/toolbox';
 import {activateColorPicker} from '../reducers/color-picker';
-import {closeExtensionLibrary, openSoundRecorder, openConnectionModal} from '../reducers/modals';
+import {
+    closeAddMyBlocks, closeExportMyBlocks, closeExtensionLibrary, openAddMyBlocks, openConnectionModal,
+    openExportMyBlocks, openSoundRecorder
+} from '../reducers/modals';
 import {activateCustomProcedures, deactivateCustomProcedures} from '../reducers/custom-procedures';
 import {setConnectionModalExtensionId} from '../reducers/connection-modal';
 // OpenBlock / MakerBlocks hardware device layer
@@ -100,6 +108,8 @@ class Blocks extends React.Component {
             'handlePromptCallback',
             'handlePromptClose',
             'handleCustomProceduresClose',
+            'handleAddMyBlocks', // OpenBlock / MakerBlocks
+            'getProceduresCategory', // OpenBlock / MakerBlocks
             'onScriptGlowOn',
             'onScriptGlowOff',
             'onBlockGlowOn',
@@ -182,7 +192,7 @@ class Blocks extends React.Component {
         );
         this.workspace.registerToolboxCategoryCallback(
             'PROCEDURE',
-            this.ScratchBlocks.ScratchProcedures.getProceduresCategory
+            this.getProceduresCategory
         );
 
         this.toolboxUpdateChangeListener = event => {
@@ -283,6 +293,8 @@ class Blocks extends React.Component {
             this._renderedToolboxXML !== nextProps.toolboxXML ||
             this.props.extensionLibraryVisible !== nextProps.extensionLibraryVisible ||
             this.props.customProceduresVisible !== nextProps.customProceduresVisible ||
+            this.props.addMyBlocksVisible !== nextProps.addMyBlocksVisible || // OpenBlock / MakerBlocks
+            this.props.exportMyBlocksVisible !== nextProps.exportMyBlocksVisible || // OpenBlock / MakerBlocks
             this.props.locale !== nextProps.locale ||
             this.props.anyModalVisible !== nextProps.anyModalVisible ||
             this.props.stageSize !== nextProps.stageSize ||
@@ -598,10 +610,7 @@ class Blocks extends React.Component {
 
         // OpenBlock / MakerBlocks: blocks of another board (kept by a change of board) are drawn with their own
         // definitions; they are registered nowhere, so the toolbox does not offer them.
-        this.props.vm.otherBoardsInProject().forEach(({deviceId, categories}) => {
-            defineDeviceScratchBlocks(this.ScratchBlocks, this.props.vm, deviceId);
-            categories.forEach(categoryInfo => this.defineCategoryBlocks(categoryInfo));
-        });
+        this.props.vm.otherBoardsInProject().forEach(board => this.defineOtherBoard(board));
 
         // Disable Blockly events during workspace reload. In Blockly v2, Events.fire()
         // enqueues events for async dispatch (after rendering), so the old pattern of
@@ -688,6 +697,15 @@ class Blocks extends React.Component {
         if (toolboxXML) {
             this.props.updateToolboxState(toolboxXML);
         }
+    }
+    /**
+     * OpenBlock / MakerBlocks: define the blocks of a board other than the one in use.
+     * @param {{deviceId: string, categories: Array.<object>}} board - the board and its categories as the VM
+     * describes them
+     */
+    defineOtherBoard ({deviceId, categories}) {
+        defineDeviceScratchBlocks(this.ScratchBlocks, this.props.vm, deviceId);
+        categories.forEach(categoryInfo => this.defineCategoryBlocks(categoryInfo));
     }
     /**
      * Define a category's blocks, menus and custom fields in scratch-blocks, and its colours in the theme.
@@ -998,6 +1016,40 @@ class Blocks extends React.Component {
         this.updateToolbox();
         ws.getToolbox().selectCategoryByName('myBlocks');
     }
+    // ---- OpenBlock / MakerBlocks: the archive of My Blocks (docs/design-my-blocks-archive.md) -----------------
+    /**
+     * The My Blocks category: Scratch's, with the archive's buttons below "Make a Block".
+     * @param {Workspace} workspace - the workspace
+     * @returns {Array.<Element>} the category's contents
+     */
+    getProceduresCategory (workspace) {
+        const [makeABlock, ...blocks] = this.ScratchBlocks.ScratchProcedures.getProceduresCategory(workspace);
+        const buttons = [
+            [myBlocksMessages.add, 'ADD_MY_BLOCKS', this.props.onOpenAddMyBlocks],
+            [myBlocksMessages.export, 'EXPORT_MY_BLOCKS', this.props.onOpenExportMyBlocks]
+        ].map(([message, key, callback]) => {
+            const button = document.createElement('button');
+            button.setAttribute('text', (this.props.messages || {})[message.id] || message.defaultMessage);
+            button.setAttribute('callbackKey', key);
+            workspace.registerButtonCallback(key, callback);
+            return button;
+        });
+        return [makeABlock, ...buttons, ...blocks];
+    }
+    /**
+     * Put the My Blocks chosen from an archive on the workspace, and show them and their category.
+     * @param {object} prepared - `vm.prepareMyBlocks`
+     */
+    handleAddMyBlocks (prepared) {
+        const {extensionManager} = this.props.vm;
+        prepared.boards.forEach(deviceId =>
+            this.defineOtherBoard({deviceId, categories: extensionManager.otherBoardCategories(deviceId)}));
+        const [firstId] = placeMyBlocks(this.ScratchBlocks, this.workspace, this.props.vm, prepared);
+        this.props.onRequestCloseAddMyBlocks();
+        this.updateToolbox();
+        this.workspace.getToolbox().selectCategoryByName('myBlocks');
+        this.workspace.centerOnBlock(firstId);
+    }
     handleDrop (dragInfo) {
         fetch(dragInfo.payload.bodyUrl)
             .then(response => response.json())
@@ -1009,9 +1061,11 @@ class Blocks extends React.Component {
     render () {
          
         const {
+            addMyBlocksVisible,
             anyModalVisible,
             canUseCloud,
             customProceduresVisible,
+            exportMyBlocksVisible,
             extensionLibraryImport,
             extensionLibraryVisible,
             options,
@@ -1024,6 +1078,10 @@ class Blocks extends React.Component {
             onOpenSoundRecorder,
             updateToolboxState,
             onActivateCustomProcedures,
+            onOpenAddMyBlocks,
+            onOpenExportMyBlocks,
+            onRequestCloseAddMyBlocks,
+            onRequestCloseExportMyBlocks,
             onRequestCloseExtensionLibrary,
             onRequestCloseCustomProcedures,
             toolboxXML,
@@ -1097,12 +1155,26 @@ class Blocks extends React.Component {
                         colorMode={colorMode}
                     />
                 ) : null}
+                {addMyBlocksVisible ? (
+                    <AddMyBlocks
+                        vm={vm}
+                        onAdd={this.handleAddMyBlocks}
+                        onClose={onRequestCloseAddMyBlocks}
+                    />
+                ) : null}
+                {exportMyBlocksVisible ? (
+                    <ExportMyBlocks
+                        vm={vm}
+                        onClose={onRequestCloseExportMyBlocks}
+                    />
+                ) : null}
             </React.Fragment>
         );
     }
 }
 
 Blocks.propTypes = {
+    addMyBlocksVisible: PropTypes.bool, // OpenBlock / MakerBlocks: the archive of My Blocks
     anyModalVisible: PropTypes.bool,
     canUseCloud: PropTypes.bool,
     // OpenBlock / MakerBlocks
@@ -1119,6 +1191,7 @@ Blocks.propTypes = {
     onToolboxDidUpdate: PropTypes.func,
     onToolboxWillUpdate: PropTypes.func,
     customProceduresVisible: PropTypes.bool,
+    exportMyBlocksVisible: PropTypes.bool, // OpenBlock / MakerBlocks
     extensionLibraryImport: PropTypes.object, // OpenBlock / MakerBlocks: a MakeCode extension to import
     extensionLibraryVisible: PropTypes.bool,
     isRtl: PropTypes.bool,
@@ -1129,7 +1202,11 @@ Blocks.propTypes = {
     onActivateCustomProcedures: PropTypes.func,
     onOpenConnectionModal: PropTypes.func,
     onOpenSoundRecorder: PropTypes.func,
+    onOpenAddMyBlocks: PropTypes.func,
+    onOpenExportMyBlocks: PropTypes.func,
+    onRequestCloseAddMyBlocks: PropTypes.func,
     onRequestCloseCustomProcedures: PropTypes.func,
+    onRequestCloseExportMyBlocks: PropTypes.func,
     onRequestCloseExtensionLibrary: PropTypes.func,
     options: PropTypes.shape({
         media: PropTypes.string,
@@ -1199,12 +1276,14 @@ Blocks.defaultProps = {
 };
 
 const mapStateToProps = state => ({
+    addMyBlocksVisible: state.scratchGui.modals.addMyBlocks,
     anyModalVisible: (
         Object.keys(state.scratchGui.modals).some(key => state.scratchGui.modals[key]) ||
         state.scratchGui.mode.isFullScreen
     ),
     extensionLibraryImport: state.scratchGui.modals.extensionLibraryImport ?? null, // OpenBlock / MakerBlocks
     extensionLibraryVisible: state.scratchGui.modals.extensionLibrary,
+    exportMyBlocksVisible: state.scratchGui.modals.exportMyBlocks,
     isRtl: state.locales.isRtl,
     locale: state.locales.locale,
     messages: state.locales.messages,
@@ -1233,6 +1312,11 @@ const mapDispatchToProps = dispatch => ({
         dispatch(activateTab(SOUNDS_TAB_INDEX));
         dispatch(openSoundRecorder());
     },
+    // OpenBlock / MakerBlocks: the archive of My Blocks
+    onOpenAddMyBlocks: () => dispatch(openAddMyBlocks()),
+    onOpenExportMyBlocks: () => dispatch(openExportMyBlocks()),
+    onRequestCloseAddMyBlocks: () => dispatch(closeAddMyBlocks()),
+    onRequestCloseExportMyBlocks: () => dispatch(closeExportMyBlocks()),
     onRequestCloseExtensionLibrary: () => {
         dispatch(closeExtensionLibrary());
     },

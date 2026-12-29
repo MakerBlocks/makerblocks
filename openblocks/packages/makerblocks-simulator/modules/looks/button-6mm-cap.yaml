@@ -1,0 +1,4 @@
+# What is pressed of a flat 6 mm push button: its face is at 0, it goes in to the back.
+look: 1
+parts:
+  - { cylinder: [3.5, 1.2], at: [0, 0, -0.6], axis: [0, 0, 1], round: 0.2, color: '#17181b', finish: satin }

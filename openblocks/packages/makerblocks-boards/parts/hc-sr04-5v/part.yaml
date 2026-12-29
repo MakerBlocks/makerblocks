@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The classic HC-SR04 ultrasonic distance sensor. From ElecFreaks' data sheet: 5 V, 15 mA, 2 to 400 cm, within 15
+# degrees, TRIG and ECHO at TTL level. ECHO gives 5 V (`volts`), more than a pin of a 3.3 V board takes, so the
+# checker refuses the wire: it needs a level shifter or two resistors. 3.3 V are enough for TRIG (a TTL input is high
+# from 2 V). The versions that work from 3.3 V are the part hc-sr04.
+part: 1
+id: hc-sr04-5v
+name: Distance sensor (HC-SR04, 5 V)
+kind: module
+category: sensors
+description: 'The classic HC-SR04: measures how far away something is, 2 to 400 cm. It needs 5 V, and its ECHO pin gives 5 V, too much for a 3.3 V board without a level shifter.'
+art: art.svg
+pack: drv-hcsr04
+params:
+  sensor: { type: number, label: Distance sensor number in the blocks, default: 1, min: 1, max: 4 }
+headers:
+  - { id: J1, side: bottom, pins: [VCC, TRIG, ECHO, GND] }
+pins:
+  VCC: { type: power-in, needs: [4.5, 5.5], current: 15 }
+  TRIG: { type: in, role: digital.in }
+  ECHO: { type: out, role: digital.out, volts: 5 }
+  GND: { type: ground }
+cautions:
+  echo:
+    text: "ECHO gives 5 V, and that can break a pin of a 3.3 V board. Put a level shifter between them, or two resistors: 1 kΩ from ECHO to the board's pin, and 2 kΩ from that pin to GND."
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Abstandssensor (HC-SR04, 5 V)'
+    description: 'Der klassische HC-SR04: misst, wie weit etwas entfernt ist, 2 bis 400 cm. Er braucht 5 V, und sein Pin ECHO gibt 5 V aus: zu viel für ein 3,3-V-Board ohne Pegelwandler.'
+    params:
+      sensor: 'Nummer des Abstandssensors in den Blöcken'
+    cautions:
+      echo: 'ECHO gibt 5 V aus, und das kann einen Pin eines 3,3-V-Boards zerstören. Setze einen Pegelwandler dazwischen oder zwei Widerstände: 1 kΩ von ECHO zum Pin des Boards und 2 kΩ von diesem Pin zu GND.'
+  es:
+    name: 'Sensor de distancia (HC-SR04, 5 V)'
+    description: 'El HC-SR04 clásico: mide a qué distancia está algo, de 2 a 400 cm. Necesita 5 V y su pin ECHO da 5 V, demasiado para una placa de 3.3 V sin un conversor de nivel.'
+    params:
+      sensor: 'Número del sensor de distancia en los bloques'
+    cautions:
+      echo: 'ECHO da 5 V, y eso puede estropear un pin de una placa de 3.3 V. Pon en medio un conversor de nivel o dos resistencias: 1 kΩ de ECHO al pin de la placa y 2 kΩ de ese pin a GND.'
+  ja:
+    name: '距離センサー（HC-SR04、5 V）'
+    description: '昔からあるHC-SR04です。ものまでの距離を2～400 cmの間で測ります。5 Vが必要で、ECHOピンも5 Vを出します。レベル変換なしでは3.3 Vのボードには高すぎます。'
+    params:
+      sensor: 'ブロックでの距離センサーの番号'
+    cautions:
+      echo: 'ECHOは5 Vを出すので、3.3 Vのボードのピンがこわれることがあります。間にレベル変換を入れるか、抵抗を2本使ってください。ECHOからボードのピンへ1 kΩ、そのピンからGNDへ2 kΩです。'
+  ko:
+    name: '거리 센서(HC-SR04, 5 V)'
+    description: '예전부터 쓰던 HC-SR04예요. 물체까지의 거리를 2~400 cm 범위에서 재요. 5 V가 필요하고 ECHO 핀도 5 V를 내보내서, 레벨 변환기 없이는 3.3 V 보드에 너무 높아요.'
+    params:
+      sensor: '블록에서 쓰는 거리 센서 번호'
+    cautions:
+      echo: 'ECHO는 5 V를 내보내서 3.3 V 보드의 핀이 망가질 수 있어요. 사이에 레벨 변환기를 넣거나 저항 두 개를 쓰세요. ECHO에서 보드 핀까지 1 kΩ, 그 핀에서 GND까지 2 kΩ이에요.'
+  zh-cn:
+    name: '距离传感器（HC-SR04，5 V）'
+    description: '经典的 HC-SR04：测量物体有多远，范围 2 到 400 厘米。它需要 5 V，ECHO 引脚也输出 5 V，不加电平转换器对 3.3 V 开发板来说太高。'
+    params:
+      sensor: '积木中的距离传感器编号'
+    cautions:
+      echo: 'ECHO 输出 5 V，可能损坏 3.3 V 开发板的引脚。请在中间加电平转换器，或用两个电阻：ECHO 到开发板引脚接 1 kΩ，该引脚到 GND 接 2 kΩ。'
+  zh-tw:
+    name: '距離感測器（HC-SR04，5 V）'
+    description: '經典的 HC-SR04：測量物體有多遠，範圍 2 到 400 公分。它需要 5 V，ECHO 腳位也輸出 5 V，不加電位轉換器對 3.3 V 開發板來說太高。'
+    params:
+      sensor: '積木中的距離感測器編號'
+    cautions:
+      echo: 'ECHO 輸出 5 V，可能損壞 3.3 V 開發板的腳位。請在中間加電位轉換器，或用兩個電阻：ECHO 到開發板腳位接 1 kΩ，該腳位到 GND 接 2 kΩ。'

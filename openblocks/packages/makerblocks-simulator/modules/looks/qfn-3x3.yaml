@@ -1,0 +1,9 @@
+# A flat chip of 3 x 3 mm without legs (QFN).
+look: 1
+parts:
+  - { box: [3, 0.85, 3], at: [0, 0.47, 0], round: 0.06, color: '#17181b', finish: satin }
+  - { cylinder: [0.35, 0.02], at: [-1, 0.9, -1], color: '#5c5e64' }
+  - { box: [0.25, 0.2, 0.3], at: [-0.75, 0.1, 1.6], color: '#b6b9bc', finish: metal, count: 4, step: [0.5, 0, 0] }
+  - { box: [0.25, 0.2, 0.3], at: [-0.75, 0.1, -1.6], color: '#b6b9bc', finish: metal, count: 4, step: [0.5, 0, 0] }
+  - { box: [0.3, 0.2, 0.25], at: [1.6, 0.1, -0.75], color: '#b6b9bc', finish: metal, count: 4, step: [0, 0, 0.5] }
+  - { box: [0.3, 0.2, 0.25], at: [-1.6, 0.1, -0.75], color: '#b6b9bc', finish: metal, count: 4, step: [0, 0, 0.5] }

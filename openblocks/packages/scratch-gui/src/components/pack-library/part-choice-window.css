@@ -1,0 +1,31 @@
+@import "../../css/colors.css";
+@import "../../css/units.css";
+
+.option {
+    display: flex;
+    gap: .6rem;
+    align-items: baseline;
+    margin-bottom: .5rem;
+    padding: .6rem .75rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    font-size: .875rem;
+    cursor: pointer;
+}
+
+.chosen {
+    border-color: $motion-primary;
+    box-shadow: 0 0 0 1px $motion-primary;
+}
+
+.current {
+    margin-inline-start: .5rem;
+    font-size: .75rem;
+}
+
+.reason {
+    display: block;
+    margin-top: .15rem;
+    font-size: .8rem;
+    opacity: .8;
+}

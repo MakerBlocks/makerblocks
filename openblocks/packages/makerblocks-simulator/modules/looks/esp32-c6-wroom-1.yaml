@@ -1,0 +1,5 @@
+# The ESP32-C6-WROOM-1.
+look: 1
+parts:
+  - { use: esp32-wroom-1, at: [0, 0, 0] }
+  - { print: ESP32-C6-WROOM-1, height: 0.95, at: [0, 3.12, -1.6], color: '#6b675f' }

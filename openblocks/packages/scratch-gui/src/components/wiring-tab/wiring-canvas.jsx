@@ -9,9 +9,12 @@ import classNames from 'classnames';
 import PropTypes from 'prop-types';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
-import {joinPlug, placePlugged, plugHost, routeDiagram} from '@makerblocks/boards';
+import {
+    holesOf, joinPlug, joinSeat, placePlugged, plugHost, routeDiagram, seatFor, seatParts
+} from '@makerblocks/boards';
 
 import {
+    addPart,
     artPlacement,
     bendWire,
     boundsOf,
@@ -32,6 +35,7 @@ import {
     routedPath,
     wirePath
 } from '../../lib/wiring/wire-path';
+import {HoleGuide, isNamedHole} from './part-holes.jsx';
 import {LABEL_MODES, PartBody, PartPads, STATE_COLORS} from './part-shape.jsx';
 import WiringIcon from './wiring-icons.jsx';
 import styles from './wiring-tab.css';
@@ -277,6 +281,9 @@ const messages = defineMessages({
     }
 });
 
+/** A part no wider than this is drawn without its card in a breadboard, so the rows beside it stay in sight. */
+const BARE_WIDTH = 2;
+
 /** The step an arrow key moves the selected parts, in pitches. */
 const ARROWS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
 
@@ -379,6 +386,7 @@ const WiringCanvas = props => {
         lockedPart,
         canJoin,
         nets,
+        newPart,
         onBendWire,
         onConnect,
         onConnectToWire,
@@ -416,6 +424,7 @@ const WiringCanvas = props => {
     // The parts being dragged and how far, in pitches.
     const [drag, setDrag] = useState(null);
     // The box being drawn around parts, from corner to corner in pitches, and whether boxes are drawn at all.
+    const [ghostAt, setGhostAt] = useState(null);
     const [marquee, setMarquee] = useState(null);
     const [selecting, setSelecting] = useState(false);
     // The wire being pulled into a new line: its id and the points it is pinned to meanwhile.
@@ -441,18 +450,22 @@ const WiringCanvas = props => {
 
     // A part plugged into a socket is drawn in it, so it follows its socket while that is dragged.
     const shown = useMemo(() => {
-        const moved = drag ? moveParts(diagram, drag.ids, drag.dx, drag.dy) : diagram;
+        const moved = drag ?
+            seatParts(moveParts(diagram, drag.ids, drag.dx, drag.dy), catalogue, drag.ids) : diagram;
         return placePlugged(bend ? bendWire(moved, bend.id, bend.via) : moved, catalogue);
     }, [diagram, drag, bend, catalogue]);
     // A plugged part is drawn over the part it sits in, and the socket's pads under it are left out: the plugged
     // part's pads stand for both.
     const {drawn, covered} = useMemo(() => {
         const plugs = shown.plugs || [];
-        const plugOf = id => plugs.find(plug => plug.part === id);
+        const seats = shown.seats || [];
+        const plugOf = id => plugs.find(plug => plug.part === id) ||
+            seats.filter(seat => seat.part === id).map(seat => ({into: {part: seat.into}}))[0];
         // How many sockets deep a part sits.
         const depth = id => {
+            const most = plugs.length + seats.length;
             let steps = 0;
-            for (let plug = plugOf(id); plug && steps <= plugs.length; plug = plugOf(plug.into.part)) steps++;
+            for (let plug = plugOf(id); plug && steps <= most; plug = plugOf(plug.into.part)) steps++;
             return steps;
         };
         const hidden = {};
@@ -461,6 +474,18 @@ const WiringCanvas = props => {
             const host = shown.parts.find(p => p.id === plug.into.part);
             const socket = catalogue[host.part].headers.find(header => header.id === plug.into.header);
             hidden[host.id] = [...(hidden[host.id] || []), ...socket.pins];
+        }
+        // A part in a breadboard lies on the holes between its legs.
+        for (const seat of seats) {
+            const [instance, host] = [seat.part, seat.into].map(id => shown.parts.find(p => p.id === id));
+            if (!instance || !host || !catalogue[instance.part] || !catalogue[host.part]) continue;
+            const {width, height} = layoutOf(catalogue[instance.part], instance);
+            const {pins} = layoutOf(catalogue[host.part], host);
+            const [left, top] = [instance.x - host.x, instance.y - host.y];
+            hidden[host.id] = [...(hidden[host.id] || []), ...holesOf(catalogue[host.part]).filter(hole => (
+                pins[hole].x > left && pins[hole].x < left + width &&
+                pins[hole].y > top && pins[hole].y < top + height
+            ))];
         }
         return {
             drawn: shown.parts
@@ -478,6 +503,20 @@ const WiringCanvas = props => {
         }),
         [shown, catalogue, moving]
     );
+
+    const isSeated = instance => (shown.seats || []).some(seat => seat.part === instance.id);
+    const isHole = ref => {
+        const [id, pin] = ref.split(':');
+        const instance = shown.parts.find(p => p.id === id);
+        return Boolean(instance && catalogue[instance.part] && holesOf(catalogue[instance.part]).includes(pin));
+    };
+    const isBare = instance => {
+        const {width, height} = layoutOf(catalogue[instance.part], instance);
+        return isSeated(instance) && Math.min(width, height) <= BARE_WIDTH;
+    };
+    // The names of parts in a breadboard would cover its holes: they are shown when the part is pointed at.
+    const isNamed = instance => !isSmall(catalogue[instance.part]) &&
+        (!isSeated(instance) || hotPart === instance.id || picked.parts.includes(instance.id));
 
     const toWorld = (clientX, clientY) => {
         const rect = svgRef.current.getBoundingClientRect();
@@ -907,14 +946,28 @@ const WiringCanvas = props => {
         if (!Array.from(event.dataTransfer.types).includes(PART_MIME)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
+        if (newPart) setGhostAt(toWorld(event.clientX, event.clientY));
+    };
+
+    const handleDragLeave = event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setGhostAt(null);
     };
 
     const handleDrop = event => {
         const partId = event.dataTransfer.getData(PART_MIME);
         if (!partId) return;
         event.preventDefault();
+        setGhostAt(null);
         onDropPart(partId, toWorld(event.clientX, event.clientY));
     };
+
+    // The part that is dragged here from the parts list, where it would be put down.
+    const ghost = useMemo(() => {
+        if (!newPart || !ghostAt || !catalogue[newPart]) return null;
+        const {diagram: trial, id} = addPart(diagram, catalogue, newPart, ghostAt);
+        const found = seatFor(trial, catalogue, id);
+        return {instance: trial.parts.find(p => p.id === id), holes: found ? found.holes : []};
+    }, [newPart, ghostAt && Math.round(ghostAt.x * 2), ghostAt && Math.round(ghostAt.y * 2), catalogue, diagram]);
 
     const targets = useMemo(
         () => (pending ? targetsFor(pending.from) : null),
@@ -941,6 +994,26 @@ const WiringCanvas = props => {
         () => (pending && hover ? checkWire(pending.from, hover) : null),
         [pending && pending.from, hover, checkWire]
     );
+    // What a breadboard lights up: the holes of the net pointed at, or those the legs of a dragged part would go into.
+    const pointedAt = pending ? hover : hotPin;
+    const litHoles = useMemo(() => {
+        const refs = ghost ? [...ghost.holes] : [];
+        if (drag) {
+            for (const seat of shown.seats || []) {
+                if (!drag.ids.includes(seat.part) || drag.ids.includes(seat.into)) continue;
+                refs.push(...joinSeat(seat, shown.parts, catalogue).map(([, hole]) => hole));
+            }
+        } else if (!ghost && pointedAt) {
+            const net = nets.netOf.get(pointedAt);
+            refs.push(...(net ? net.pins : []));
+        }
+        const byPart = {};
+        for (const ref of refs) {
+            const colon = ref.indexOf(':');
+            (byPart[ref.slice(0, colon)] = byPart[ref.slice(0, colon)] || []).push(ref.slice(colon + 1));
+        }
+        return byPart;
+    }, [ghost, drag, shown, pointedAt, nets, catalogue]);
     let hint = intl.formatMessage(messages.hintIdle);
     if (pending) hint = intl.formatMessage(messages.hintPending);
     else if (selecting) hint = intl.formatMessage(messages.hintSelecting);
@@ -963,7 +1036,9 @@ const WiringCanvas = props => {
 
     // The card of the pad under the pointer, or of the pad a wire is being drawn from.
     const tipRef = hotPin && !drag && !menu ? hotPin : null;
-    const tipPin = tipRef ? nets.pins.get(tipRef) : null;
+    const tipOf = tipRef ? nets.pins.get(tipRef) : null;
+    // A breadboard's hole says its name at the edges, where it covers nothing.
+    const tipPin = tipOf && !isNamedHole(tipOf.part, tipOf.pin.id) ? tipOf : null;
     const tipPlace = tipPin ? pinPlace(shown, catalogue, tipRef) : null;
     const tipLines = [];
     if (tipPin) {
@@ -1041,6 +1116,7 @@ const WiringCanvas = props => {
             role="application"
             aria-label={intl.formatMessage(messages.canvas)}
             onKeyDown={handleKeyDown}
+            onDragLeave={handleDragLeave}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onContextMenu={handleContextMenu}
@@ -1108,8 +1184,19 @@ const WiringCanvas = props => {
                                         flat={layoutOf(part)}
                                         placement={artPlacement(part, instance)}
                                         selected={pickedParts.has(instance.id)}
+                                        isBare={isBare(instance)}
                                     />
-                                ) : (
+                                ) : null}
+                                {part && holesOf(part).length && litHoles[instance.id] ? (
+                                    <HoleGuide
+                                        holes={litHoles[instance.id]}
+                                        hot={!drag && !ghost && pointedAt && pointedAt.startsWith(`${instance.id}:`) ?
+                                            pointedAt.slice(instance.id.length + 1) : null}
+                                        layout={layoutOf(part, instance)}
+                                        part={part}
+                                    />
+                                ) : null}
+                                {part ? null : (
                                     <g>
                                         <rect
                                             width={MISSING_SIZE.width}
@@ -1180,6 +1267,18 @@ const WiringCanvas = props => {
                                     stroke="transparent"
                                     strokeWidth={0.8}
                                 />
+                                {[[wire.from, from], [wire.to, to]].filter(([ref]) => isHole(ref)).map(([ref, at]) => (
+                                    <circle
+                                        key={ref}
+                                        cx={at.x}
+                                        cy={at.y}
+                                        r={0.2}
+                                        fill={wire.color || '#f5b700'}
+                                        stroke="rgba(255, 255, 255, 0.75)"
+                                        strokeWidth={0.05}
+                                        pointerEvents="none"
+                                    />
+                                ))}
                                 {wire.id === selectedWire ? (wire.via || []).map(([x, y], index) => (
                                     <circle
                                         key={`${index}:${x}:${y}`}
@@ -1207,13 +1306,14 @@ const WiringCanvas = props => {
                                 part={catalogue[instance.part]}
                                 layout={layoutOf(catalogue[instance.part], instance)}
                                 instanceId={instance.id}
-                                name={isSmall(catalogue[instance.part]) ? null : instance.name}
-                                value={valueText(catalogue[instance.part], instance)}
+                                name={isNamed(instance) ? instance.name : null}
+                                value={isNamed(instance) ? valueText(catalogue[instance.part], instance) : null}
                                 note={catalogue[instance.part].layoutVerified === false ?
                                     intl.formatMessage(messages.unverified) : null}
                                 labelMode={labelMode}
                                 functions={functions}
                                 hidden={covered[instance.id]}
+                                isBare={isBare(instance)}
                                 hot={hotPin}
                                 states={padStates}
                             />
@@ -1284,6 +1384,24 @@ const WiringCanvas = props => {
                             strokeLinecap="round"
                             pointerEvents="none"
                         />
+                    ) : null}
+                    {ghost ? (
+                        <g
+                            data-transient
+                            data-testid="wiring-new-part"
+                            opacity={0.75}
+                            pointerEvents="none"
+                            transform={`translate(${ghost.instance.x} ${ghost.instance.y})`}
+                        >
+                            <PartBody
+                                part={catalogue[newPart]}
+                                layout={layoutOf(catalogue[newPart])}
+                            />
+                            <PartPads
+                                part={catalogue[newPart]}
+                                layout={layoutOf(catalogue[newPart])}
+                            />
+                        </g>
                     ) : null}
                     {marquee ? (
                         <rect
@@ -1436,6 +1554,8 @@ WiringCanvas.propTypes = {
     }).isRequired,
     onBendWire: PropTypes.func.isRequired,
     onConnect: PropTypes.func.isRequired,
+    /** The part on its way here from the parts list */
+    newPart: PropTypes.string,
     onConnectToWire: PropTypes.func.isRequired,
     onCopy: PropTypes.func.isRequired,
     onCut: PropTypes.func.isRequired,

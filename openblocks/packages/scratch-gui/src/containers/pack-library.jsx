@@ -11,6 +11,7 @@ import {bundledPackRecord, fetchPacksFromUrl, registerPackInVM} from '../lib/pac
 import {deleteCachedPack, putCachedPack} from '../lib/packs/pack-store';
 import {ensureOriginConfirmed, originOf} from '../lib/packs/origins';
 import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../lib/packs/makecode-import';
+import {byDoubt, doubtfulBlocks} from '../lib/simulation/doubts';
 import {setDeviceData} from '../reducers/device-data';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {connect} from 'react-redux';
@@ -18,6 +19,7 @@ import {connect} from 'react-redux';
 import PackLibraryComponent from '../components/pack-library/pack-library.jsx';
 import AddPackModal from '../components/pack-library/add-pack-modal.jsx';
 import MakeCodeImportWindow, {importStageOf} from '../components/pack-library/makecode-import-window.jsx';
+import PartChoice from './part-choice.jsx';
 import {makerAddIcon as packIcon} from '../components/makerblocks-branding'; // OpenBlock / MakerBlocks
 
 /**
@@ -28,6 +30,7 @@ import {makerAddIcon as packIcon} from '../components/makerblocks-branding'; // 
  * shown, and "Add as draft" adds it with source `makecode` (marked "imported, not checked"). Opened with an
  * `importRequest` (the parts library's "Import this extension"), the library imports that extension at once in
  * the import window (makecode-import-window.jsx: where from, the stages, one bar) and adds its drafts when done.
+ * An added draft is asked for the part it works (part-choice.jsx), then or later from its card.
  */
 
 /**
@@ -45,13 +48,28 @@ const startedRun = request => ({
 });
 
 /**
+ * What the report of an import says about the simulation.
+ * @param {object} draft - `record` and `simulated` of an import
+ * @returns {?object} whether the C++ was built for it (`isBuilt`, else `error` and `code`), the compiler's messages
+ * and what its blocks may not do there (`doubts`); null without C++
+ */
+const simulatedReportOf = ({record, simulated}) => simulated && {
+    isBuilt: Boolean(simulated.modules),
+    error: simulated.error,
+    code: simulated.code,
+    log: simulated.log,
+    doubts: byDoubt(doubtfulBlocks(record))
+};
+
+/**
  * What the report of an import shows.
  * @param {object} imported - what `importMakeCodeExtension` resolves to
- * @returns {object} the report's props: `report`, `native`, `requests`, `rateLimit`, `dependencies`
+ * @returns {object} the report's props: `report`, `native`, `simulated`, `requests`, `rateLimit`, `dependencies`
  */
-const importResultOf = ({report, fetched, native, requests, dependencies}) => ({
+const importResultOf = ({record, report, fetched, native, simulated, requests, dependencies}) => ({
     report,
     native,
+    simulated: simulatedReportOf({record, simulated}),
     requests,
     rateLimit: fetched.rateLimit,
     dependencies: dependencies.map(dependency => ({
@@ -70,8 +88,11 @@ class PackLibrary extends React.Component {
             'handleAddFromUrl',
             'handleCancelImport',
             'handleChangeUrl',
+            'handleChooseImportPart',
+            'handleChoosePart',
             'handleCloseAddPack',
             'handleCloseImport',
+            'handleClosePart',
             'handleRetryImport',
             'handleItemSelect',
             'handleRemovePack',
@@ -92,7 +113,9 @@ class PackLibrary extends React.Component {
             importRecord: null,
             importResult: null,
             // the C++ build of an import: `{stage: 'download', received, total}` or `{stage: 'build', ...}`
-            importProgress: null
+            importProgress: null,
+            // the added draft whose part is being chosen
+            partFor: null
         };
     }
     componentDidMount () {
@@ -141,6 +164,7 @@ class PackLibrary extends React.Component {
                 ...(record.nativeBlocks && record.nativeBlocks.length ? {nativeBlocks: record.nativeBlocks} : {}),
                 ...(record.unbuiltBlocks && record.unbuiltBlocks.length ?
                     {unbuiltBlocks: record.unbuiltBlocks} : {}),
+                ...(record.simulated ? {simulated: record.simulated} : {}),
                 ...(record.translations && Object.keys(record.translations).length ?
                     {translations: record.translations} : {}),
                 ...(record.targetDrivers && Object.keys(record.targetDrivers).length ?
@@ -272,7 +296,7 @@ class PackLibrary extends React.Component {
                 return this.addDrafts(imported.dependencies.map(dependency => dependency.record)
                     .concat(imported.record))
                     .then(() => {
-                        update({phase: 'done', result: importResultOf(imported)});
+                        update({phase: 'done', result: importResultOf(imported), pack: imported.record.id});
                         this.refresh();
                     });
             })
@@ -289,6 +313,24 @@ class PackLibrary extends React.Component {
     handleCloseImport () {
         this.props.onRequestClose();
     }
+    handleChooseImportPart () {
+        this.setState(state => ({importRun: null, partFor: state.importRun.pack}));
+    }
+    handleChoosePart (id) {
+        this.setState({partFor: id});
+    }
+    handleClosePart (name) {
+        this.setState({partFor: null});
+        if (!name) return;
+        this.refresh(
+            <FormattedMessage
+                defaultMessage="{name} is on the Wiring tab now. Check its wires there."
+                description="Notice after a part was chosen for an imported extension; name of the part"
+                id="gui.packLibrary.part.placed"
+                values={{name}}
+            />
+        );
+    }
     handleRetryImport () {
         this.runImport();
     }
@@ -299,7 +341,14 @@ class PackLibrary extends React.Component {
         this.addDrafts((this.state.importDependencies || []).concat(record))
             .then(() => {
                 if (this.unmounted) return;
-                this.setState({busy: false, addPackVisible: false, url: '', importRecord: null, importResult: null});
+                this.setState({
+                    busy: false,
+                    addPackVisible: false,
+                    url: '',
+                    importRecord: null,
+                    importResult: null,
+                    partFor: selectedBoard(this.props.vm) ? record.id : null
+                });
                 this.refresh(
                     <FormattedMessage
                         defaultMessage="Added {name} as a draft: nobody has checked it yet."
@@ -350,37 +399,53 @@ class PackLibrary extends React.Component {
                 this.refresh();
             });
     }
+    renderWindow (board) {
+        if (this.state.partFor) {
+            return (
+                <PartChoice
+                    pack={this.state.partFor}
+                    vm={this.props.vm}
+                    onClose={this.handleClosePart}
+                />
+            );
+        }
+        if (this.state.importRun) {
+            return (
+                <MakeCodeImportWindow
+                    error={this.state.importRun.error}
+                    extension={this.state.importRun.extension}
+                    phase={this.state.importRun.phase}
+                    progress={this.state.importRun.progress}
+                    request={this.props.importRequest}
+                    result={this.state.importRun.result}
+                    stage={this.state.importRun.stage}
+                    onCancel={this.handleCancelImport}
+                    onChoosePart={board ? this.handleChooseImportPart : null}
+                    onClose={this.handleCloseImport}
+                    onRetry={this.handleRetryImport}
+                />
+            );
+        }
+        return this.state.addPackVisible ? (
+            <AddPackModal
+                busy={this.state.busy}
+                error={this.state.error}
+                importProgress={this.state.importProgress}
+                importResult={this.state.importResult}
+                makecode={isMakeCodeUrl(this.state.url)}
+                url={this.state.url}
+                onAddDraft={this.handleAddDraft}
+                onChangeUrl={this.handleChangeUrl}
+                onRequestClose={this.handleCloseAddPack}
+                onSubmit={this.handleSubmitUrl}
+            />
+        ) : null;
+    }
     render () {
         const board = selectedBoard(this.props.vm);
         return (
             <PackLibraryComponent
-                addPackModal={this.state.importRun ? (
-                    <MakeCodeImportWindow
-                        error={this.state.importRun.error}
-                        extension={this.state.importRun.extension}
-                        phase={this.state.importRun.phase}
-                        progress={this.state.importRun.progress}
-                        request={this.props.importRequest}
-                        result={this.state.importRun.result}
-                        stage={this.state.importRun.stage}
-                        onCancel={this.handleCancelImport}
-                        onClose={this.handleCloseImport}
-                        onRetry={this.handleRetryImport}
-                    />
-                ) : (this.state.addPackVisible ? (
-                    <AddPackModal
-                        busy={this.state.busy}
-                        error={this.state.error}
-                        importProgress={this.state.importProgress}
-                        importResult={this.state.importResult}
-                        makecode={isMakeCodeUrl(this.state.url)}
-                        url={this.state.url}
-                        onAddDraft={this.handleAddDraft}
-                        onChangeUrl={this.handleChangeUrl}
-                        onRequestClose={this.handleCloseAddPack}
-                        onSubmit={this.handleSubmitUrl}
-                    />
-                ) : null)}
+                addPackModal={this.renderWindow(board)}
                 data={this.state.data}
                 loaded={this.state.loaded}
                 notice={this.state.notice || (board ? null : (
@@ -391,6 +456,7 @@ class PackLibrary extends React.Component {
                     />
                 ))}
                 onAddFromUrl={this.handleAddFromUrl}
+                onChoosePart={board ? this.handleChoosePart : null}
                 onItemSelected={this.handleItemSelect}
                 onRemovePack={this.handleRemovePack}
                 onRequestClose={this.props.onRequestClose}

@@ -1,0 +1,21 @@
+# A DHT22 on its board: 37 x 16 mm, the sensor 25.1 x 15.1 x 7.7 mm. Sizes: shops; the places of the parts from photos.
+module: 1
+size: [39, 8.12, 15.1]
+shape:
+  - { box: [14, 1.6, 13], at: [-12.5, 0.8, 0], color: '#15171b' }
+  - { box: [20, 7.7, 15.1], at: [7.1, 4.25, 0], color: '#e9ebec' }
+look:
+  - { plate: [14, 1.6, 13], at: [-12.5, 0.8, 0], corner: 0.5, color: '#15171b', finish: satin, holes: [[-0.5, 0, 3]] }
+  - { box: [20, 7.7, 15.1], at: [7.1, 4.25, 0], round: 0.5, color: '#e9ebec', finish: satin }
+  - { box: [4, 1.6, 15.1], at: [18.4, 1.2, 0], round: 0.3, color: '#e9ebec', finish: satin }
+  - { box: [2.2, 0.03, 1], at: [0.1, 8.11, 5.4], color: '#4a4d52', count: 6, step: [0, 0, -2.16] }
+  - { box: [2.2, 0.03, 1], at: [3.5, 8.11, 5.4], color: '#4a4d52', count: 6, step: [0, 0, -2.16] }
+  - { box: [2.2, 0.03, 1], at: [6.9, 8.11, 5.4], color: '#4a4d52', count: 6, step: [0, 0, -2.16] }
+  - { box: [2.2, 0.03, 1], at: [10.3, 8.11, 5.4], color: '#4a4d52', count: 6, step: [0, 0, -2.16] }
+  - { box: [2.2, 0.03, 1], at: [13.7, 8.11, 5.4], color: '#4a4d52', count: 6, step: [0, 0, -2.16] }
+  - { use: pin-header-bent, at: [-16.5, 1.6, -2.54], yaw: 180, count: 3, step: [0, 0, 2.54] }
+  - { print: '+', height: 1.4, at: [-14.5, 1.62, -4.8], color: '#e3e7ec' }
+  - { print: '-', height: 1.4, at: [-14.5, 1.62, 4.8], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: dht, pins: { V+: VCC, GND: GND, DATA: DATA }, model: DHT22, measures: [temperature, humidity] }

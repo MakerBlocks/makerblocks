@@ -1,0 +1,60 @@
+# The ESP32-C3 board with a 0.42" OLED (ABrobot), its USB-C socket to the front (z), as the picture on the screen is upright: a blue
+# LED on IO8 that is lit while the pin is low, and the BOOT button on the board. RST and the light for the power are only drawn.
+# Sizes: the board and the rows of its pins from a drawing with measures, what is on it from a photo.
+module: 1
+size: [20.5, 4.3, 26.9]
+shape:
+  - { box: [20.5, 1, 25], at: [0, 0.5, -0.95], color: '#3f1a63' }
+  - { box: [8.94, 3.2, 7.35], at: [0, 2.65, 9.75], color: '#aeb1b5' }
+look:
+  - { plate: [20.5, 1, 25], at: [0, 0.5, -0.95], corner: 2.2, color: '#3f1a63', finish: satin }
+  - { use: usb-c, at: [0, 1, 13.45] }
+  # the holes for the pins and their names
+  - { use: pin-hole, at: [8.89, 1.6, -8.75], count: 8, step: [0, 0, 2.54] }
+  - { use: pin-hole, at: [-8.89, 1.6, -8.75], count: 8, step: [0, 0, 2.54] }
+  - { print: ['0', '1', '2'], height: 0.9, at: [7.35, 1.62, -8.75], step: [0, 0, 2.54], color: '#ece6f2' }
+  - {
+      print: ['TX', 'RX', 'V3', 'GD', 'V5'],
+      height: 0.85,
+      at: [7.35, 1.62, -1.13],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#ece6f2',
+    }
+  - {
+      print: ['3', '4', '5', '6', '7', '8', '9', '10'],
+      height: 0.9,
+      at: [-7.35, 1.62, -8.75],
+      step: [0, 0, 2.54],
+      color: '#ece6f2',
+    }
+  # the small parts at the screen's edge, the antenna, and the light for the power
+  - { use: resistor-0402, at: [-5.76, 1.6, -8.65], yaw: 90, count: 3, step: [5.12, 0, 0] }
+  - { use: capacitor-0402, at: [-4.48, 1.6, -8.65], yaw: 90, count: 2, step: [1.28, 0, 0] }
+  - { use: resistor-0402, at: [-1.92, 1.6, -8.65], yaw: 90, count: 2, step: [1.28, 0, 0] }
+  - { use: capacitor-0402, at: [0.64, 1.6, -8.65], yaw: 90 }
+  - { use: capacitor-0402, at: [1.92, 1.6, -8.65], yaw: 90 }
+  - { use: capacitor-0402, at: [3.2, 1.6, -8.65], yaw: 90, count: 3, step: [1.28, 0, 0] }
+  - { box: [3.1, 1, 1.7], at: [0, 1.5, -12.15], round: 0.06, color: '#a8281f', finish: satin }
+  - {
+      box: [0.6, 1.02, 1.72],
+      at: [-1.8, 1.5, -12.15],
+      round: 0.06,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [3.6, 0, 0],
+    }
+  - { use: led-0603, at: [-5.75, 1.6, 8.9] }
+  - { print: 'PWR', height: 0.65, at: [-5.6, 1.62, 6.35], yaw: 90, color: '#ece6f2' }
+  - { print: 'IO8', height: 0.65, at: [5.9, 1.62, 6.45], yaw: 90, color: '#ece6f2' }
+  - { print: 'BO0', height: 0.95, at: [3.1, 1.62, -12.15], yaw: 90, color: '#ece6f2' }
+  - { print: 'RST', height: 0.95, at: [-2.9, 1.62, -12.15], yaw: 90, color: '#ece6f2' }
+  # RST, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [-6.5, 1.6, -12.15] }
+modules:
+  screen: { use: oled-0.42, name: Screen, at: [0, 1.6, -3.35], connect: { SDA: 5, SCL: 6 } }
+  led: { use: led-0603-blue, name: LED, at: [6.15, 1.6, 8.9], connect: { A: 3v3, K: 8 } }
+  boot: { use: tact-button, name: BOOT, at: [6.4, 1.6, -12.15], connect: { A: 9, B: gnd } }
+# At this value nothing is kept on the board (its manifest).
+settings: { oled-flip: 'off' }

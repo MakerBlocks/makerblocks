@@ -5,6 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import {validateBlocks, validatePack} from '@makerblocks/boards';
+import {NATIVE_ABI} from '@makerblocks/simulator';
 
 import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../../../src/lib/packs/makecode-import';
 import {buildPackCatalogue} from '../../../src/lib/packs/catalogue';
@@ -204,6 +205,42 @@ describe('importMakeCodeExtension with C++', () => {
         expect(record.natives).toEqual([{module: 'pybit_infrared', abi: 1, mpy}]);
         expect(record.nativeBlocks).toEqual(['event_mcpybit_irCallBack']);
         expect(record.unbuiltBlocks).toEqual([]);
+    });
+
+    test('the C++ is built for the simulator on any board, with what each block calls in it', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const wasm = new Uint8Array([0, 97, 115, 109]);
+        const functions = [{python: 'ir_code', imports: ['spcodal_time_us'], texts: []}];
+        const buildSimulated = jest.fn(() => Promise.resolve([
+            {module: 'pybit_infrared', wasm, functions, failed: [], skipped: [], warnings: []}
+        ]));
+        const {record, simulated} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state: 'unknown', abi: null}, buildSimulated});
+        expect(Object.keys(buildSimulated.mock.calls[0][0].files)).toContain('IR.cpp');
+        expect(record.simulated).toEqual({
+            abi: NATIVE_ABI,
+            calls: {event_mcpybit_irCallBack: ['pybit_infrared.ir_code']}, // eslint-disable-line camelcase
+            modules: [{module: 'pybit_infrared', wasm, functions}]
+        });
+        expect(simulated.error).toBeNull();
+    });
+
+    test('a simulator build that fails keeps the draft and says why', async () => {
+        const fetch = fakeGitHub('siyeenove/pxt_pybit', 'siyeenove_pxt_pybit');
+        const failure = Object.assign(new Error('no compiler'), {code: 'missing'});
+        const {record, simulated} = await importMakeCodeExtension(url,
+            {fetch, board, target: {state: 'unknown', abi: null}, buildSimulated: () => Promise.reject(failure)});
+        expect(record.simulated).toBeNull();
+        expect(simulated).toEqual({modules: null, error: 'no compiler', code: 'missing', log: ''});
+        const refused = await importMakeCodeExtension(url, {
+            fetch,
+            board,
+            target: {state: 'unknown', abi: null},
+            buildSimulated: () => Promise.resolve([{module: 'pybit_infrared', error: 'does not compile', log: 'x'}])
+        });
+        expect(refused.record.simulated).toMatchObject({abi: NATIVE_ABI, modules: []});
+        expect(refused.simulated)
+            .toEqual({modules: [], error: 'pybit_infrared: does not compile', code: null, log: 'x'});
     });
 
     test.each([

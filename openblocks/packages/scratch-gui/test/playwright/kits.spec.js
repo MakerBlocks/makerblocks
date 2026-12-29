@@ -85,7 +85,7 @@ test.describe('Kits and part versions', () => {
 
         // The Wiring tab: the micro:bit plugged into the car's socket, no wire drawn for the join.
         await page.getByRole('tablist').getByRole('tab')
-            .last()
+            .nth(3)
             .click();
         await expect(page.locator('[data-part="pybit"]').first()).toBeVisible();
         await expect(page.locator('[data-part="board"]').first()).toBeVisible();

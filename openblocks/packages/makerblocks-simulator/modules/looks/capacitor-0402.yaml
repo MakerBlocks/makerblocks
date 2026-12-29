@@ -1,0 +1,13 @@
+# A very small ceramic capacitor (0402), along x.
+look: 1
+parts:
+  - { box: [0.55, 0.5, 0.5], at: [0, 0.25, 0], color: '#8a6546', finish: satin }
+  - {
+      box: [0.28, 0.52, 0.52],
+      at: [-0.38, 0.26, 0],
+      round: 0.05,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [0.76, 0, 0],
+    }

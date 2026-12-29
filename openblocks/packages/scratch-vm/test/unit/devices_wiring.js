@@ -142,6 +142,29 @@ const POWERED = {
     ])
 };
 
+test('what was built in the Simulation tab is saved with the project and comes back', async t => {
+    const vm = new VirtualMachine();
+    vm.attachStorage(makeTestStorage());
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('makerblocks');
+    let changed = 0;
+    vm.runtime.on(Runtime.PROJECT_CHANGED, () => changed++);
+    const assembly = {version: 1, items: [{id: 'ball+1', use: 'ball', place: {at: [0, 0, 0], turn: [0, 0, 0, 1]}}]};
+    vm.setAssembly(assembly);
+    t.equal(changed, 1);
+    const json = JSON.parse(vm.toJSON());
+    t.same(json.makerblocks.assembly, assembly);
+    const loaded = [];
+    vm.on('ASSEMBLY_LOADED', next => loaded.push(next));
+    await vm.loadProject(JSON.stringify(json));
+    t.same(loaded, [assembly]);
+    t.same(vm.runtime.assembly, assembly);
+    delete json.makerblocks.assembly;
+    await vm.loadProject(JSON.stringify(json));
+    t.equal(vm.runtime.assembly, null);
+    t.end();
+});
+
 test('a pin menu of the servo pack names the placed servo; the board\'s own menus do not', async t => {
     const vm = await wiredVM();
     const device = vm.extensionManager.loadedDeviceObject();

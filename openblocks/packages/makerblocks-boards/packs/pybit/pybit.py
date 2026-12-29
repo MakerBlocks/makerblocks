@@ -177,7 +177,9 @@ def sonar(unit='cm'):
     wait = 10 - utime.ticks_diff(utime.ticks_ms(), _ping)
     if wait > 0:
         utime.sleep_ms(wait)
-    pin12.read_digital()
+    # With nothing in reach the echo stays high for longer than it is waited for: that is not the next answer.
+    while pin12.read_digital() and utime.ticks_diff(utime.ticks_ms(), _ping) < 200:
+        pass
     pin13.write_digital(0)
     utime.sleep_us(2)
     pin13.write_digital(1)

@@ -1,0 +1,18 @@
+# Two jaws that a servo slides together and apart: closed at 0 degrees, 44 mm open at 180. It sits on the servo's spindle.
+module: 1
+size: [60, 48, 16]
+shape:
+  - { box: [60, 6, 16], at: [0, 3, 0], color: '#5b6b80' }
+spots:
+  mount: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0], isDrive: true }
+jaws:
+  - travel: 22
+    axis: [-1, 0, 0]
+    shape:
+      - { box: [8, 8, 12], at: [-4, 10, 0], color: '#f5b700' }
+      - { box: [4, 34, 14], at: [-2, 31, 0], color: '#f5b700' }
+  - travel: 22
+    axis: [1, 0, 0]
+    shape:
+      - { box: [8, 8, 12], at: [4, 10, 0], color: '#f5b700' }
+      - { box: [4, 34, 14], at: [2, 31, 0], color: '#f5b700' }

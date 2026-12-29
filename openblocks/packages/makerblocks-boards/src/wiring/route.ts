@@ -11,6 +11,7 @@
  */
 import { flipLayout, insideOutline, layoutPart, rotateLayout, type PartLayout } from './geometry'
 import { buildNets } from './nets'
+import { holesOf } from './seats'
 import type { Catalogue, Diagram, DiagramPart, PartDefinition } from './types'
 
 export interface WireRoute {
@@ -41,6 +42,8 @@ const SMALL = 3
 const BEND = 3
 const CROSSING = 8
 const SHARED = 40
+/** Passing over a breadboard's hole: wires keep between the holes where they can. */
+const OVER_HOLE = 1.5
 
 /** Right, down, left, up; the fifth value means "no direction yet". */
 const DX = [1, 0, -1, 0]
@@ -51,6 +54,8 @@ interface Placed {
   instance: DiagramPart
   layout: PartLayout
   obstacle: boolean
+  /** Sits in a breadboard: wires come close to it, as the holes beside it are used too. */
+  seated: boolean
 }
 
 interface End {
@@ -153,11 +158,17 @@ export function routeDiagram(
   options: RouteOptions = {},
 ): Record<string, WireRoute> {
   const placed = new Map<string, Placed>()
+  const seated = new Set((diagram.seats ?? []).map((seat) => seat.part))
+  const holed: Placed[] = []
   for (const instance of diagram.parts) {
     const part = catalogue[instance.part]
     if (!part) continue
     const layout = placedLayout(part, instance)
-    placed.set(instance.id, { instance, layout, obstacle: Math.max(layout.width, layout.height) >= SMALL })
+    // Wires run over a breadboard, as jumper wires do.
+    const isHoled = holesOf(part).length > 0
+    const obstacle = !isHoled && Math.max(layout.width, layout.height) >= SMALL
+    placed.set(instance.id, { instance, layout, obstacle, seated: seated.has(instance.id) })
+    if (isHoled) holed.push({ instance, layout, obstacle, seated: false })
   }
   if (!placed.size || !diagram.wires.length) return {}
 
@@ -181,7 +192,7 @@ export function routeDiagram(
     return j * cols + i
   }
   const covers = (p: Placed, x: number, y: number): boolean =>
-    insideOutline(p.layout, x - p.instance.x, y - p.instance.y, CLEARANCE - 0.01)
+    insideOutline(p.layout, x - p.instance.x, y - p.instance.y, (p.seated ? 0 : CLEARANCE) - 0.01)
 
   const headroom = options.headroom ?? 0
   const blocked = new Uint8Array(size)
@@ -195,13 +206,18 @@ export function routeDiagram(
         if (covers(p, worldX(node), worldY(node))) blocked[node] = 1
       }
     }
-    if (headroom > 0) {
+    if (headroom > 0 && !p.seated) {
       const first = nodeAt(p.instance.x, p.instance.y - headroom)
       const last = nodeAt(p.instance.x + p.layout.width, p.instance.y)
       for (let j = Math.floor(first / cols); j <= Math.floor(last / cols); j++) {
         for (let i = first % cols; i <= last % cols; i++) blocked[j * cols + i] = 1
       }
     }
+  }
+
+  const extra = new Float64Array(size)
+  for (const { instance, layout } of holed) {
+    for (const { x, y } of Object.values(layout.pins)) extra[nodeAt(instance.x + x, instance.y + y)] = OVER_HOLE
   }
 
   /**
@@ -338,7 +354,7 @@ export function routeDiagram(
         if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue
         const next = nj * cols + ni
         if (blocked[next] && next !== goal) continue
-        let cost = soFar + 1 + (dir !== NONE && d !== dir ? BEND : 0)
+        let cost = soFar + 1 + extra[next] + (dir !== NONE && d !== dir ? BEND : 0)
         const axis = d % 2
         for (const other of through[axis][next]) if (wires[other].net !== wire.net) cost += SHARED
         for (const other of through[1 - axis][next]) if (wires[other].net !== wire.net) cost += crossing

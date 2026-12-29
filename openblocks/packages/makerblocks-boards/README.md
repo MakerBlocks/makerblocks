@@ -334,7 +334,8 @@ project saves and what an upload runs.
 dropdown field on the block itself (read with `${NAME:field}`); a menu with `acceptReporters`
 becomes a value input holding a menu shadow block (`<deviceId>_<category>_menu_<menu>`), read
 with `${NAME}`. `default` is the value the palette pre-fills. Reporter blocks may set
-`disableMonitor: true`. A block may carry `notes` (free text).
+`disableMonitor: true`. A block may carry `notes` (free text) and `requires` (features it needs beyond its
+pack's: on a board without one it is not in the palette, and in a program it blocks the upload).
 
 ### Python (`python`)
 
@@ -485,6 +486,7 @@ the pack library, and "Add from URL" takes a `pack.json` or an **index** that li
   "version": "1.0.0", // optional, semver
   "icon": "icon.svg", // optional, relative to pack.json unless absolute
   "boards": ["spotpear-c3-minitv-144", "*"], // board ids, or "*" for any board
+  "parts": ["drv8833"], // optional: parts of the wiring diagram the blocks are for, besides those that name this pack
   "requires": {
     "api": ">=1.5", // optional: matched against the board's firmware.apiVersion (same major, at least this)
     "features": ["gpio"], // optional: from PACK_FEATURES (gpio wifi ble i2c i3c spi uart onewire pwm adc dac
@@ -564,6 +566,23 @@ takes the engine object of `enable I2C #n`; each driver is pure MicroPython on t
 `test/boards-audit.test.js` audits every one of them against the `api.json` of each board it applies to; the generator's
 `test/packs.test.js` keeps a golden program per pack (`test/fixtures/packs/`).
 
+### The distance sensor, colour sensor and motor packs
+
+Written by hand in plain MicroPython; `board-firmware/tests/pack_*.py` runs each driver against pretend hardware. None of
+them has been tried on real hardware yet.
+
+- **`drv-hcsr04`** (`hcsr04.py`): ultrasonic sensors on two pins. The distance is in cm and 400 when nothing is in range (or
+  no sensor answers), so that "nearer than" works in every case. It measures at most once in 60 ms, as the data sheet asks;
+  asked sooner, it gives the last distance. Two parts: `hc-sr04` works from 3.3 V, `hc-sr04-5v` is the classic one whose
+  ECHO gives 5 V.
+- **`drv-tcs34725`** (`tcs34725.py`): a colour sensor on an I2C bus. "sees [colour]" goes by hue and saturation, with a gain
+  that follows the light; red, green and blue are 0 to 100 with the strongest at 100, whatever the brightness; brightness
+  is logarithmic. The limits between the colours and the default white are calculated, so a program for a real sensor
+  starts best with "what it sees now is white" over white paper.
+- **`drv-dc-motor`** (`dcmotor.py`): motors 1 to 4 on two PWM pins each (1 kHz), through a DRV8833, or an L298N, L293D or
+  TB6612 whose enable pins are high. Motor 1 is a robot's left wheel and motor 2 its right one; "turns the other way round"
+  is for the motor that is mounted mirrored. It is for boards whose every header pin has PWM.
+
 ### The Pybit pack (docs/design-kits.md)
 
 `packs/pybit` drives Siyeenove's Pybit robot car on the micro:bit, written by hand from Siyeenove's MIT-licensed
@@ -625,7 +644,8 @@ The compatibility layer is ours, in `compat/` (`compatModules()`, `COMPAT_MODULE
 `makerblocks_time` (`time` plus `monotonic()`) and `makerblocks_parts` (installs `makerblocks_time` as `time` when the
 built-in has no `monotonic`, finds an I2C address with a clear error, throttles `measure()`), and
 `makerblocks_screens` (an attached display as an LVGL screen of its own, for the drawing blocks or beside the board's
-screen). A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `makerblocks_parts` needs
+screen). `compatTarget(manifest)` names the variant a board gets: `microbit`, `plain` for a board whose firmware has no
+LVGL (`compat/plain/`: `makerblocks_screens` draws with the driver's framebuf), or none. A pack that lists one module lists the modules it imports too (`COMPAT_NEEDS`: `makerblocks_parts` needs
 `makerblocks_time` and `busio`). Its host tests are `board-firmware/tests/compat_layer.py` and `compat_screens.py`;
 `tools/driver-import/boardcheck` runs the curated packs on a board against fake devices.
 
@@ -706,7 +726,8 @@ one the pack has one such part. `params` maps arguments to the part's number par
 address (through the part's `i2c` jumpers), `bus` to the I2C bus its SDA and SCL, or the SPI bus its SCK and MOSI,
 are wired to, `pins` to its pins. `supply` lists the arguments of `pins` that may be `None`: that pin of the part is
 wired to its supply then. `alternatives` lists other parts the same block sets up (an older revision, which may lack
-a `supply` pin), and `variant` is the argument that chooses between them (its menu's values are the part ids). The editor keeps the block and the part in step, and greys out blocks that name a part no running
+a `supply` pin), and `variant` is the argument that chooses between them (its menu's values are the part ids). `ground` lists pins of the part
+that are wired to ground with it (a pin that chooses how the part works, as L/R of an I2S microphone). The editor keeps the block and the part in step, and greys out blocks that name a part no running
 setup block sets up (docs/design-wiring.md, "Setup blocks"). `validateBlocks` checks the names.
 
 Block-level `engine: { "provides": "i2c", "number": "N" }` marks an enable block

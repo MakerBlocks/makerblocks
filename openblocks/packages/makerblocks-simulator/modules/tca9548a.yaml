@@ -1,0 +1,76 @@
+# A TCA9548A bus switch on its board: 21 x 31 mm. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [21, 10.1, 31]
+shape:
+  - { box: [21, 1.6, 31], at: [0, 0.8, 0], color: '#3d1a5c' }
+look:
+  - {
+      plate: [21, 1.6, 31],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#3d1a5c',
+      finish: satin,
+      holes: [[0, -12.9, 3], [0, 12.8, 3]],
+    }
+  - { use: pin-header, at: [-8.9, 1.6, -13.97], count: 12, step: [0, 0, 2.54] }
+  - { use: pin-header, at: [8.9, 1.6, -13.97], count: 12, step: [0, 0, 2.54] }
+  - { use: tssop-24, at: [0.1, 1.6, -0.2], yaw: 90 }
+  - { use: resistor-0603, at: [-2.7, 1.6, -6.6], yaw: 90, count: 4, step: [1.8, 0, 0] }
+  - { use: resistor-0603, at: [-1.8, 1.6, 6.1], yaw: 90, count: 3, step: [1.8, 0, 0] }
+  - { print: 'VIN', height: 1, at: [-5.6, 1.62, -13.97], color: '#e3e7ec' }
+  - { print: 'GND', height: 1, at: [-5.6, 1.62, -11.43], color: '#e3e7ec' }
+  - { print: 'SDA', height: 1, at: [-5.6, 1.62, -8.89], color: '#e3e7ec' }
+  - { print: 'SCL', height: 1, at: [-5.6, 1.62, -6.35], color: '#e3e7ec' }
+  - { print: 'RST', height: 1, at: [-5.6, 1.62, -3.81], color: '#e3e7ec' }
+  - { print: 'A0', height: 1, at: [-5.6, 1.62, -1.27], color: '#e3e7ec' }
+  - { print: 'A1', height: 1, at: [-5.6, 1.62, 1.27], color: '#e3e7ec' }
+  - { print: 'A2', height: 1, at: [-5.6, 1.62, 3.81], color: '#e3e7ec' }
+  - { print: 'SD0', height: 1, at: [-5.6, 1.62, 6.35], color: '#e3e7ec' }
+  - { print: 'SC0', height: 1, at: [-5.6, 1.62, 8.89], color: '#e3e7ec' }
+  - { print: 'SD1', height: 1, at: [-5.6, 1.62, 11.43], color: '#e3e7ec' }
+  - { print: 'SC1', height: 1, at: [-5.6, 1.62, 13.97], color: '#e3e7ec' }
+  - { print: 'SC7', height: 1, at: [5.6, 1.62, -13.97], color: '#e3e7ec' }
+  - { print: 'SD7', height: 1, at: [5.6, 1.62, -11.43], color: '#e3e7ec' }
+  - { print: 'SC6', height: 1, at: [5.6, 1.62, -8.89], color: '#e3e7ec' }
+  - { print: 'SD6', height: 1, at: [5.6, 1.62, -6.35], color: '#e3e7ec' }
+  - { print: 'SC5', height: 1, at: [5.6, 1.62, -3.81], color: '#e3e7ec' }
+  - { print: 'SD5', height: 1, at: [5.6, 1.62, -1.27], color: '#e3e7ec' }
+  - { print: 'SC4', height: 1, at: [5.6, 1.62, 1.27], color: '#e3e7ec' }
+  - { print: 'SD4', height: 1, at: [5.6, 1.62, 3.81], color: '#e3e7ec' }
+  - { print: 'SC3', height: 1, at: [5.6, 1.62, 6.35], color: '#e3e7ec' }
+  - { print: 'SD3', height: 1, at: [5.6, 1.62, 8.89], color: '#e3e7ec' }
+  - { print: 'SC2', height: 1, at: [5.6, 1.62, 11.43], color: '#e3e7ec' }
+  - { print: 'SD2', height: 1, at: [5.6, 1.62, 13.97], color: '#e3e7ec' }
+  - { print: 'TCA9548A', height: 1.4, at: [0, 1.62, -9.2], color: '#e3e7ec' }
+  - { print: 'CJMCU', height: 1.4, at: [0, 1.62, 9], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  {
+    is: bus-switch,
+    pins:
+      {
+        V+: VIN,
+        GND: GND,
+        SCL: SCL,
+        SDA: SDA,
+        RST: RST,
+        SC0: SC0,
+        SD0: SD0,
+        SC1: SC1,
+        SD1: SD1,
+        SC2: SC2,
+        SD2: SD2,
+        SC3: SC3,
+        SD3: SD3,
+        SC4: SC4,
+        SD4: SD4,
+        SC5: SC5,
+        SD5: SD5,
+        SC6: SC6,
+        SD6: SD6,
+        SC7: SC7,
+        SD7: SD7,
+      },
+    address: 0x70,
+  }

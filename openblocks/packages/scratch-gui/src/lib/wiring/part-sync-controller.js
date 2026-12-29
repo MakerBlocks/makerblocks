@@ -12,7 +12,7 @@ import {variantState} from '../boards/variants';
 import {BOARD_INSTANCE, diagramToSave, ensureBoard} from './diagram';
 import {
     BUS_WIRES, UNUSED, blockChangesForDiagram, diagramForBlocks, greyReasons, greyedNote, linkToParts, linksOf,
-    partsOf, readArgument, readSetups, revisionChanges, unusedParts, writeArgument
+    isLinked, partsOf, readArgument, readSetups, revisionChanges, unusedParts, writeArgument
 } from './part-sync';
 import {setBlockNote} from '../makerblocks-block-notes';
 
@@ -301,7 +301,8 @@ class PartSyncController {
         // A part of a pack that is not loaded yet (the Wiring tab loads it once the part is placed).
         diagram.parts.forEach(placed => {
             const part = state.context.catalogue[placed.part];
-            if (!placed.block && part && part.pack && !before.parts.some(p => p.id === placed.id) &&
+            if (!placed.block && !placed.extension && part && part.pack &&
+                !before.parts.some(p => p.id === placed.id) &&
                 !state.links.some(l => partsOf(l).includes(placed.part))) this.pending.add(placed.id);
         });
         if (changes.length) this.apply(changes, state);
@@ -319,7 +320,7 @@ class PartSyncController {
         if (!state) return;
         const diagram = this.current();
         const waiting = diagram.parts.filter(p => this.pending.has(p.id) && !p.block);
-        const ready = waiting.filter(p => state.links.some(l => partsOf(l).includes(p.part) &&
+        const ready = waiting.filter(p => state.links.some(l => isLinked(l, p) &&
             this.ScratchBlocks.Blocks[l.setupType] && this.paletteBlock(l.setupType)));
         if (ready.length < waiting.length && tries < 50) {
             // The palette gets the pack's blocks a moment after the pack.

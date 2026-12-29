@@ -56,6 +56,21 @@ describe('the parts list of a diagram', () => {
         };
         expect(connectionLines(board, catalogue, ref => ref)).toEqual(['r1:B ↔ bb:a1 ↔ bb:e1 ↔ led:A']);
     });
+    test('a part in a breadboard: each leg with its hole', () => {
+        const board = {
+            version: 1,
+            parts: [
+                Object.assign(part('bb', 'breadboard-half', 'Breadboard'), {x: 0, y: 0}),
+                Object.assign(part('r1', 'resistor', 'R'), {x: 2, y: 4}),
+                Object.assign(part('led', 'led', 'LED'), {x: 8, y: 6})
+            ],
+            wires: [{id: 'w1', from: 'bb:e1', to: 'bb:tp1'}],
+            seats: [{part: 'r1', into: 'bb', hole: 'a1'}, {part: 'led', into: 'bb', hole: 'c7'}]
+        };
+        expect(connectionLines(board, catalogue, ref => ref)).toEqual([
+            'bb:e1 ↔ bb:tp1 ↔ r1:A ↔ bb:a1', 'r1:B ↔ bb:a7 ↔ led:A ↔ bb:c7', 'led:K ↔ bb:c12'
+        ]);
+    });
     test('the file is named after the project, without what a file name may not hold', () => {
         expect(fileNameFor('Wiring of My robot: arm 1/2')).toBe('Wiring of My robot arm 1 2');
         expect(fileNameFor('  機械の手  ')).toBe('機械の手');

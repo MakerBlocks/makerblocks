@@ -5,6 +5,7 @@
  * nothing. The plugged part is drawn in the socket, so where it is follows from where the socket is.
  */
 import { flipLayout, layoutPart, rotateLayout, type PartLayout } from './geometry'
+import { placeSeated } from './seats'
 import type { Catalogue, Diagram, DiagramPart, DiagramPlug, PartDefinition, PartHeader } from './types'
 
 /** A plug the diagram's parts can make: the pin references it joins, in pairs. */
@@ -86,12 +87,16 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6
  * Puts every plugged part in its socket: it takes the turn (and the flip) that makes its header run the same way
  * as the socket, the socket part's own first, and is moved so that the first pins of the two headers meet. The
  * position, turn and flip saved for a plugged part are replaced by these; a part is moved by moving its socket.
- * A plug that cannot be made leaves its part where it is.
+ * A plug that cannot be made leaves its part where it is. Parts in a breadboard's holes follow it (`placeSeated`).
  * @param diagram - the placed parts and their plugs
  * @param catalogue - the part definitions by id
  * @returns the diagram with the plugged parts placed; the same object when none had to move
  */
 export function placePlugged(diagram: Diagram, catalogue: Catalogue): Diagram {
+  return placeSeated(placeInSockets(diagram, catalogue), catalogue)
+}
+
+function placeInSockets(diagram: Diagram, catalogue: Catalogue): Diagram {
   const plugs = diagram.plugs ?? []
   if (!plugs.length) return diagram
   const parts = [...diagram.parts]

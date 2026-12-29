@@ -1,0 +1,35 @@
+# A socket for a microSD card on its board: 41 x 24 mm. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [41, 10.1, 24]
+shape:
+  - { box: [41, 1.6, 24], at: [0, 0.8, 0], color: '#154a85' }
+look:
+  - {
+      plate: [41, 1.6, 24],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-18.2, -10.1, 2.2], [18.7, -10.4, 2.2], [18.8, 10.3, 2.2], [-18.9, 10, 2.2]],
+    }
+  - { use: micro-sd-socket, at: [-10.8, 1.6, -0.1] }
+  - { box: [3.4, 0.75, 11], at: [-18.9, 2.48, -0.1], round: 0.1, color: '#1a1b1f', finish: satin }
+  - { use: tssop-14, at: [6.7, 1.6, -8.1] }
+  - { use: sot-223, at: [7.7, 1.6, 5.5] }
+  - { use: capacitor-0603, at: [-0.1, 1.6, -9.3] }
+  - { use: resistor-0603, at: [-0.1, 1.6, -7.3] }
+  - { use: resistor-0603, at: [12.1, 1.6, -10.1] }
+  - { use: resistor-0603, at: [12.4, 1.6, -7.6] }
+  - { use: capacitor-0603, at: [0.3, 1.6, 6.3] }
+  - { use: capacitor-0603, at: [0.3, 1.6, 8.9] }
+  - { use: capacitor-0603, at: [13.5, 1.6, 10.4] }
+  - { use: pin-header, at: [17.4, 1.6, -6.35], count: 6, step: [0, 0, 2.54] }
+  - { print: 'CS', height: 1.1, at: [13, 1.62, -6.35], color: '#e3e7ec' }
+  - { print: 'SCK', height: 1.1, at: [13, 1.62, -3.81], color: '#e3e7ec' }
+  - { print: 'MOSI', height: 1.1, at: [13, 1.62, -1.27], color: '#e3e7ec' }
+  - { print: 'MISO', height: 1.1, at: [13, 1.62, 1.27], color: '#e3e7ec' }
+  - { print: 'VCC', height: 1.1, at: [13, 1.62, 3.81], color: '#e3e7ec' }
+  - { print: 'GND', height: 1.1, at: [13, 1.62, 6.35], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sd-card, pins: { V+: VCC, GND: GND, SCK: SCK, MOSI: MOSI, MISO: MISO, CS: CS } }

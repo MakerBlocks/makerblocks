@@ -1,0 +1,10 @@
+# Two WS2812 colour lights of 5 x 5 mm in one chain, 50 mm apart, the first at the left of who looks at them.
+module: 1
+size: [55, 1.6, 5]
+shape:
+  - { box: [5, 1.6, 5], at: [-25, 0.8, 0], color: '#eef1f5' }
+  - { box: [5, 1.6, 5], at: [25, 0.8, 0], color: '#eef1f5' }
+look: [{ use: ws2812b, at: [-25, 0, 0], count: 2, step: [50, 0, 0] }]
+spots:
+  light: { kind: light, at: [-25, 1.7, 0], step: [50, 0, 0] }
+behaviour: { is: pixels, count: 2 }

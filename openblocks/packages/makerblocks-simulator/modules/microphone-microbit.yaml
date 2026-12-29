@@ -1,0 +1,5 @@
+# The microphone of a micro:bit, of which its program hears how loud it is.
+module: 1
+size: [0.1, 0.1, 0.1]
+shape: []
+behaviour: { is: level-microphone }

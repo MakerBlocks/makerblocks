@@ -1,0 +1,12 @@
+# Small dark holes in a round wall of 45 mm, a quarter of the way around from the front (z) to the right.
+look: 1
+parts:
+  - { cylinder: [0.7, 0.2], at: [22.33, 0, 1.95], axis: [1, 0, 0.09], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [21.66, 0, 5.8], axis: [0.97, 0, 0.26], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [20.32, 0, 9.48], axis: [0.91, 0, 0.42], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [18.37, 0, 12.86], axis: [0.82, 0, 0.57], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [15.85, 0, 15.85], axis: [0.71, 0, 0.71], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [12.86, 0, 18.37], axis: [0.57, 0, 0.82], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [9.48, 0, 20.32], axis: [0.42, 0, 0.91], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [5.8, 0, 21.66], axis: [0.26, 0, 0.97], color: '#020203' }
+  - { cylinder: [0.7, 0.2], at: [1.95, 0, 22.33], axis: [0.09, 0, 1], color: '#020203' }

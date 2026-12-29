@@ -1,0 +1,57 @@
+# SpotPear's ESP32-S3 1.28 inch LCD BOX with its round screen up and its USB socket to the front (z), in its black case: a touch screen, the
+# BOOT button right of the socket, the slot for a memory card under it, a speaker, two microphones, a battery and a colour LED inside. PWR
+# is only drawn. Where the parts inside sit is a guess.
+# Sizes from the maker's drawing (45 mm wide, 22 mm high, lit 33 mm) and its photos of the sides, to about a millimetre.
+module: 1
+size: [45, 22.4, 45]
+shape:
+  - { cylinder: [45, 22], at: [0, 11, 0], color: '#1d1e21' }
+  - { cylinder: [41, 0.4], at: [0, 21.95, 0], color: '#0a0b0d' }
+look:
+  - { cylinder: [45, 21.8], at: [0, 10.9, 0], round: 1.4, color: '#1b1c1f', finish: satin }
+  - { cylinder: [41.4, 0.6], at: [0, 21.9, 0], round: 0.2, color: '#060709', finish: gloss }
+  - { use: box128-holes, at: [0, 2, 0] }
+  - { use: box128-holes, at: [0, 2, 0], yaw: 90 }
+  - { use: box128-holes, at: [0, 2, 0], yaw: 180 }
+  - { use: box128-holes, at: [0, 2, 0], yaw: 270 }
+  # the USB socket, the slot under it and PWR
+  - { plate: [10.4, 0.6, 4.6], at: [0, 12.2, 22.3], axis: [0, 0, 1], corner: 2.3, color: '#050506' }
+  - { use: usb-c, at: [0, 10.55, 22.7] }
+  - { box: [14, 1.4, 2], at: [0, 6, 21.2], color: '#020203' }
+  - { plate: [6.9, 0.5, 4.5], at: [-14.99, 12.2, 16.65], axis: [-0.67, 0, 0.74], corner: 2.25, color: '#060607' }
+  - {
+      plate: [6.4, 1.6, 4],
+      at: [-15.12, 12.2, 16.8],
+      axis: [-0.67, 0, 0.74],
+      corner: 2,
+      round: 0.35,
+      color: '#1b1c1f',
+      finish: satin,
+    }
+  # the holes for a string, behind
+  - { plate: [2.8, 0.5, 4.6], at: [-3.11, 12.2, -22.13], axis: [-0.14, 0, -0.99], corner: 0.7, color: '#020203' }
+  - { plate: [2.8, 0.5, 4.6], at: [3.11, 12.2, -22.13], axis: [0.14, 0, -0.99], corner: 0.7, color: '#020203' }
+  - { plate: [2.8, 0.5, 1.7], at: [-9.45, 12.2, -20.26], axis: [-0.42, 0, -0.91], corner: 0.8, color: '#020203' }
+  - { plate: [2.8, 0.5, 1.7], at: [9.45, 12.2, -20.26], axis: [0.42, 0, -0.91], corner: 0.8, color: '#020203' }
+modules:
+  screen:
+    use: lcd-round-1.28
+    name: Screen
+    at: [0, 20.72, 0]
+    connect: { SCK: 4, MOSI: 2, CS: 5, DC: 47, RST: 38, BL: 42 }
+  touch: { use: touch-round-1.28, name: Touch screen, at: [0, 22.3, 0], connect: { SCL: 7, SDA: 11, INT: 12 } }
+  boot: { use: case-button, name: BOOT, at: [15.12, 10.2, 16.8], yaw: 42, connect: { A: 0, B: gnd } }
+  card: { use: card-slot, name: SD card, at: [0, 5.5, 14] }
+  led: { use: rgb-led-2020, name: LED, at: [0, 14, -8], connect: { DIN: 48 } }
+  speaker:
+    use: speaker-es8311
+    name: Speaker
+    at: [0, 5, 0]
+    axis: [0, -1, 0]
+    connect: { SCK: 9, WS: 45, SD: 8, SCL: 14, SDA: 15, EN: 46 }
+  microphone:
+    use: microphone-es8311
+    name: Microphone
+    at: [12, 14, 0]
+    connect: { SCK: 9, WS: 45, SD: 10 }
+  battery: { use: battery-lipo, name: Battery, at: [0, 6, 0], connect: { OUT: 1 } }

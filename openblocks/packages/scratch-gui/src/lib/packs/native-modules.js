@@ -3,12 +3,34 @@
  * driver imports, for the MakerBlocks micro:bit firmware (V2) of one ABI, or for an ESP32 board whose MakerBlocks
  * firmware has the CODAL-shaped runtime (MakerBlocks ESP ABI; the clang.wasm of the board's chip). The compiler and
  * the firmware's headers are downloaded once (clang-toolchain.js); the build runs in a Web Worker (about a second
- * per module).
+ * per module). The same C++ built for the simulator runs in the Simulation tab, whatever the board.
  */
-import {loadClangWasm, loadFirmwareInfo, loadHeaderBundle} from './clang-toolchain';
+import {loadClangWasm, loadFirmwareInfo, loadHeaderBundle, loadSimulatorFiles} from './clang-toolchain';
 
 /** The extension's files the C++ build reads. */
 const CPP_FILE = /\.(cpp|c|h)$/i;
+
+const cppOf = files => Object.fromEntries(Object.entries(files).filter(([name]) => CPP_FILE.test(name)));
+
+/**
+ * The downloads of a build reported as one.
+ * @param {Function} onProgress - called with `{stage: 'download', received, total}`
+ * @returns {function(string): function(number, number): void} the progress function of each part
+ */
+const downloads = onProgress => {
+    const parts = {};
+    return part => {
+        parts[part] = [0, 0];
+        return (received, total) => {
+            parts[part] = [received, total];
+            const sum = index => Object.values(parts).reduce((all, sizes) => all + sizes[index], 0);
+            onProgress({stage: 'download', received: sum(0), total: sum(1)});
+        };
+    };
+};
+
+const runInWorker = args => import(/* webpackChunkName: "native-build-worker" */ './native-build-worker')
+    .then(({runNativeBuild}) => runNativeBuild(args));
 
 /**
  * Build every native module an import's driver imports.
@@ -27,21 +49,9 @@ const buildNativeModules = async options => {
     const target = options.target && options.target.kind === 'esp' ? options.target : null;
     const deps = options.deps || {};
     const onProgress = options.onProgress || (() => {});
-    const cpp = {};
-    Object.keys(files).filter(name => CPP_FILE.test(name))
-        .forEach(name => {
-            cpp[name] = files[name];
-        });
+    const cpp = cppOf(files);
     const jobs = report.nativeModules.map(native => ({module: native.module, cpp}));
-    const download = {compiler: [0, 0], headers: [0, 0]};
-    const progressOf = part => (received, total) => {
-        download[part] = [received, total];
-        onProgress({
-            stage: 'download',
-            received: download.compiler[0] + download.headers[0],
-            total: download.compiler[1] + download.headers[1]
-        });
-    };
+    const progressOf = downloads(onProgress);
     const [wasm, headers, firmware] = await Promise.all([
         (deps.loadClangWasm || loadClangWasm)({
             backend: target ? target.backend : 'arm',
@@ -56,8 +66,7 @@ const buildNativeModules = async options => {
         }),
         (deps.loadFirmwareInfo || loadFirmwareInfo)(abi, {target})
     ]);
-    const run = deps.run || (args => import(/* webpackChunkName: "native-build-worker" */ './native-build-worker')
-        .then(({runNativeBuild}) => runNativeBuild(args)));
+    const run = deps.run || runInWorker;
     const results = await run({
         wasm,
         headers,
@@ -83,4 +92,31 @@ const buildNativeModules = async options => {
     });
 };
 
-export {buildNativeModules};
+/**
+ * Build the same C++ for the simulator.
+ * @param {object} options - `report`, `files` and `onProgress` as above (its `build` has `simulator`), `deps` (tests:
+ * `loadClangWasm`, `loadSimulatorFiles`, `run`)
+ * @returns {Promise<Array<object>>} one entry per module: `{module, wasm, functions, failed, ...}` as
+ * `buildSimulatorModule` of `@makerblocks/native-build` returns it, `{module, error, log}` when nothing compiled
+ */
+const buildSimulatorModules = async ({report, files, deps = {}, onProgress = () => {}}) => {
+    const cpp = cppOf(files);
+    const jobs = report.nativeModules.map(native => ({module: native.module, cpp}));
+    const progressOf = downloads(onProgress);
+    const [wasm, {info, headers}] = await Promise.all([
+        (deps.loadClangWasm || loadClangWasm)({backend: 'wasm', onProgress: progressOf('compiler')}),
+        (deps.loadSimulatorFiles || loadSimulatorFiles)({onProgress: progressOf('headers')})
+    ]);
+    const results = await (deps.run || runInWorker)({
+        wasm,
+        headers,
+        simulator: info,
+        jobs,
+        onProgress: ({module, index}) =>
+            onProgress({stage: 'build', simulator: true, module, index, count: jobs.length})
+    });
+    return results.map(result => (result.error ?
+        {module: result.module, error: result.error.message, log: result.error.log || ''} : result));
+};
+
+export {buildNativeModules, buildSimulatorModules};

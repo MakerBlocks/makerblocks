@@ -32,6 +32,7 @@
           "opcode": "useOled",
           "blockType": "command",
           "text": "draw on the OLED on I2C [ENGINE] instead of the board's screen",
+          "requires": ["lvgl"],
           "arguments": {
             "ENGINE": {
               "type": "string",
@@ -52,6 +53,7 @@
           "opcode": "useBoard",
           "blockType": "command",
           "text": "draw on the board's screen again",
+          "requires": ["lvgl"],
           "python": {
             "code": "makerblocks_screens.use(None)\n",
             "imports": ["import makerblocks_screens"]

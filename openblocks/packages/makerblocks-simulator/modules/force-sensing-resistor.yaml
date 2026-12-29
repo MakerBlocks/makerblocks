@@ -1,0 +1,19 @@
+# A force sensor FSR 402: a disc of 18.3 mm, 12.7 mm of it feel, 56 mm long in all (data sheet).
+module: 1
+size: [56, 0.6, 18.3]
+shape:
+  - { cylinder: [18.3, 0.5], at: [-18.8, 0.25, 0], color: '#2a2c31' }
+  - { box: [30, 0.4, 7.6], at: [1, 0.2, 0], color: '#2a2c31' }
+  - { box: [10, 0.6, 5.4], at: [21, 0.3, 0], color: '#17181b' }
+look:
+  - { cylinder: [18.3, 0.42], at: [-18.8, 0.3, 0], color: '#c9ccd1', finish: gloss }
+  - { cylinder: [14.7, 0.05], at: [-18.8, 0.53, 0], color: '#1a1b1f', finish: satin }
+  - { tube: [14.7, 13.2, 0.06], at: [-18.8, 0.54, 0], color: '#6a6d73' }
+  - { plate: [28, 0.4, 7.6], at: [2, 0.28, 0], corner: 0.5, color: '#c9ccd1', finish: gloss }
+  - { box: [27, 0.05, 1.5], at: [2, 0.5, -1.27], color: '#8b8e94', count: 2, step: [0, 0, 2.54] }
+  - { box: [7, 0.9, 5.6], at: [18.5, 0.45, 0], color: '#17181b' }
+  - { box: [7, 0.4, 0.5], at: [25, 0.35, -1.27], color: '#b9bcc0', finish: metal, count: 2, step: [0, 0, 2.54] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  disc: { kind: eye, at: [-18.8, 0.6, 0], axis: [0, 1, 0] }
+behaviour: { is: sensing-resistor, measures: [force] }

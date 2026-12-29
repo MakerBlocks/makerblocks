@@ -1,0 +1,16 @@
+# An NPN transistor (2N2222, 2N3904), legs E-B-C from the left with its flat face to the front. Sizes: TO-92.
+module: 1
+size: [5.6, 10.7, 4]
+shape:
+  - { box: [4.6, 4.6, 3.8], at: [0, 8.3, -0.3], color: '#17181b' }
+  - { box: [0.5, 6, 0.5], at: [-2.54, 3, 0], color: '#b9bcc0' }
+  - { box: [0.5, 6, 0.5], at: [0, 3, 0], color: '#b9bcc0' }
+  - { box: [0.5, 6, 0.5], at: [2.54, 3, 0], color: '#b9bcc0' }
+look:
+  - { use: to-92, at: [0, 0, 0] }
+  - { print: '2N', height: 1, at: [0, 9.3, 1.61], axis: [0, 0, 1], color: '#c9ccd1' }
+  - { print: '3904', height: 1, at: [0, 7.7, 1.61], axis: [0, 0, 1], color: '#c9ccd1' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+seen: front
+behaviour: { is: transistor, kind: npn }

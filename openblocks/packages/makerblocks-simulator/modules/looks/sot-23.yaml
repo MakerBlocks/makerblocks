@@ -1,0 +1,6 @@
+# A transistor (SOT-23): two legs to the front, one to the back.
+look: 1
+parts:
+  - { box: [2.9, 1, 1.4], at: [0, 0.6, 0], round: 0.1, color: '#131417', finish: satin }
+  - { box: [0.45, 0.2, 0.6], at: [-0.95, 0.12, 0.95], color: '#b0b3b7', finish: metal, count: 2, step: [1.9, 0, 0] }
+  - { box: [0.45, 0.2, 0.6], at: [0, 0.12, -0.95], color: '#b0b3b7', finish: metal }

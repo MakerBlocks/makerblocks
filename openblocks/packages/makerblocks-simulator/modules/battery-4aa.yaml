@@ -1,0 +1,40 @@
+# Four AA cells side by side in a flat holder: 62 x 58 x 16 mm (a shop); the cells are 14.5 x 50.5 mm (IEC R6).
+module: 1
+size: [62, 17, 58]
+shape:
+  - { box: [62, 6, 58], at: [0, 3, 0], color: '#20242c' }
+  - { cylinder: [14, 50], at: [0, 9.5, -21.75], axis: [1, 0, 0], color: '#0fa573' }
+  - { cylinder: [14, 50], at: [0, 9.5, -7.25], axis: [1, 0, 0], color: '#0fa573' }
+  - { cylinder: [14, 50], at: [0, 9.5, 7.25], axis: [1, 0, 0], color: '#0fa573' }
+  - { cylinder: [14, 50], at: [0, 9.5, 21.75], axis: [1, 0, 0], color: '#0fa573' }
+look:
+  - { box: [62, 2, 58], at: [0, 1, 0], round: 0.5, color: '#141519', finish: satin }
+  - {
+      box: [2.2, 13, 58],
+      at: [-29.9, 6.5, 0],
+      round: 0.4,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [59.8, 0, 0],
+    }
+  - {
+      box: [62, 9, 1.6],
+      at: [0, 4.5, -28.2],
+      round: 0.3,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [0, 0, 56.4],
+    }
+  - { box: [56, 4, 0.8], at: [0, 4, -14.5], color: '#141519', count: 3, step: [0, 0, 14.5] }
+  - { use: aa-cell, at: [0.6, 9.2, -21.75] }
+  - { cylinder: [7, 2.4], at: [-27.3, 9.2, -21.75], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { use: aa-cell, at: [-0.6, 9.2, -7.25], yaw: 180 }
+  - { cylinder: [7, 2.4], at: [27.3, 9.2, -7.25], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { use: aa-cell, at: [0.6, 9.2, 7.25] }
+  - { cylinder: [7, 2.4], at: [-27.3, 9.2, 7.25], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+  - { use: aa-cell, at: [-0.6, 9.2, 21.75], yaw: 180 }
+  - { cylinder: [7, 2.4], at: [27.3, 9.2, 21.75], axis: [1, 0, 0], color: '#b9bcc0', finish: metal }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

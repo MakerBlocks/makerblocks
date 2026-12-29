@@ -68,7 +68,7 @@ jobs:
       - run: npm --workspace @makerblocks/python-generator run build
         working-directory: openblocks
       # mpy-cross (compiled pack drivers), the MakeCode importer and the C++ route the GUI loads lazily
-      - run: npm --workspace @makerblocks/mpy-cross run build && npm --workspace @makerblocks/makecode-import run build && npm --workspace @makerblocks/native-build run build
+      - run: npm --workspace @makerblocks/mpy-cross run build && npm --workspace @makerblocks/makecode-import run build && npm --workspace @makerblocks/native-build run build && npm --workspace @makerblocks/simulator run build
         working-directory: openblocks
       - run: npm --workspace @scratch/scratch-gui run build:dev
         working-directory: openblocks
@@ -81,6 +81,9 @@ jobs:
       # mpy-cross as WebAssembly: the committed builds match their checksums and the native mpy-cross byte for byte
       - run: npm run check:wasm && npm test && npm run lint
         working-directory: openblocks/packages/makerblocks-mpy-cross
+      # MicroPython as WebAssembly for the Simulation tab, and the pretend hardware
+      - run: npm run check:wasm && npm test && npm run lint
+        working-directory: openblocks/packages/makerblocks-simulator
       # The clang.wasm tests' inputs, as toolchain/native-build-tests.json pins them: the compilers of the
       # toolchain-clang-wasm-* releases, the header bundles and the Pybit's IR.cpp, checksums checked. A release that
       # does not exist yet is a warning, and the tests that need it are skipped.
@@ -103,7 +106,8 @@ jobs:
 
   # The same browser tests in Firefox, in a job of its own so the openblocks job does not take longer: it builds
   # what the GUI bundle needs (the packages' own tests run in the openblocks job). Firefox runs headed (its headless
-  # mode has no WebGL, which Scratch needs), under a virtual display.
+  # mode has no WebGL, which Scratch needs), under a virtual display. Its Web Audio does not start on a machine without
+  # a sound card, so PulseAudio provides one that nobody hears.
   openblocks-firefox:
     runs-on: ubuntu-latest
     steps:
@@ -120,11 +124,17 @@ jobs:
         working-directory: openblocks
       - run: npm --workspace @makerblocks/boards run build && npm --workspace @makerblocks/driver-import run build && npm --workspace @scratch/scratch-vm run build && npm --workspace @makerblocks/python-generator run build
         working-directory: openblocks
-      - run: npm --workspace @makerblocks/mpy-cross run build && npm --workspace @makerblocks/makecode-import run build && npm --workspace @makerblocks/native-build run build
+      - run: npm --workspace @makerblocks/mpy-cross run build && npm --workspace @makerblocks/makecode-import run build && npm --workspace @makerblocks/native-build run build && npm --workspace @makerblocks/simulator run build
         working-directory: openblocks
       - run: npm --workspace @scratch/scratch-gui run build:dev
         working-directory: openblocks
-      - run: npx playwright install --with-deps firefox && xvfb-run -a npx playwright test --project=firefox
+      - run: |
+          npx playwright install --with-deps firefox
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          xvfb-run -a npx playwright test --project=firefox
         working-directory: openblocks/packages/scratch-gui
 
   # The board firmware on the host, no ESP-IDF: the MicroPython tests of board-firmware/tests (hardware faked) and

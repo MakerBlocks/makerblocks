@@ -1,0 +1,38 @@
+# A DS3231 clock on its board (ZS-042): 38 x 22 mm, the coin cell below. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [38, 10.1, 22]
+shape:
+  - { box: [38, 1.6, 22], at: [0, 6.8, 0], color: '#154a85' }
+  - { cylinder: [22.5, 6], at: [4, 3, 0], color: '#1c1d21' }
+look:
+  - {
+      plate: [38, 1.6, 22],
+      at: [0, 6.8, 0],
+      corner: 1.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-10.6, -9.2, 3], [14.7, -9.3, 3], [-10.5, 9.2, 3]],
+    }
+  - { cylinder: [22.5, 4.4], at: [4, 3.8, 0], color: '#1c1d21', finish: satin }
+  - { cylinder: [20, 3.2], at: [4, 2.6, 0], round: 0.4, color: '#a4a7ab', finish: metal }
+  - { use: sop-16w, at: [2.7, 7.6, -4.3], yaw: 90 }
+  - { print: 'DS3231', height: 1.2, at: [2.7, 10.02, -4.3], color: '#e3e7ec' }
+  - { use: sop-8, at: [0.4, 7.6, 6.4], yaw: 90 }
+  - { cylinder: [1.7, 3.4], at: [9.8, 8.5, -5], axis: [0, 0, -1], color: '#a8501c', finish: gloss }
+  - { use: led-0805, at: [-6.3, 7.6, -7.6] }
+  - { use: capacitor-0805, at: [-6.3, 7.6, -5.2] }
+  - { use: resistor-0805, at: [-6.3, 7.6, -2.7] }
+  - { use: resistor-0805, at: [-6.3, 7.6, -0.2] }
+  - { use: capacitor-0805, at: [-6.3, 7.6, 3.3] }
+  - { use: resistor-0805, at: [-6.3, 7.6, 7.5] }
+  - { use: pin-header-bent, at: [-17.6, 7.6, -6.35], yaw: 180, count: 6, step: [0, 0, 2.54] }
+  - { print: '32K', height: 1.1, at: [-14.2, 7.62, -6.35], color: '#e3e7ec' }
+  - { print: 'SQW', height: 1.1, at: [-14.2, 7.62, -3.81], color: '#e3e7ec' }
+  - { print: 'SCL', height: 1.1, at: [-14.2, 7.62, -1.27], color: '#e3e7ec' }
+  - { print: 'SDA', height: 1.1, at: [-14.2, 7.62, 1.27], color: '#e3e7ec' }
+  - { print: 'VCC', height: 1.1, at: [-14.2, 7.62, 3.81], color: '#e3e7ec' }
+  - { print: 'GND', height: 1.1, at: [-14.2, 7.62, 6.35], color: '#e3e7ec' }
+  - { use: pin-pad, at: [17.3, 7.6, -3.81], count: 4, step: [0, 0, 2.54] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: clock-chip, pins: { V+: VCC, GND: GND, SCL: SCL, SDA: SDA }, chip: ds3231, measures: [temperature] }

@@ -14,6 +14,7 @@ import {
   loadBundledParts,
   loadBundledRuleSets,
   partCautions,
+  resolveBindings,
 } from '../src/index.ts'
 
 const parts = loadBundledParts()
@@ -39,6 +40,7 @@ describe('bundled parts', () => {
       'bme280',
       'bmp280-aht20',
       'breadboard',
+      'breadboard-half',
       'breadboard-rails',
       'button-module',
       'buzzer',
@@ -65,9 +67,12 @@ describe('bundled parts', () => {
       'freenove-esp32-s3-wroom-lite',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
+      'hc-sr04',
+      'hc-sr04-5v',
       'hex-inverter',
       'ht16k33',
       'inductor',
+      'inmp441',
       'ir-receiver',
       'ir-transmitter',
       'joystick-module',
@@ -96,6 +101,7 @@ describe('bundled parts', () => {
       'pcf8574-module',
       'photoresistor',
       'pir-motion-sensor',
+      'plain-block',
       'pnp-transistor-cbe',
       'pnp-transistor-ebc',
       'potentiometer',
@@ -103,6 +109,7 @@ describe('bundled parts', () => {
       'push-button',
       'quad-gate',
       'raindrop-sensor',
+      'raspberry-pi-camera',
       'reed-switch',
       'regulator-7805',
       'regulator-ams1117-3v3',
@@ -128,6 +135,7 @@ describe('bundled parts', () => {
       'tb6612',
       'tca9548a',
       'tcrt5000',
+      'tcs34725',
       'tilt-switch',
       'tm1637',
       'toggle-switch',
@@ -136,6 +144,8 @@ describe('bundled parts', () => {
       'vibration-motor',
       'vl53l0x',
       'water-level-sensor',
+      'waveshare-10-1-dsi-touch-a',
+      'waveshare-7-dsi-touch-a',
       'waveshare-epaper-driver-hat',
       'waveshare-epaper-driver-hat-rev2-2',
       'waveshare-esp32-p4-wifi6-dev-kit',
@@ -313,6 +323,101 @@ describe('parts the pin blocks drive', () => {
     expect(checkConnection(bt, parts, rules, { from: 'p:TXD', to: 'board:P1' }).verdicts[0].code).toBe(
       'NO-CAPABILITY',
     )
+  })
+
+  test('the I2S microphone: its wires go to any pin, L/R must be joined, 5 V is refused', () => {
+    const wires = [
+      ['p:SD', 'board:IO6'],
+      ['p:SCK', 'board:IO5'],
+      ['p:WS', 'board:IO4'],
+    ]
+    const S3 = 'esp32-s3-devkitc-1'
+    const powered = (more) => onBoard('inmp441', '3V3', [...wires, ...more], S3, ['VDD', 'GND'])
+    expect(found(powered([['p:LR', 'board:GND']]))).toEqual([])
+    expect(found(powered([]))).toEqual(['MUST-CONNECT'])
+    const onFive = checkConnection(onBoard('inmp441', '3V3', [], S3, ['GND', 'GND']), parts, rules, {
+      from: 'p:VDD',
+      to: 'board:5V',
+    })
+    expect(onFive.allowed).toBe(false)
+  })
+
+  test('the ultrasonic sensor: from 3.3 V it is wired straight, and fed 5 V its ECHO warns', () => {
+    const wires = [
+      ['p:TRIG', 'board:IO1'],
+      ['p:ECHO', 'board:IO4'],
+    ]
+    const S3 = 'esp32-s3-devkitc-1'
+    // READ-NOTES: how to tell it from the 5 V one
+    expect(found(onBoard('hc-sr04', '3V3', wires, S3))).toEqual(['READ-NOTES'])
+    expect(found(onBoard('hc-sr04', '5V', wires, S3))).toEqual(['PULLUP-VOLTAGE', 'READ-NOTES'])
+  })
+
+  test('the classic 5 V ultrasonic sensor: ECHO on a pin is refused; a divider or a level shifter is right', () => {
+    const S3 = 'esp32-s3-devkitc-1'
+    const trig = ['p:TRIG', 'board:IO1']
+    const straight = checkConnection(onBoard('hc-sr04-5v', '5V', [trig], S3), parts, rules, {
+      from: 'p:ECHO',
+      to: 'board:IO4',
+    })
+    expect(straight.allowed).toBe(false)
+    expect(straight.verdicts[0].message).toBe('Part ECHO puts 5 V on this wire, but Board IO4 only tolerates 3.6 V.')
+    const between = (more, wires) => {
+      const d = onBoard('hc-sr04-5v', '5V', [trig, ...wires], S3)
+      return found({
+        ...d,
+        parts: [...d.parts, ...more.map(([id, part], i) => ({ id, part, name: id, x: 60, y: i * 9 }))],
+      })
+    }
+    const divider = [
+      ['r1', 'resistor'],
+      ['r2', 'resistor'],
+    ]
+    expect(
+      between(divider, [
+        ['p:ECHO', 'r1:A'],
+        ['r1:B', 'board:IO4'],
+        ['r2:A', 'board:IO4'],
+        ['r2:B', 'board:GND'],
+      ]),
+    ).toEqual(['READ-NOTES'])
+    expect(
+      between(
+        [['ls', 'level-shifter']],
+        [
+          ['p:ECHO', 'ls:HV1'],
+          ['ls:LV1', 'board:IO4'],
+          ['ls:LV', 'board:3V3'],
+          ['ls:HV', 'board:5V'],
+          ['ls:GND', 'board:GND'],
+        ],
+      ).filter((code) => code !== 'DRIVER-ON-SHARED-LINE'),
+    ).toEqual(['READ-NOTES'])
+    expect(found(onBoard('hc-sr04-5v', '3V3', [trig], S3))).toContain('UNDER-VOLTAGE')
+  })
+
+  test('the colour sensor works with I2C and power alone, and clashes with a VL53L0X on the same bus', () => {
+    const S3 = 'esp32-s3-devkitc-1'
+    const wires = [
+      ['p:SDA', 'board:IO8'],
+      ['p:SCL', 'board:IO9'],
+    ]
+    const alone = onBoard('tcs34725', '3V3', wires, S3, ['VIN', 'GND'])
+    expect(found(alone)).toEqual([])
+    const both = {
+      ...alone,
+      parts: [...alone.parts, { id: 'laser', part: 'vl53l0x', name: 'Laser', x: 60, y: 0 }],
+      wires: [
+        ...alone.wires,
+        ...[
+          ['board:3V3', 'laser:VIN'],
+          ['board:GND', 'laser:GND'],
+          ['board:IO8', 'laser:SDA'],
+          ['board:IO9', 'laser:SCL'],
+        ].map(([from, to], i) => ({ id: `x${i}`, from, to })),
+      ],
+    }
+    expect(found(both)).toEqual(['I2C-ADDRESS-CLASH'])
   })
 
   test('a module with two outputs works with either one wired; the relay works with its contacts open', () => {
@@ -943,5 +1048,73 @@ describe('the 555 and the LM358', () => {
       ])
     expect(found(amp('3V3'))).toEqual([])
     expect(found(amp('5V'))).toEqual(['PULLUP-VOLTAGE'])
+  })
+})
+
+describe('the ribbon cables of the ESP32-P4 board', () => {
+  const circuit = (wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'waveshare-esp32-p4-wifi6-dev-kit', name: 'Board', x: 0, y: 0 },
+      { id: 'lcd', part: 'waveshare-7-dsi-touch-a', name: 'Display', x: 30, y: 0 },
+      { id: 'lcd2', part: 'waveshare-10-1-dsi-touch-a', name: 'Display 2', x: 60, y: 0 },
+      { id: 'cam', part: 'raspberry-pi-camera', name: 'Camera', x: 90, y: 0 },
+      { id: 'bread', part: 'breadboard', name: 'Breadboard', x: 0, y: 60 },
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const connect = (from, to, wires = []) => checkConnection(circuit(wires), parts, rules, { from, to })
+
+  test('each cable goes into its own socket', () => {
+    expect(connect('lcd:RIBBON', 'board:DISPLAY')).toEqual({ allowed: true, verdicts: [] })
+    expect(connect('board:CAMERA', 'cam:RIBBON')).toEqual({ allowed: true, verdicts: [] })
+  })
+
+  test.each([
+    ['cam:RIBBON', 'board:DISPLAY'],
+    ['lcd:RIBBON', 'board:CAMERA'],
+    ['lcd:RIBBON', 'board:IO7'],
+    ['lcd:RIBBON', 'board:3V3'],
+    ['lcd:RIBBON', 'board:GND'],
+    ['lcd:RIBBON', 'cam:RIBBON'],
+    ['lcd:RIBBON', 'bread:a1'],
+    ['board:CAMERA', 'board:IO8'],
+  ])('%s does not fit on %s', (from, to) => {
+    const { allowed, verdicts } = connect(from, to)
+    expect(allowed).toBe(false)
+    expect(verdicts[0]).toMatchObject({ code: 'WRONG-CONNECTOR', level: 'refuse' })
+    expect(verdicts[0].message).toContain('goes into the socket DISPLAY')
+  })
+
+  test('the sentence names the cable first', () => {
+    expect(connect('board:DISPLAY', 'cam:RIBBON').verdicts[0].message).toMatch(
+      /^Camera RIBBON does not fit on Board DISPLAY\./,
+    )
+  })
+
+  test('a cable lands on its socket, and is no pin for the pin blocks', () => {
+    const diagram = circuit([['cam:RIBBON', 'board:CAMERA']])
+    const cables = resolveBindings(diagram, parts).pins.map(({ instance, boardPin }) => [instance, boardPin?.pin])
+    expect(cables).toEqual([
+      ['lcd', undefined],
+      ['lcd2', undefined],
+      ['cam', 'CAMERA'],
+    ])
+    expect(codeWiring(diagram, parts, rules).pins).toEqual([])
+  })
+
+  test('a socket takes one cable', () => {
+    expect(connect('lcd2:RIBBON', 'board:DISPLAY', [['lcd:RIBBON', 'board:DISPLAY']]).allowed).toBe(false)
+  })
+
+  test('a display without its two power wires, and one wired completely', () => {
+    const found = (wires) =>
+      checkDiagram(circuit(wires), parts, rules)
+        .filter((v) => v.parts.includes('lcd') && v.level !== 'info')
+        .map((v) => v.code)
+    const cable = ['lcd:RIBBON', 'board:DISPLAY']
+    expect(found([cable]).sort()).toEqual(['NO-GROUND', 'UNPOWERED-PART'])
+    expect(found([cable, ['lcd:5V', 'board:5V'], ['lcd:GND', 'board:GND']])).toEqual([])
+    expect(found([cable, ['lcd:5V', 'board:3V3'], ['lcd:GND', 'board:GND']])).toEqual(['UNDER-VOLTAGE'])
   })
 })

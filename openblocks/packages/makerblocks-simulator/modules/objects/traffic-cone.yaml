@@ -1,0 +1,9 @@
+# A traffic cone, to drive around.
+module: 1
+material: plastic
+size: [40, 60, 40]
+shape:
+  - { box: [40, 4, 40], at: [0, 2, 0], color: '#f07f1f' }
+  - { cone: [28, 20, 18], at: [0, 13, 0], color: '#f07f1f' }
+  - { cone: [20, 14, 14], at: [0, 29, 0], color: '#f4f6f9' }
+  - { cone: [14, 4, 24], at: [0, 48, 0], color: '#f07f1f' }

@@ -1,0 +1,7 @@
+# The AI Dog's lithium cell, measured through two equal resistors. Its size is estimated.
+module: 1
+size: [20, 6, 30]
+shape:
+  - { box: [20, 6, 30], at: [0, 3, 0], color: '#aeb7c2' }
+  - { box: [20, 6.2, 4], at: [0, 3, 13], color: '#e0b24a' }
+behaviour: { is: battery, volts: 3.9, between: [3, 4.2], divider: 2 }

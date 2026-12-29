@@ -15,6 +15,7 @@ import CostumeTab from '../../containers/costume-tab.jsx';
 import TargetPane from '../../containers/target-pane.jsx';
 import SoundTab from '../../containers/sound-tab.jsx';
 import WiringTab from '../../containers/wiring-tab.jsx'; // OpenBlock / MakerBlocks
+import SimulationTab from '../../containers/simulation-tab.jsx'; // OpenBlock / MakerBlocks
 import StageWrapper from '../../containers/stage-wrapper.jsx';
 import Loader from '../loader/loader.jsx';
 import Box from '../box/box.jsx';
@@ -51,6 +52,7 @@ import codeIcon from './icon--code.svg';
 import costumesIcon from './icon--costumes.svg';
 import soundsIcon from './icon--sounds.svg';
 import wiringIcon from './icon--wiring.svg'; // OpenBlock / MakerBlocks
+import simulationIcon from './icon--simulation.svg'; // OpenBlock / MakerBlocks
 import DebugModal from '../debug-modal/debug-modal.jsx';
 import {setPlatform} from '../../reducers/platform.js';
 import {setTheme} from '../../reducers/settings.js';
@@ -98,6 +100,11 @@ const ariaMessages = defineMessages({
         id: 'gui.aria.wiringPanel',
         defaultMessage: 'Wiring diagram panel',
         description: 'accessibility label for the wiring diagram panel'
+    },
+    simulationPanel: {
+        id: 'gui.aria.simulationPanel',
+        defaultMessage: 'Simulation panel',
+        description: 'accessibility label for the panel that runs the program on a simulated board'
     },
     backpack: {
         id: 'gui.aria.backpack',
@@ -216,6 +223,7 @@ const GUIComponent = props => {
         showNewFeatureCallouts,
         soundsTabVisible,
         wiringTabVisible, // OpenBlock / MakerBlocks
+        simulationTabVisible, // OpenBlock / MakerBlocks
         stageSizeMode,
         targetIsStage,
         telemetryModalVisible,
@@ -524,6 +532,22 @@ const GUIComponent = props => {
                                                 id="gui.gui.wiringTab"
                                             />
                                         </Tab>
+                                        {/* OpenBlock / MakerBlocks: the program on a simulated board */}
+                                        <Tab
+                                            className={tabClassNames.tab}
+                                            role="tab"
+                                            tabIndex="0"
+                                        >
+                                            <img
+                                                draggable={false}
+                                                src={simulationIcon}
+                                            />
+                                            <FormattedMessage
+                                                defaultMessage="Simulation"
+                                                description="Button to get to the simulation panel"
+                                                id="gui.gui.simulationTab"
+                                            />
+                                        </Tab>
                                     </TabList>
                                 </Box>
                                 <TabPanel
@@ -588,6 +612,13 @@ const GUIComponent = props => {
                                     aria-label={intl.formatMessage(ariaMessages.wiringPanel)}
                                 >
                                     {wiringTabVisible ? <WiringTab vm={vm} /> : null}
+                                </TabPanel>
+                                <TabPanel
+                                    className={tabClassNames.tabPanel}
+                                    role="tabpanel"
+                                    aria-label={intl.formatMessage(ariaMessages.simulationPanel)}
+                                >
+                                    {simulationTabVisible ? <SimulationTab vm={vm} /> : null}
                                 </TabPanel>
                             </Tabs>
                             {backpackVisible && backpackConfigured ? (
@@ -746,6 +777,7 @@ GUIComponent.propTypes = {
     showNewFeatureCallouts: PropTypes.bool,
     soundsTabVisible: PropTypes.bool,
     wiringTabVisible: PropTypes.bool, // OpenBlock / MakerBlocks
+    simulationTabVisible: PropTypes.bool, // OpenBlock / MakerBlocks
     stageSizeMode: PropTypes.oneOf(Object.keys(STAGE_SIZE_MODES)),
     setPlatform: PropTypes.func,
     targetIsStage: PropTypes.bool,

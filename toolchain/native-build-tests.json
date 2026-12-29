@@ -1,9 +1,10 @@
 {
-  "about": "What the gated clang.wasm tests of @makerblocks/native-build need (build.test.ts, natmod.test.ts, esp-targets.test.ts), pinned: each environment variable, the release (or URL) its file comes from and the file's sha256. toolchain/native-build-test-inputs.py downloads them in CI and sets the variables; a release that does not exist yet is a warning and its tests skip. A pin entry takes the release, file and sha256 from a clang-wasm pin file and sets the variable to the unpacked clang.wasm; unpack: a .tar.gz unpacked into a folder, the variable naming the folder.",
+  "about": "What the gated clang.wasm tests of @makerblocks/native-build need (build.test.ts, natmod.test.ts, esp-targets.test.ts, simulator.test.ts), pinned: each environment variable, the release (or URL) its file comes from and the file's sha256. toolchain/native-build-test-inputs.py downloads them in CI and sets the variables; a release that does not exist yet is a warning and its tests skip. A pin entry takes the release, file and sha256 from a clang-wasm pin file and sets the variable to the unpacked clang.wasm; unpack: a .tar.gz unpacked into a folder, the variable naming the folder.",
   "inputs": [
     { "env": "NATIVE_BUILD_CLANG_WASM", "pin": "toolchain/clang-wasm.json" },
     { "env": "NATIVE_BUILD_XTENSA_CLANG_WASM", "pin": "toolchain/clang-wasm-xtensa.json" },
     { "env": "NATIVE_BUILD_RISCV_CLANG_WASM", "pin": "toolchain/clang-wasm-riscv.json" },
+    { "env": "NATIVE_BUILD_WASM_CLANG_WASM", "pin": "toolchain/clang-wasm-wasm.json" },
     {
       "env": "NATIVE_BUILD_HEADERS",
       "release": "fw-bbc-microbit-2.1.2_makerblocks1",

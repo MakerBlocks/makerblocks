@@ -1,4 +1,4 @@
-import {bundledRules, loadBundledParts} from '@makerblocks/boards';
+import {bundledRules, loadBundledParts, placePlugged} from '@makerblocks/boards';
 import {
     BOARD_INSTANCE,
     addPart,
@@ -13,6 +13,7 @@ import {
     flipPart,
     layoutOf,
     movePart,
+    moveParts,
     pinPlace,
     removePart,
     removeWire,
@@ -201,5 +202,37 @@ describe('setPinFunction', () => {
         const kept = setPinFunction(withBoard(), BOARD_INSTANCE, 'IO6', 'i2c');
         expect(diagramToSave(kept)).toBe(kept);
         expect(ensureBoard(kept, catalogue, S3, rules).parts[0].functions).toBeUndefined();
+    });
+});
+
+describe('parts in a breadboard', () => {
+    // hole a1 of the breadboard is at (2, 5), a resistor's first leg at (0, 1)
+    const board = {id: 'bb', part: 'breadboard-half', name: 'Breadboard', x: 10, y: 0};
+    const resistor = {id: 'r1', part: 'resistor', name: 'R', x: 12, y: 4};
+    const diagram = {version: 1, parts: [board, resistor], wires: [], seats: [{part: 'r1', into: 'bb', hole: 'a1'}]};
+    const legs = next => {
+        const placed = placePlugged(next, catalogue);
+        return ['r1:A', 'r1:B', 'bb:a1', 'bb:a7'].map(ref => pinPlace(placed, catalogue, ref)).map(({x, y}) => [x, y]);
+    };
+    test('a part is lifted out when it is moved alone, and stays in when the breadboard is moved with it', () => {
+        expect(moveParts(diagram, ['r1'], 1, 0).seats).toBeUndefined();
+        expect(moveParts(diagram, ['r1', 'bb'], 1, 0).seats).toEqual(diagram.seats);
+        expect(moveParts(diagram, ['bb'], 1, 0).seats).toEqual(diagram.seats);
+    });
+    test('the breadboard is turned and flipped with what is in it', () => {
+        for (const change of [d => d, d => rotatePart(d, catalogue, 'bb'), d => flipPart(d, 'bb'),
+            d => flipPart(rotatePart(d, catalogue, 'bb'), 'bb'), d => rotatePart(flipPart(d, 'bb'), catalogue, 'bb')]) {
+            const [a, b, a1, a7] = legs(change(diagram));
+            expect([a, b]).toEqual([a1, a7]);
+        }
+    });
+    test('a part in it is turned about its first leg', () => {
+        const [a, b, a1] = legs(rotatePart(diagram, catalogue, 'r1'));
+        expect(a).toEqual(a1);
+        expect(b).toEqual([a1[0], a1[1] + 6]);
+    });
+    test('seats go with the part and with the breadboard', () => {
+        expect(removePart(diagram, 'r1').seats).toBeUndefined();
+        expect(removePart(diagram, 'bb').seats).toBeUndefined();
     });
 });

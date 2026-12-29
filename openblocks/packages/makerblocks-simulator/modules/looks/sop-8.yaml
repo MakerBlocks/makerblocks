@@ -1,0 +1,46 @@
+# A chip with 8 legs in two rows (SO-8), lying along x, its first leg at the front left: body 4.9 x 3.9 mm, legs 1.27 mm apart.
+look: 1
+parts:
+  - { box: [4.9, 1.4, 3.9], at: [0, 0.85, 0], round: 0.12, color: '#17181b', finish: satin }
+  - {
+      box: [0.42, 0.18, 0.73],
+      at: [-1.91, 0.09, 2.63],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [1.27, 0, 0],
+    }
+  - { box: [0.42, 0.2, 0.36], at: [-1.91, 0.73, 2.13], color: '#b0b3b7', finish: metal, count: 4, step: [1.27, 0, 0] }
+  - {
+      box: [0.42, 0.73, 0.18],
+      at: [-1.91, 0.41, 2.29],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [1.27, 0, 0],
+    }
+  - {
+      box: [0.42, 0.18, 0.73],
+      at: [-1.91, 0.09, -2.63],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [1.27, 0, 0],
+    }
+  - {
+      box: [0.42, 0.2, 0.36],
+      at: [-1.91, 0.73, -2.13],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [1.27, 0, 0],
+    }
+  - {
+      box: [0.42, 0.73, 0.18],
+      at: [-1.91, 0.41, -2.29],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [1.27, 0, 0],
+    }
+  - { cylinder: [0.7, 0.02], at: [-1.55, 1.56, 1.05], color: '#3a3c42' }

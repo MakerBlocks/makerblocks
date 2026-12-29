@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The common round breakout board of the INMP441 microphone (14 mm, two rows of three pads, the opening on the side
+# without parts). From the chip's data sheet (InvenSense DS-INMP441-00): 1.62 to 3.63 V, about 1.4 mA; I2S out, 24 bits
+# in slots of 32, so 64 clocks on SCK for each turn of WS; L/R low is the left channel, high the right one, and SD lets
+# go of the wire in the other channel's time (two microphones share it).
+part: 1
+id: inmp441
+name: Microphone (INMP441, I2S)
+kind: module
+category: sound
+description: 'Hears sound and sends it as numbers over three wires (I2S). 3.3 V only. L/R to ground.'
+art: art.svg
+pack: drv-inmp441
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [LR, WS, SCK] }
+  - { id: J2, side: right, pins: [GND, VDD, SD] }
+pins:
+  LR:
+    {
+      type: in,
+      label: L/R,
+      mustConnect: true,
+      note: 'Ground: the left channel, which the blocks listen to. 3.3 V: the right one.',
+    }
+  WS: { type: in, role: i2s.ws }
+  SCK: { type: in, role: i2s.sck }
+  GND: { type: ground }
+  VDD: { type: power-in, needs: [1.8, 3.6], current: 2 }
+  SD: { type: out, role: i2s.sd }
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Mikrofon (INMP441, I2S)'
+    description: 'Hört Geräusche und schickt sie als Zahlen über drei Leitungen (I2S). Nur 3,3 V. L/R an Masse.'
+  es:
+    name: 'Micrófono (INMP441, I2S)'
+    description: 'Oye el sonido y lo envía como números por tres cables (I2S). Solo 3,3 V. L/R a tierra.'
+  ja:
+    name: 'マイク（INMP441、I2S）'
+    description: '音を聞き、3本の線（I2S）で数として送ります。3.3 V専用です。L/RはGNDにつなぎます。'
+  ko:
+    name: '마이크(INMP441, I2S)'
+    description: '소리를 듣고 선 세 개(I2S)로 숫자를 보내요. 3.3 V 전용이에요. L/R은 GND에 연결하세요.'
+  zh-cn:
+    name: '麦克风（INMP441，I2S）'
+    description: '听取声音，并通过三根线（I2S）以数字形式发送。只能用 3.3 V。L/R 接地。'
+  zh-tw:
+    name: '麥克風（INMP441，I2S）'
+    description: '聽取聲音，並透過三條線（I2S）以數字形式傳送。只能用 3.3 V。L/R 接地。'

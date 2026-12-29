@@ -1,0 +1,7 @@
+# A pad for a pin at the left edge of a board, its hole at 0, and half a hole in the edge itself: 0 is the board's upper side.
+look: 1
+parts:
+  - { plate: [2.6, 0.04, 1.7], at: [0.1, 0.02, 0], corner: 0.8, color: '#c9a24a', finish: metal }
+  - { box: [1, 0.04, 1.7], at: [-0.88, 0.02, 0], color: '#c9a24a', finish: metal }
+  - { cylinder: [1, 0.02], at: [0, 0.045, 0], color: '#060607' }
+  - { box: [0.3, 0.02, 0.8], at: [-1.22, 0.045, 0], color: '#060607' }

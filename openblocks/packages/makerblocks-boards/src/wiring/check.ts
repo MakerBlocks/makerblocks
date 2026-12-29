@@ -134,6 +134,7 @@ const SENTENCES = {
   notConnectable: '{a} must stay unconnected. {a.note}',
   clashSame: '{a} and {b} are both {a.role}: only one may be on a wire. {hint}',
   clashDifferent: '{a} is {a.role} and {b} is {b.role}: they cannot share a wire. {hint}',
+  connectorMismatch: '{a} does not fit on {b}. {hint}',
   overVoltage: '{a} puts {a.volts} V on this wire, but {b} only tolerates {b.limit} V.',
   underVoltage: '{b} needs at least {b.min} V, but {a} supplies {a.volts} V. It may not work.',
   noCapability: '{b} cannot do {cap}, which {a} needs. Pick a pin that can.',
@@ -237,6 +238,23 @@ const rolesAgree = (rules: RuleSet, a: string, b: string): boolean => {
   return (signalOf(rules, a).joins ?? []).includes(b) || (signalOf(rules, b).joins ?? []).includes(a)
 }
 
+/**
+ * Whether one of two pins is a whole connector and the other is not its counterpart.
+ * @param rules - the rule set
+ * @param a - one pin
+ * @param b - another pin
+ * @returns the connector that does not fit, and the pin it is on; null when they fit
+ */
+const wrongConnector = (rules: RuleSet, a: NetPin, b: NetPin): [NetPin, NetPin] | null => {
+  const isConnector = (p: NetPin): boolean =>
+    p.pin.role !== undefined && signalOf(rules, p.pin.role).connector === true
+  if (!isConnector(a) && !isConnector(b)) return null
+  if (a.pin.role !== undefined && b.pin.role !== undefined && rolesAgree(rules, a.pin.role, b.pin.role)) return null
+  // The sentence is about the cable: a board only has the socket.
+  const cableFirst = isConnector(a) && (a.part.kind !== 'board' || !isConnector(b))
+  return cableFirst ? [a, b] : [b, a]
+}
+
 const DRIVING: readonly PinType[] = ['power-out', 'out', 'io']
 
 /**
@@ -271,6 +289,18 @@ function checkNet(net: Net, ctx: Context): Verdict[] {
         continue
       }
       const signalLevel = levelOf(rules, 'signal-clash')
+      const misfit = signalLevel && wrongConnector(rules, p, q)
+      if (misfit) {
+        const [cable, other] = misfit
+        out.push(
+          verdict('WRONG-CONNECTOR', signalLevel, SENTENCES.connectorMismatch, [cable, other], {
+            ...pinValues('a', cable),
+            ...pinValues('b', other),
+            hint: signalOf(rules, cable.pin.role ?? '').hint ?? '',
+          }),
+        )
+        continue
+      }
       if (signalLevel && p.pin.role && q.pin.role && !rolesAgree(rules, p.pin.role, q.pin.role)) {
         const hint = signalOf(rules, p.pin.role).hint ?? signalOf(rules, q.pin.role).hint ?? ''
         const template = p.pin.role === q.pin.role ? SENTENCES.clashSame : SENTENCES.clashDifferent

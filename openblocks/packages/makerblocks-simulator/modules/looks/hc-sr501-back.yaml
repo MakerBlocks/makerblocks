@@ -1,0 +1,18 @@
+# The back of an HC-SR501, 0 is the board, its pins at the lower edge.
+look: 1
+parts:
+  - { use: pin-header-bent, at: [-2.54, 0, 10.4], yaw: -90, count: 3, step: [2.54, 0, 0] }
+  - { use: sop-16, at: [0, 0, 0.5] }
+  - { cylinder: [5, 11], at: [-13.4, 5.5, -9.2], round: 0.3, color: '#16181c', finish: gloss }
+  - { cylinder: [5, 11], at: [13.4, 5.5, -9.2], round: 0.3, color: '#16181c', finish: gloss }
+  - { cylinder: [5, 11], at: [-13.4, 5.5, 9.2], round: 0.3, color: '#16181c', finish: gloss }
+  - { cylinder: [5, 11], at: [9.6, 5.5, -3.6], round: 0.3, color: '#16181c', finish: gloss }
+  - { box: [6.6, 6.8, 5.4], at: [-6.4, 3.4, -8], color: '#1b1c20', finish: satin }
+  - { cylinder: [6, 1.6], at: [-6.4, 3.6, -11], axis: [0, 0, -1], color: '#b8621a', finish: satin }
+  - { box: [3.4, 0.8, 0.1], at: [-6.4, 3.6, -11.8], color: '#6b360b' }
+  - { box: [6.6, 6.8, 5.4], at: [1.4, 3.4, -8], color: '#1b1c20', finish: satin }
+  - { cylinder: [6, 1.6], at: [1.4, 3.6, -11], axis: [0, 0, -1], color: '#b8621a', finish: satin }
+  - { box: [3.4, 0.8, 0.1], at: [1.4, 3.6, -11.8], color: '#6b360b' }
+  - { box: [2.5, 5.6, 5], at: [13.4, 4.8, 6.4], round: 0.2, color: '#b99a10', finish: satin }
+  - { use: pin-header, at: [13.4, 0, 3.8], count: 3, step: [0, 0, 2.54] }
+  - { use: sot-89, at: [-9, 0, 7] }

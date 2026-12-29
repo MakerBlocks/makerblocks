@@ -21,7 +21,7 @@
 // type, so no block or shim can call it; the Obloq extensions' forever_stubs, a fiber's entry): it
 // is left out, and not counted as a function the module lacks.
 
-type Kind = 'int' | 'bool' | 'float' | 'void' | 'value' | 'array'
+export type Kind = 'int' | 'bool' | 'float' | 'void' | 'value' | 'array'
 
 const INT_TYPES = new Set([
   'int',
@@ -44,7 +44,7 @@ const INT_TYPES = new Set([
 ])
 const FLOAT_TYPES = new Set(['float', 'double', 'NUMBER'])
 /** MakeCode's value types and the makerblocks_pxt_from_mp kind each is converted with (MAKERBLOCKS_ARG_*). */
-const VALUE_TYPES: Record<string, number> = {
+export const VALUE_TYPES: Record<string, number> = {
   TValue: 0,
   String: 1,
   Buffer: 2,
@@ -117,7 +117,7 @@ function normType(type: string): string {
   return type.trim().replace(/\s*\*\s*/g, '*')
 }
 
-function baseType(type: string): string {
+export function baseType(type: string): string {
   return normType(type)
     .replace(/^const\s+/, '')
     .replace(/^(?:pxt|codal)::/, '')
@@ -154,7 +154,7 @@ function kindOf(type: string, enums: Set<string>, isReturn: boolean, arrays = tr
  * @param isReturn whether it is the return type
  * @returns its kind
  */
-function knownKind(type: string, enums: Set<string>, isReturn: boolean): Kind {
+export function knownKind(type: string, enums: Set<string>, isReturn: boolean): Kind {
   const kind = kindOf(type, enums, isReturn)
   if (kind === null) throw new Error(`glue: unsupported type ${type} in a function findFunctions accepted`)
   return kind
@@ -235,7 +235,7 @@ export function cName(module: string, fn: CppFunction): string {
   return `makerblocks_${module}_${fn.python}`
 }
 
-function requiredArgs(fn: CppFunction): number {
+export function requiredArgs(fn: CppFunction): number {
   const i = fn.args.findIndex((a) => a.default !== undefined)
   return i < 0 ? fn.args.length : i
 }

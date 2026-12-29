@@ -1,0 +1,7 @@
+# The stick of a thumb joystick with its round knob, z along it. Sizes: joystick-module.yaml.
+look: 1
+parts:
+  - { cylinder: [6, 9], at: [0, 0, 5], axis: [0, 0, 1], color: '#d9d6cb' }
+  - { cylinder: [25, 9], at: [0, 0, 9.5], axis: [0, 0, 1], round: 4.3, color: '#1c1d21', finish: satin }
+  - { cylinder: [10, 8], at: [0, 0, 16], axis: [0, 0, 1], color: '#1c1d21', finish: satin }
+  - { cylinder: [20, 6.4], at: [0, 0, 22.4], axis: [0, 0, 1], round: 3, color: '#24262b', finish: matt }

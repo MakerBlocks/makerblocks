@@ -1,0 +1,12 @@
+# A chip with six inverters. Sizes: DIP-14.
+module: 1
+size: [19.2, 3.8, 8]
+shape:
+  - { box: [19.2, 3.3, 6.4], at: [0, 2.15, 0], color: '#17181b' }
+  - { box: [18.2, 1.6, 7.8], at: [0, 1.2, 0], color: '#9b9ea2' }
+look:
+  - { use: dip-14, at: [0, 0, 0] }
+  - { print: '74HC14', height: 1.5, at: [0.6, 3.82, 0], color: '#c9ccd1' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: logic, type: 74HC14 }

@@ -121,6 +121,8 @@ export interface PartHeader {
   inset?: number
   /** The pads carry no names: the artwork names the rows (a breadboard's 170 holes). */
   unlabelled?: boolean
+  /** `at`: the pads are holes the legs of other parts go into (a breadboard's); they are drawn as holes. */
+  holes?: boolean
 }
 
 /** Which way round a part must be wired. */
@@ -316,6 +318,8 @@ export interface SignalRule {
   joins?: string[]
   /** Several pins with this same role may share a net (I2C lines, a PWM signal to two servos). */
   shared?: boolean
+  /** The pin is a whole connector (a ribbon cable): it joins only the roles in `joins`, and no pin without a role. */
+  connector?: boolean
   /** The capability a board pin needs to carry the signal (`i2c`, `pwm`, `adc`). */
   needs?: string
   /** A sentence added to a refusal (`TX goes to the other side's RX.`). */
@@ -381,6 +385,8 @@ export interface DiagramPart {
   functions?: Record<string, string>
   /** The id of the setup block the part stands for in the program (`PartLink`); set by the editor. */
   block?: string
+  /** The id of the pack that works the part in place of the part's own: an extension imported from MakeCode. */
+  extension?: string
 }
 
 export interface DiagramWire {
@@ -429,12 +435,24 @@ export interface DiagramPlug {
   into: { part: string; header: string }
 }
 
+/** A part in the holes of another one (a breadboard): each leg is joined to the hole it is in (`joinSeat`). */
+export interface DiagramSeat {
+  /** The instance whose legs are in the holes. */
+  part: string
+  /** The instance with the holes. */
+  into: string
+  /** The hole the part's first pin is in; its turn and flip say which holes the others are in. */
+  hole: string
+}
+
 export interface Diagram {
   version: typeof DIAGRAM_VERSION
   parts: DiagramPart[]
   wires: DiagramWire[]
   /** Parts plugged into another part's socket: joined pin for pin, drawn in the socket, without wires. */
   plugs?: DiagramPlug[]
+  /** Parts in a breadboard's holes: joined to them without wires, and moved with the breadboard. */
+  seats?: DiagramSeat[]
   /** The parts' pins left without their wire by a change of board. */
   unattached?: DiagramUnattached[]
   /**

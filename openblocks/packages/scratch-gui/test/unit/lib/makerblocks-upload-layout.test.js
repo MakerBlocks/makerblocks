@@ -2,6 +2,7 @@ import {uploadLayout} from '../../../src/lib/makerblocks-upload-layout';
 import {
     BLOCKS_TAB_INDEX,
     COSTUMES_TAB_INDEX,
+    SIMULATION_TAB_INDEX,
     SOUNDS_TAB_INDEX,
     WIRING_TAB_INDEX
 } from '../../../src/reducers/editor-tab';
@@ -23,10 +24,12 @@ describe('uploadLayout', () => {
                 .toEqual({costumesTab: true, soundsTab: true, stage: true, hardware: false});
         }
     });
-    test('Wiring tab: the whole width in both modes, neither stage nor hardware panel', () => {
+    test('Wiring and Simulation tabs: the whole width in both modes, neither stage nor hardware panel', () => {
         for (const isRealtimeMode of [true, false]) {
-            expect(uploadLayout({isRealtimeMode, activeTabIndex: WIRING_TAB_INDEX}))
-                .toEqual({costumesTab: true, soundsTab: true, stage: false, hardware: false});
+            for (const activeTabIndex of [WIRING_TAB_INDEX, SIMULATION_TAB_INDEX]) {
+                expect(uploadLayout({isRealtimeMode, activeTabIndex}))
+                    .toEqual({costumesTab: true, soundsTab: true, stage: false, hardware: false});
+            }
         }
     });
 });

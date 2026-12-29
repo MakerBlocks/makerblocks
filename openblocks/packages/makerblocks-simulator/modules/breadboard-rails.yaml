@@ -1,0 +1,25 @@
+# A rail strip of a breadboard: 82.6 x 9.5 x 9.3 mm. Sizes: estimated from the seams of a whole one.
+module: 1
+size: [82.6, 9.3, 9.5]
+shape:
+  - { box: [82.6, 9.3, 9.5], at: [0, 4.65, 0], color: '#d9d9d4' }
+look:
+  - { box: [82.6, 9.3, 9.5], at: [0, 4.65, 0], round: 0.4, color: '#d9d9d4', finish: satin }
+  - { box: [1, 0.04, 1], at: [-35.56, 9.32, 1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [-20.32, 9.32, 1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [-5.08, 9.32, 1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [10.16, 9.32, 1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [25.4, 9.32, 1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [-35.56, 9.32, -1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [-20.32, 9.32, -1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [-5.08, 9.32, -1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [10.16, 9.32, -1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [1, 0.04, 1], at: [25.4, 9.32, -1.27], color: '#2b2c30', count: 5, step: [2.54, 0, 0] }
+  - { box: [74.6, 0.03, 0.5], at: [0, 9.32, -3.27], color: '#b3322a' }
+  - { box: [74.6, 0.03, 0.5], at: [0, 9.32, 3.27], color: '#2c55a8' }
+  - { print: '+', height: 2, at: [-39.3, 9.32, -1.27], color: '#b3322a' }
+  - { print: '-', height: 2, at: [-39.3, 9.32, 1.27], color: '#2c55a8' }
+  - { print: '+', height: 2, at: [39.3, 9.32, -1.27], color: '#b3322a' }
+  - { print: '-', height: 2, at: [39.3, 9.32, 1.27], color: '#2c55a8' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

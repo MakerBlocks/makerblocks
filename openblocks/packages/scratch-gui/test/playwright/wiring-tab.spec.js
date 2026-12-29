@@ -43,9 +43,9 @@ const openWiringOnC3 = async page => {
     await page.locator('button#makerblocks').first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
-    // The Wiring tab is the last of the editor's tabs (Code, Costumes, Sounds, Wiring).
+    // The editor's tabs: Code, Costumes, Sounds, Wiring, Simulation.
     await page.getByRole('tablist').getByRole('tab')
-        .last()
+        .nth(3)
         .click();
     await expect(page.locator('[data-part="board"]').first()).toBeVisible();
     return pageErrors;
@@ -226,7 +226,7 @@ test.describe('The Wiring tab', () => {
             `${SERVO}:SIG - board:P0`
         ]);
         await page.getByRole('tablist').getByRole('tab')
-            .last()
+            .nth(3)
             .click();
         await expect(pad(page, 'board:P20')).toBeVisible();
         await expect(pad(page, 'board:IO1')).toHaveCount(0);
@@ -239,6 +239,57 @@ test.describe('The Wiring tab', () => {
         await wire(page, `${SERVO}:V+`, 'board:3V');
         await expect(page.locator('[data-wire]')).toHaveCount(7);
         await expect(lost).toHaveCount(0);
+        expect(pageErrors).toEqual([]);
+    });
+
+    test('a breadboard: joined holes light up, parts go into the holes and come out again', async ({page}) => {
+        const pageErrors = await openWiringOnC3(page);
+        await page.locator('[data-catalogue-part="breadboard-half"]').click();
+        await page.locator('[data-tool="fit"]').click();
+        const hole = id => pad(page, `breadboard-half-1:${id}`);
+        const middle = async locator => {
+            const box = await locator.boundingBox();
+            return {x: box.x + (box.width / 2), y: box.y + (box.height / 2)};
+        };
+        const seats = () => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.seats || []);
+        const strip = id => page.locator(`[data-strip="${id}"]`);
+
+        await hole('g14').hover();
+        await expect(strip('f14')).toHaveCount(1);
+        await expect(page.locator('[data-strip]')).toHaveCount(1);
+
+        // a resistor from the parts list: its legs are 6 holes apart
+        await page.locator('[data-catalogue-part="resistor"]').scrollIntoViewIfNeeded();
+        const card = await middle(page.locator('[data-catalogue-part="resistor"]'));
+        const [from, to] = [await middle(hole('c5')), await middle(hole('c11'))];
+        await page.mouse.move(card.x, card.y);
+        await page.mouse.down();
+        await page.mouse.move(card.x + 30, card.y + 5, {steps: 4});
+        await page.mouse.move((from.x + to.x) / 2, from.y, {steps: 6});
+        // the browser tells the page of a drag one move late
+        await page.mouse.move(((from.x + to.x) / 2) + 1, from.y);
+        await expect(page.getByTestId('wiring-new-part')).toHaveCount(1);
+        await expect(strip('a5')).toHaveCount(1);
+        await expect(strip('a11')).toHaveCount(1);
+        await page.mouse.up();
+        const seat = {part: 'resistor-1', into: 'breadboard-half-1', hole: 'c5'};
+        await expect.poll(seats).toEqual([seat]);
+        await expect(page.getByTestId('wiring-new-part')).toHaveCount(0);
+
+        // two rows down, over the breadboard's own holes, then off the breadboard
+        const pitch = (to.x - from.x) / 6;
+        const drag = async (dx, dy) => {
+            const at = await middle(page.locator('[data-part="resistor-1"]').first());
+            await page.mouse.move(at.x, at.y);
+            await page.mouse.down();
+            await page.mouse.move(at.x + (dx * pitch / 2), at.y + (dy * pitch / 2), {steps: 3});
+            await page.mouse.move(at.x + (dx * pitch), at.y + (dy * pitch), {steps: 3});
+            await page.mouse.up();
+        };
+        await drag(1, 2);
+        await expect.poll(seats).toEqual([Object.assign({}, seat, {hole: 'e6'})]);
+        await drag(0, 2);
+        await expect.poll(seats).toEqual([]);
         expect(pageErrors).toEqual([]);
     });
 });

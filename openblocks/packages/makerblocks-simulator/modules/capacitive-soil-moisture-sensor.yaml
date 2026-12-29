@@ -1,0 +1,69 @@
+# A capacitive soil moisture sensor v1.2: 98 x 23 mm. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [98, 7.6, 23]
+shape:
+  - { box: [87, 1.6, 23], at: [5.5, 0.8, 0], color: '#15171b' }
+  - { box: [7.5, 6, 11], at: [47.6, 4.6, 0], color: '#e9e6dc' }
+look:
+  - {
+      outline:
+        [
+          -49,
+          -4.5,
+          -38,
+          -11.5,
+          25.2,
+          -11.5,
+          25.2,
+          -9.5,
+          30.2,
+          -9.5,
+          30.2,
+          -11.5,
+          49,
+          -11.5,
+          49,
+          11.5,
+          30.2,
+          11.5,
+          30.2,
+          9.5,
+          25.2,
+          9.5,
+          25.2,
+          11.5,
+          -38,
+          11.5,
+          -49,
+          4.5,
+        ],
+      height: 1.6,
+      at: [0, 0.8, 0],
+      color: '#15171b',
+      finish: satin,
+    }
+  - { box: [0.4, 0.04, 23], at: [15, 1.62, 0], color: '#eef1f5' }
+  - { print: 'Capacitive Soil', height: 4, at: [-12, 1.62, -3.6], color: '#e3e7ec' }
+  - { print: 'Moisture Sensor v1.2', height: 4, at: [-12, 1.62, 3.6], color: '#e3e7ec' }
+  - { box: [7.5, 6, 11], at: [47.6, 4.6, 0], round: 0.3, color: '#e9e6dc' }
+  - { box: [2, 4, 9], at: [50.4, 4.6, 0], color: '#c9c5b8' }
+  - { use: sop-8, at: [35.4, 1.6, 0], yaw: 90 }
+  - { use: sot-23, at: [32.5, 1.6, -7.1] }
+  - { use: capacitor-0805, at: [27.5, 1.6, -6.8] }
+  - { use: resistor-0805, at: [27.5, 1.6, -4.5] }
+  - { use: resistor-0805, at: [27.7, 1.6, -1.1] }
+  - { use: capacitor-0805, at: [27.7, 1.6, 1.4] }
+  - { use: resistor-0805, at: [27.7, 1.6, 6.1] }
+  - { use: resistor-0805, at: [32.7, 1.6, 5.9] }
+  - { use: capacitor-0805, at: [32.7, 1.6, 8.4] }
+  - { use: resistor-0805, at: [37.6, 1.6, 5.7] }
+  - { use: resistor-0805, at: [37.6, 1.6, 8.2] }
+  - { use: capacitor-0805, at: [37.4, 1.6, -8.7] }
+  - { use: resistor-0805, at: [37.4, 1.6, -6] }
+  - { print: 'GND', height: 1, at: [41.5, 1.62, -2.54], color: '#e3e7ec' }
+  - { print: 'VCC', height: 1, at: [41.5, 1.62, 0], color: '#e3e7ec' }
+  - { print: 'AOUT', height: 1, at: [41.5, 1.62, 2.54], color: '#e3e7ec' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour:
+  { is: gauge, pins: { V+: VCC, GND: GND, AO: AOUT }, type: capacitive-soil, measures: [moisture], needs: 3.3 }

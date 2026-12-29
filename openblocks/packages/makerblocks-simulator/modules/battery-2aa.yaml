@@ -1,0 +1,31 @@
+# Two AA cells side by side in a holder: 58 x 32 x 17 mm; the cells are 14.5 x 50.5 mm (IEC R6).
+module: 1
+size: [58, 17, 32]
+shape:
+  - { box: [58, 6, 32], at: [0, 3, 0], color: '#20242c' }
+  - { cylinder: [14, 50], at: [0, 9.5, -7.5], axis: [1, 0, 0], color: '#0fa573' }
+  - { cylinder: [14, 50], at: [0, 9.5, 7.5], axis: [1, 0, 0], color: '#0fa573' }
+look:
+  - { box: [58, 2, 32], at: [0, 1, 0], round: 0.5, color: '#141519', finish: satin }
+  - {
+      box: [2.2, 13, 32],
+      at: [-27.9, 6.5, 0],
+      round: 0.4,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [55.8, 0, 0],
+    }
+  - {
+      box: [58, 9, 1.6],
+      at: [0, 4.5, -15.2],
+      round: 0.3,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [0, 0, 30.4],
+    }
+  - { use: aa-cell, at: [0.6, 9, -7.4] }
+  - { use: aa-cell, at: [-0.6, 9, 7.4], yaw: 180 }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

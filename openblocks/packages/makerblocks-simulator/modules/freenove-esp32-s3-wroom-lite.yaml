@@ -1,0 +1,113 @@
+# Freenove's ESP32-S3 WROOM Lite (FNK0099), its USB-C sockets to the front (z) and its antenna to the back: a colour LED, a blue LED
+# on IO2 and the BOOT button on the board. RST is only drawn, and so are the ends of the pins; the board lies flat.
+# Sizes from the maker's photo, with the pins' pitch of 2.54 mm, to about half a millimetre.
+module: 1
+size: [27.4, 5.2, 56.7]
+shape:
+  - { box: [27.4, 1.6, 50.4], at: [0, 0.8, 3.15], color: '#a80c0c' }
+  - { box: [18, 0.8, 25.5], at: [0, 2, -15.6], color: '#121417' }
+  - { box: [16, 2.3, 17.9], at: [0, 3.55, -12.85], color: '#a39e94' }
+  - { box: [8.94, 3.2, 7.35], at: [5, 3.25, 24.67], color: '#aeb1b5' }
+  - { box: [8.94, 3.2, 7.35], at: [-5.7, 3.25, 24.67], color: '#aeb1b5' }
+  - { box: [2.2, 0.9, 50.8], at: [-12.7, 2.05, 3.28], color: '#a9acaf' }
+  - { box: [2.2, 0.9, 50.8], at: [12.7, 2.05, 3.28], color: '#a9acaf' }
+look:
+  - { plate: [27.4, 1.6, 50.4], at: [0, 0.8, 3.15], corner: 0.6, color: '#a80c0c', finish: satin }
+  - { use: esp32-s3-wroom-1, at: [0, 1.6, -15.6] }
+  - { use: usb-c, at: [5, 1.6, 28.35] }
+  - { use: usb-c, at: [-5.7, 1.6, 28.35] }
+  # the pins and their names
+  - { use: pin-soldered, at: [-12.7, 1.6, -20.85], count: 20, step: [0, 0, 2.54] }
+  - { use: pin-soldered, at: [12.7, 1.6, -20.85], count: 20, step: [0, 0, 2.54] }
+  - {
+      print:
+        [
+          '3V3',
+          'EN',
+          '4',
+          '5',
+          '6',
+          '7',
+          '15',
+          '16',
+          '17',
+          '18',
+          '8',
+          '3',
+          '46',
+          '9',
+          '10',
+          '11',
+          '12',
+          '13',
+          '14',
+          '5V',
+        ],
+      height: 0.95,
+      at: [-11.25, 1.62, -20.85],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  - {
+      print:
+        [
+          'TX',
+          'RX',
+          '1',
+          '2',
+          '42',
+          '41',
+          '40',
+          '39',
+          '38',
+          '*37',
+          '*36',
+          '*35',
+          '0',
+          '45',
+          '48',
+          '47',
+          '21',
+          '20',
+          '19',
+          '',
+        ],
+      height: 0.95,
+      at: [11.25, 1.62, -20.85],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  - { print: 'GND', height: 0.85, at: [11.25, 1.62, 27], yaw: 90, color: '#e8e8e8' }
+  # its name, red on white
+  - { box: [9, 0.02, 2.1], at: [-4.2, 1.61, -0.45], color: '#e8e8e8' }
+  - { print: 'ESP32-S3', height: 1.35, at: [-4.2, 1.63, -0.45], color: '#7a1414' }
+  - { box: [8, 0.02, 2.1], at: [5, 1.61, -0.45], color: '#e8e8e8' }
+  - { print: 'WROOM', height: 1.35, at: [5, 1.63, -0.45], color: '#7a1414' }
+  - { box: [10.6, 0.02, 2.1], at: [0, 1.61, 2.05], color: '#e8e8e8' }
+  - { print: 'FREENOVE', height: 1.35, at: [0, 1.63, 2.05], color: '#7a1414' }
+  # the regulator, the chip of a socket, and what is around them; the lights beside the colour LED are only drawn
+  - { use: sot-223, at: [-3.8, 1.6, 7.45] }
+  - { use: capacitor-tantalum, at: [-8.9, 1.6, 6.35], yaw: 90 }
+  - { use: qfn-3x3, at: [2.9, 1.6, 9.75] }
+  - { use: capacitor-0402, at: [2.9, 1.6, 4.75], count: 3, step: [0, 0, 1.05] }
+  - { use: sot23, at: [8.3, 1.6, 9.65] }
+  - { use: resistor-0402, at: [8.3, 1.6, 7.55], count: 2, step: [0, 0, 4] }
+  - { use: resistor-0603, at: [-4.8, 1.6, 15.05], yaw: 90 }
+  - { use: capacitor-0603, at: [-3.1, 1.6, 15.15], yaw: 90 }
+  - { use: led-0603, at: [-1.6, 1.6, 15.25], count: 3, step: [1.4, 0, 0] }
+  - { use: resistor-0402, at: [-5.2, 1.6, 18.25], yaw: 90, count: 9, step: [1.3, 0, 0] }
+  - { print: 'ON', height: 0.95, at: [-1.6, 1.62, 12.85], yaw: 90, color: '#e8e8e8' }
+  - { print: 'RX', height: 0.95, at: [-0.2, 1.62, 12.85], yaw: 90, color: '#e8e8e8' }
+  - { print: 'TX', height: 0.95, at: [1.2, 1.62, 12.85], yaw: 90, color: '#e8e8e8' }
+  - { print: 'IO2', height: 0.95, at: [2.6, 1.62, 12.85], yaw: 90, color: '#e8e8e8' }
+  - { print: '48', height: 0.95, at: [4.4, 1.62, 12.85], yaw: 90, color: '#e8e8e8' }
+  - { print: 'EN / RST', height: 0.95, at: [-6.7, 1.62, 16.75], yaw: 90, color: '#e8e8e8' }
+  - { print: 'BOOT / IO0', height: 0.95, at: [6.7, 1.62, 15.85], yaw: 90, color: '#e8e8e8' }
+  # RST, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [-8.9, 1.6, 15.75], yaw: 90 }
+modules:
+  led: { use: rgb-led-2020, name: RGB LED, at: [4.4, 1.6, 15.25], connect: { DIN: 48 } }
+  io2: { use: led-0603-blue, name: IO2 LED, at: [2.6, 1.6, 15.25], connect: { A: 2, K: gnd } }
+  boot: { use: tact-button, name: BOOT, at: [8.9, 1.6, 15.75], yaw: 90, connect: { A: 0, B: gnd } }

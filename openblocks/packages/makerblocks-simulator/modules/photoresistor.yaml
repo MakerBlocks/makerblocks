@@ -1,0 +1,26 @@
+# A KY-018 light sensor: the photoresistor lies flat and looks up. 19 x 15 mm (a shop); the places of its parts from photos.
+module: 1
+size: [15, 5, 19]
+shape:
+  - { box: [15, 1.6, 19], at: [0, 0.8, 0], color: '#20242c' }
+  - { cylinder: [5, 2.5], at: [0, 2.85, -5], color: '#e8b48a' }
+  - { box: [7.6, 2.5, 2.5], at: [0, 2.9, 7.5], color: '#3a3f4b' }
+look:
+  - {
+      plate: [15, 1.6, 19],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#15171b',
+      finish: satin,
+      holes: [[5.4, -1.5, 2.4], [-5.4, -1.5, 2.4]],
+    }
+  - { use: ldr-5mm, at: [0, 2, -5] }
+  - { box: [0.5, 0.5, 4.4], at: [-1.7, 2.15, -1.4], color: '#b9bcc0', finish: metal, count: 2, step: [3.4, 0, 0] }
+  - { cylinder: [1.6, 0.6], at: [-1.7, 1.9, 0.9], color: '#b9bcc0', finish: metal, count: 2, step: [3.4, 0, 0] }
+  - { use: resistor-0805, at: [0, 1.6, 3.2] }
+  - { use: pin-header-bent, at: [-2.54, 1.6, 7.5], yaw: -90, count: 3, step: [2.54, 0, 0] }
+  - { print: ['S', '+', '-'], height: 1.4, at: [-2.54, 1.62, 5.2], color: '#e3e7ec', step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  eye: { kind: eye, at: [0, 4.2, -5], axis: [0, 1, 0] }
+behaviour: { is: light-sensor, pins: { V+: VCC, GND: GND, S: S } }

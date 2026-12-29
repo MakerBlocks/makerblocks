@@ -1,0 +1,6 @@
+# The screw of a small blue trimmer, 0 is the top of its body.
+look: 1
+parts:
+  - { cylinder: [3.4, 0.25], at: [0, 0.12, 0], color: '#d6d8da', finish: satin }
+  - { box: [2.6, 0.06, 0.6], at: [0, 0.27, 0], color: '#4a4c50' }
+  - { box: [0.6, 0.06, 2.6], at: [0, 0.27, 0], color: '#4a4c50' }

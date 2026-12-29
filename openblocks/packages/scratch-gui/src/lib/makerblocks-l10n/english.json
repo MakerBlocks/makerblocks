@@ -105,7 +105,8 @@
         "{path} on the board has {found} bytes, {sent} were sent",
         "{path} ({bytes} bytes) does not fit on the board",
         "This board has no folders: {path}",
-        "Greyed out: it uses a pin of {part}, which nothing sets up."
+        "Greyed out: it uses a pin of {part}, which nothing sets up.",
+        "May not work in the simulation: the extension's C++ it runs uses {names}, which the simulator does not have."
     ],
     "texts": [
         "a Pins block",
@@ -172,6 +173,10 @@
         "Another firmware type needs the USB cable: it divides the board's memory differently",
         "Wireless updates",
         "Standard",
-        "Wi-Fi SSID"
+        "Wi-Fi SSID",
+        "Does not work in the simulation: the extension's C++ it runs was not built for the simulator. To run it there, import the extension again.",
+        "Does not work in the simulation: the extension's C++ it runs does not compile for the simulator.",
+        "May behave differently in the simulation: the extension's C++ it runs uses the chip's pins directly, so its timing may be off.",
+        "May behave differently in the simulation: the extension's C++ it runs calls other blocks, which run there only when it is done."
     ]
 }

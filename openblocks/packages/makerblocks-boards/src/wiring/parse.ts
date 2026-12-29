@@ -28,6 +28,7 @@ import {
   type Diagram,
   type DiagramPart,
   type DiagramPlug,
+  type DiagramSeat,
   type DiagramWire,
   type Level,
   type MatrixRule,
@@ -149,6 +150,7 @@ const HEADER_KEYS = [
   'step',
   'inset',
   'unlabelled',
+  'holes',
 ]
 const OUTLINE_KEYS = ['shape', 'width', 'height', 'diameter', 'points']
 const PARAM_KEYS = ['type', 'label', 'default', 'min', 'max', 'units', 'presets', 'options', 'optionNotes']
@@ -347,6 +349,10 @@ function checkHeader(c: Checker, path: string, raw: unknown, outline: PartOutlin
     if (exit) header.exit = exit
   }
   if (c.boolean(`${path}.unlabelled`, h.unlabelled, false)) header.unlabelled = true
+  if (c.boolean(`${path}.holes`, h.holes, false)) {
+    if (placement !== 'at') c.fail(`${path}.holes`, '"holes" goes with "at"')
+    header.holes = true
+  }
   if (h.offset !== undefined && placement !== 'side' && placement !== 'edge') {
     c.fail(`${path}.offset`, '"offset" goes with "side" or "edge"')
   }
@@ -911,7 +917,7 @@ export function assertPart(input: unknown, what = 'part'): PartDefinition {
 }
 
 const RULES_KEYS = ['rules', 'id', 'matrix', 'signals', 'checks', 'tags']
-const SIGNAL_KEYS = ['joins', 'shared', 'needs', 'hint']
+const SIGNAL_KEYS = ['joins', 'shared', 'connector', 'needs', 'hint']
 const TAG_KEYS = ['level', 'code', 'message']
 const MATRIX_KEYS = ['a', 'b', 'level', 'code', 'message']
 
@@ -964,6 +970,8 @@ export function validateRules(input: unknown): ValidationResult<RuleSet> {
     if (joins) rule.joins = joins
     const shared = c.boolean(`${path}.shared`, s.shared, false)
     if (shared !== null) rule.shared = shared
+    const connector = c.boolean(`${path}.connector`, s.connector, false)
+    if (connector !== null) rule.connector = connector
     const needs = c.string(`${path}.needs`, s.needs, false, NAME, 'expected a capability such as "pwm"')
     if (needs !== null) rule.needs = needs
     const hint = c.string(`${path}.hint`, s.hint, false)
@@ -1008,9 +1016,10 @@ export function assertRules(input: unknown, what = 'rule set'): RuleSet {
   return result.value
 }
 
-const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'plugs', 'unattached', 'definitions']
+const DIAGRAM_KEYS = ['version', 'parts', 'wires', 'plugs', 'seats', 'unattached', 'definitions']
 const PLUG_KEYS = ['part', 'header', 'into']
 const SOCKET_KEYS = ['part', 'header']
+const SEAT_KEYS = ['part', 'into', 'hole']
 const UNATTACHED_KEYS = ['pin', 'was', 'board']
 const DEFINITION_KEYS = ['yaml', 'art', 'source']
 const DIAGRAM_PART_KEYS = [
@@ -1025,6 +1034,7 @@ const DIAGRAM_PART_KEYS = [
   'config',
   'functions',
   'block',
+  'extension',
 ]
 const WIRE_KEYS = ['id', 'from', 'to', 'color', 'via']
 const WIRE_END = /^[A-Za-z0-9_-]+:[A-Za-z0-9_+\-.]+$/
@@ -1084,6 +1094,8 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
     const block = c.string(`${path}.block`, p.block, false)
     if (block !== null) part.block = block
+    const extension = c.string(`${path}.extension`, p.extension, false, KEBAB_ID, 'expected a pack id')
+    if (extension !== null) part.extension = extension
     diagram.parts.push(part)
   })
   const wireIds = new Set<string>()
@@ -1142,6 +1154,26 @@ export function validateDiagram(input: unknown): ValidationResult<Diagram> {
     }
   }
   if (plugs.length) diagram.plugs = plugs
+  const seats: DiagramSeat[] = []
+  c.array('wiring.seats', d.seats, false)?.forEach((raw, i) => {
+    const path = `wiring.seats[${i}]`
+    const s = c.object(path, raw)
+    if (!s) return
+    c.onlyKeys(path, s, SEAT_KEYS)
+    const [part, into] = (['part', 'into'] as const).map((key) =>
+      c.string(`${path}.${key}`, s[key], true, INSTANCE_ID, 'expected letters, digits, _ or -'),
+    )
+    const hole = c.string(`${path}.hole`, s.hole, true, PIN_ID, 'expected a pin id')
+    if (!part || !into || hole === null) return
+    if (part === into) c.fail(`${path}.into`, 'a part cannot sit in itself')
+    else if (seats.some((other) => other.part === part)) c.fail(`${path}.part`, `"${part}" sits in holes twice`)
+    else seats.push({ part, into, hole })
+  })
+  // The parts with holes have no legs, so nothing that is sat in sits in something itself.
+  for (const seat of seats) {
+    if (seats.some((other) => other.part === seat.into)) c.fail('wiring.seats', `"${seat.into}" sits in holes itself`)
+  }
+  if (seats.length) diagram.seats = seats
   c.array('wiring.unattached', d.unattached, false)?.forEach((raw, i) => {
     const path = `wiring.unattached[${i}]`
     const u = c.object(path, raw)

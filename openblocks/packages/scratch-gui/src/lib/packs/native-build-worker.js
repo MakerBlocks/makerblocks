@@ -9,15 +9,16 @@
  * @param {object} options - what to build, and with what
  * @param {Uint8Array} options.wasm - clang.wasm's bytes, handed over to the worker
  * @param {Uint8Array} options.headers - the header bundle (.tar.gz)
- * @param {object} options.firmware - the firmware's `FirmwareInfo`
+ * @param {?object} options.firmware - the firmware's `FirmwareInfo`
+ * @param {?object} options.simulator - instead of the firmware, to build for the simulator: its `SimulatorInfo`
  * @param {Array<{module: string, cpp: object}>} options.jobs - one per native module
  * @param {function(object): void} options.onProgress - called with `{module, index}` before each module
  * @returns {Promise<Array<object>>} one result per job (see native-build.worker.js)
  */
-const runNativeBuild = ({wasm, headers, firmware, jobs, onProgress}) => {
+const runNativeBuild = ({wasm, headers, firmware, simulator, jobs, onProgress}) => {
     if (typeof Worker === 'undefined') {
         return import(/* webpackChunkName: "native-build" */ '@makerblocks/native-build')
-            .then(async ({buildNativeModule, createWasiClang}) => {
+            .then(async ({buildNativeModule, buildSimulatorModule, createWasiClang}) => {
                 const clang = createWasiClang({
                     wasm: () => Promise.resolve(wasm),
                     headers: () => Promise.resolve(headers)
@@ -26,6 +27,11 @@ const runNativeBuild = ({wasm, headers, firmware, jobs, onProgress}) => {
                 for (let index = 0; index < jobs.length; index++) {
                     if (onProgress) onProgress({module: jobs[index].module, index});
                     try {
+                        if (simulator) {
+                            const built = await buildSimulatorModule({...jobs[index], info: simulator, clang});
+                            results.push({module: jobs[index].module, ...built});
+                            continue;
+                        }
                         const built = await buildNativeModule(Object.assign({firmware, clang}, jobs[index]));
                         results.push({
                             module: jobs[index].module,
@@ -58,7 +64,7 @@ const runNativeBuild = ({wasm, headers, firmware, jobs, onProgress}) => {
         };
         // eslint-disable-next-line camelcase
         const publicPath = new URL(__webpack_public_path__ || './', document.baseURI).href;
-        worker.postMessage({wasm, headers, firmware, jobs, publicPath}, [wasm.buffer]);
+        worker.postMessage({wasm, headers, firmware, simulator, jobs, publicPath}, [wasm.buffer]);
     });
 };
 

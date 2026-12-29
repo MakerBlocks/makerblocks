@@ -1,0 +1,9 @@
+# One of the two ultrasonic cans of an HC-SR04, standing on its board: 16 mm wide, 11.4 mm high. The rest is from photos.
+look: 1
+parts:
+  - { tube: [16, 13.6, 10.6], at: [0, 5.3, 0], color: '#a3a8ae', finish: metal }
+  - { tube: [15.4, 13.6, 0.8], at: [0, 11, 0], color: '#b4b8bd', finish: metal }
+  - { tube: [13.6, 9.8, 10.4], at: [0, 5.2, 0], color: '#0b0c0e' }
+  - { cylinder: [9.8, 9.4], at: [0, 4.7, 0], color: '#3c3e40', finish: satin }
+  - { cylinder: [6, 0.3], at: [0, 9.5, 0], round: 0.14, color: '#6f706d', finish: satin }
+  - { grille: [9.8, 0.72], at: [0, 10.1, 0], color: '#b5b2a6' }

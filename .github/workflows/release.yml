@@ -48,6 +48,7 @@ jobs:
           npm --workspace @makerblocks/mpy-cross run build
           npm --workspace @makerblocks/makecode-import run build
           npm --workspace @makerblocks/native-build run build
+          npm --workspace @makerblocks/simulator run build
           cd packages/scratch-gui
           NODE_ENV=production BUILD_TYPE=dev npx webpack --output-path "$GITHUB_WORKSPACE/site"
           cd "$GITHUB_WORKSPACE"

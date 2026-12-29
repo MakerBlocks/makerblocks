@@ -1,0 +1,16 @@
+# A thermistor: a drop of 3 mm on two legs (MF52).
+module: 1
+size: [3, 13, 3]
+shape:
+  - { sphere: 3, at: [0, 11.3, 0], color: '#17181b' }
+  - { box: [0.4, 10, 0.4], at: [-1, 5, 0], color: '#b9bcc0' }
+  - { box: [0.4, 10, 0.4], at: [1, 5, 0], color: '#b9bcc0' }
+look:
+  - { sphere: 2.9, at: [0, 11.4, 0], color: '#141519', finish: gloss }
+  - { cone: [1.6, 2.6, 2], at: [0, 9.7, 0], color: '#141519', finish: gloss }
+  - { cylinder: [0.4, 9.4], at: [-0.6, 4.8, 0], axis: [0.09, 1, 0], color: '#b9bcc0', finish: metal }
+  - { cylinder: [0.4, 9.4], at: [0.6, 4.8, 0], axis: [-0.09, 1, 0], color: '#b9bcc0', finish: metal }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+seen: front
+behaviour: { is: sensing-resistor, measures: [temperature], resistance: 10000 }

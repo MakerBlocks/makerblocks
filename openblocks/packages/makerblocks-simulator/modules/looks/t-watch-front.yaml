@@ -1,0 +1,19 @@
+# What LilyGO's square watches have in common, their screen up and the crown to the right, without the strap: the glass with its mark, the black
+# back, the flap over the USB socket and the hole of the microphone. Sizes: 47.45 x 40 x 13 mm from the maker, the rest from its photos.
+look: 1
+parts:
+  - { plate: [36.4, 1.2, 43.6], at: [0, 12.3, 0], corner: 5.6, round: 0.45, color: '#050608', finish: gloss }
+  - { cylinder: [2.4, 0.02], at: [0, 12.91, 18], color: '#3b3d42', finish: satin }
+  - { plate: [35, 3, 41], at: [0, 1.5, 0], corner: 8, round: 1.2, color: '#141518', finish: satin }
+  - { plate: [10.6, 0.8, 3.8], at: [19.8, 6.8, 1.5], axis: [1, 0, 0], yaw: 90, corner: 1.9, color: '#26282c' }
+  - {
+      plate: [10, 1.4, 3.2],
+      at: [19.9, 6.8, 1.5],
+      axis: [1, 0, 0],
+      yaw: 90,
+      corner: 1.6,
+      round: 0.3,
+      color: '#b9bcc0',
+      finish: metal,
+    }
+  - { cylinder: [0.9, 0.2], at: [19.95, 5.2, 14.5], axis: [1, 0, 0], color: '#050506' }

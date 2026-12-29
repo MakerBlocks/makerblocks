@@ -1,0 +1,12 @@
+# A beam with 3 holes, 8 mm apart; something snaps to each side of a hole and to both ends.
+module: 1
+size: [24, 8, 8]
+shape:
+  - { box: [24, 8, 8], at: [0, 4, 0], color: '#f5b700' }
+spots:
+  top: { kind: anchor, at: [-8, 8, 0], axis: [0, 1, 0], step: [8, 0, 0], count: 3 }
+  bottom: { kind: anchor, at: [-8, 0, 0], axis: [0, -1, 0], step: [8, 0, 0], count: 3 }
+  front: { kind: anchor, at: [-8, 4, 4], axis: [0, 0, 1], step: [8, 0, 0], count: 3 }
+  back: { kind: anchor, at: [-8, 4, -4], axis: [0, 0, -1], step: [8, 0, 0], count: 3 }
+  left: { kind: anchor, at: [-12, 4, 0], axis: [-1, 0, 0] }
+  right: { kind: anchor, at: [12, 4, 0], axis: [1, 0, 0] }

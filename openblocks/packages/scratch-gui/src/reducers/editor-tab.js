@@ -5,6 +5,7 @@ const BLOCKS_TAB_INDEX = 0;
 const COSTUMES_TAB_INDEX = 1;
 const SOUNDS_TAB_INDEX = 2;
 const WIRING_TAB_INDEX = 3; // OpenBlock / MakerBlocks
+const SIMULATION_TAB_INDEX = 4; // OpenBlock / MakerBlocks
 
 const initialState = {
     activeTabIndex: BLOCKS_TAB_INDEX
@@ -36,5 +37,6 @@ export {
     BLOCKS_TAB_INDEX,
     COSTUMES_TAB_INDEX,
     SOUNDS_TAB_INDEX,
-    WIRING_TAB_INDEX
+    WIRING_TAB_INDEX,
+    SIMULATION_TAB_INDEX
 };

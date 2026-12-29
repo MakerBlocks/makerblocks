@@ -7,12 +7,14 @@
  * the MakerBlocks firmware, or an ESP32 board whose MakerBlocks firmware has the ESP32 runtime for MakeCode C++
  * (`firmware-abi.js`); otherwise the draft keeps the blocks that reach C++ and says they need that firmware. The
  * modules built for an ESP32 board go with the pack's driver for that board (`natives` entries with `board`), and
- * its blocks that reach them are no longer marked as not on that board.
+ * its blocks that reach them are no longer marked as not on that board. The C++ is built for the simulator too
+ * (`simulated`), whatever the board.
  */
 import {validateBlocks, validatePack} from '@makerblocks/boards';
 import {importFromGitHub, parseGitHubUrl} from '@makerblocks/makecode-import';
+import {NATIVE_ABI} from '@makerblocks/simulator';
 
-import {buildNativeModules} from './native-modules';
+import {buildNativeModules, buildSimulatorModules} from './native-modules';
 import {packHash} from './pack-hash';
 import {PackLoadError} from './pack-loader';
 
@@ -92,6 +94,32 @@ const nativePart = (result, files, options) => {
 };
 
 /**
+ * The C++ part of an import for the simulator.
+ * @param {object} result - the import (`report`)
+ * @param {object} files - the extension's files
+ * @param {object} options - `onProgress`, `buildSimulated`
+ * @returns {Promise<?{modules: ?Array<object>, error: ?string, code: ?string, log: string}>} null without C++; the
+ * modules that were built (null when the build could not start), why the others were not, and the compiler's messages
+ */
+const simulatedPart = (result, files, options) => {
+    if (!result.report.nativeModules.length) return Promise.resolve(null);
+    const build = options.buildSimulated || buildSimulatorModules;
+    return build({report: result.report, files, onProgress: options.onProgress})
+        .then(modules => {
+            const failed = modules.filter(module => module.error);
+            return {
+                modules: modules.filter(module => module.wasm),
+                error: failed.length ? failed.map(({module, error}) => `${module}: ${error}`).join('\n') : null,
+                code: null,
+                log: modules.flatMap(({log, failed: refused = []}) => [log, ...refused.map(file => file.log)])
+                    .filter(Boolean)
+                    .join('\n')
+            };
+        })
+        .catch(err => ({modules: null, error: err.message || String(err), code: err.code || null, log: ''}));
+};
+
+/**
  * The pack with an ESP32 board's blocks that reach the built native modules no longer marked as not on that board
  * (the importer marks every block that reaches C++ on the ESP32 boards; esp32.ts).
  * @param {object} pack - the checked pack
@@ -122,7 +150,8 @@ const withNativesOnBoard = (pack, boardId, wanted, built) => {
  * @param {object} result - the import (`pack`, `blocks`, `driver`, `targetDrivers`, `translations`, `report`)
  * @param {object} fetched - what was fetched (`files`, `source`)
  * @param {object} options - as importMakeCodeExtension's
- * @returns {Promise<{record: object, native: ?object}>} the record (not registered) and its C++ part
+ * @returns {Promise<{record: object, native: ?object, simulated: ?object}>} the record (not registered) and its C++
+ * part, for the board and for the simulator
  */
 const draftOf = async (result, fetched, options) => {
     const packResult = validatePack(result.pack);
@@ -130,6 +159,7 @@ const draftOf = async (result, fetched, options) => {
     const blocksResult = validateBlocks(result.blocks);
     if (!blocksResult.ok) throw new PackLoadError(validationMessage('blocks', blocksResult), blocksResult.errors);
     const native = await nativePart(result, fetched.files, options);
+    const simulated = await simulatedPart(result, fetched.files, options);
     const built = native ? native.modules.filter(module => module.mpy) : [];
     const espBoard = native && native.kind === 'esp' ? native.boardId : null;
     // When some modules compiled, the blocks of the others are marked on their own (the micro:bit's: an ESP32
@@ -165,10 +195,16 @@ const draftOf = async (result, fetched, options) => {
             })),
             nativeBlocks: result.report.nativeBlocks,
             unbuiltBlocks,
+            simulated: simulated && simulated.modules ? {
+                abi: NATIVE_ABI,
+                calls: result.report.nativeCalls,
+                modules: simulated.modules.map(({module, wasm, functions}) => ({module, wasm, functions}))
+            } : null,
             translations: result.translations,
             source: MAKECODE_SOURCE
         },
-        native
+        native,
+        simulated
     };
 };
 
@@ -202,10 +238,11 @@ const abortableFetch = (doFetch, signal) => {
  * `onProgress`, called with the importer's progress (`{stage: 'fetch', repo, done, total, ...}`, then
  * `{stage: 'translate', repo, ...}`; `@makerblocks/makecode-import`'s ImportProgress) and then the C++ build's
  * (`{stage: 'download', ...}`, `{stage: 'build', ...}`; native-modules.js); for the C++: `target` (`nativeTarget`
- * of firmware-abi.js), `board` (the selected board's registry entry), `buildNative` (tests)
- * @returns {Promise<{record: object, report: object, fetched: object, native: ?object, requests: number,
- * dependencies: Array<{record: object, report: object, native: ?object}>}>} the draft's pack record (not
- * registered), the import report, what was fetched (the API's rate limit, notes), the C++ part (`nativePart`),
+ * of firmware-abi.js), `board` (the selected board's registry entry), `buildNative` and `buildSimulated` (tests)
+ * @returns {Promise<{record: object, report: object, fetched: object, native: ?object, simulated: ?object,
+ * requests: number, dependencies: Array<{record: object, report: object, native: ?object, simulated: ?object}>}>}
+ * the draft's pack record (not registered), the import report, what was fetched (the API's rate limit, notes), the C++
+ * part for the board (`nativePart`) and for the simulator (`simulatedPart`),
  * the GitHub requests made in all and the dependencies' drafts, each before the drafts that need it; rejects with
  * an `AbortError` once cancelled (a C++ build under way finishes in its worker, and its result is dropped)
  */
@@ -227,13 +264,14 @@ const importMakeCodeExtension = (url, options = {}) => importFromGitHub(url, {
             stopIfCancelled();
             drafts.push({...draft, report: dependency.report});
         }
-        const {record, native} = await draftOf(main, main.fetched, options);
+        const {record, native, simulated} = await draftOf(main, main.fetched, options);
         stopIfCancelled();
         return {
             record,
             report: main.report,
             fetched: main.fetched,
             native,
+            simulated,
             requests: requests.raw + requests.api,
             dependencies: drafts
         };

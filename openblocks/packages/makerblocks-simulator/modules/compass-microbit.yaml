@@ -1,0 +1,5 @@
+# The compass of a micro:bit, in the same chip as its acceleration sensor.
+module: 1
+size: [0.1, 0.1, 0.1]
+shape: []
+behaviour: { is: compass }

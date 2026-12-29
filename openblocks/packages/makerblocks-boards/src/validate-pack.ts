@@ -21,6 +21,7 @@ const PACK_KEYS = [
   'peripherals',
   'driver',
   'blocks',
+  'parts',
   'provides',
   'translations',
   'targets',
@@ -35,7 +36,7 @@ const PERIPHERAL_KEYS = ['id', 'name', 'bus', 'addresses', 'idRegister', 'family
 const ID_REGISTER_KEYS = ['reg', 'len', 'expect']
 const INDEX_KEYS = ['packsVersion', 'name', 'packs']
 const INDEX_ENTRY_KEYS = ['id', 'url']
-const BUSES = ['i2c', 'onewire', 'gpio', 'spi', 'uart'] as const
+const BUSES = ['i2c', 'onewire', 'gpio', 'spi', 'uart', 'i2s'] as const
 /** `>=1.0`, `^1.2`, `=1.0`, `1.0`. */
 export const API_SPEC = /^(>=|\^|=)?\d+(?:\.\d+){0,2}$/
 const HEX = /^0[xX][0-9a-fA-F]+$/
@@ -127,6 +128,9 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
   c.string('pack.blocks', p.blocks)
+  c.array('pack.parts', p.parts, false)?.forEach((id, i) => {
+    c.string(`pack.parts[${i}]`, id, true, KEBAB_ID, 'expected a part id (kebab-case)')
+  })
   checkFetch(c, p.fetch, version, boards ?? [])
   const translations = c.object('pack.translations', p.translations, false)
   if (translations) {

@@ -1,0 +1,28 @@
+# A USB-A socket on a board that opens to the front (z), its opening at 0: 14.5 mm wide, 7 mm high, 18.6 mm deep (the usual part for a board's edge).
+look: 1
+parts:
+  - {
+      plate: [14.5, 18, 6.9],
+      at: [0, 3.55, -9.3],
+      axis: [0, 0, 1],
+      corner: 0.3,
+      round: 0.1,
+      color: '#a5a8ac',
+      finish: metal,
+      holes: [[0, 0, 13.2, 5.7, 0.2]],
+    }
+  - { box: [14.2, 6.6, 0.4], at: [0, 3.55, -18.4], color: '#a5a8ac', finish: metal }
+  - { box: [13, 5.6, 0.3], at: [0, 3.55, -16], color: '#0b0c0e' }
+  - { box: [11.6, 1.9, 13], at: [0, 4.9, -8.4], color: '#e9ebee', finish: satin }
+  - { box: [1, 0.06, 8], at: [-3.5, 3.93, -5.6], color: '#c9a24a', finish: metal, count: 4, step: [2.333, 0, 0] }
+  - { box: [15.6, 0.3, 0.8], at: [0, 7.1, -0.4], color: '#a5a8ac', finish: metal }
+  - { box: [1.6, 0.04, 8], at: [-3.4, 7.02, -7], color: '#6d7075', count: 2, step: [6.8, 0, 0] }
+  - {
+      box: [1.2, 1, 2],
+      at: [-7.5, 0.4, -12],
+      round: 0.35,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [15, 0, 0],
+    }

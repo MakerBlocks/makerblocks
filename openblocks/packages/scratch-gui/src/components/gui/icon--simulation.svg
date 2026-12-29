@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="20px" height="20px" viewBox="0 0 20 20" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <title>Simulation</title>
+    <g fill="none" fill-rule="evenodd">
+        <path d="M10 2l7 4v8l-7 4-7-4V6z" fill="#855CD6"/>
+        <path d="M10 10l7-4M10 10v8M10 10L3 6" stroke="#FFFFFF" stroke-width="1" stroke-opacity="0.6"/>
+        <circle fill="#FFFFFF" cx="10" cy="10" r="4.4"/>
+        <path d="M8.7 7.7v4.6l3.8-2.3z" fill="#575E75"/>
+    </g>
+</svg>

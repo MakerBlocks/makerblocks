@@ -1,0 +1,11 @@
+# The ESP32-P4: a flat chip of 10 x 10 mm without legs (QFN-104).
+look: 1
+parts:
+  - { box: [10, 0.85, 10], at: [0, 0.47, 0], round: 0.06, color: '#1a1b1f', finish: satin }
+  - { cylinder: [0.8, 0.02], at: [-4.1, 0.9, -4.1], color: '#55575d' }
+  - { print: 'ESP32-P4', height: 1.1, at: [0, 0.92, -0.4], color: '#8d9095' }
+  - { print: 'NRW32', height: 0.9, at: [0, 0.92, 1.2], color: '#8d9095' }
+  - { box: [0.2, 0.2, 0.3], at: [-4.38, 0.1, -5.1], color: '#b6b9bc', finish: metal, count: 26, step: [0.35, 0, 0] }
+  - { box: [0.2, 0.2, 0.3], at: [-4.38, 0.1, 5.1], color: '#b6b9bc', finish: metal, count: 26, step: [0.35, 0, 0] }
+  - { box: [0.3, 0.2, 0.2], at: [5.1, 0.1, 4.38], color: '#b6b9bc', finish: metal, count: 26, step: [0, 0, -0.35] }
+  - { box: [0.3, 0.2, 0.2], at: [-5.1, 0.1, 4.38], color: '#b6b9bc', finish: metal, count: 26, step: [0, 0, -0.35] }

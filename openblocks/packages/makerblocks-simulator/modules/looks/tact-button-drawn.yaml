@@ -1,0 +1,5 @@
+# A tact-button with its cap, for a button that is not simulated.
+look: 1
+parts:
+  - { use: tact-button, at: [0, 0, 0] }
+  - { use: tact-button-cap, at: [0, 2.2, 0], axis: [0, 0, 1], yaw: 180 }

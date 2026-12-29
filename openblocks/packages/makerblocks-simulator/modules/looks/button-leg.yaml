@@ -1,0 +1,7 @@
+# A leg of a 6 mm push button, on the side of it that x points to: down the side, out, and back in.
+look: 1
+parts:
+  - { box: [0.3, 1.6, 0.7], at: [0.15, 0.5, 0], color: '#b3aea0', finish: metal }
+  - { box: [0.3, 1.25, 0.7], at: [0.4, -0.75, 0], axis: [-0.45, 1, 0], color: '#b3aea0', finish: metal }
+  - { box: [0.3, 1.25, 0.7], at: [0.4, -1.7, 0], axis: [0.45, 1, 0], color: '#b3aea0', finish: metal }
+  - { box: [0.3, 1.4, 0.7], at: [0.15, -2.8, 0], color: '#b3aea0', finish: metal }
