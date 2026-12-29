@@ -475,6 +475,14 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **A 28BYJ-48** (`src/stepper.ts`) follows its coils in half and whole steps, turns what is on its shaft, and loses steps when they come
   faster than 0.75 ms for half a step (estimated).
 - **A microSD card** (`src/sd-card.ts`) of 32 MB on SPI, empty and formatted at each start.
+- **Displays of lamps** (`src/lamp-displays.ts`): a TM1637 clock display hears its two wires and answers each byte, MAX7219 matrices pass
+  their bits on in a chain, an HT16K33 answers on I2C with the odd wiring of its matrix. Blinking is not simulated. Which way up a
+  MAX7219 module shows its picture is assumed: row 1 at the top, bit 7 on the left.
+- **E-paper** (`src/epaper.ts`, `src/epaper-panels.ts`): the driver HATs with the 31 panels of the e-paper blocks, run by their driver as
+  it is. The simulator has the two families of controllers, with full, quick and partial refreshes, deep sleep and BUSY. The panel
+  has its true size in 3D, its long side across; how a real one lies to its cable differs. The picture comes at the end of the
+  refresh, without the flicker, and the times are typical ones. Each run starts with a white sheet.
+- **Open-drain pins** only pull down: without a pull resistor a high level is a floating pin.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
 - **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.
 

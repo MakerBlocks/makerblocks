@@ -2,6 +2,11 @@
  * OpenBlock / MakerBlocks: the picture of a simulated colour screen as pixels for a canvas (docs/design-simulation.md).
  */
 
+/** An e-paper panel around its picture: its colour, the width of its edge and its thickness in millimetres. */
+const SHEET = '#c9cac6';
+const SHEET_EDGE = 5;
+const SHEET_THICK = 0.9;
+
 /**
  * Colours of 5, 6 and 5 bits as those of a canvas.
  * @param {Uint8ClampedArray} data - an ImageData's, which gets them
@@ -18,4 +23,4 @@ const paintColours = (data, {light, picture}) => {
     });
 };
 
-export {paintColours};
+export {SHEET, SHEET_EDGE, SHEET_THICK, paintColours};

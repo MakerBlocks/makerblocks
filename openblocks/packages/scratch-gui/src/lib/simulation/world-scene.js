@@ -20,7 +20,7 @@ import {
 } from '@makerblocks/simulator';
 
 import {faceGeometry, geometryOf} from './body-geometry';
-import {paintColours} from './colour-screen';
+import {SHEET, SHEET_EDGE, SHEET_THICK, paintColours} from './colour-screen';
 import {isOn, isPressed} from './controls';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
@@ -289,13 +289,26 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
         const place = spotGroup(spot);
         place.add(screen);
         group.add(place);
+        const sheet = spot.isPaper ? solid(new BoxGeometry(1, 1, SHEET_THICK), SHEET) : null;
+        if (sheet) {
+            // `at` is the middle of the front edge of the picture, and the sheet lies under it
+            sheet.position.z = -(SHEET_THICK / 2) - 0.05;
+            place.add(sheet);
+        }
         let shown = null;
         return [state => {
             screen.visible = Boolean(state.on && (state.pixels || state.picture));
+            if (sheet) sheet.visible = screen.visible;
             if (!screen.visible || state === shown) return;
             shown = state;
             if (state.picture) {
-                if (canvas.width !== state.width) {
+                if (sheet) {
+                    const [wide, high] = state.millimetres;
+                    screen.scale.set(wide / spot.size[0], high / spot.size[1], 1);
+                    sheet.scale.set(wide + (2 * SHEET_EDGE), high + (2 * SHEET_EDGE), 1);
+                    screen.position.y = sheet.position.y = high / 2;
+                }
+                if (canvas.width !== state.width || canvas.height !== state.height) {
                     Object.assign(canvas, {width: state.width, height: state.height});
                     texture.dispose();
                 }

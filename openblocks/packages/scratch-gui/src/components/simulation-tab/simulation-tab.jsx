@@ -214,9 +214,9 @@ const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet}) => {
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
-    const extent = extentOf(MODULES[module]);
+    const state = states[device.id] || nothing;
+    const extent = extentOf(MODULES[module], state);
     const scale = scaleOf(extent);
-    const state = states[device.id] || {};
     const isShaking = device.is === 'load' && device.settings.isShaking;
     return (
         <section

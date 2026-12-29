@@ -1,0 +1,41 @@
+# A matrix of 8 x 8 lamps on its HT16K33 board (Adafruit 870): 20 x 28 mm. Sizes: its maker, the height a usual one.
+module: 1
+size: [20, 8.1, 28]
+shape:
+  - { box: [20, 1.6, 28], at: [0, 0.8, 0], color: '#123f4a' }
+  - { box: [20, 6.4, 20], at: [0, 4.8, 0.3], color: '#d3d5d6' }
+  - { box: [19.8, 0.1, 19.8], at: [0, 8, 0.3], color: '#17171a' }
+look:
+  - {
+      plate: [20, 1.6, 28],
+      at: [0, 0.8, 0],
+      corner: 2.5,
+      color: '#123f4a',
+      finish: satin,
+      holes: [[-7, 12, 2.5], [-7, -12, 2.5], [6.8, 12, 2.5], [6.8, -12, 2.5]],
+    }
+  - { cylinder: [1.9, 0.5], at: [-3.81, 1.85, -12], color: '#b4b7ba', finish: metal, count: 4, step: [2.54, 0, 0] }
+  - { box: [20, 6.4, 20], at: [0, 4.8, 0.3], round: 0.15, color: '#d3d5d6', finish: satin }
+  - { box: [19.8, 0.1, 19.8], at: [0, 8, 0.3], color: '#17171a' }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, -8.45], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, -5.95], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, -3.45], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, -0.95], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, 1.55], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, 4.05], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, 6.55], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { cylinder: [1.9, 0.05], at: [-8.75, 8.08, 9.05], color: '#a9abad', count: 8, step: [2.5, 0, 0] }
+  - { box: [7.5, 2.4, 17.9], at: [0, -1.2, 0], color: '#17181b', finish: satin }
+  - { cylinder: [0.64, 6], at: [-3.81, -3, -12], color: '#b0b3b7', finish: metal, count: 4, step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  glass: { kind: surface, at: [0, 8.14, 0.3], size: [19.8, 19.8] }
+behaviour:
+  {
+    is: backpack,
+    pins: { V+: VCC, GND: GND, SCL: SCL, SDA: SDA },
+    address: 0x70,
+    glass: [19.8, 19.8],
+    pitch: 2.5,
+    dot: 1.9,
+  }

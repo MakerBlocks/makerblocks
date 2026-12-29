@@ -106,6 +106,11 @@ const messages = defineMessages({
         defaultMessage: 'Drag the stick or use the arrow keys. A click presses it.',
         description: 'How to use a simulated joystick'
     },
+    refreshing: {
+        id: 'gui.simulation.part.refreshing',
+        defaultMessage: 'The new picture is coming …',
+        description: 'A simulated e-paper display refreshes, which takes from half a second to half a minute'
+    },
     around: {
         id: 'gui.simulation.part.around',
         defaultMessage: '{quantity} at {name}',
@@ -298,6 +303,7 @@ const DOES = {
     'bus-switch': (intl, state) => (state.joined ?
         joined(intl, state.joined.replace(/\d/g, 'SD$&/SC$&').replace(/ /g, ', '), 'SDA/SCL') :
         intl.formatMessage(messages.noChannel)),
+    'paper': (intl, {isBusy}) => (isBusy ? intl.formatMessage(messages.refreshing) : null),
     'stick': intl => intl.formatMessage(messages.stick),
     'stepper': (intl, {to = 90}) => intl.formatMessage(messages.angle, {
         angle: intl.formatNumber(to - 90, {maximumFractionDigits: 1})

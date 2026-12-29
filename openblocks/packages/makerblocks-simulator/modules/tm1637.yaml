@@ -1,0 +1,35 @@
+# A TM1637 clock display: 42 x 24 mm, its digits 9.14 mm high. Sizes: a shop; the places of the parts from photos.
+module: 1
+size: [42, 10.1, 24]
+shape:
+  - { box: [42, 1.6, 24], at: [0, 0.8, 0], color: '#154a85' }
+  - { box: [30, 7.2, 14], at: [0, 5.2, 0], color: '#cfd1d3' }
+  - { box: [30, 0.1, 14], at: [0, 8.8, 0], color: '#161619' }
+look:
+  - {
+      plate: [42, 1.6, 24],
+      at: [0, 0.8, 0],
+      corner: 0.5,
+      color: '#154a85',
+      finish: satin,
+      holes: [[-18.7, 10, 2.2], [-18.7, -10, 2.2], [18.7, 10, 2.2], [18.7, -10, 2.2]],
+    }
+  - { box: [30, 7.2, 14], at: [0, 5.2, 0], round: 0.15, color: '#cfd1d3', finish: satin }
+  - { box: [30, 0.1, 14], at: [0, 8.8, 0], color: '#161619' }
+  - { use: digit-9mm, at: [-10.5, 8.85, 0] }
+  - { use: digit-9mm, at: [-3.6, 8.85, 0] }
+  - { use: digit-9mm, at: [3.6, 8.85, 0] }
+  - { use: digit-9mm, at: [10.5, 8.85, 0] }
+  - { cylinder: [1.2, 0.05], at: [0.26, 8.88, -1.83], color: '#a9abad' }
+  - { cylinder: [1.2, 0.05], at: [-0.26, 8.88, 1.83], color: '#a9abad' }
+  - { use: pin-header-bent, at: [18.7, 0, -3.81], axis: [0, -1, 0], yaw: 180, count: 4, step: [0, 0, 2.54] }
+  - { print: 'CLK', height: 1, at: [16.6, 1.62, -3.81], color: '#e3e7ec' }
+  - { print: 'DIO', height: 1, at: [16.6, 1.62, -1.27], color: '#e3e7ec' }
+  - { print: 'VCC', height: 1, at: [16.6, 1.62, 1.27], color: '#e3e7ec' }
+  - { print: 'GND', height: 1, at: [16.6, 1.62, 3.81], color: '#e3e7ec' }
+  - { print: '4-Digit Display', height: 1.6, at: [0, 1.62, 9.6], color: '#e3e7ec' }
+  - { use: sop-20w, at: [-10, 0, 0], axis: [0, -1, 0], yaw: 90 }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  glass: { kind: surface, at: [0, 8.97, 0], size: [30, 14] }
+behaviour: { is: clock-display, pins: { V+: VCC, GND: GND, CLK: CLK, DIO: DIO }, glass: [30, 14], digit: 9.14 }

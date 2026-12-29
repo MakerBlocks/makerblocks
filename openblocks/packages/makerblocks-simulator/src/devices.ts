@@ -19,9 +19,11 @@ import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
+import { makePaper } from './epaper'
 import { makeCurrentSensor, makeGauge } from './gauges'
 import { isCarrier, makeInfraredReceiver } from './infrared'
 import { makeEncoder, makeKeypad, makeStick, makeTouchPad } from './inputs'
+import { makeBackpack, makeClockDisplay, makeMatrix } from './lamp-displays'
 import { makeClocked, makeComparator, makeLogic, makeMux } from './logic'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
@@ -452,6 +454,10 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   stepper: makeStepper,
   'serial-radio': makeSerialRadio,
   'sd-card': makeSdCard,
+  'clock-display': makeClockDisplay,
+  matrix: makeMatrix,
+  backpack: makeBackpack,
+  paper: makePaper,
   logic: makeLogic,
   clocked: makeClocked,
   mux: makeMux,

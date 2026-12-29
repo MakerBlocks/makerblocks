@@ -30,7 +30,10 @@ const CHAIN = 64
 const LEAST = 2.7
 
 interface PinState {
+  /** It gives its level. */
   output: boolean
+  /** It gives a low level only, and leaves the pin alone for a high one. */
+  isOpenDrain: boolean
   level: 0 | 1
   /** 2 up, 1 down, 0 none, as machine.Pin's constants */
   pull: number
@@ -287,7 +290,16 @@ export class Machine {
   #pin(gpio: number): PinState {
     let pin = this.#pins.get(gpio)
     if (!pin) {
-      pin = { output: false, level: 0, pull: 0, pwm: null, watched: false, seen: null, lookedAt: 0 }
+      pin = {
+        output: false,
+        isOpenDrain: false,
+        level: 0,
+        pull: 0,
+        pwm: null,
+        watched: false,
+        seen: null,
+        lookedAt: 0,
+      }
       this.#pins.set(gpio, pin)
     }
     return pin
@@ -374,7 +386,7 @@ export class Machine {
       if (gpio < 0) return
       const pin = this.#pin(gpio)
       if (pin.output && pin.level === level) return
-      Object.assign(pin, { output: true, level })
+      Object.assign(pin, { output: true, isOpenDrain: false, level })
       this.#drive(gpio)
     }
     return bytes.map((byte) => {
@@ -486,7 +498,8 @@ export class Machine {
   readonly python = {
     mode: (gpio: number, mode: number) => {
       const pin = this.#pin(gpio)
-      pin.output = mode === 3 || mode === 7
+      pin.isOpenDrain = mode === 7
+      pin.output = mode === 3 || (pin.isOpenDrain && pin.level === 0)
       this.#drive(gpio)
     },
     pull: (gpio: number, pull: number) => {
@@ -498,6 +511,7 @@ export class Machine {
       const pin = this.#pin(gpio)
       if (pin.level === level && pin.output) return
       pin.level = level ? 1 : 0
+      if (pin.isOpenDrain) pin.output = !level
       this.#drive(gpio)
     },
     read: (gpio: number): number => {

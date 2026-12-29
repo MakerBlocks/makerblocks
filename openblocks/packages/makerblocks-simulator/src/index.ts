@@ -37,6 +37,7 @@ export {
 export { cornersOf, inThrees, pictureOf, placeOf } from './bodies'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
+export { blankPaper } from './epaper'
 export { FINISHES, type Finish, type Hole, type LookPart } from './looks'
 export { MATERIALS, type Material } from './materials'
 export {

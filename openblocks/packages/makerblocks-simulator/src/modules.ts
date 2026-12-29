@@ -58,6 +58,8 @@ export interface Spot {
   at: Vector
   axis?: Vector
   size?: [number, number]
+  /** A surface with a size of its own, `millimetres` in the state of its device: `at` is the middle of its front edge. */
+  isPaper?: boolean
   /** How round the corners of a surface are, in millimetres; half its width makes it a circle. */
   corner?: number
   /** What a light without colours of its own shines in; `LIT` when not given. */

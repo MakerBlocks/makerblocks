@@ -18,7 +18,7 @@ import {
     loadBundledIndex
 } from '@makerblocks/boards';
 import {
-    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, forRun, modulesWith, scattered
+    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, blankPaper, buildCircuit, fitAssembly, forRun, modulesWith, scattered
 } from '@makerblocks/simulator';
 
 import pieceName from '../components/simulation-tab/piece-names';
@@ -116,6 +116,11 @@ const SimulationTab = props => {
     const sound = useSound();
     const simulation = useSimulation(sound.player);
     const {view, speed, now, run, stop, goBack, pause, setSpeed, set, feed} = simulation;
+    // the sheet of an e-paper board is there before anything is on it
+    const papers = useMemo(() => Object.fromEntries((circuit ? circuit.devices : [])
+        .filter(({is}) => is === 'paper').map(({id, settings}) => [id, blankPaper(settings) || {}])), [circuit]);
+    const shown = useMemo(() => Object.assign({}, view, {states: Object.assign({}, papers, view.states)}),
+        [papers, view]);
     const microphone = useMicrophone(circuit, simulation);
     const runAsked = useRef(0);
     const handleRun = useCallback(() => {
@@ -162,7 +167,7 @@ const SimulationTab = props => {
             sound={sound}
             speed={speed}
             supported={SUPPORTED}
-            view={view}
+            view={shown}
             world={world}
             onAssembly={onAssembly}
             onBack={goBack}

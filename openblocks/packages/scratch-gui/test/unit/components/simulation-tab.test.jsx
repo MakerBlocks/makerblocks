@@ -1,6 +1,6 @@
 import React from 'react';
 import {fireEvent} from '@testing-library/react';
-import {EMPTY_ASSEMBLY, MODULES, buildCircuit} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, MODULES, blankPaper, buildCircuit} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import {litPath} from '../../../src/components/simulation-tab/module-view.jsx';
@@ -381,6 +381,41 @@ describe('the Simulation tab', () => {
             .toContain('SDA/SCL is connected to SD0/SC0, SD6/SC6');
         expect(text('expander', 'pcf8574-module', {high: 'P0 P3', why: null})).toContain('High: P0 P3');
         expect(text('level-shifter', 'level-shifter', {why: 'power'})).toContain('connect LV to 3V3');
+    });
+
+    test('an e-paper board: its sheet as large as it is, the refresh, and why there is none', () => {
+        // jsdom draws nothing
+        const canvas = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+            createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+            putImageData: jest.fn()
+        });
+        const paper = (panel, more) => show({
+            circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {
+                devices: [{
+                    id: 'it-1', module: 'waveshare-epaper-driver-hat', name: 'It 1', is: 'paper', settings: {panel}, pins: {}
+                }]
+            }),
+            view: Object.assign({}, view, {
+                status: 'running', states: {'it-1': Object.assign({}, blankPaper({panel}), more)}
+            })
+        });
+        // the picture of a small panel has its true size; there is room for one of 98 mm
+        const rest = [['2.9" V2', 29.3], ['5.65" (F)', 85.7], ['13.3" (K)', 92.1]].map(([panel, height]) => {
+            const {container, getByTestId, unmount} = paper(panel, {isBusy: panel.startsWith('2.9')});
+            expect(getByTestId('simulated-screen')).toBeTruthy();
+            expect(container.textContent.includes('The new picture is coming')).toBe(panel.startsWith('2.9'));
+            const all = container.querySelector('[data-device="it-1"] svg').getAttribute('viewBox')
+                .split(' ');
+            unmount();
+            return Math.round(Number(all[3]) - height);
+        });
+        expect(rest).toEqual([rest[0], rest[0], rest[0]]);
+        const without = paper('–', {on: false, why: 'panel'});
+        expect(without.queryByTestId('simulated-screen')).toBe(null);
+        expect(without.container.textContent).toContain('It 1 has no panel: choose yours');
+        without.unmount();
+        expect(paper('2.9" V2', {why: 'pwr'}).container.textContent).toContain('It 1 is switched off: connect PWR');
+        canvas.mockRestore();
     });
 
     test('a motor and its driver: how fast, blocked, and why it stands still', () => {
