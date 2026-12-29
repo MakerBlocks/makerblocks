@@ -106,7 +106,8 @@ jobs:
 
   # The same browser tests in Firefox, in a job of its own so the openblocks job does not take longer: it builds
   # what the GUI bundle needs (the packages' own tests run in the openblocks job). Firefox runs headed (its headless
-  # mode has no WebGL, which Scratch needs), under a virtual display.
+  # mode has no WebGL, which Scratch needs), under a virtual display. Its Web Audio does not start on a machine without
+  # a sound card, so PulseAudio provides one that nobody hears.
   openblocks-firefox:
     runs-on: ubuntu-latest
     steps:
@@ -127,7 +128,13 @@ jobs:
         working-directory: openblocks
       - run: npm --workspace @scratch/scratch-gui run build:dev
         working-directory: openblocks
-      - run: npx playwright install --with-deps firefox && xvfb-run -a npx playwright test --project=firefox
+      - run: |
+          npx playwright install --with-deps firefox
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          xvfb-run -a npx playwright test --project=firefox
         working-directory: openblocks/packages/scratch-gui
 
   # The board firmware on the host, no ESP-IDF: the MicroPython tests of board-firmware/tests (hardware faked) and
