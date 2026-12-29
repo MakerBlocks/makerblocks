@@ -19,6 +19,8 @@ const LAST = 10000
 /** Real milliseconds over which it is measured whether the computer keeps up. */
 const MEASURED = 1000
 
+/** The most edges of a pulse train the program is told of at once; more it could not count on a real board either. */
+const MOST_EDGES = 400
 /** How many chips in a row pass a change on at once. */
 const CHAIN = 64
 /** The least voltage a part with supply pins works at. */
@@ -33,6 +35,8 @@ interface PinState {
   watched: boolean
   /** The level the program was last told of, for its interrupts. */
   seen: 0 | 1 | null
+  /** When the program was last told of its changes. */
+  lookedAt: number
 }
 
 const toHex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -256,7 +260,7 @@ export class Machine {
   #pin(gpio: number): PinState {
     let pin = this.#pins.get(gpio)
     if (!pin) {
-      pin = { output: false, level: 0, pull: 0, pwm: null, watched: false, seen: null }
+      pin = { output: false, level: 0, pull: 0, pwm: null, watched: false, seen: null, lookedAt: 0 }
       this.#pins.set(gpio, pin)
     }
     return pin
@@ -295,10 +299,46 @@ export class Machine {
   #deviceDue(): number {
     const isWatching = Array.from(this.#pins.values()).some(({ watched }) => watched)
     return Math.min(
+      ...Array.from(this.#pins, ([gpio, pin]) => (pin.watched ? this.#nextEdge(gpio, pin) : Infinity)),
       ...Array.from(this.#devices.values(), (device) =>
         isWatching || device.isWaking?.() ? (device.due?.() ?? Infinity) : Infinity,
       ),
     )
+  }
+
+  // The pulse train that something else puts on a pin, where it can be told from a steady level.
+  #trainOn(gpio: number, pin: PinState) {
+    const train = pin.output || pin.pwm ? null : this.#electric.trainAt(gpio)
+    if (train?.high == null || train.low === null) return null
+    const [high, low] = [train.high > 1.65 ? 1 : 0, train.low > 1.65 ? 1 : 0]
+    return high === low ? null : { ...train, high, low }
+  }
+
+  #nextEdge(gpio: number, pin: PinState): number {
+    const train = this.#trainOn(gpio, pin)
+    if (!train) return Infinity
+    const turns = this.clock.now() / train.period
+    const phase = turns % 1
+    return (Math.floor(turns) + (phase < train.duty ? train.duty : 1)) * train.period
+  }
+
+  // Tell the program of every edge of a pulse train since the last look, also when the computer was late.
+  #tellEdges(gpio: number, pin: PinState, now: number): boolean {
+    const train = this.#trainOn(gpio, pin)
+    if (!train) return false
+    const { period, duty, high, low } = train
+    const from = Math.max(pin.lookedAt, now - (MOST_EDGES / 2) * period)
+    for (let turn = Math.floor(from / period); turn * period <= now; turn++) {
+      for (const [at, level] of [
+        [turn, high],
+        [turn + duty, low],
+      ]) {
+        if (at * period <= from || at * period > now) continue
+        if (level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
+        pin.seen = level as 0 | 1
+      }
+    }
+    return true
   }
 
   // What the board sends to a chip with a clock, bit by bit; what it hears meanwhile.
@@ -363,6 +403,9 @@ export class Machine {
     }
     for (const [gpio, pin] of this.#pins) {
       if (!pin.watched) continue
+      const isTrain = this.#tellEdges(gpio, pin, now)
+      pin.lookedAt = now
+      if (isTrain) continue
       const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
       if (volts === null) continue
       const level = volts > 1.65 ? 1 : 0
@@ -433,6 +476,7 @@ export class Machine {
     watch: (gpio: number, on: boolean) => {
       const pin = this.#pin(gpio)
       pin.watched = on
+      pin.lookedAt = this.clock.now()
       const volts = this.#input(gpio)
       pin.seen = volts === null ? null : volts > 1.65 ? 1 : 0
     },

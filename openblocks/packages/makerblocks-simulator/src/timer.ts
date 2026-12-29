@@ -120,13 +120,7 @@ export function makeTimer(spec: DeviceSpec, wires: Wires): Device {
         ...(isUp ? [] : [{ a: 'DISCH', volts: minus, ohms: EMPTY_OHMS }]),
       ]
     },
-    due: () => {
-      const found = fast()
-      if (!found) return next
-      const [now, period] = [wires.now(), 1000 / found.frequency]
-      const phase = (now / period) % 1
-      return now + (phase < found.duty ? found.duty - phase : 1 - phase) * period
-    },
+    due: () => (fast() ? Infinity : next),
     isWaking: () => !fast(),
     noticed: () => {
       const now = wires.now()

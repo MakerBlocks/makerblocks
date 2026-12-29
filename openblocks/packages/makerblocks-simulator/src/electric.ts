@@ -303,12 +303,23 @@ export class Electric {
    * @returns volts, null where nothing gives it a level
    */
   level(gpio: number): number | null {
+    const train = this.trainAt(gpio)
+    if (!train) return this.input(gpio)
+    return (this.#now() / train.period) % 1 < train.duty ? train.high : train.low
+  }
+
+  /**
+   * The pulse train on a pin of the board that something else makes.
+   * @param gpio - its number
+   * @returns how long it is in milliseconds, the share of that it begins with, and the voltages in it and after it; null for none
+   */
+  trainAt(gpio: number): { period: number; duty: number; high: number | null; low: number | null } | null {
     const net = this.#list.gpios[gpio]
     const group = this.#groups.get(net)
     const [first] = this.#pulses(group)
-    if (!group || !(first as Train | undefined)) return this.input(gpio)
-    const isHigh = ((this.#now() * first.frequency) / 1000) % 1 < first.duty
-    return voltsAt(this.#endOf(net), this.#solve(group)[isHigh ? 1 : 0].volts)
+    if (!group || !(first as Train | undefined)) return null
+    const [low, high] = this.#solve(group).map(({ volts }) => voltsAt(this.#endOf(net), volts))
+    return { period: 1000 / first.frequency, duty: first.duty, high, low }
   }
 
   /**
