@@ -60,13 +60,14 @@ const openEditor = async (page, server) => {
 };
 
 /**
- * Choose the ESP32-S3-DevKitC-1.
+ * Choose a board.
  * @param {import('@playwright/test').Page} page - the page
+ * @param {string} [device] - its device id, the ESP32-S3-DevKitC-1's when not given
  */
-const chooseDevKit = async page => {
+const chooseBoard = async (page, device = 'esp32s3devkitc1') => {
     await page.getByText('No device selected').click();
     await page.getByTestId('choose-offline-board').click();
-    await page.locator('button#esp32s3devkitc1').first()
+    await page.locator(`button#${device}`).first()
         .click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
 };
@@ -158,5 +159,5 @@ const pitchPlayed = (page, frequency) => page.evaluate(hertz => {
 const card = (page, id) => page.locator(`[data-device="${id}"]`);
 
 module.exports = {
-    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
+    addBlocks, blocksOf, card, chooseBoard, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
 };

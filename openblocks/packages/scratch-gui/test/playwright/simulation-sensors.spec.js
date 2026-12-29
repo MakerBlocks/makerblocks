@@ -1,7 +1,7 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 const {
-    card, chooseDevKit, openEditor, openTab, serveBuild, typeProgram, wire
+    card, chooseBoard, openEditor, openTab, serveBuild, typeProgram, wire
 } = require('../helpers/simulation-page');
 
 /**
@@ -27,7 +27,7 @@ test.describe('Simulated sensors', () => {
     test('a light sensor: the lamp of the world, and a brightness set by hand', async ({page}) => {
         test.setTimeout(60000);
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         await wire(page, ['photoresistor'], {
             'photoresistor-1:VCC': '3V3', 'photoresistor-1:GND': 'GND', 'photoresistor-1:S': 'IO4'
         });
@@ -77,7 +77,7 @@ test.describe('Simulated sensors', () => {
     test('a mat with a picture of one’s own, seen by a line sensor, and a random start', async ({page}) => {
         test.setTimeout(90000);
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         await wire(page, ['tcrt5000'], {
             'tcrt5000-1:VCC': '3V3', 'tcrt5000-1:GND': 'GND', 'tcrt5000-1:DO': 'IO5'
         });

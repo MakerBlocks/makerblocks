@@ -4,7 +4,7 @@
  */
 const path = require('path');
 const {test, expect} = require('@playwright/test');
-const {chooseDevKit, openEditor, openTab, serveBuild, typeProgram} = require('../helpers/simulation-page');
+const {chooseBoard, openEditor, openTab, serveBuild, typeProgram} = require('../helpers/simulation-page');
 
 const model = name => path.resolve(__dirname, '../fixtures/models', name);
 
@@ -26,7 +26,7 @@ const assemblyOf = page => page.evaluate(() => {
 test('own 3D models come from files, go with the project, and an animated one pushes things', async ({page}) => {
     test.setTimeout(120000);
     const errors = await openEditor(page, server);
-    await chooseDevKit(page);
+    await chooseBoard(page);
     await openTab(page, 'simulation');
     await page.getByTestId('simulation-3d').click();
     await page.locator('[data-testid=simulation-world][data-ready=true]').waitFor();

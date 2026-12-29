@@ -1,7 +1,7 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 const {
-    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
+    addBlocks, blocksOf, card, chooseBoard, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
 } = require('../helpers/simulation-page');
 
 /**
@@ -28,7 +28,7 @@ test.describe('MakerBlocks: an OLED on the simulated DevKitC-1', () => {
 
     test('placed on the Wiring tab it brings its blocks and its setup, and shows a text', async ({page}) => {
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         await addBlocks(page, `<block type="${BEGIN}" id="begin" x="40" y="40"></block>`);
         await openTab(page, 'wiring');
         await page.locator('[data-catalogue-part="ssd1306"]').click();
@@ -73,7 +73,7 @@ test.describe('MakerBlocks: an OLED on the simulated DevKitC-1', () => {
 
     test('a dark screen says why', async ({page}) => {
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         const power = {'ssd1306-1:VCC': '3V3', 'ssd1306-1:GND': 'GND'};
         await wire(page, ['ssd1306'], {...power, 'ssd1306-1:SDA': 'IO9', 'ssd1306-1:SCL': 'IO8'});
         await blocksOf(page, `${D}_ssd1306_setup`);
@@ -99,7 +99,7 @@ test.describe('MakerBlocks: the sound of the simulated DevKitC-1', () => {
     test('a buzzer’s blocks are heard; mute, pause and stop', async ({page}) => {
         await recordSound(page);
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         await wire(page, ['buzzer'], {'buzzer-1:SIG': 'IO5', 'buzzer-1:GND': 'GND'});
         await blocksOf(page, `${D}_buzzer_tone`);
         const sounds = page.getByTestId('simulation-sound');
@@ -151,7 +151,7 @@ test.describe('MakerBlocks: the sound of the simulated DevKitC-1', () => {
     test('a loudspeaker plays a sound of the project', async ({page}) => {
         await recordSound(page);
         const errors = await openEditor(page, server);
-        await chooseDevKit(page);
+        await chooseBoard(page);
         await wire(page, ['speaker'], {'speaker-1:P': 'IO5', 'speaker-1:N': 'GND'});
         const name = await page.evaluate(() =>
             window.__makerblocksTestHooks.vm.runtime.targets.find(target => !target.isStage).sprite.sounds[0].name);

@@ -111,3 +111,22 @@ test('follow the line: a car with two line sensors drives along the oval of its 
     await page.getByTestId('simulation-stop').click();
     expect(errors).toEqual([]);
 });
+
+test('walk the dog: the AI Dog walks on its legs and pushes a ball into a goal', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'walk-the-dog.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText("dog_walk('forward', 8, 50)", {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    await openTab(page, 'simulation');
+    // the goals are told over the 3D view
+    await page.getByTestId('simulation-3d').click();
+    await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+    await page.getByTestId('simulation-run').click();
+    await expect(page.getByText('Nothing in Goal (1)')).toBeVisible({timeout: 20000});
+    await expect(page.getByText(/^In Goal \(1\): Ball \(1\) after [\d.]+ sec$/)).toBeVisible({timeout: 60000});
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 40000});
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    expect(errors).toEqual([]);
+});

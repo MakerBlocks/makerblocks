@@ -1,7 +1,7 @@
 // @ts-check
 const {test, expect} = require('@playwright/test');
 const {
-    addBlocks, blocksOf, card, chooseDevKit, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
+    addBlocks, blocksOf, card, chooseBoard, openEditor, openTab, pitchPlayed, recordSound, serveBuild, typeProgram, wire
 } = require('../helpers/simulation-page');
 
 /**
@@ -55,7 +55,7 @@ const toneFile = () => {
 
 test('its setup block places it wired; the test tone, quiet and a clap', async ({page}) => {
     const errors = await openEditor(page, server);
-    await chooseDevKit(page);
+    await chooseBoard(page);
     await addBlocks(page, `<block type="${BEGIN}" x="40" y="40"></block>`);
     // placed on the Wiring tab it brings its setup block; a new one places it wired
     await openTab(page, 'wiring');
@@ -102,7 +102,7 @@ test('its setup block places it wired; the test tone, quiet and a clap', async (
 test('a sound file is heard; a recording of it is played', async ({page}) => {
     await recordSound(page);
     const errors = await openEditor(page, server);
-    await chooseDevKit(page);
+    await chooseBoard(page);
     await wire(page, ['inmp441', 'speaker'], {...MIC, 'speaker-1:P': 'IO7', 'speaker-1:N': 'GND'});
     await blocksOf(page, `${D}_mic_setup`);
     await typeProgram(page, [
@@ -140,7 +140,7 @@ test('the microphone of the computer: a sign while it is on, off with Stop', asy
         };
     });
     const errors = await openEditor(page, server);
-    await chooseDevKit(page);
+    await chooseBoard(page);
     await wire(page, ['inmp441'], MIC);
     await blocksOf(page, `${D}_mic_setup`);
     await typeProgram(page, PROGRAM);

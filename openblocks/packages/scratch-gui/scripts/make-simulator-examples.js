@@ -4,14 +4,14 @@
  * wires what no setup block wires, puts the blocks down (their setup blocks place and wire the parts), says where
  * everything sits, and saves.
  *
- * node scripts/make-simulator-examples.js      after BUILD_TYPE=dev npx webpack
+ * node scripts/make-simulator-examples.js [name…]      after BUILD_TYPE=dev npx webpack; all of them without a name
  */
 const fs = require('fs');
 const path = require('path');
 const {chromium} = require('@playwright/test');
 const {MODULES, bestJoin, jointsOf, posesOf} = require('@makerblocks/simulator');
 
-const {addBlocks, blocksOf, chooseDevKit, openEditor, serveBuild} = require('../test/helpers/simulation-page');
+const {addBlocks, blocksOf, chooseBoard, openEditor, serveBuild} = require('../test/helpers/simulation-page');
 
 const OUT = path.resolve(__dirname, '../../../../docs/examples/simulator');
 const D = 'esp32s3devkitc1';
@@ -72,6 +72,17 @@ const TURNED = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
 const sits = (id, use, to, spot, by, roll = 0) => ({id, use, place: {to, spot, by, roll}});
 const PLATE = 'plate-15x9+1';
 
+/** What the dog has on its screen: two eyes and a word, each with a name. */
+const DOG = 'spotpears3aidog';
+const at = (x, y) => value('X', number(x)) + value('Y', number(y));
+const colour = code => value('COLOR', `<shadow type="colour_picker">${field('COLOUR', code)}</shadow>`);
+const eyeOfDog = (name, x) => [`${DOG}_animation_createShape`, field('SHAPE', 'circle') + value('NAME', text(name)) +
+    at(x, 6) + value('WIDTH', number(22)) + value('HEIGHT', number(22)) + colour('#ffffff')];
+const word = (words, x) => [`${DOG}_animation_createText`, value('TEXT', text(words)) + value('NAME', text('word')) +
+    at(x, 38) + colour('#ffffff') + field('FONT', 'Montserrat-16')];
+const stands = (id, use, spot, more) => Object.assign({id, use, place: {at: spot, turn: [0, 0, 0, 1]}}, more);
+const GOAL_NET = {material: 'plastic', color: '#f7f7f2'};
+
 const EXAMPLES = {
     // A car with an eye on each side of a black line: the side that sees the line slows down.
     'follow-the-line': {
@@ -112,6 +123,33 @@ const EXAMPLES = {
                 sits('post+4', 'post', PLATE, 'bottom5.12', 'top'),
                 sits('pen+1', 'pen', 'post+4', 'bottom', 'top'),
                 {id: 'mat+1', use: 'mat.1200x1x800', picture: 'oval', place: {at: [350, 0, 0], turn: TURNED}}
+            ]
+        }
+    },
+    // The dog walks on its legs and pushes a ball into a goal.
+    'walk-the-dog': {
+        device: DOG,
+        blocks: stack([
+            [`event_when${DOG}begin`, ''],
+            eyeOfDog('left eye', 26),
+            eyeOfDog('right eye', 80),
+            word('Fetch!', 40),
+            [`${DOG}_legs_walk`,
+                field('DIRECTION', 'forward') + value('STEPS', number(8)) + value('SPEED', number(50))],
+            [`${DOG}_animation_removeShape`, value('NAME', text('word'))],
+            word('Goal!', 44),
+            [`${DOG}_lights_setLamp`, colour('#00a040')],
+            [`${DOG}_legs_wave`, value('TIMES', number(3))]
+        ]).replace('<block ', '<block x="40" y="40" '),
+        assembly: {
+            version: 1,
+            items: [
+                stands('board', 'spotpear-s3-ai-dog', [0, 0, 0]),
+                stands('sphere+1', 'sphere.40x40x40', [0, 0, 60], {material: 'plastic', color: '#f08c1a'}),
+                stands('goal+1', 'goal.120x60x120', [0, 0, 230]),
+                stands('wall+1', 'wall.136x50x6', [0, 0, 294], GOAL_NET),
+                stands('wall+2', 'wall.6x50x120', [-65, 0, 230], GOAL_NET),
+                stands('wall+3', 'wall.6x50x120', [65, 0, 230], GOAL_NET)
             ]
         }
     },
@@ -173,9 +211,9 @@ const assemblyOf = (build, idOf) => {
     return {version: 1, items};
 };
 
-const make = async (page, server, {packs, wiring, blocks, build, assembly}) => {
+const make = async (page, server, {device, packs = [], wiring, blocks, build, assembly}) => {
     const errors = await openEditor(page, server);
-    await chooseDevKit(page);
+    await chooseBoard(page, device);
     for (const pack of packs) {
         await page.evaluate(async id => {
             const {vm} = window.__makerblocksTestHooks;
@@ -184,13 +222,14 @@ const make = async (page, server, {packs, wiring, blocks, build, assembly}) => {
         }, pack);
     }
     if (wiring) await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), wiring);
-    for (const [type] of blocks.matchAll(new RegExp(`${D}_\\w+_setup`, 'g'))) await blocksOf(page, type);
+    const awaited = new RegExp(`${D}_\\w+_setup|${DOG}_[a-z]+_\\w+`, 'g');
+    for (const [type] of blocks.matchAll(awaited)) await blocksOf(page, type);
     await addBlocks(page, blocks);
     await page.waitForFunction(count => {
         const {runtime} = window.__makerblocksTestHooks.vm;
-        return runtime.wiring && runtime.wiring.parts.length === count;
+        return count === 1 || (runtime.wiring && runtime.wiring.parts.length === count);
     }, wiring ? wiring.parts.length : packs.length + 1);
-    const parts = await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts);
+    const parts = await page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.wiring || {parts: []}).parts);
     const made = assembly || assemblyOf(build, part => parts.find(one => one.part === part).id);
     const bytes = await page.evaluate(async items => {
         const {vm} = window.__makerblocksTestHooks;
@@ -207,6 +246,7 @@ const main = async () => {
     try {
         fs.mkdirSync(OUT, {recursive: true});
         for (const [name, example] of Object.entries(EXAMPLES)) {
+            if (process.argv.length > 2 && !process.argv.includes(name)) continue;
             const page = await browser.newPage();
             const file = path.join(OUT, `${name}.sb3`);
             fs.writeFileSync(file, await make(page, server, example));

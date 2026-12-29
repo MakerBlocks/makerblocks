@@ -16,6 +16,18 @@ const box = (picture) => {
   return { left: Math.min(...xs), right: Math.max(...xs), top: ys[0], bottom: ys.at(-1) }
 }
 
+const sits = (id, use, at, more = {}) => ({ id, use, ...more, place: { at, turn: [0, 0, 0, 1] } })
+// the dog on the floor, looking to the front, with more around it
+const floor = (...items) => ({
+  assembly: { version: 1, items: [sits('board', 'spotpear-s3-ai-dog', [0, 0, 0]), ...items] },
+  modules: {},
+})
+// How far something is turned about the vertical, in degrees, to the left when positive; and how far it leans.
+const facing = ({ turn: [x, y, z, w] }) => ({
+  left: (Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180) / Math.PI,
+  leans: (Math.acos(1 - 2 * (x * x + z * z)) * 180) / Math.PI,
+})
+
 describe('the AI Dog, a board that draws with LVGL', () => {
   test('shapes and text come upright on its screen, and the program ends', async () => {
     const program = `${start}draw_rectangle(10, 4, 30, 20, 0xffffff)\ndisplay_text_at_position("Hi", 80, 40, 0xffffff, 16)`
@@ -131,4 +143,36 @@ print(min(levels), max(levels))\nprint(record_wav("/a.wav", 500))`
     const { printed } = await run(dog(), `import micropython\n${program}`)
     expect(printed).toEqual(["bytearray(b'\\xff\\xff\\x00')"])
   })
+
+  test('it walks on its legs, forward and backward, and stays on its feet', async () => {
+    const { end, world } = await run(dog(), `${start}dog_walk("forward", 4, 50)`, { world: floor() })
+    expect(end.error).toBe(null)
+    const forward = world.poses.board
+    expect(forward.at[2]).toBeGreaterThan(40)
+    expect(forward.at[2]).toBeLessThan(140)
+    expect(Math.abs(forward.at[0])).toBeLessThan(40)
+    expect(facing(forward).leans).toBeLessThan(5)
+    const back = await run(dog(), `${start}dog_walk("backward", 4, 50)`, { world: floor() })
+    expect(back.world.poses.board.at[2]).toBeLessThan(-40)
+    expect(facing(back.world.poses.board).leans).toBeLessThan(5)
+  }, 60000)
+
+  test('it turns to the side it is told to', async () => {
+    const turned = async (way) => {
+      const { world } = await run(dog(), `${start}dog_walk("${way}", 2, 50)`, { world: floor() })
+      return facing(world.poses.board).left
+    }
+    expect(await turned('left')).toBeGreaterThan(25)
+    expect(await turned('right')).toBeLessThan(-25)
+  }, 60000)
+
+  test('it pushes a ball into a goal', async () => {
+    const world = floor(
+      sits('sphere+1', 'sphere.40x40x40', [0, 0, 60], { material: 'plastic' }),
+      sits('goal+1', 'goal.120x60x120', [0, 0, 230]),
+    )
+    const { end, world: last } = await run(dog(), `${start}dog_walk("forward", 8, 50)`, { world })
+    expect(end.error).toBe(null)
+    expect(Object.keys(last.goals['goal+1'])).toEqual(['sphere+1'])
+  }, 60000)
 })

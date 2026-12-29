@@ -362,6 +362,13 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   show has a control of its own. Its board settings for the screen are used.
 - **Measures:** the leg is measured (20 mm tall, 10 mm wide at the top, 3 mm at the toe). The hip is taken as the middle of the top
   circle, 15 mm above the floor. The body, the places of the lights and the battery are estimated.
+- **It walks:** there is no table of steps. The program of the firmware turns the four servos, and the physics does the rest: the toes
+  hold on to the floor, or slip. A board with servos of its own always has physics, also with nothing else in the world. Simulated: 4
+  steps forward at speed 50 or 100 are 7 to 9.5 cm, 4 backward 5.5 to 9.7 cm, 4 turning steps 114 to 166 degrees to the side asked for.
+  It stays upright, also when it sits, bows, lies down or waves.
+- **Estimated for the walk:** the grip of the toes (0.6; from 0.35 to 0.9 the dog walks alike) and the weight (89 g, from the volume of
+  the body). Once a real dog's steps are measured, these two are to be corrected.
+- **Example:** `docs/examples/simulator/walk-the-dog.sb3`, the dog pushes a ball into a goal. The browser test runs it.
 - **Tried:** drawing, text, shapes that glide, sprites with costumes from files, pictures, poses, steps, waving, single legs, lights,
   battery, tones, the microphone's level and a recording, light and deep sleep, an error in the program. Not compared with a real dog.
 - **Not simulated:** Wi-Fi, Bluetooth and the radio, which answer as in the firmware's tests; the touch
