@@ -436,7 +436,8 @@ functions:
   `microbit.run_every(_step, ms=10)` (MicroPython 2.1 and later) steps the tasks that are due.
   Without `run_every`, the hats' conditions step them (`_poll()`), so the tasks run while the
   program loops. A task that blocks without pausing holds up the rest; that is the trade for no
-  threads.
+  threads. A task that calls a hat's handler waits until the hat's blocks are done, as a fiber does:
+  they read what the task found, not what it found next.
 - **MakeCode's events are emulated.** `control.onEvent`/`control.raiseEvent` go through a handler
   table in the driver. Pin, button, gesture, serial and radio events are watched by small
   polling tasks (`_watch_pin` reads the pin every 10 ms, so pulses shorter than that are
@@ -708,6 +709,33 @@ firmware and reads garbage back, with no error: the `.mpy` header has no float A
    `features1` and the ABI test on the board (or in Espressif's QEMU for the ESP32), against
    GCC's modules of the same sources: the answers must match, `float` included.
 6. Add the board to the board catalogue with its firmware JSON, and to the table in section 5.11.
+
+### 5.13 MakeCode C++ in the simulator
+
+An import also builds the C++ as a WebAssembly module for the Simulation tab, whatever the board
+and its firmware: with a fourth clang.wasm (back end `wasm`, with `wasm-ld`; 58.5 MB, 17.7 MB with
+gzip, downloaded once), and the CODAL-shaped headers of section 5.10. The pack record keeps the
+modules (`simulated`: their number `NATIVE_ABI`, the modules, and which C++ functions each block
+may reach). [`src/native.ts`](openblocks/packages/makerblocks-simulator/src/native.ts) of the
+simulator runs them on the simulated board: what a module imports is the runtime of the ESP32
+boards (`spcodal_*`), there on the simulated pins, buses and clock.
+
+- **Time:** while C++ runs, the clock goes on by what its calls would take (a pin 2 µs, the time
+  1 µs, a register 0.25 µs, `wait_us` what it says), not by what the browser needs. The Pybit's
+  `irCode()` reads the simulated remote control that way.
+- **Not there:** fibers (`create_fiber`), the LED matrix, `MicroBitButton`, files, and the radio
+  and Bluetooth from C++. Calling one stops the program with its name; the module's other
+  functions work. A Python function that C++ calls runs when the C++ is done, and what it returns is lost.
+  Nothing outside gets in while C++ runs, so a function that waits for ever is ended with Stop.
+- **Said before a run:** `doubtsOf` follows what a function may call and gives the reasons why it
+  may not work (it uses what the simulator lacks, its file did not compile) or may behave differently (the pins'
+  registers, blocks called from inside C++). They are on the block (⚠ and its tooltip), in the
+  import report and on the Simulation tab. Code that is never reached counts too, and an address
+  worked out at run time is not seen: no warning means that nothing is known against the block.
+- **Coverage:** of the 195 surveyed extensions 133 build. 71 of them have nothing against them, 14 may
+  behave differently, 33 have some functions that lack something and 15 only such; `create_fiber`
+  (25 extensions) and `MicroBitButton` (12) are what is missing most. This is read from the code: they have not
+  been run, except the Pybit's.
 
 ## 6. Proof of concept
 
@@ -1750,9 +1778,9 @@ members** (micro:bit):
 | [`tools/makecode-import/esp/build_natmod.py`](tools/makecode-import/esp/build_natmod.py) | C → native `.mpy` for our ESP32 firmwares (`rv32imc` for the C3, `xtensawin` for the S3), linked with MicroPython 1.29's `mpy_ld` |
 | [`tools/makecode-import/poc/`](tools/makecode-import/poc/) | `ir_py.py` and `ir_viper.py` (tests 1 and 2), `device_test.py` (runs tests 2 and 3 on the board), `listen.py` (decodes remote keys with all three decoders), `mb_upload.py` (copies files to the micro:bit and checks them) |
 | [`tools/makecode-import/cpp/clang-compat.h`](tools/makecode-import/cpp/clang-compat.h) | included first when clang compiles for the micro:bit: GCC's integer types, so names mangle as in the firmware |
-| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI) with one back end: `arm` and `riscv` from YoWASP's LLVM fork, `xtensa` from Espressif's with YoWASP's WASI patch ([`llvm-wasi-yowasp.patch`](tools/makecode-import/clang-wasm/llvm-wasi-yowasp.patch)); all with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch). [`package.sh`](tools/makecode-import/clang-wasm/package.sh) writes the pin: [`toolchain/clang-wasm.json`](toolchain/clang-wasm.json) (ARM), [`toolchain/clang-wasm-xtensa.json`](toolchain/clang-wasm-xtensa.json) (Xtensa), [`toolchain/clang-wasm-riscv.json`](toolchain/clang-wasm-riscv.json) (RISC-V) |
+| [`tools/makecode-import/clang-wasm/build.sh`](tools/makecode-import/clang-wasm/build.sh) | builds clang.wasm (WASI) with one back end: `arm` and `riscv` from YoWASP's LLVM fork, `xtensa` from Espressif's with YoWASP's WASI patch ([`llvm-wasi-yowasp.patch`](tools/makecode-import/clang-wasm/llvm-wasi-yowasp.patch)); all with [`llvm-wasi-close.patch`](tools/makecode-import/clang-wasm/llvm-wasi-close.patch). [`package.sh`](tools/makecode-import/clang-wasm/package.sh) writes the pin: [`toolchain/clang-wasm.json`](toolchain/clang-wasm.json) (ARM), [`toolchain/clang-wasm-xtensa.json`](toolchain/clang-wasm-xtensa.json) (Xtensa), [`toolchain/clang-wasm-riscv.json`](toolchain/clang-wasm-riscv.json) (RISC-V), [`toolchain/clang-wasm-wasm.json`](toolchain/clang-wasm-wasm.json) (the simulator) |
 | [`tools/makecode-import/esp/mpy_ld-1.29-clang.patch`](tools/makecode-import/esp/mpy_ld-1.29-clang.patch) | lets MicroPython 1.29's `mpy_ld.py` link clang's Xtensa objects (RISC-V needs no change) |
-| [`openblocks/packages/makerblocks-native-build/`](openblocks/packages/makerblocks-native-build/) | `@makerblocks/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line); for the ESP32-S3 and ESP32-C3, `buildCModule()` and `linkMpyV6()` (plain C, `.mpy` version 6, `xtensawin` and `rv32imc`), `scripts/make-builtins.ts` (compiler-rt's builtins with clang.wasm, instead of libgcc), `scripts/make-esp.ts` (header bundle with those builtins, and `firmware/makerblocks-esp32{s3,c3}-mp*.json`) and `scripts/build-natmod.ts` |
+| [`openblocks/packages/makerblocks-native-build/`](openblocks/packages/makerblocks-native-build/) | `@makerblocks/native-build`: `buildNativeModule()` (the `//%` glue, clang.wasm, `mpy_ld` in TypeScript) for the browser and Node; `scripts/make-firmware.ts` (firmware ELF → its function table (ABI and entry names) or, without `--table`, its externs, with qstrs and flags, as JSON in `firmware/`), `scripts/make-headers.ts` (the header bundle), `scripts/build-module.ts` (builds a module from the command line); for the ESP32-S3 and ESP32-C3, `buildCModule()` and `linkMpyV6()` (plain C, `.mpy` version 6, `xtensawin` and `rv32imc`), `scripts/make-builtins.ts` (compiler-rt's builtins with clang.wasm, instead of libgcc), `scripts/make-esp.ts` (header bundle with those builtins, and `firmware/makerblocks-esp32{s3,c3}-mp*.json`) and `scripts/build-natmod.ts`; for the simulator, `buildSimulatorModule()`, `scripts/make-simulator.ts` (header bundle and description) and `scripts/make-fixtures.ts` (the C++ of the simulator's tests) |
 
 ```sh
 WORK=~/makecode-poc                       # any folder outside the repo

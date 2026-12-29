@@ -125,7 +125,9 @@ How far this is built: "Built: circuits and the parts of the catalogue". Time st
 ## MakeCode extensions
 
 - The TypeScript is Python after the import, and runs.
-- C++ needs a second build for WebAssembly with a stand-in for CODAL. README.MakeCode.md expects about 74 of 132 to work.
+- The C++ is built for WebAssembly at the import, and runs on the simulated pins, buses and clock: README.MakeCode.md, "MakeCode C++
+  in the simulator". A block whose C++ may not work there says so and why (`lib/simulation/doubts.js`): on the block, in the import
+  report and on the tab.
 - A known I2C device answers with its registers, so any driver for it works.
 - **Which part an extension works** is asked after the import and can be changed on its card (`containers/part-choice.jsx`): the
   three closest parts that are simulated, by the chip its texts and code name, then an I2C address in its code, then the kind

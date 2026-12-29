@@ -19,6 +19,9 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/assembly.ts`           | where the parts and pieces sit: joints, poses, edits, reading a project's                               |
 | `src/shapes.ts`             | the objects of the world, by kind and size                                                              |
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |
+| `src/plain-block.ts`        | what stands in for a part nobody has made: pins, and any address on I2C                                 |
+| `src/native.ts`             | the C++ of MakeCode extensions, built to WebAssembly, on the machine's pins, buses and clock            |
+| `src/native-names.ts`       | what that C++ may call, and what is known against it before it runs (`doubtsOf`)                        |
 | `src/microbit.ts`           | what sits on a micro:bit; `python/microbit` has its modules                                             |
 | `src/pybit.ts`              | the helper chip of the Pybit car: its motors, headlights and battery                                    |
 | `src/worker.ts`             | the half that runs in a Web Worker (`serveSimulator(self)`)                                             |
@@ -28,6 +31,9 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `scripts/build-wasm.sh`     | builds `wasm/`; `npm run check:wasm` compares the committed build with its checksums                    |
 
 `npm run build`, `npm test` and `npm run lint` as in the other packages.
+
+`wasm/makerblocks-simulator.*` is what an extension's C++ is compiled with (`scripts/make-simulator.ts` of
+`@makerblocks/native-build`), and `test/fixtures/native` has C++ that is built already.
 
 `wasm/` has two builds of MicroPython: `micropython` and, for boards whose firmware draws with LVGL, `micropython-lvgl`. The licences of
 what is in them are in `wasm/LICENSES.txt`.
