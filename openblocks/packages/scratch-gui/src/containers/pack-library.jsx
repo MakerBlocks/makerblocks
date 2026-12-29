@@ -11,6 +11,7 @@ import {bundledPackRecord, fetchPacksFromUrl, registerPackInVM} from '../lib/pac
 import {deleteCachedPack, putCachedPack} from '../lib/packs/pack-store';
 import {ensureOriginConfirmed, originOf} from '../lib/packs/origins';
 import {MAKECODE_SOURCE, importMakeCodeExtension, isMakeCodeUrl} from '../lib/packs/makecode-import';
+import {byDoubt, doubtfulBlocks} from '../lib/simulation/doubts';
 import {setDeviceData} from '../reducers/device-data';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {connect} from 'react-redux';
@@ -47,13 +48,28 @@ const startedRun = request => ({
 });
 
 /**
+ * What the report of an import says about the simulation.
+ * @param {object} draft - `record` and `simulated` of an import
+ * @returns {?object} whether the C++ was built for it (`isBuilt`, else `error` and `code`), the compiler's messages
+ * and what its blocks may not do there (`doubts`); null without C++
+ */
+const simulatedReportOf = ({record, simulated}) => simulated && {
+    isBuilt: Boolean(simulated.modules),
+    error: simulated.error,
+    code: simulated.code,
+    log: simulated.log,
+    doubts: byDoubt(doubtfulBlocks(record))
+};
+
+/**
  * What the report of an import shows.
  * @param {object} imported - what `importMakeCodeExtension` resolves to
- * @returns {object} the report's props: `report`, `native`, `requests`, `rateLimit`, `dependencies`
+ * @returns {object} the report's props: `report`, `native`, `simulated`, `requests`, `rateLimit`, `dependencies`
  */
-const importResultOf = ({report, fetched, native, requests, dependencies}) => ({
+const importResultOf = ({record, report, fetched, native, simulated, requests, dependencies}) => ({
     report,
     native,
+    simulated: simulatedReportOf({record, simulated}),
     requests,
     rateLimit: fetched.rateLimit,
     dependencies: dependencies.map(dependency => ({

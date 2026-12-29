@@ -231,15 +231,16 @@ describe('importMakeCodeExtension with C++', () => {
         const {record, simulated} = await importMakeCodeExtension(url,
             {fetch, board, target: {state: 'unknown', abi: null}, buildSimulated: () => Promise.reject(failure)});
         expect(record.simulated).toBeNull();
-        expect(simulated).toEqual({modules: [], error: 'no compiler', code: 'missing'});
+        expect(simulated).toEqual({modules: null, error: 'no compiler', code: 'missing', log: ''});
         const refused = await importMakeCodeExtension(url, {
             fetch,
             board,
             target: {state: 'unknown', abi: null},
             buildSimulated: () => Promise.resolve([{module: 'pybit_infrared', error: 'does not compile', log: 'x'}])
         });
-        expect(refused.record.simulated).toBeNull();
-        expect(refused.simulated).toEqual({modules: [], error: 'pybit_infrared: does not compile'});
+        expect(refused.record.simulated).toMatchObject({abi: NATIVE_ABI, modules: []});
+        expect(refused.simulated)
+            .toEqual({modules: [], error: 'pybit_infrared: does not compile', code: null, log: 'x'});
     });
 
     test.each([

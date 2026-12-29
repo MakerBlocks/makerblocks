@@ -859,7 +859,13 @@
         "gui.packLibrary.import.close": "关闭",
         "gui.packLibrary.import.retry": "重试",
         "gui.packLibrary.import.barLabel": "导入进度",
-        "gui.packLibrary.import.buildingSimulated": "正在为模拟编译 C++（第 {index} 个，共 {count} 个）：{module}",
+        "gui.packLibrary.import.buildingSimulated": "正在为仿真编译 C++（第 {index} 个，共 {count} 个）：{module}",
+        "gui.packLibrary.makecode.simulated.built": "C++ 也已为仿真编译，目前没有发现会让积木在仿真中无法工作的问题。",
+        "gui.packLibrary.makecode.simulated.doubts": "有些积木在仿真中的表现可能与在板子上不同：",
+        "gui.packLibrary.makecode.simulated.failed": "C++ 未能为仿真编译：{error} 需要它的积木会让仿真的程序停止。",
+        "gui.packLibrary.makecode.simulated.heading": "在仿真中",
+        "gui.packLibrary.makecode.simulated.log": "编译器关于仿真的消息",
+        "gui.packLibrary.makecode.simulated.noCompiler": "C++ 未能为仿真编译：本网站没有所需的编译器。需要它的积木会让仿真的程序停止。",
         "gui.packLibrary.part.add": "添加到接线",
         "gui.packLibrary.part.address": "I2C 地址同为 {detail}，但可能是另一种芯片。那样读数就不对。",
         "gui.packLibrary.part.chip": "扩展中提到了 {detail}：它的积木应该能配合这个零件工作。",
@@ -1063,6 +1069,7 @@
         "gui.simulation.device.stickRight": "右摇杆",
         "gui.simulation.device.thermometer": "温度计",
         "gui.simulation.device.vibration": "振动电机",
+        "gui.simulation.doubts": "这个程序中运行扩展 C++ 的积木：",
         "gui.simulation.driver.asleep": "{name} 已关闭：引脚 SLP 或 STBY 必须为高电平。",
         "gui.simulation.driver.power": "{name} 没有给电机的电源。请把电池接到它的电机电源和 GND。",
         "gui.simulation.encoder.left": "将{name}向左转一格",
@@ -1109,7 +1116,7 @@
         "gui.simulation.motor.unwired": "{name} 不转：请把它的两根线接到电机驱动上。",
         "gui.simulation.motorBlocked": "卡住了：力气不够，转不动了。真正的电机会发烫。",
         "gui.simulation.motorOff": "没有电压",
-        "gui.simulation.outdatedNatives": "这些扩展的 C++ 没有为此模拟编译：{names}。重新导入后即可运行。",
+        "gui.simulation.outdatedNatives": "这些扩展的 C++ 没有为此仿真编译：{names}。重新导入后即可运行。",
         "gui.simulation.ownModel": "我的 3D 模型…",
         "gui.simulation.ownPicture": "我自己的图片…",
         "gui.simulation.paper.off": "{name} 已关闭：请把 PWR 接到 3V3，或接到程序设为高电平的引脚。",
@@ -1393,7 +1400,8 @@
         "{pin} cannot do {use}: choose another pin": "{pin} 不支持 {use}：请选择其他引脚",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "在“接线”标签页里，{pin} 接着 {parts}：请确认这个积木是给它用的",
         "Greyed out: it uses a pin of {part}, which nothing sets up.": "已变灰：它用到了未被设置的 {part} 的引脚。",
-        "needs {feature}, which the firmware type \"{type}\" does not have": "需要 {feature}，而固件“{type}”没有它"
+        "needs {feature}, which the firmware type \"{type}\" does not have": "需要 {feature}，而固件“{type}”没有它",
+        "May not work in the simulation: the extension's C++ it runs uses {names}, which the simulator does not have.": "在仿真中可能无法工作：它运行的扩展 C++ 使用了 {names}，而仿真器没有这个功能。"
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "口袋大小的电脑，有 25 个 LED、两个按钮和一排引脚，分 V1 和 V2 两个版本。",
@@ -2298,6 +2306,10 @@
         "colour sensor on I2C [ENGINE] [CHANNEL] (0-100)": "I2C [ENGINE] 上的颜色传感器 [CHANNEL]（0-100）",
         "purple": "紫色",
         "black or nothing": "黑色或没有东西",
-        "brightness": "亮度"
+        "brightness": "亮度",
+        "Does not work in the simulation: the extension's C++ it runs was not built for the simulator. To run it there, import the extension again.": "在仿真中无法工作：它运行的扩展 C++ 没有为仿真器编译。要在那里运行，请重新导入扩展。",
+        "Does not work in the simulation: the extension's C++ it runs does not compile for the simulator.": "在仿真中无法工作：它运行的扩展 C++ 无法为仿真器编译。",
+        "May behave differently in the simulation: the extension's C++ it runs uses the chip's pins directly, so its timing may be off.": "在仿真中的表现可能不同：它运行的扩展 C++ 直接使用芯片的引脚，因此时序可能有偏差。",
+        "May behave differently in the simulation: the extension's C++ it runs calls other blocks, which run there only when it is done.": "在仿真中的表现可能不同：它运行的扩展 C++ 会调用其他积木，而在仿真中它们要等它结束后才运行。"
     }
 }

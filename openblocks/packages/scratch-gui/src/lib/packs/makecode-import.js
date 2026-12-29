@@ -98,8 +98,8 @@ const nativePart = (result, files, options) => {
  * @param {object} result - the import (`report`)
  * @param {object} files - the extension's files
  * @param {object} options - `onProgress`, `buildSimulated`
- * @returns {Promise<?{modules: Array<object>, error: ?string, code: ?string}>} null without C++; the modules that were
- * built, and why the others were not
+ * @returns {Promise<?{modules: ?Array<object>, error: ?string, code: ?string, log: string}>} null without C++; the
+ * modules that were built (null when the build could not start), why the others were not, and the compiler's messages
  */
 const simulatedPart = (result, files, options) => {
     if (!result.report.nativeModules.length) return Promise.resolve(null);
@@ -109,10 +109,14 @@ const simulatedPart = (result, files, options) => {
             const failed = modules.filter(module => module.error);
             return {
                 modules: modules.filter(module => module.wasm),
-                error: failed.length ? failed.map(({module, error}) => `${module}: ${error}`).join('\n') : null
+                error: failed.length ? failed.map(({module, error}) => `${module}: ${error}`).join('\n') : null,
+                code: null,
+                log: modules.flatMap(({log, failed: refused = []}) => [log, ...refused.map(file => file.log)])
+                    .filter(Boolean)
+                    .join('\n')
             };
         })
-        .catch(err => ({modules: [], error: err.message || String(err), code: err.code || null}));
+        .catch(err => ({modules: null, error: err.message || String(err), code: err.code || null, log: ''}));
 };
 
 /**
@@ -191,7 +195,7 @@ const draftOf = async (result, fetched, options) => {
             })),
             nativeBlocks: result.report.nativeBlocks,
             unbuiltBlocks,
-            simulated: simulated && simulated.modules.length ? {
+            simulated: simulated && simulated.modules ? {
                 abi: NATIVE_ABI,
                 calls: result.report.nativeCalls,
                 modules: simulated.modules.map(({module, wasm, functions}) => ({module, wasm, functions}))

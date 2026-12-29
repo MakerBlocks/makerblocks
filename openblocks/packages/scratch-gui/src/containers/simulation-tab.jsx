@@ -28,6 +28,7 @@ import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {translateText} from '../lib/makerblocks-l10n';
 import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
 import CameraEyes from '../lib/simulation/camera-eyes';
+import {byDoubt, doubtfulBlocksOf, NOT_BUILT} from '../lib/simulation/doubts';
 import {decodePictures} from '../lib/simulation/pictures';
 import simulationFiles from '../lib/simulation/simulation-files';
 import projectSoundFiles from '../lib/simulation/project-sounds';
@@ -85,6 +86,14 @@ const SimulationTab = props => {
             addressOf: part => (catalogue[part.part] ? i2cAddress(catalogue[part.part], part.config) : null)
         }, settings);
     }, [manifest, vm, wiring]);
+    // `code` is made of the blocks: other blocks, other doubts
+    const doubts = useMemo(() => {
+        if (!code) return NONE;
+        const used = new Set(vm.runtime.capabilities.usedOpcodes());
+        return byDoubt(doubtfulBlocksOf(vm).filter(({type}) => used.has(type)))
+            .filter(({sentence}) => sentence !== NOT_BUILT)
+            .map(({sentence, names}) => ({sentence: translateText(sentence, intl.locale), names}));
+    }, [code, intl.locale, vm]);
     const {models} = assembly;
     const things = useMemo(() => {
         if (!wiring) return {boxes: {}, plugs: NONE, wired: NONE, moduleOf: null, nameOf: null};
@@ -166,6 +175,7 @@ const SimulationTab = props => {
             boardName={manifest ? manifest.name : null}
             camera={camera}
             circuit={circuit}
+            doubts={doubts}
             eyes={eyes}
             isIn3d={isIn3d}
             isOlderVersion={variant === 'v1'}

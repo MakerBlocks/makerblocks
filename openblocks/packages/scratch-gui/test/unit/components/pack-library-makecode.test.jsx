@@ -3,6 +3,7 @@ import {fireEvent} from '@testing-library/react';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import AddPackModal from '../../../src/components/pack-library/add-pack-modal.jsx';
+import MakeCodeReport from '../../../src/components/pack-library/makecode-report.jsx';
 import PackLibraryItem from '../../../src/components/pack-library/pack-library-item.jsx';
 
 const report = {
@@ -170,6 +171,24 @@ describe('the C++ part of the report', () => {
         const log = section.querySelector('details[data-native-log="infrared"]');
         expect(log.querySelector('summary').textContent).toBe('The compiler\'s messages for infrared');
         expect(log.querySelector('pre').textContent).toContain('expected \';\'\n1 error');
+    });
+
+    test('the simulation: nothing against it, blocks with a doubt, or why the C++ was not built for it', () => {
+        const said = simulated => {
+            const {container, unmount} = renderWithIntl(<MakeCodeReport
+                report={report}
+                simulated={{error: null, code: null, log: '', doubts: [], ...simulated}}
+            />);
+            const {textContent} = container.querySelector('[data-section="simulated"]');
+            unmount();
+            return textContent;
+        };
+        expect(said({isBuilt: true})).toContain('nothing is known that keeps its blocks from working');
+        const doubted = said({isBuilt: true, doubts: [{names: ['spawn', 'shut'], sentence: 'May not work.'}], log: 'error: x'});
+        expect(doubted).toContain('spawn, shut – May not work.');
+        expect(doubted).toContain('error: x');
+        expect(said({isBuilt: false, code: 'missing', error: 'x'})).toContain('this site does not have the compiler');
+        expect(said({isBuilt: false, error: 'offline.'})).toContain('not built for the Simulation tab: offline.');
     });
 
     test('a failed build: no compiler on the site, or the reason', () => {

@@ -32,6 +32,7 @@ const show = props => {
         boardName="DevKit"
         camera="off"
         circuit={buildCircuit('esp32-s3-devkitc-1', null)}
+        doubts={[]}
         eyes={{hasFile: () => false, paint: () => Promise.resolve(false), watch: () => () => {}}}
         isIn3d={false}
         microphone="off"
@@ -120,7 +121,11 @@ describe('the Simulation tab', () => {
         expect(stopped.handlers.onRun).toHaveBeenCalledTimes(1);
         expect(stopped.container.textContent).toContain('set the program mode to Upload');
         expect(stopped.container.textContent).toContain('radio');
+        expect(stopped.queryByTestId('simulation-doubts')).toBeNull();
         stopped.unmount();
+        const doubtful = show({doubts: [{names: ['spawn', 'shut'], sentence: 'May not work.'}]});
+        expect(doubtful.getByTestId('simulation-doubts').textContent).toContain('spawn, shut – May not work.');
+        doubtful.unmount();
         const running = show({view: Object.assign({}, view, {status: 'running', floating: [5]})});
         expect(running.container.textContent).toContain('IO5');
         fireEvent.click(running.getByTestId('simulation-pause'));

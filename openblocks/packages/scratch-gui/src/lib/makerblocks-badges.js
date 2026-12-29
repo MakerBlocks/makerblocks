@@ -7,8 +7,10 @@
  * from the workspace's create events, so a block never shows a stale badge.
  */
 import {BADGE_FIELD, BADGE_TEXT, badgeDataUrl, describeState, worstState} from '@makerblocks/boards';
+import {setBlockNote} from './makerblocks-block-notes';
 import {installPinPlan, pinPlanIssues, pinPlanWarnings} from './makerblocks-pin-plan';
 import {installOtaAdvice} from './ota-advice';
+import {doubtfulBlocksOf} from './simulation/doubts';
 import '../css/makerblocks-badges.raw.css';
 
 const CATEGORY_BADGE_CLASS = 'makerblocks-category-badge';
@@ -53,20 +55,35 @@ const stateOf = (report, opcode) => {
 };
 
 /**
- * Set a block's badge from the report (a no-op for blocks without a badge field).
+ * What the blocks that may not work in the simulation are told.
+ * @param {object} vm - the VM
+ * @returns {object} block type -> the note, in the app's language
+ */
+const simulationNotes = vm => {
+    const say = vm.runtime.sayText || (text => text);
+    return Object.fromEntries(doubtfulBlocksOf(vm).map(({type, sentences}) =>
+        [type, sentences.map(sentence => `⚠ ${say(sentence)}`).join('\n')]));
+};
+
+/**
+ * Set a block's badge from the report (a no-op for blocks without a badge field), and its note about the simulation.
  * @param {object} block - a Blockly block
  * @param {?object} report - the last report
+ * @param {object} [notes] - `simulationNotes`
  * @returns {boolean} whether the block had a badge
  */
-const updateBlockBadge = (block, report) => {
+const updateBlockBadge = (block, report, notes = {}) => {
+    const note = notes[block.type] || null;
+    setBlockNote(block, 'simulation', note);
     const field = block.getField && block.getField(BADGE_FIELD);
     if (!field) return false;
     // A block the pin plan flags (a pin owned by another engine, an engine nobody enabled) cannot run either; one
-    // that uses a pin the board has a note on can, with care (⚠, the note in its tooltip).
+    // that uses a pin the board has a note on, or that the simulation may not run, can, with care (⚠, the note in its
+    // tooltip).
     const reported = stateOf(report, block.type) || 'unknown';
     let state = reported;
     if (pinPlanIssues(block.id).length) state = 'missing';
-    else if (pinPlanWarnings(block.id).length && reported !== 'missing') state = 'warning';
+    else if ((note || pinPlanWarnings(block.id).length) && reported !== 'missing') state = 'warning';
     const src = badgeDataUrl(state);
     if (field.getValue() !== src) field.setValue(src);
     return true;
@@ -76,13 +93,14 @@ const updateBlockBadge = (block, report) => {
  * Update the badges of every block of a workspace.
  * @param {object} workspace - a Blockly workspace (main or flyout)
  * @param {?object} report - the last report
+ * @param {object} [notes] - `simulationNotes`
  * @returns {number} how many blocks carry a badge
  */
-const updateWorkspaceBadges = (workspace, report) => {
+const updateWorkspaceBadges = (workspace, report, notes) => {
     if (!workspace || typeof workspace.getAllBlocks !== 'function') return 0;
     let count = 0;
     workspace.getAllBlocks(false).forEach(block => {
-        if (updateBlockBadge(block, report)) count++;
+        if (updateBlockBadge(block, report, notes)) count++;
     });
     return count;
 };
@@ -221,16 +239,18 @@ const installCapabilityBadges = (ScratchBlocks, workspace, vm) => {
         const flyout = typeof workspace.getFlyout === 'function' ? workspace.getFlyout() : null;
         return flyout && typeof flyout.getWorkspace === 'function' ? flyout.getWorkspace() : null;
     };
+    let notes = simulationNotes(vm);
     const refreshAll = () => {
-        updateWorkspaceBadges(workspace, report());
-        updateWorkspaceBadges(flyoutWorkspace(), report());
+        notes = simulationNotes(vm);
+        updateWorkspaceBadges(workspace, report(), notes);
+        updateWorkspaceBadges(flyoutWorkspace(), report(), notes);
         decorateToolbox(workspace, report(), vm.runtime.sayText);
     };
     const onCreate = ws => event => {
         if (event.type !== ScratchBlocks.Events.BLOCK_CREATE) return;
         (event.ids || [event.blockId]).forEach(id => {
             const block = ws.getBlockById(id);
-            if (block) updateBlockBadge(block, report());
+            if (block) updateBlockBadge(block, report(), notes);
         });
     };
     const mainListener = onCreate(workspace);
@@ -263,7 +283,7 @@ const installCapabilityBadges = (ScratchBlocks, workspace, vm) => {
     vm.on('PERIPHERAL_DISCONNECTED', onReport);
     // The pin plan follows every workspace change and re-badges the blocks it flags.
     const detachPinPlan = installPinPlan(ScratchBlocks, workspace, vm,
-        () => updateWorkspaceBadges(workspace, report()));
+        () => updateWorkspaceBadges(workspace, report(), notes));
     const detachOtaAdvice = installOtaAdvice(ScratchBlocks, workspace, vm);
     let observer = null;
     const toolbox = typeof workspace.getToolbox === 'function' ? workspace.getToolbox() : null;

@@ -514,6 +514,7 @@ const MakeCodeImportWindow = props => {
                                 rateLimit={result.rateLimit}
                                 report={result.report}
                                 requests={result.requests}
+                                simulated={result.simulated}
                             />
                         </FoldOut>
                     ) : null}
@@ -544,7 +545,8 @@ MakeCodeImportWindow.propTypes = {
         native: MakeCodeReport.propTypes.native,
         rateLimit: PropTypes.shape({limit: PropTypes.number, remaining: PropTypes.number}),
         report: MakeCodeReport.propTypes.report,
-        requests: PropTypes.number
+        requests: PropTypes.number,
+        simulated: MakeCodeReport.propTypes.simulated
     }),
     /** The stage under way (IMPORT_STAGES), or the one that failed. */
     stage: PropTypes.number

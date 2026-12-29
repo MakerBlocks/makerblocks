@@ -404,9 +404,15 @@ Goals.propTypes = {
     nameOf: PropTypes.func.isRequired
 };
 
+/** What blocks of the program may not do in the simulator. */
+const DOUBTS = PropTypes.arrayOf(PropTypes.shape({
+    names: PropTypes.arrayOf(PropTypes.string),
+    sentence: PropTypes.string
+}));
+
 /** What the simulation leaves out, and what is wrong with the circuit. */
 const Notes = ({
-    board, floating, isOlderVersion, isRealtimeMode, missing, notSimulated, outdated, problems
+    board, doubts, floating, isOlderVersion, isRealtimeMode, missing, notSimulated, outdated, problems
 }) => (
     <>
         {problems.length ? (
@@ -463,6 +469,23 @@ const Notes = ({
                 />
             </p>
         ) : null}
+        {doubts.length ? (
+            <div
+                className={styles.note}
+                data-testid="simulation-doubts"
+            >
+                <FormattedMessage
+                    defaultMessage="Blocks of this program that run C++ of an extension:"
+                    description="Heading on the Simulation tab above blocks and what they may not do in the simulator"
+                    id="gui.simulation.doubts"
+                />
+                <ul>
+                    {doubts.map(({sentence, names}) => (
+                        <li key={sentence}><b>{names.join(', ')}</b>{` – ${sentence}`}</li>
+                    ))}
+                </ul>
+            </div>
+        ) : null}
         {outdated.length ? (
             <p className={styles.note}>
                 <FormattedMessage
@@ -487,6 +510,7 @@ const Notes = ({
 );
 Notes.propTypes = {
     board: PropTypes.string.isRequired,
+    doubts: DOUBTS.isRequired,
     floating: PropTypes.arrayOf(PropTypes.number).isRequired,
     isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
@@ -621,9 +645,9 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, camera, circuit, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now, outdated,
-        onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo,
-        problems, sound, speed, supported, view, world} = props;
+    const {boardName, camera, circuit, doubts, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone,
+        missing, now, outdated, onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onPause, onRedo, onRun,
+        onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -901,6 +925,7 @@ const SimulationTab = props => {
                 ) : null}
                 <Notes
                     board={circuit.board}
+                    doubts={doubts}
                     floating={view.floating}
                     isOlderVersion={isOlderVersion}
                     isRealtimeMode={isRealtimeMode}
@@ -931,6 +956,7 @@ SimulationTab.propTypes = {
     boardName: PropTypes.string,
     /** The computer's own camera (`useCamera`) */
     camera: PropTypes.string.isRequired,
+    doubts: DOUBTS.isRequired,
     /** The simulated hardware (`buildCircuit`), or null for a board the simulator does not know */
     circuit: PropTypes.shape({
         board: PropTypes.string,

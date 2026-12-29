@@ -54,6 +54,26 @@ describe('block badges', () => {
         expect(badgeStateOf(unknownField.getValue())).toBe('unknown');
         expect(updateBlockBadge({type: 'x', getField: () => null}, report)).toBe(false);
     });
+    test('a block that may not work in the simulation gets a warning and says why; one that cannot run keeps its ✗', () => {
+        const notes = {makerblocks_pin_setDigitalOutput: '⚠ not in the simulation', makerblocks_sensors_nope: '⚠ nor this'}; // eslint-disable-line camelcase
+        const told = type => {
+            const {block, field} = fakeBlock(type);
+            Object.assign(block, {
+                tooltip: 'its own',
+                setTooltip (text) {
+                    this.tooltip = text;
+                }
+            });
+            updateBlockBadge(block, report, notes);
+            const state = badgeStateOf(field.getValue());
+            const tooltip = block.tooltip();
+            updateBlockBadge(block, report);
+            return [state, tooltip, badgeStateOf(field.getValue()), block.tooltip];
+        };
+        expect(told('makerblocks_pin_setDigitalOutput'))
+            .toEqual(['warning', 'its own\n\n⚠ not in the simulation', 'ok', 'its own']);
+        expect(told('makerblocks_sensors_nope')).toEqual(['missing', 'its own\n\n⚠ nor this', 'missing', 'its own']);
+    });
     test('updateWorkspaceBadges counts the badged blocks', () => {
         const blocks = [fakeBlock('makerblocks_pin_setDigitalOutput'), fakeBlock('makerblocks_sensors_temperature')];
         const workspace = {getAllBlocks: () => blocks.map(b => b.block).concat({type: 'control_if', getField: () => null})};

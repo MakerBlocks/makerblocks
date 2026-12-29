@@ -860,6 +860,12 @@
         "gui.packLibrary.import.retry": "Intentar de nuevo",
         "gui.packLibrary.import.barLabel": "Progreso de la importación",
         "gui.packLibrary.import.buildingSimulated": "Compilando el C++ para la simulación ({index} de {count}): {module}",
+        "gui.packLibrary.makecode.simulated.built": "El C++ también se compiló para la simulación, y no se conoce nada que impida que sus bloques funcionen allí.",
+        "gui.packLibrary.makecode.simulated.doubts": "Puede que algunos bloques no hagan en la simulación lo que hacen en la placa:",
+        "gui.packLibrary.makecode.simulated.failed": "El C++ no se compiló para la simulación: {error} Los bloques que lo necesitan detienen un programa simulado.",
+        "gui.packLibrary.makecode.simulated.heading": "En la simulación",
+        "gui.packLibrary.makecode.simulated.log": "Los mensajes del compilador para la simulación",
+        "gui.packLibrary.makecode.simulated.noCompiler": "El C++ no se compiló para la simulación: este sitio no tiene el compilador necesario. Los bloques que lo necesitan detienen un programa simulado.",
         "gui.packLibrary.part.add": "Añadir al cableado",
         "gui.packLibrary.part.address": "Tiene la misma dirección I2C, {detail}, pero puede ser otro chip. En ese caso sus lecturas son incorrectas.",
         "gui.packLibrary.part.chip": "La extensión menciona {detail}: sus bloques deberían funcionar con este componente.",
@@ -1063,6 +1069,7 @@
         "gui.simulation.device.stickRight": "Joystick derecho",
         "gui.simulation.device.thermometer": "Termómetro",
         "gui.simulation.device.vibration": "Motor de vibración",
+        "gui.simulation.doubts": "Bloques de este programa que ejecutan C++ de una extensión:",
         "gui.simulation.driver.asleep": "{name} está apagado: su pin SLP o STBY debe estar en alto.",
         "gui.simulation.driver.power": "{name} no tiene corriente para sus motores. Conecta una batería a la alimentación de motores y a GND.",
         "gui.simulation.encoder.left": "Girar {name} un clic a la izquierda",
@@ -1393,7 +1400,8 @@
         "{pin} cannot do {use}: choose another pin": "{pin} no admite {use}: elige otro pin",
         "{pin} is wired to {parts} on the Wiring tab: check this block is meant for it": "{pin} está cableado a {parts} en la pestaña Cableado: comprueba que este bloque es para eso",
         "Greyed out: it uses a pin of {part}, which nothing sets up.": "Atenuado: usa un pin de {part}, que no está configurado.",
-        "needs {feature}, which the firmware type \"{type}\" does not have": "necesita {feature}, que el firmware «{type}» no tiene"
+        "needs {feature}, which the firmware type \"{type}\" does not have": "necesita {feature}, que el firmware «{type}» no tiene",
+        "May not work in the simulation: the extension's C++ it runs uses {names}, which the simulator does not have.": "Puede que no funcione en la simulación: el C++ de la extensión que ejecuta usa {names}, y el simulador no lo tiene."
     },
     "texts": {
         "The pocket-sized computer with 25 LEDs, two buttons and a row of pins, in its V1 and V2 versions.": "El ordenador de bolsillo con 25 LED, dos botones y una fila de pines, en sus versiones V1 y V2.",
@@ -2298,6 +2306,10 @@
         "colour sensor on I2C [ENGINE] [CHANNEL] (0-100)": "[CHANNEL] (0-100) del sensor de color en I2C [ENGINE]",
         "purple": "morado",
         "black or nothing": "negro o nada",
-        "brightness": "brillo"
+        "brightness": "brillo",
+        "Does not work in the simulation: the extension's C++ it runs was not built for the simulator. To run it there, import the extension again.": "No funciona en la simulación: el C++ de la extensión que ejecuta no se compiló para el simulador. Para que funcione allí, vuelve a importar la extensión.",
+        "Does not work in the simulation: the extension's C++ it runs does not compile for the simulator.": "No funciona en la simulación: el C++ de la extensión que ejecuta no se puede compilar para el simulador.",
+        "May behave differently in the simulation: the extension's C++ it runs uses the chip's pins directly, so its timing may be off.": "Puede comportarse de otra forma en la simulación: el C++ de la extensión que ejecuta usa directamente los pines del chip, así que los tiempos pueden variar.",
+        "May behave differently in the simulation: the extension's C++ it runs calls other blocks, which run there only when it is done.": "Puede comportarse de otra forma en la simulación: el C++ de la extensión que ejecuta llama a otros bloques, que allí solo se ejecutan cuando ha terminado."
     }
 }

@@ -164,8 +164,11 @@ const addDraft = async page => {
 };
 
 const nativeSection = page => page.locator('#makecodeReport [data-section="native"]');
-// The toolchain files the import asked this site for, by name.
-const toolchainAsked = page => page.evaluate(() => window.__toolchainAsked.map(url => url.split('/').pop()));
+const simulatedSection = page => page.locator('#makecodeReport [data-section="simulated"]');
+// The toolchain files the import asked this site for, by name; without the simulator's, which every board's import asks for.
+const toolchainAsked = page => page.evaluate(() => window.__toolchainAsked
+    .filter(url => !/makerblocks-simulator\.|clang-wasm-wasm/.test(url))
+    .map(url => url.split('/').pop()));
 
 /**
  * What the capability check says of the imported blocks on the selected board.
@@ -221,6 +224,7 @@ test.describe('MakeCode import', () => {
         await expect(nativeSection(page)).toHaveAttribute('data-native-state', 'unknown');
         await expect(nativeSection(page)).toContainText('pybit_infrared');
         await expect(nativeSection(page)).toContainText(HAT);
+        await expect(simulatedSection(page)).toContainText('this site does not have the compiler');
         expect(await toolchainAsked(page)).toEqual([]);
         // only the files pxt.json lists, from raw.githubusercontent.com (README.md is not needed)
         expect(github.every(url => url.startsWith('https://raw.githubusercontent.com/siyeenove/pxt_pybit/HEAD/')))
