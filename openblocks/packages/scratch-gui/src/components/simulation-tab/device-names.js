@@ -98,6 +98,11 @@ const messages = defineMessages({
         defaultMessage: 'Microphone',
         description: 'The microphone built into a simulated board'
     },
+    'card': {
+        id: 'gui.simulation.device.card',
+        defaultMessage: 'SD card',
+        description: 'The slot for a memory card on a simulated board'
+    },
     'buzzer': {
         id: 'gui.simulation.device.buzzer',
         defaultMessage: 'Buzzer',
@@ -203,9 +208,9 @@ const nameOf = (intl, id, name) => {
 
 /** What has nothing to press or to see where it sits, or more to say than what is seen there. */
 const UNSEEN = [
-    'accelerometer', 'amplifier', 'battery', 'chip-thermometer', 'clock-chip', 'compass', 'infrared-receiver',
-    'level-microphone', 'light-sensor', 'line-sensor', 'microbit-motion', 'microphone', 'pybit-chip', 'radio', 'servo',
-    'sonar', 'sounder', 'vibration'
+    'accelerometer', 'amplifier', 'battery', 'card-slot', 'chip-thermometer', 'clock-chip', 'compass',
+    'infrared-receiver', 'level-microphone', 'light-sensor', 'line-sensor', 'microbit-motion', 'microphone',
+    'pybit-chip', 'radio', 'servo', 'sonar', 'sounder', 'vibration'
 ];
 
 const LIGHTS = ['apa102', 'led', 'pixels'];

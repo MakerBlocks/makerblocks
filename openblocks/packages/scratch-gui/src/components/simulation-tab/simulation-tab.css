@@ -622,3 +622,71 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     stroke: $motion-primary;
     stroke-width: 0.8;
 }
+
+.camera-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+}
+.camera-picture {
+    position: relative;
+    overflow: hidden;
+    line-height: 0;
+    background: #000;
+    border-radius: 4px;
+    touch-action: none;
+}
+.seen-frame {
+    position: absolute;
+    padding: 0;
+    overflow: visible;
+    border: 2px solid #ffd23f;
+    border-radius: 3px;
+    background: transparent;
+    cursor: move;
+    line-height: 1.2;
+}
+.seen-frame span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0 0.2rem;
+    font-size: 0.65rem;
+    color: #1f2330;
+    background: #ffd23f;
+}
+.seen-frame[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px $ui-white;
+}
+.seen-hand {
+    border-color: #5fd4ff;
+}
+.seen-hand span {
+    background: #5fd4ff;
+}
+.camera-marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+.camera-marks label {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.camera-marks input[type="range"] {
+    width: 5rem;
+}
+.camera-help {
+    margin: 0;
+    font-size: 0.7rem;
+    text-align: left;
+}
+.card-switch {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}

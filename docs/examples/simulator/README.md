@@ -13,6 +13,9 @@ with File > Load from your computer, go to the Simulation tab and click Run.
   card: a menu chooses what it hears (also your own microphone, on a page with https or on localhost), and a button claps.
 - **walk-the-dog.sb3** (SpotPear's S3 AI Dog): the dog walks on its four legs and pushes a ball into a goal, with a face on its screen.
   Try other speeds, let it turn, or put the ball somewhere else in Build.
+- **watch-the-ball.sb3** (Waveshare's ESP32-P4-WIFI6-DEV-KIT, its 7" display, a Raspberry Pi camera): a ball rolls down a ramp, and the
+  display shows what the camera sees of it. Click Camera under the 3D view for its card: a menu chooses what it sees (the 3D world, a
+  picture, a video, or your own camera, on a page with https or on localhost).
 
 `node scripts/make-simulator-examples.js` in `openblocks/packages/scratch-gui` makes them with the editor's own build
 (`BUILD_TYPE=dev npx webpack` first); `test/playwright/simulation-example.spec.js` opens and runs them.

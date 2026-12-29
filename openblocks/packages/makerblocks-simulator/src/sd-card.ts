@@ -171,3 +171,48 @@ export function makeSdCard(spec: DeviceSpec, wires: Wires): Device {
     },
   }
 }
+
+/**
+ * A slot for a microSD card that the board's own card driver reads (python/machine.py, `SDCard`), with the same card in it.
+ * @param spec - its connections: with a pin OFF the card has no supply while that is high
+ * @param wires - the pins
+ * @returns the device; `isIn` in its state is whether a card is in the slot, `blocks` counts what was written
+ */
+export function makeCardSlot(spec: DeviceSpec, wires: Wires): Device {
+  const memory = formatted()
+  let state: DeviceState = { isIn: true, blocks: 0 }
+  const isThere = () => state.isIn === true && (!spec.pins.OFF || (wires.at('OFF') ?? 0) < 1.65)
+  const isInside = (first: number, count: number) => first >= 0 && first + count <= BLOCKS
+  return {
+    get state() {
+      return state
+    },
+    set: ({ isIn }) => {
+      if (typeof isIn === 'boolean' && isIn !== state.isIn) state = { ...state, isIn }
+    },
+    answers: {
+      'card.blocks': () => (isThere() ? BLOCKS : null),
+      /**
+       * @param first - the first block
+       * @param count - how many
+       * @param address - where they go in the interpreter's memory
+       * @returns whether they were read
+       */
+      'card.read': (first, count, address) => {
+        if (!isThere() || !isInside(Number(first), Number(count))) return false
+        const bytes = wires.memory()
+        for (let i = 0; i < Number(count); i++)
+          bytes.set(memory.get(Number(first) + i) ?? new Uint8Array(BLOCK), Number(address) + i * BLOCK)
+        return true
+      },
+      'card.write': (first, count, address) => {
+        if (!isThere() || !isInside(Number(first), Number(count))) return false
+        const from = Number(address)
+        for (let i = 0; i < Number(count); i++)
+          memory.set(Number(first) + i, wires.memory().slice(from + i * BLOCK, from + (i + 1) * BLOCK))
+        state = { ...state, blocks: Number(state.blocks) + Number(count) }
+        return true
+      },
+    },
+  }
+}

@@ -1,0 +1,7 @@
+# The touch panel over a 10.1" screen of 800x1280 pixels, a GT9271: only where it feels a finger, its glass is part of what it is built into.
+module: 1
+size: [135.96, 0.1, 217.18]
+shape: []
+spots:
+  touch: { kind: touch, at: [0, 0.05, 0], size: [135.96, 217.18] }
+behaviour: { is: touch, chip: gt9271, width: 800, height: 1280 }

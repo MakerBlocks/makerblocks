@@ -1,7 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: what the Simulation tab says about single parts of the circuit (docs/design-simulation.md):
  * why a screen stays dark, a loudspeaker is not heard or a microphone hears nothing, and that the computer's own
- * microphone is on.
+ * microphone or camera is on.
  */
 import PropTypes from 'prop-types';
 import React from 'react';
@@ -127,6 +127,64 @@ const liveMessages = defineMessages({
     }
 });
 
+const liveCameraMessages = defineMessages({
+    asking: {
+        id: 'gui.simulation.liveCamera.asking',
+        defaultMessage: 'Allow the browser to use your camera. The program waits for it.',
+        description: 'Note on the Simulation tab while the browser asks for the camera of the computer'
+    },
+    on: {
+        id: 'gui.simulation.liveCamera.on',
+        defaultMessage: 'Your camera is on. The pictures stay in this browser and are not saved. Stop switches it off.',
+        description: 'Note on the Simulation tab while a simulated camera sees what the camera of the computer sees. ' +
+            'Stop: the button that ends the program'
+    },
+    refused: {
+        id: 'gui.simulation.liveCamera.refused',
+        defaultMessage: 'The browser does not allow the camera. You can change that beside the address bar.',
+        description: 'Note on the Simulation tab after the person or the browser refused the camera'
+    },
+    missing: {
+        id: 'gui.simulation.liveCamera.missing',
+        defaultMessage: 'There is no camera, or another program uses it.',
+        description: 'Note on the Simulation tab when the camera of the computer cannot be opened'
+    },
+    insecure: {
+        id: 'gui.simulation.liveCamera.insecure',
+        defaultMessage: 'Your camera works on a page with https or on localhost only.',
+        description: 'Note on the Simulation tab on a page where browsers give no camera'
+    }
+});
+
+const socketMessages = defineMessages({
+    display: {
+        id: 'gui.simulation.socket.display',
+        defaultMessage: 'The program needs a display. Add one on the Wiring tab: its cable goes into DISPLAY, and it ' +
+            'needs 5V and GND.',
+        description: 'Note on the Simulation tab after a program failed because the board has no display; DISPLAY, ' +
+            '5V and GND are printed on the board'
+    },
+    camera: {
+        id: 'gui.simulation.socket.camera',
+        defaultMessage: 'The program needs a camera. Add one on the Wiring tab: its cable goes into CAMERA.',
+        description: 'Note on the Simulation tab after a program failed because the board has no camera; CAMERA is ' +
+            'printed on the board'
+    }
+});
+
+const blindMessages = defineMessages({
+    unwired: {
+        id: 'gui.simulation.blind.unwired',
+        defaultMessage: '{name} sees nothing: its cable goes into the socket CAMERA of a board.',
+        description: 'Note on the Simulation tab about a camera that is not connected; CAMERA is printed on the board'
+    },
+    late: {
+        id: 'gui.simulation.blind.late',
+        defaultMessage: 'A picture for {name} did not come in time, so the program got a black one.',
+        description: 'Note on the Simulation tab about a simulated camera'
+    }
+});
+
 const deviceMessages = defineMessages({
     sensorPower: {
         id: 'gui.simulation.sensor.power',
@@ -245,9 +303,17 @@ const lateReason = (state, status) => {
     return state.why === 'idle' && status !== 'ended' ? null : state.why;
 };
 
-const CircuitNotes = ({circuit, microphone, speed, view}) => {
+/** What a program without a display or a camera fails with (dsi_panel.py and the camera driver of the firmware). */
+const SOCKETS = [
+    [/no .*(?:display|panel) on the DISPLAY connector/, socketMessages.display],
+    [/no camera on the CAMERA connector/, socketMessages.camera]
+];
+
+const CircuitNotes = ({camera, circuit, microphone, speed, view}) => {
     const intl = useIntl();
-    const notes = [];
+    const notes = SOCKETS.filter(([failure]) => failure.test(view.error))
+        .map(([, message]) => intl.formatMessage(message));
+    if (camera !== 'off') notes.push(intl.formatMessage(liveCameraMessages[camera]));
     if (microphone !== 'off') notes.push(intl.formatMessage(liveMessages[microphone]));
     if (microphone === 'on' && speed !== 1) {
         notes.push(intl.formatMessage(liveMessages.speed, {speed: `${intl.formatNumber(1)}×`}));
@@ -265,6 +331,9 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
             notes.push(intl.formatMessage(reason, {
                 name, volts: intl.formatNumber(settings.needs || 0), baud: String(settings.baud)
             }));
+        }
+        if (is === 'camera' && state && state.why && view.status !== 'stopped') {
+            notes.push(intl.formatMessage(blindMessages[state.why], {name}));
         }
         if (is === 'microphone') {
             // the board's own microphone is there whether the program needs it or not
@@ -300,6 +369,8 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
     ));
 };
 CircuitNotes.propTypes = {
+    /** The computer's own camera (`useCamera`) */
+    camera: PropTypes.string.isRequired,
     circuit: PropTypes.shape({devices: PropTypes.arrayOf(PropTypes.object)}).isRequired,
     /** The computer's own microphone (`useMicrophone`) */
     microphone: PropTypes.string.isRequired,

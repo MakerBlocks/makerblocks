@@ -917,7 +917,7 @@ export function assertPart(input: unknown, what = 'part'): PartDefinition {
 }
 
 const RULES_KEYS = ['rules', 'id', 'matrix', 'signals', 'checks', 'tags']
-const SIGNAL_KEYS = ['joins', 'shared', 'needs', 'hint']
+const SIGNAL_KEYS = ['joins', 'shared', 'connector', 'needs', 'hint']
 const TAG_KEYS = ['level', 'code', 'message']
 const MATRIX_KEYS = ['a', 'b', 'level', 'code', 'message']
 
@@ -970,6 +970,8 @@ export function validateRules(input: unknown): ValidationResult<RuleSet> {
     if (joins) rule.joins = joins
     const shared = c.boolean(`${path}.shared`, s.shared, false)
     if (shared !== null) rule.shared = shared
+    const connector = c.boolean(`${path}.connector`, s.connector, false)
+    if (connector !== null) rule.connector = connector
     const needs = c.string(`${path}.needs`, s.needs, false, NAME, 'expected a capability such as "pwm"')
     if (needs !== null) rule.needs = needs
     const hint = c.string(`${path}.hint`, s.hint, false)

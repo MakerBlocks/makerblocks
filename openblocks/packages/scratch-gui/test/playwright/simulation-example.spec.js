@@ -154,3 +154,34 @@ test('drive the Pybit: the car follows the line, and stops where something is in
     await expect(page.getByTestId('simulation-console')).toHaveText('');
     expect(errors).toEqual([]);
 });
+
+test('watch the ball: the display of the ESP32-P4 shows how the camera sees it roll', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'watch-the-ball.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('camera_picture(1, 360, 640)', {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    // where the red of the ball is on the display, 0 to 1 from the left, or null
+    const ball = () => card(page, 'display-1').getByTestId('simulated-screen')
+        .evaluate(canvas => {
+            const {width, height} = canvas;
+            const {data} = canvas.getContext('2d').getImageData(0, 0, width, height);
+            let count = 0;
+            let sum = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] < 120 || data[i] < 2 * data[i + 1] || data[i] < 2 * data[i + 2]) continue;
+                count++;
+                sum += (i / 4) % width;
+            }
+            return count > 50 ? sum / count / width : null;
+        });
+    // down the ramp to the right, until the block stops it
+    await expect.poll(ball, {timeout: 60000, intervals: [100]}).toBeGreaterThan(0.6);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});

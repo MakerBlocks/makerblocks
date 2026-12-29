@@ -84,7 +84,7 @@ groups:
     parts: [dc-motor, vibration-motor, solenoid, 28byj-48, l293d, l298n, tb6612, drv8833]
   - id: displays
     name: Displays
-    description: Small screens to draw on, number displays and LED matrices.
+    description: Screens to draw on, number displays and LED matrices.
     parts:
       [
         ssd1306,
@@ -95,7 +95,13 @@ groups:
         ht16k33,
         waveshare-epaper-driver-hat,
         waveshare-epaper-driver-hat-rev2-2,
+        waveshare-7-dsi-touch-a,
+        waveshare-10-1-dsi-touch-a,
       ]
+  - id: cameras
+    name: Cameras
+    description: Pictures for the camera and vision blocks.
+    parts: [raspberry-pi-camera]
   - id: more-modules
     name: More modules
     description: Remote control, soil, current, a knob and a keypad.
@@ -122,7 +128,8 @@ groups:
     description: 'The 74 and 4000 series: more outputs and inputs, gates and counters.'
     parts: [74hc595, 74hc165, 74hc4051, cd74hc4067, 74hc138, quad-gate, 74hc02, hex-inverter, 74ahct125, cd4017]
 # The catalogue in other languages. Machine-drafted on 2026-12-14 (the robots group on 2026-12-17, the sensor-kit and
-# switch-and-serial groups on 2026-12-19, the displays group and the sensors' longer description on 2026-12-19, the groups from components on 2026-12-20) and not yet read by a native
+# switch-and-serial groups on 2026-12-19, the displays group and the sensors' longer description on 2026-12-19, the groups from components on
+# 2026-12-20, the cameras group on 2026-12-29) and not yet read by a native
 # speaker.
 i18n:
   de:
@@ -135,9 +142,12 @@ i18n:
       sensors:
         name: 'Sensoren'
         description: 'Temperatur, Druck, Luftfeuchtigkeit, Entfernung und Farbe.'
+      cameras:
+        name: 'Kameras'
+        description: 'Bilder für die Kamera- und Bilderkennungsblöcke.'
       displays:
         name: 'Anzeigen'
-        description: 'Kleine Bildschirme zum Zeichnen, Zahlenanzeigen und LED-Matrizen.'
+        description: 'Bildschirme zum Zeichnen, Zahlenanzeigen und LED-Matrizen.'
       modules:
         name: 'Fertige Module'
         description: 'Bauteile, bei denen die Widerstände schon eingebaut sind.'
@@ -190,9 +200,12 @@ i18n:
       sensors:
         name: 'Sensores'
         description: 'Temperatura, presión, humedad, distancia y color.'
+      cameras:
+        name: 'Cámaras'
+        description: 'Imágenes para los bloques de cámara y de visión.'
       displays:
         name: 'Pantallas'
-        description: 'Pantallas pequeñas para dibujar, displays de números y matrices de LED.'
+        description: 'Pantallas para dibujar, displays de números y matrices de LED.'
       modules:
         name: 'Módulos listos para usar'
         description: 'Componentes que ya traen sus resistencias incluidas.'
@@ -245,9 +258,12 @@ i18n:
       sensors:
         name: 'センサー'
         description: '温度・気圧・湿度・距離・色。'
+      cameras:
+        name: 'カメラ'
+        description: 'カメラと画像認識のブロックで使う写真をとります。'
       displays:
         name: 'ディスプレイ'
-        description: '絵や文字をかける小さな画面、数字の表示器、LEDマトリクスです。'
+        description: '絵や文字をかける画面、数字の表示器、LEDマトリクスです。'
       modules:
         name: 'すぐ使えるモジュール'
         description: '抵抗がはじめからついているパーツです。'
@@ -300,9 +316,12 @@ i18n:
       sensors:
         name: '센서'
         description: '온도, 기압, 습도, 거리, 색.'
+      cameras:
+        name: '카메라'
+        description: '카메라 블록과 영상 인식 블록에 쓸 사진을 찍어요.'
       displays:
         name: '디스플레이'
-        description: '그림을 그리는 작은 화면, 숫자 디스플레이, LED 매트릭스예요.'
+        description: '그림을 그리는 화면, 숫자 디스플레이, LED 매트릭스예요.'
       modules:
         name: '완성형 모듈'
         description: '저항이 이미 달려 있는 부품이에요.'
@@ -355,9 +374,12 @@ i18n:
       sensors:
         name: '传感器'
         description: '温度、气压、湿度、距离和颜色。'
+      cameras:
+        name: '摄像头'
+        description: '为摄像头积木和图像识别积木提供画面。'
       displays:
         name: '显示屏'
-        description: '可以画图的小屏幕、数码管和 LED 点阵。'
+        description: '可以画图的屏幕、数码管和 LED 点阵。'
       modules:
         name: '成品模块'
         description: '已经自带电阻的元件。'
@@ -410,9 +432,12 @@ i18n:
       sensors:
         name: '感測器'
         description: '溫度、氣壓、濕度、距離和顏色。'
+      cameras:
+        name: '攝影機'
+        description: '為攝影機積木和影像辨識積木提供畫面。'
       displays:
         name: '顯示器'
-        description: '可以畫圖的小螢幕、七段顯示器和 LED 點陣。'
+        description: '可以畫圖的螢幕、七段顯示器和 LED 點陣。'
       modules:
         name: '現成模組'
         description: '已經內建電阻的元件。'

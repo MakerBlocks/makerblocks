@@ -64,7 +64,7 @@ matrix:
     message: '{a} always drives this wire, but {b} expects a line it can pull low.'
 
 # Signal roles of module pins. `joins` lists the roles a role may share a wire with; the same role may share a
-# wire unless `shared` is false; `needs` is the capability a board pin must have to carry the signal.
+# wire unless `shared` is false; a `connector` joins nothing but those roles; `needs` is the capability a board pin must have to carry the signal.
 signals:
   i2c.sda: { needs: i2c, hint: 'SDA goes to SDA, and SCL to SCL.' }
   i2c.scl: { needs: i2c, hint: 'SDA goes to SDA, and SCL to SCL.' }
@@ -83,6 +83,35 @@ signals:
   i2s.sck: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
   i2s.ws: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
   i2s.sd: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
+  # The flat cables of a Raspberry Pi style display and camera: one wire stands for the whole cable.
+  dsi.socket:
+    {
+      connector: true,
+      joins: [dsi.cable],
+      shared: false,
+      hint: "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA.",
+    }
+  dsi.cable:
+    {
+      connector: true,
+      joins: [dsi.socket],
+      shared: false,
+      hint: "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA.",
+    }
+  csi.socket:
+    {
+      connector: true,
+      joins: [csi.cable],
+      shared: false,
+      hint: "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA.",
+    }
+  csi.cable:
+    {
+      connector: true,
+      joins: [csi.socket],
+      shared: false,
+      hint: "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA.",
+    }
 
 # The named checks and their levels (these are also the checker's own defaults). `voltage` is a protection: it
 # stays at refuse whatever is written here.

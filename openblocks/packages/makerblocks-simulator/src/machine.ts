@@ -83,6 +83,8 @@ export class Machine {
   #hearing: number | null = null
   /** The end of the program's wait, where it must not be late for the next such change. */
   #until = Infinity
+  /** A device the program waited for last, while the page makes what it asked for. */
+  #awaited: Device | null = null
   /** How far the world lets the clock go. */
   #reach = Infinity
   /** What came in on serial lines and was not read yet, by the board's pin. */
@@ -138,6 +140,7 @@ export class Machine {
         this.#electric.changed()
       },
       infrared: () => Array.from(this.#devices.values()).some((device) => device.infrared?.() === true),
+      memory: () => this.heap.bytes(),
       sound,
       ears,
     }
@@ -223,6 +226,7 @@ export class Machine {
    */
   set(id: string, change: DeviceState): void {
     this.#devices.get(id)?.set?.(change)
+    if (this.#awaited) this.#hold()
     this.#electric.changed()
     this.#look()
   }
@@ -481,7 +485,8 @@ export class Machine {
 
   /** Say how far the clock may go. */
   #hold(): void {
-    this.clock.holdAt(this.#hearing === null ? Math.min(this.#reach, this.#exactDue, this.#until) : this.clock.now())
+    const isStanding = this.#hearing !== null || this.#awaited?.isAwaiting?.() === true
+    this.clock.holdAt(isStanding ? this.clock.now() : Math.min(this.#reach, this.#exactDue, this.#until))
   }
 
   /** The program has answered what it was told. */
@@ -579,8 +584,15 @@ export class Machine {
      */
     ask: (what: string, ...values: (number | string | boolean)[]): number | string | boolean | null => {
       this.#keepOn()
-      for (const { answers } of this.#devices.values())
-        if (answers && Object.hasOwn(answers, what)) return answers[what](...values) ?? null
+      for (const device of this.#devices.values()) {
+        const answer = device.answers?.[what]?.(...values)
+        if (answer === undefined) continue
+        if (device.isAwaiting) {
+          this.#awaited = device
+          this.#hold()
+        }
+        return answer
+      }
       return null
     },
     watch: (gpio: number, on: boolean, isQuiet = false) => {
@@ -778,7 +790,8 @@ export class Machine {
       this.#keepOn()
       return this.clock.now()
     },
-    due: () => this.clock.paused || performance.now() - this.#lastRest > SLICE,
+    due: () =>
+      this.clock.paused || this.#awaited?.isAwaiting?.() === true || performance.now() - this.#lastRest > SLICE,
     event: (): number => {
       this.#keepOn()
       const now = this.clock.now()

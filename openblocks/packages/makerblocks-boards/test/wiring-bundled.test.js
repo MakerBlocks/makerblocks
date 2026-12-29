@@ -14,6 +14,7 @@ import {
   loadBundledParts,
   loadBundledRuleSets,
   partCautions,
+  resolveBindings,
 } from '../src/index.ts'
 
 const parts = loadBundledParts()
@@ -107,6 +108,7 @@ describe('bundled parts', () => {
       'push-button',
       'quad-gate',
       'raindrop-sensor',
+      'raspberry-pi-camera',
       'reed-switch',
       'regulator-7805',
       'regulator-ams1117-3v3',
@@ -141,6 +143,8 @@ describe('bundled parts', () => {
       'vibration-motor',
       'vl53l0x',
       'water-level-sensor',
+      'waveshare-10-1-dsi-touch-a',
+      'waveshare-7-dsi-touch-a',
       'waveshare-epaper-driver-hat',
       'waveshare-epaper-driver-hat-rev2-2',
       'waveshare-esp32-p4-wifi6-dev-kit',
@@ -1043,5 +1047,73 @@ describe('the 555 and the LM358', () => {
       ])
     expect(found(amp('3V3'))).toEqual([])
     expect(found(amp('5V'))).toEqual(['PULLUP-VOLTAGE'])
+  })
+})
+
+describe('the ribbon cables of the ESP32-P4 board', () => {
+  const circuit = (wires) => ({
+    version: 1,
+    parts: [
+      { id: 'board', part: 'waveshare-esp32-p4-wifi6-dev-kit', name: 'Board', x: 0, y: 0 },
+      { id: 'lcd', part: 'waveshare-7-dsi-touch-a', name: 'Display', x: 30, y: 0 },
+      { id: 'lcd2', part: 'waveshare-10-1-dsi-touch-a', name: 'Display 2', x: 60, y: 0 },
+      { id: 'cam', part: 'raspberry-pi-camera', name: 'Camera', x: 90, y: 0 },
+      { id: 'bread', part: 'breadboard', name: 'Breadboard', x: 0, y: 60 },
+    ],
+    wires: wires.map(([from, to], i) => ({ id: `w${i}`, from, to })),
+  })
+  const connect = (from, to, wires = []) => checkConnection(circuit(wires), parts, rules, { from, to })
+
+  test('each cable goes into its own socket', () => {
+    expect(connect('lcd:RIBBON', 'board:DISPLAY')).toEqual({ allowed: true, verdicts: [] })
+    expect(connect('board:CAMERA', 'cam:RIBBON')).toEqual({ allowed: true, verdicts: [] })
+  })
+
+  test.each([
+    ['cam:RIBBON', 'board:DISPLAY'],
+    ['lcd:RIBBON', 'board:CAMERA'],
+    ['lcd:RIBBON', 'board:IO7'],
+    ['lcd:RIBBON', 'board:3V3'],
+    ['lcd:RIBBON', 'board:GND'],
+    ['lcd:RIBBON', 'cam:RIBBON'],
+    ['lcd:RIBBON', 'bread:a1'],
+    ['board:CAMERA', 'board:IO8'],
+  ])('%s does not fit on %s', (from, to) => {
+    const { allowed, verdicts } = connect(from, to)
+    expect(allowed).toBe(false)
+    expect(verdicts[0]).toMatchObject({ code: 'WRONG-CONNECTOR', level: 'refuse' })
+    expect(verdicts[0].message).toContain('goes into the socket DISPLAY')
+  })
+
+  test('the sentence names the cable first', () => {
+    expect(connect('board:DISPLAY', 'cam:RIBBON').verdicts[0].message).toMatch(
+      /^Camera RIBBON does not fit on Board DISPLAY\./,
+    )
+  })
+
+  test('a cable lands on its socket, and is no pin for the pin blocks', () => {
+    const diagram = circuit([['cam:RIBBON', 'board:CAMERA']])
+    const cables = resolveBindings(diagram, parts).pins.map(({ instance, boardPin }) => [instance, boardPin?.pin])
+    expect(cables).toEqual([
+      ['lcd', undefined],
+      ['lcd2', undefined],
+      ['cam', 'CAMERA'],
+    ])
+    expect(codeWiring(diagram, parts, rules).pins).toEqual([])
+  })
+
+  test('a socket takes one cable', () => {
+    expect(connect('lcd2:RIBBON', 'board:DISPLAY', [['lcd:RIBBON', 'board:DISPLAY']]).allowed).toBe(false)
+  })
+
+  test('a display without its two power wires, and one wired completely', () => {
+    const found = (wires) =>
+      checkDiagram(circuit(wires), parts, rules)
+        .filter((v) => v.parts.includes('lcd') && v.level !== 'info')
+        .map((v) => v.code)
+    const cable = ['lcd:RIBBON', 'board:DISPLAY']
+    expect(found([cable]).sort()).toEqual(['NO-GROUND', 'UNPOWERED-PART'])
+    expect(found([cable, ['lcd:5V', 'board:5V'], ['lcd:GND', 'board:GND']])).toEqual([])
+    expect(found([cable, ['lcd:5V', 'board:3V3'], ['lcd:GND', 'board:GND']])).toEqual(['UNDER-VOLTAGE'])
   })
 })

@@ -35,6 +35,7 @@ export {
   type Place,
 } from './assembly'
 export { cornersOf, inThrees, pictureOf, placeOf } from './bodies'
+export { cameraView, GESTURES, PICTURE_SOURCES, type Mark, type PictureSource } from './camera'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
 export { blankPaper } from './epaper'

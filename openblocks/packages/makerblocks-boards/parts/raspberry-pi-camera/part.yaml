@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The Raspberry Pi Camera Module, versions 1 to 3, with its CSI ribbon cable: the cable carries the picture, the I2C lines
+# (version 1 at 0x36, 2 at 0x10, 3 at 0x1A) and the 3.3 V supply, so there is nothing else to wire. The drawing is not to
+# scale.
+part: 1
+id: raspberry-pi-camera
+name: Raspberry Pi Camera Module
+kind: module
+category: sensors
+description: 'A small camera on a ribbon cable, for the CAMERA socket of the Waveshare ESP32-P4.'
+art: art.svg
+outline: { shape: rect, width: 10, height: 11 }
+headers:
+  - { id: J1, side: bottom, offset: 5, pins: [RIBBON] }
+pins:
+  RIBBON:
+    { type: passive, role: csi.cable, mustConnect: true, note: 'The flat cable: one wire here stands for all of it.' }
+params:
+  version:
+    type: choice
+    label: Version
+    default: '2'
+    options: ['1', '2', '3']
+    optionNotes: { '1': 'OV5647, 5 MP', '2': 'IMX219, 8 MP', '3': 'IMX708, 12 MP' }
+cautions:
+  ribbon:
+    text: 'Plug the ribbon cable into the socket marked CAMERA while the power is off, and push it in straight and all the way. If the program finds no camera, take the cable out and put it in again: this is the usual reason.'
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Raspberry Pi Kameramodul'
+    description: 'Eine kleine Kamera mit Flachbandkabel für die Buchse CAMERA des Waveshare ESP32-P4.'
+    params:
+      version: 'Version'
+    cautions:
+      ribbon: 'Stecke das Flachbandkabel bei ausgeschaltetem Strom gerade und ganz in die Buchse CAMERA. Findet das Programm keine Kamera, zieh das Kabel heraus und stecke es neu ein: Daran liegt es meistens.'
+  es:
+    name: 'Módulo de cámara Raspberry Pi'
+    description: 'Una cámara pequeña con cable plano para el conector CAMERA de la Waveshare ESP32-P4.'
+    params:
+      version: 'Versión'
+    cautions:
+      ribbon: 'Enchufa el cable plano sin corriente en el conector CAMERA, recto y hasta el fondo. Si el programa no encuentra la cámara, saca el cable y vuelve a meterlo: suele ser por eso.'
+  ja:
+    name: 'Raspberry Pi カメラモジュール'
+    description: 'Waveshare ESP32-P4のCAMERAソケットにつなぐ、フラットケーブル付きの小さなカメラです。'
+    params:
+      version: 'バージョン'
+    cautions:
+      ribbon: 'フラットケーブルは、電源を切ってからCAMERAのソケットにまっすぐ奥まで差し込みます。プログラムがカメラを見つけられないときは、ケーブルを抜いて差し直してください。たいていはこれが原因です。'
+  ko:
+    name: '라즈베리 파이 카메라 모듈'
+    description: 'Waveshare ESP32-P4의 CAMERA 소켓에 플랫 케이블로 연결하는 작은 카메라예요.'
+    params:
+      version: '버전'
+    cautions:
+      ribbon: '플랫 케이블은 전원을 끈 다음 CAMERA 소켓에 똑바로 끝까지 꽂으세요. 프로그램이 카메라를 찾지 못하면 케이블을 뺐다가 다시 꽂아 보세요. 대부분 이것이 원인이에요.'
+  zh-cn:
+    name: '树莓派摄像头模块'
+    description: '用排线接在 Waveshare ESP32-P4 的 CAMERA 插座上的小摄像头。'
+    params:
+      version: '版本'
+    cautions:
+      ribbon: '请先断电，再把排线平直地插到 CAMERA 插座的底。如果程序找不到摄像头，把排线拔出来重新插一次：多半是这个原因。'
+  zh-tw:
+    name: '樹莓派攝影機模組'
+    description: '用排線接在 Waveshare ESP32-P4 的 CAMERA 插座上的小攝影機。'
+    params:
+      version: '版本'
+    cautions:
+      ribbon: '請先斷電，再把排線平直地插到 CAMERA 插座的底。如果程式找不到攝影機，把排線拔出來重新插一次：多半是這個原因。'

@@ -6,6 +6,9 @@
 import { buildNets, membersOf, netAt, type NetPin, type Nets } from './nets'
 import type { Catalogue, DerivedBus, Diagram, Net, PinBinding, RuleSet, WiringBindings } from './types'
 
+/** The whole ribbon cable of a display or a camera: no pin of the program, but it lands on the board's socket. */
+export const CABLE_ROLE = /^(dsi|csi)\.cable$/
+
 /** What a pin drives a part with that only lights or not (a bare LED): the role of an LED module's signal pin. */
 const SWITCHED_ROLE = 'digital.in'
 
@@ -57,8 +60,9 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
 
   for (const p of nets.pins.values()) {
     if (p.part.kind === 'board' || p.pin.role === undefined) continue
+    const isCable = CABLE_ROLE.test(p.pin.role)
     const onBoard = membersOf(nets, netAt(nets, p.ref)).filter(
-      (m) => board !== null && m.instance.id === board.id && m.pin.caps !== undefined,
+      (m) => board !== null && m.instance.id === board.id && (isCable || m.pin.caps !== undefined),
     )
     // A signal that reaches two processor pins has no single pin to program: leave it unbound.
     const target = onBoard.length === 1 ? onBoard[0] : null

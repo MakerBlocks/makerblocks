@@ -1,5 +1,5 @@
 # LilyGO's T-Dongle S3 with its screen up and its plug to the right (x), in its clear case without the plug's cap: a colour screen; on the
-# underside a colour LED and, in a cut-out of the case, the BOOT button. The slot for a memory card in the plug holds none.
+# underside a colour LED and, in a cut-out of the case, the BOOT button. The slot for a memory card is in the plug.
 # Sizes from the maker's photos, with the plug's 12 mm, to about half a millimetre.
 module: 1
 size: [57, 8.8, 17.4]
@@ -54,4 +54,5 @@ modules:
     at: [-7.4, 7.2, 0]
     connect: { SCK: 5, MOSI: 3, CS: 4, DC: 2, RST: 1, BL: 38 }
   boot: { use: tact-button, name: BOOT, at: [8.6, 3.1, 0], axis: [0, -1, 0], yaw: -90, connect: { A: 0, B: gnd } }
+  card: { use: card-slot, name: SD card, at: [22, 3.5, 0], yaw: -90 }
   led: { use: rgb-led-apa102, name: LED, at: [5, 3.1, 5], axis: [0, -1, 0], connect: { DI: 40, CI: 39 } }

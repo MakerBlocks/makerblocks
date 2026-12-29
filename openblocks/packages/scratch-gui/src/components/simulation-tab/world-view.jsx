@@ -7,12 +7,13 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    MATERIALS, addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, posesOf, readThingUse,
-    removeItem, roomOf, standItem, takenJoints, thingModule, turned
+    addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, removeItem, roomOf, standItem,
+    takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, lean, press, turnKnob} from '../../lib/simulation/controls';
-import {driveOf, isTurning} from '../../lib/simulation/drives';
+import {isTurning} from '../../lib/simulation/drives';
+import {posesAt, sceneItems} from '../../lib/simulation/scene-items';
 import BuildPanel from './build-panel.jsx';
 import styles from './simulation-tab.css';
 
@@ -55,11 +56,6 @@ const letGo = ({kind, hit, isMoved}, states, onSet) => {
     if (kind === 'stick' && isMoved) onSet(hit.device, UPRIGHT);
 };
 
-/** The servo that works the jaws of an item, if it has any and sits on one with the right place. */
-const driverOf = ({place}, module) => (
-    module.jaws && 'to' in place && (module.spots[place.by] || nothing).isDrive ? place.to : null
-);
-
 const WorldView = props => {
     const {assembly, canRedo, canUndo, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
         onUnavailable, onUndo, states, world, drawn} = props;
@@ -81,10 +77,7 @@ const WorldView = props => {
     latest.current = {assembly: shown, states, now, moduleOf, world: isBuilding ? null : world};
     const posesNow = useCallback((of = latest.current.assembly) => {
         const {moduleOf: modules, now: clock, states: shows, world: moved} = latest.current;
-        const time = clock();
-        const poses = posesOf(of, modules, (item, spot) => driveOf(shows[item] || nothing, spot, time));
-        if (moved) Object.entries(moved.poses).forEach(([id, pose]) => poses.set(id, pose));
-        return poses;
+        return posesAt(of, modules, {states: shows, now: clock(), world: moved});
     }, []);
 
     const frame = useRef(null);
@@ -147,27 +140,7 @@ const WorldView = props => {
 
     useEffect(() => {
         if (!isReady) return;
-        scene.current.setItems(shown.items.flatMap(item => {
-            const {id, use, material, brightness, picture} = item;
-            const module = moduleOf(use);
-            const color = item.color || (MATERIALS[material] || nothing).color;
-            const {model} = readThingUse(use) || nothing;
-            return module ?
-                [{
-                    id,
-                    use,
-                    color,
-                    material,
-                    module,
-                    brightness,
-                    picture,
-                    ownPicture: picture && picture.startsWith('own.') ? (shown.pictures || nothing)[picture.slice(4)] :
-                        null,
-                    isPiece: id.includes('+'),
-                    drivenBy: driverOf(item, module),
-                    model: model ? shown.models[model] : null
-                }] : [];
-        }));
+        scene.current.setItems(sceneItems(shown, moduleOf));
         scene.current.setRoom(shown.light);
         scene.current.setSelected(chosen);
         scene.current.setMarks(draft ? draft.marks : []);

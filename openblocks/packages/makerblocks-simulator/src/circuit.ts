@@ -222,6 +222,37 @@ function numbered(wiring: Wiring): Wiring {
 }
 
 /**
+ * The leads of the ribbon cables: a ribbon is one wire in the diagram, and `<pin>.<lead>` of the part at its end is a pin of its own.
+ * @param wiring - the diagram, every pin of the board with a number
+ * @param ribbons - the sockets of the board
+ * @returns the diagram with these pins on the wires that the leads are on
+ */
+function withLeads(wiring: Wiring, ribbons: NonNullable<Module['ribbons']>): Wiring {
+  const { nets } = wiring
+  const pins = new Map(nets.pins)
+  const netOf = new Map(nets.netOf)
+  const padOf = (gpio: number) =>
+    Array.from(nets.pins).find(([, { part, pin }]) => part.kind === 'board' && pin.gpio === gpio)?.[0]
+  for (const [ref, { part, pin }] of nets.pins) {
+    const leads = part.kind === 'board' && Object.hasOwn(ribbons, pin.id) ? ribbons[pin.id] : null
+    if (!leads) continue
+    for (const end of nets.netOf.get(ref)?.pins ?? []) {
+      const wired = nets.pins.get(end)
+      if (!wired || wired.part.kind === 'board') continue
+      for (const [lead, gpio] of Object.entries(leads)) {
+        const pad = padOf(gpio)
+        if (pad === undefined) continue
+        const own = `${end}.${lead}`
+        pins.set(own, { ...wired, pin: { id: `${wired.pin.id}.${lead}`, type: 'passive' } })
+        const net = { pins: [...(netOf.get(pad)?.pins ?? [pad]), own] }
+        for (const one of net.pins) netOf.set(one, net)
+      }
+    }
+  }
+  return { ...wiring, nets: { pins, netOf } }
+}
+
+/**
  * The hardware a program runs on: the board with what sits on it, and the parts wired to it.
  * @param board - the board's id
  * @param diagram - the wiring diagram, or null without one
@@ -229,7 +260,8 @@ function numbered(wiring: Wiring): Wiring {
  * @returns the circuit for the simulator
  */
 export function buildCircuit(board: string, diagram: Wiring | null, settings: Record<string, Setting> = {}): Circuit {
-  const wiring = diagram && numbered(diagram)
+  const own = MODULES[board]
+  const wiring = diagram && withLeads(numbered(diagram), own?.ribbons ?? {})
   const notSimulated: string[] = []
   const hosts: NonNullable<Circuit['hosts']> = []
   const pulls: Record<number, number> = {}
@@ -241,12 +273,15 @@ export function buildCircuit(board: string, diagram: Wiring | null, settings: Re
     used[join.setting] = String(gpio)
     return { gpio, ohms: 0 }
   }
-  const own = MODULES[board]
   const devices = own ? devicesIn('board', own, joinOf) : []
   for (const [id, none] of Object.entries(own?.settings ?? {})) {
     if (id in settings && settings[id] !== none) used[id] = String(settings[id])
   }
   const nets = netlistOf(devices)
+  for (const [gpio, ohms] of Object.entries(own?.pulls ?? {})) {
+    nets.rails['rail:3.3'] = 3.3
+    nets.resistors.push({ a: (nets.gpios[Number(gpio)] ??= `gpio:${gpio}`), b: 'rail:3.3', ohms })
+  }
   if (wiring) addWiring(nets, wiring)
   for (const part of wiring?.parts ?? []) {
     if (!wiring || part.part === board) continue

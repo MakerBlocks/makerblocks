@@ -30,7 +30,9 @@ const show = props => {
         'onRun', 'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<SimulationTab
         boardName="DevKit"
+        camera="off"
         circuit={buildCircuit('esp32-s3-devkitc-1', null)}
+        eyes={{hasFile: () => false, paint: () => Promise.resolve(false), watch: () => () => {}}}
         isIn3d={false}
         microphone="off"
         missing={[]}
@@ -160,6 +162,63 @@ describe('the Simulation tab', () => {
         ]);
         expect(note({view: heard({source: 'live', why: null}), microphone: 'on'})[0]).toMatch(/^Your microphone is on/);
         expect(note({microphone: 'on', speed: 2})[1]).toBe('Your microphone is heard at the speed 1× only.');
+    });
+
+    test('a camera: where its picture comes from, and frames for faces and hands', () => {
+        const camera = {id: 'cam', is: 'camera', module: 'raspberry-pi-camera', name: 'Cam', settings: {version: '2'}};
+        const circuit = Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {devices: [camera]});
+        const {getByTestId, handlers, unmount} = show({circuit});
+        const said = () => handlers.onSet.mock.calls[handlers.onSet.mock.calls.length - 1];
+        fireEvent.change(getByTestId('simulation-sees'), {target: {value: 'video'}});
+        expect(said()).toEqual(['cam', {source: 'video'}]);
+        fireEvent.click(getByTestId('simulation-add-hand'));
+        const [, {marks: [hand]}] = said();
+        expect(hand).toMatchObject({is: 'hand', gesture: '1', x: 0.5, y: 0.5, height: 0.4});
+        unmount();
+
+        const face = {is: 'face', x: 0.99, y: 0.5, width: 0.2, height: 0.4};
+        const withMarks = show({
+            circuit, view: Object.assign({}, view, {states: {cam: {source: 'world', marks: [face, hand]}}})
+        });
+        const {getAllByTestId} = withMarks;
+        const told = () => withMarks.handlers.onSet.mock.calls.pop()[1].marks;
+        const [first, second] = getAllByTestId('simulation-seen-frame');
+        // not out of the picture
+        fireEvent.keyDown(first, {key: 'ArrowRight'});
+        expect(told()[0].x).toBe(1);
+        fireEvent.keyDown(first, {key: 'Delete'});
+        expect(told()).toEqual([hand]);
+        fireEvent.focus(second);
+        fireEvent.change(withMarks.getByTestId('simulation-gesture'), {target: {value: 'thumb up'}});
+        expect(told()).toEqual([face, Object.assign({}, hand, {gesture: 'thumb up'})]);
+        fireEvent.change(withMarks.getByTestId('simulation-frame-size'), {target: {value: '80'}});
+        expect(told()[1].height).toBe(0.8);
+    });
+
+    test('a camera, a display and a card that are not there: what to do', () => {
+        const camera = {
+            id: 'cam', is: 'camera', module: 'raspberry-pi-camera', name: 'Cam', pins: {}, settings: {version: '2'}
+        };
+        const board = buildCircuit('waveshare-esp32-p4-wifi6-dev-kit', null);
+        const note = props => {
+            const shown = show(props);
+            const text = shown.queryAllByTestId('simulation-circuit-note').map(({textContent}) => textContent);
+            shown.unmount();
+            return text;
+        };
+        const failed = error => ({circuit: board, view: Object.assign({}, view, {status: 'ended', error})});
+        expect(note(failed('RuntimeError: no display on the DISPLAY connector'))[0]).toMatch(/needs a display/);
+        expect(note(failed('RuntimeError: no camera on the CAMERA connector'))[0]).toMatch(/needs a camera/);
+        expect(note(failed('ValueError: no'))).toEqual([]);
+        const blind = Object.assign({}, board, {devices: [camera]});
+        const states = {cam: {why: 'unwired'}};
+        expect(note({circuit: blind, view: Object.assign({}, view, {status: 'running', states})})).toEqual(['Cam sees nothing: its cable goes into the socket CAMERA of a board.']);
+        expect(note({circuit: board, camera: 'on'})[0]).toMatch(/^Your camera is on/);
+
+        const {getByTestId, handlers} = show({circuit: board});
+        expect(getByTestId('simulation-card-in').checked).toBe(true);
+        fireEvent.click(getByTestId('simulation-card-in'));
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/card', {isIn: false});
     });
 
     test('3D is a choice; without WebGL the parts are flat, and a note says why', async () => {
@@ -561,8 +620,10 @@ describe('the Simulation tab', () => {
         // its light is between its two boards
         expect(own('spotpear-c3-minitv-144')).toEqual(['k1', 'k2', 'boot', 'led']);
         // both on its underside
-        expect(own('lilygo-t-dongle-s3')).toEqual(['boot', 'led']);
-        expect(own('spotpear-s3-lcd-128-box')).toEqual(['boot', 'led', 'speaker', 'microphone', 'battery']);
+        expect(own('lilygo-t-dongle-s3')).toEqual(['boot', 'card', 'led']);
+        expect(own('spotpear-s3-lcd-128-box'))
+            .toEqual(['boot', 'card', 'led', 'speaker', 'microphone', 'battery']);
+        expect(own('waveshare-esp32-p4-wifi6-dev-kit')).toEqual(['boot', 'card', 'microphone', 'speaker']);
         expect(own('waveshare-s3-touch-lcd-169')).toEqual(['pwr', 'boot', 'buzzer', 'motion', 'clock', 'battery']);
     });
 

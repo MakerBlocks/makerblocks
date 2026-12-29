@@ -91,6 +91,20 @@ const seesBlack = channel => `<block type="${PYBIT}_pybitSensors_trackingSensorI
 const distance = `<block type="${PYBIT}_pybitSensors_sonar">${field('UNIT', 'cm')}</block>`;
 const either = (condition, then, otherwise) => ['control_if_else', `${value('CONDITION', condition)
 }<statement name="SUBSTACK">${stack(then)}</statement><statement name="SUBSTACK2">${stack(otherwise)}</statement>`];
+/** The ESP32-P4 board with its display and a camera. */
+const P4 = 'wavesharep4';
+const LOOKOUT = {
+    version: 1,
+    parts: [
+        ['board', 'waveshare-esp32-p4-wifi6-dev-kit', 'ESP32-P4 board', 0, 0],
+        ['display-1', 'waveshare-7-dsi-touch-a', 'Display', -34, -4],
+        ['camera-1', 'raspberry-pi-camera', 'Camera', 30, -14]
+    ].map(([id, part, name, x, y]) => ({id, part, name, x, y})),
+    wires: [
+        ['display-1:RIBBON', 'board:DISPLAY', BLUE], ['display-1:5V', 'board:5V', RED],
+        ['display-1:GND', 'board:GND', BLACK], ['camera-1:RIBBON', 'board:CAMERA', BLUE]
+    ].map(([from, to, color], i) => ({id: `w${i + 1}`, from, to, color}))
+};
 const GOAL_NET = {material: 'plastic', color: '#f7f7f2'};
 
 const EXAMPLES = {
@@ -194,6 +208,31 @@ const EXAMPLES = {
             ]
         }
     },
+    // A ball rolls down a ramp, and the display shows what the camera sees of it.
+    'watch-the-ball': {
+        device: P4,
+        wiring: LOOKOUT,
+        blocks: stack([
+            [`event_when${P4}begin`, ''],
+            [`${P4}_camera_setup`, field('N', 1) + field('MODEL', 0) + field('PORT', 'CAMERA')],
+            ['control_forever', `<statement name="SUBSTACK">${stack([
+                [`${P4}_image_showFull`, value('IMAGE', `<block type="${P4}_camera_picture">${field('N', 1)}${
+                    value('WIDTH', number(360))}${value('HEIGHT', number(640))}</block>`)]
+            ])}</statement>`]
+        ]).replace('<block ', '<block x="40" y="40" '),
+        assembly: {
+            version: 1,
+            items: [
+                stands('board', 'waveshare-esp32-p4-wifi6-dev-kit', [-160, 0, 90]),
+                stands('display-1', 'waveshare-7-dsi-touch-a', [-30, 0, 90]),
+                // it looks to the back
+                {id: 'camera-1', use: 'raspberry-pi-camera', place: {at: [100, 0, 90], turn: [0, 1, 0, 0]}},
+                {id: 'ramp+1', use: 'ramp.60x60x120', color: YELLOW, place: {at: [50, 0, -400], turn: TURNED}},
+                stands('sphere+1', 'sphere.40x40x40', [5, 57, -400], {color: RED}),
+                stands('block+1', 'block.20x50x80', [190, 0, -400], {color: BLUE})
+            ]
+        }
+    },
     'talk-to-the-devkit': {
         packs: ['drv-ssd1306', 'drv-inmp441', 'c3-header-buzzer'],
         blocks: `<variables><variable type="" id="loudness">loudness</variable></variables>${stack([
@@ -264,7 +303,7 @@ const make = async (page, server, {device, kit, packs = [], wiring, blocks, buil
         }, pack);
     }
     if (wiring) await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), wiring);
-    const awaited = new RegExp(`${D}_\\w+_setup|(?:${DOG}|${PYBIT})_[a-zA-Z]+_\\w+`, 'g');
+    const awaited = new RegExp(`${D}_\\w+_setup|(?:${DOG}|${PYBIT}|${P4})_[a-zA-Z]+_\\w+`, 'g');
     for (const [type] of blocks.matchAll(awaited)) await blocksOf(page, type);
     await addBlocks(page, blocks);
     await page.waitForFunction(count => {

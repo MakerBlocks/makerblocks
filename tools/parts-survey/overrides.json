@@ -419,6 +419,15 @@
         "spi"
       ]
     },
+    "waveshare-7-dsi-touch-a": {
+      "title": "7 inch touch screen"
+    },
+    "waveshare-10-1-dsi-touch-a": {
+      "title": "10.1 inch touch screen"
+    },
+    "raspberry-pi-camera": {
+      "title": "Camera"
+    },
     "vibration-motor": {
       "title": "Coin vibration motor"
     },
@@ -1466,6 +1475,27 @@
     ]
   },
   "entries": {
+    "waveshare-7-dsi-touch-a": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
+    "waveshare-10-1-dsi-touch-a": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
+    "raspberry-pi-camera": {
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the CAMERA socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT."
+    },
     "dht": {
       "name": "DHT11 / DHT22",
       "title": "Temperature and humidity sensor",

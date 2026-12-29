@@ -11,7 +11,8 @@ const out = path.join(here, '../src/generated/firmware')
 
 /**
  * What there is to say about a firmware's folder: whether it runs in the build that has LVGL, further folders with modules,
- * `changes`: file -> texts to replace, and `start`: what its _boot.py does that a program relies on, which is not run here.
+ * `changes`: file -> texts to replace, `start`: what its _boot.py does that a program relies on, which is not run here, and
+ * `memory`: the megabytes its programs have when the usual ones are too few.
  */
 const FIRMWARE = {
   // the Standard firmware; it has LVGL as well, but no screen
@@ -33,6 +34,8 @@ const FIRMWARE = {
   },
   LILYGOTWATCH2020V3: { hasLvgl: true, start: 'import power\npower.start()' },
   LILYGOTWATCHS3: { hasLvgl: true, start: 'import power\npower.start()' },
+  // a picture of its screen has 2 MB; the board has 32
+  WAVESHAREP4WIFI6: { hasLvgl: true, memory: 16 },
 }
 /** The stand-ins for what that build has itself. */
 const LVGL_FAKES = ['lvgl.py', 'lv_utils.py', 'fs_driver.py']
@@ -69,7 +72,7 @@ async function microbitFiles() {
 await rm(out, { recursive: true, force: true })
 await mkdir(out, { recursive: true })
 for (const folder of new Set(Object.values(boards))) {
-  const { hasLvgl = false, also = [], changes = {}, start = '' } = FIRMWARE[folder] ?? {}
+  const { hasLvgl = false, also = [], changes = {}, start = '', memory } = FIRMWARE[folder] ?? {}
   if (folder === MICROBIT) {
     await writeFile(
       path.join(out, `${folder}.json`),
@@ -90,5 +93,5 @@ for (const folder of new Set(Object.values(boards))) {
       files[name] = files[name].replace(from, to)
     }
   }
-  await writeFile(path.join(out, `${folder}.json`), JSON.stringify({ hasLvgl, start, files }))
+  await writeFile(path.join(out, `${folder}.json`), JSON.stringify({ hasLvgl, start, memory, files }))
 }

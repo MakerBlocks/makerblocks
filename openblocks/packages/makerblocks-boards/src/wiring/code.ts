@@ -9,7 +9,7 @@ import { resolveMenuItems } from '../device-info'
 import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
 import type { BoardManifest, BoardMenu, BoardMenuItem, PinProvider } from '../types'
-import { alongLine, resolveBindings } from './bindings'
+import { alongLine, CABLE_ROLE, resolveBindings } from './bindings'
 import { partFromSource } from './library'
 import { buildNets, type NetPin } from './nets'
 import { i2cAddress, paramValue } from './params'
@@ -108,6 +108,8 @@ const REFERENCE = /^@([A-Za-z0-9_-]+):(.+)$/
 const BUS_CAPABILITIES: readonly string[] = ['i2c', 'uart', 'spi']
 /** The pins of a part that belong to a bus: an engine reaches them, not a pin dropdown. A chip select is a pin. */
 const BUS_ROLE = /^(?:i2c|uart)\.|^spi\.(?:sck|mosi|miso)$/
+// A part's pin that is reached through a bus or a cable, not as a pin of its own.
+const isShared = (role: string): boolean => BUS_ROLE.test(role) || CABLE_ROLE.test(role)
 
 /**
  * The value a block stores for a part's pin.
@@ -199,7 +201,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
   }
   // How many pins of a part a dropdown offers: with more than one, each is named with its label.
   const signals = (instance: string): number =>
-    bindings.pins.filter((b) => b.instance === instance && b.role !== null && !BUS_ROLE.test(b.role)).length
+    bindings.pins.filter((b) => b.instance === instance && b.role !== null && !isShared(b.role)).length
   for (const binding of bindings.pins) {
     const placed = diagram.parts.find((p) => p.id === binding.instance)
     const part = placed && catalogue[placed.part]
@@ -208,7 +210,7 @@ export function codeWiring(diagram: Diagram | null, catalogue: Catalogue, rules:
     const needs = Object.hasOwn(rules.signals, binding.role) ? rules.signals[binding.role].needs : undefined
     // The wire says what the pin is for, unless a function was chosen for it.
     if (value && needs && !Object.hasOwn(out.reserved, value)) out.reserved[value] = needs
-    if (BUS_ROLE.test(binding.role)) continue
+    if (isShared(binding.role)) continue
     out.pins.push({
       ref: partReference(binding.instance, binding.pin),
       instance: binding.instance,

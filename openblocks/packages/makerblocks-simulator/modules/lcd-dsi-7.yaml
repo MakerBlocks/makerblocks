@@ -1,0 +1,7 @@
+# A 7" colour screen of 720x1280 pixels: the part of the glass that lights up, on a ribbon of fast lines. Lit: the maker's drawing.
+module: 1
+size: [88, 0.1, 155]
+shape: []
+spots:
+  screen: { kind: surface, at: [0, 0.02, 0], size: [88, 155] }
+behaviour: { is: dsi-screen, width: 720, height: 1280 }

@@ -1,6 +1,6 @@
 # SpotPear's ESP32-S3 1.28 inch LCD BOX with its round screen up and its USB socket to the front (z), in its black case: a touch screen, the
-# BOOT button right of the socket, a speaker, two microphones, a battery and a colour LED inside. PWR is only drawn, and the slot for a
-# memory card holds none. Where the parts inside sit is a guess.
+# BOOT button right of the socket, the slot for a memory card under it, a speaker, two microphones, a battery and a colour LED inside. PWR
+# is only drawn. Where the parts inside sit is a guess.
 # Sizes from the maker's drawing (45 mm wide, 22 mm high, lit 33 mm) and its photos of the sides, to about a millimetre.
 module: 1
 size: [45, 22.4, 45]
@@ -41,6 +41,7 @@ modules:
     connect: { SCK: 4, MOSI: 2, CS: 5, DC: 47, RST: 38, BL: 42 }
   touch: { use: touch-round-1.28, name: Touch screen, at: [0, 22.3, 0], connect: { SCL: 7, SDA: 11, INT: 12 } }
   boot: { use: case-button, name: BOOT, at: [15.12, 10.2, 16.8], yaw: 42, connect: { A: 0, B: gnd } }
+  card: { use: card-slot, name: SD card, at: [0, 5.5, 14] }
   led: { use: rgb-led-2020, name: LED, at: [0, 14, -8], connect: { DIN: 48 } }
   speaker:
     use: speaker-es8311

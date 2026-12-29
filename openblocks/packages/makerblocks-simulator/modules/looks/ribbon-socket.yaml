@@ -1,0 +1,16 @@
+# A socket for a flat ribbon cable of 22 leads 0.5 mm apart, 22 mm long along x, the ribbon goes in from above; its flap to the front (z).
+look: 1
+parts:
+  - { box: [22, 2.6, 3], at: [0, 1.3, 0], round: 0.15, color: '#1b1c20', finish: satin }
+  - { box: [20.4, 3, 1.2], at: [0, 1.5, 1.3], round: 0.15, color: '#2a2c31', finish: satin }
+  - { box: [16.4, 2.63, 0.5], at: [0, 1.31, -0.25], color: '#050506' }
+  - { box: [0.5, 0.35, 1.2], at: [-7.5, 0.17, -1.9], color: '#b6b9bc', finish: metal, count: 16, step: [1, 0, 0] }
+  - {
+      box: [1.6, 1.6, 3.4],
+      at: [-10.2, 0.8, 0],
+      round: 0.15,
+      color: '#1b1c20',
+      finish: satin,
+      count: 2,
+      step: [20.4, 0, 0],
+    }

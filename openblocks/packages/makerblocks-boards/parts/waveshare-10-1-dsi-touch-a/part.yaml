@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Waveshare's 10.1-DSI-TOUCH-A: a 10.1" touch screen of 800x1280 pixels (136 x 217 mm) with a MIPI DSI ribbon cable. From
+# Waveshare's product page and its wiki page of the ESP32-P4-WIFI6-DEV-KIT, read on 2026-12-29: the ribbon carries the
+# picture and the I2C lines (0x45 power and backlight, 0x5D or 0x14 the touch chip); 5 V and GND come over a two-wire
+# cable (MX1.25). Its firmware driver is dsi_panel.py of the board. The drawing is not to scale.
+part: 1
+id: waveshare-10-1-dsi-touch-a
+name: '10.1-DSI-TOUCH-A'
+kind: module
+category: displays
+description: 'A 10.1 inch colour touch screen with 800x1280 pixels, for the DISPLAY socket of the Waveshare ESP32-P4.'
+art: art.svg
+outline: { shape: rect, width: 24, height: 38 }
+headers:
+  - { id: J1, side: bottom, offset: 7, step: 5, pins: [RIBBON, 5V, GND] }
+pins:
+  RIBBON:
+    { type: passive, role: dsi.cable, mustConnect: true, note: 'The flat cable: one wire here stands for all of it.' }
+  5V: { type: power-in, needs: [4.75, 5.25], note: 'The red wire of the two-wire cable.' }
+  GND: { type: ground, note: 'The black wire of the two-wire cable.' }
+cautions:
+  power:
+    text: 'The display needs power of its own: its red and black wires go to 5V and GND of the board. Without them it stays dark and the program finds no display.'
+  ribbon:
+    text: 'The ribbon cable carries the picture and the touches, but no power. Plug it into the socket marked DISPLAY while the power is off: open the latch, push the cable straight in, close the latch.'
+# The part in other languages. Machine-drafted on 2026-12-29 and not yet read by a native speaker.
+i18n:
+  de:
+    name: '10.1-DSI-TOUCH-A'
+    description: 'Ein 10,1-Zoll-Touchscreen mit 800x1280 Pixeln in Farbe für die Buchse DISPLAY des Waveshare ESP32-P4.'
+    cautions:
+      power: 'Das Display braucht eigenen Strom: Das rote und das schwarze Kabel gehören an 5V und GND des Boards. Ohne sie bleibt es dunkel, und das Programm findet kein Display.'
+      ribbon: 'Das Flachbandkabel überträgt Bild und Berührungen, aber keinen Strom. Stecke es bei ausgeschaltetem Strom in die Buchse DISPLAY: Riegel öffnen, Kabel gerade hineinschieben, Riegel schließen.'
+  es:
+    name: '10.1-DSI-TOUCH-A'
+    description: 'Una pantalla táctil a color de 10,1 pulgadas y 800x1280 píxeles para el conector DISPLAY de la Waveshare ESP32-P4.'
+    cautions:
+      power: 'La pantalla necesita su propia alimentación: sus cables rojo y negro van a 5V y GND de la placa. Sin ellos se queda oscura y el programa no encuentra ninguna pantalla.'
+      ribbon: 'El cable plano lleva la imagen y los toques, pero no la corriente. Enchúfalo sin corriente en el conector DISPLAY: abre el cierre, mete el cable recto y cierra el cierre.'
+  ja:
+    name: '10.1-DSI-TOUCH-A'
+    description: 'Waveshare ESP32-P4のDISPLAYソケットにつなぐ、10.1インチ、800x1280ピクセルのカラータッチ画面です。'
+    cautions:
+      power: 'ディスプレイには別に電源が必要です。赤と黒の線をボードの5VとGNDにつなぎます。つながないと画面は暗いままで、プログラムはディスプレイを見つけられません。'
+      ribbon: 'フラットケーブルは画面とタッチの信号だけを送り、電源は送りません。電源を切ってからDISPLAYのソケットに差し込みます。ロックを開け、ケーブルをまっすぐ入れて、ロックを閉じます。'
+  ko:
+    name: '10.1-DSI-TOUCH-A'
+    description: 'Waveshare ESP32-P4의 DISPLAY 소켓에 연결하는 10.1인치, 800x1280 픽셀 컬러 터치 화면이에요.'
+    cautions:
+      power: '디스플레이에는 따로 전원이 필요해요. 빨간 선과 검은 선을 보드의 5V와 GND에 연결하세요. 연결하지 않으면 화면이 꺼진 채로 있고 프로그램이 디스플레이를 찾지 못해요.'
+      ribbon: '플랫 케이블은 화면과 터치 신호만 보내고 전원은 보내지 않아요. 전원을 끈 다음 DISPLAY 소켓에 꽂으세요. 잠금을 열고 케이블을 똑바로 넣은 뒤 잠금을 닫아요.'
+  zh-cn:
+    name: '10.1-DSI-TOUCH-A'
+    description: '接在 Waveshare ESP32-P4 的 DISPLAY 插座上的 10.1 英寸彩色触摸屏，800x1280 像素。'
+    cautions:
+      power: '显示屏需要单独供电：红线和黑线接到主板的 5V 和 GND。不接的话屏幕不亮，程序也找不到显示屏。'
+      ribbon: '排线只传输画面和触摸，不供电。请先断电，再把它插进标有 DISPLAY 的插座：打开卡扣，把排线平直插入，再合上卡扣。'
+  zh-tw:
+    name: '10.1-DSI-TOUCH-A'
+    description: '接在 Waveshare ESP32-P4 的 DISPLAY 插座上的 10.1 吋彩色觸控螢幕，800x1280 像素。'
+    cautions:
+      power: '顯示器需要單獨供電：紅線和黑線接到開發板的 5V 和 GND。不接的話螢幕不亮，程式也找不到顯示器。'
+      ribbon: '排線只傳輸畫面和觸控，不供電。請先斷電，再把它插進標有 DISPLAY 的插座：打開卡扣，把排線平直插入，再闔上卡扣。'

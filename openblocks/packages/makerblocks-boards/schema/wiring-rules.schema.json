@@ -59,6 +59,10 @@
             "type": "boolean",
             "description": "false: only one pin with this role may be on a wire (two TX pins would fight). Several may share a wire when absent."
           },
+          "connector": {
+            "type": "boolean",
+            "description": "true: the pin is a whole connector (a display's ribbon cable). It goes only to the roles in \"joins\", never to a single pin."
+          },
           "needs": {
             "$ref": "#/$defs/name",
             "description": "The capability a board pin must have to carry the signal (i2c, pwm, adc): one of the pin's \"caps\"."

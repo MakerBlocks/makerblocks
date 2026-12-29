@@ -1,0 +1,42 @@
+# Waveshare's 10.1-DSI-TOUCH-A, a 10.1" touch screen of 800x1280 pixels, lying on the posts of its back with its glass up. Sizes: the
+# maker's drawing; which end is up is a guess.
+module: 1
+size: [147, 10.8, 239]
+shape:
+  - { box: [147, 1.3, 239], at: [0, 10.25, 0], color: '#08090b' }
+  - { box: [145.1, 9.7, 230.7], at: [0, 4.85, -3.85], color: '#aab0b5' }
+look:
+  - { plate: [147, 1.1, 239], at: [0, 10.25, 0], corner: 2, color: '#08090b', finish: gloss }
+  - { plate: [145.1, 5.5, 230.7], at: [0, 6.95, -3.85], corner: 1, color: '#aab0b5', finish: satin }
+  - { cylinder: [5, 4.2], at: [17.55, 2.1, -41.1], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [-31.45, 2.1, -41.1], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [17.55, 2.1, 16.9], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [-31.45, 2.1, 16.9], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [67.5, 2.1, -111.83], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [-65.5, 2.1, -111.83], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [67.5, 2.1, 106.27], sides: 6, color: '#b8bcc0', finish: metal }
+  - { cylinder: [5, 4.2], at: [-65.5, 2.1, 106.27], sides: 6, color: '#b8bcc0', finish: metal }
+  - { box: [82, 1, 50], at: [0, 3.7, -86.5], round: 0.4, color: '#a2a8ad', finish: satin }
+  - { use: ribbon-socket, at: [-25.3, 3.2, -69.5], axis: [0, -1, 0] }
+  - {
+      box: [5, 1.2, 188],
+      at: [59.5, 3.9, -1.5],
+      round: 0.5,
+      color: '#a2a8ad',
+      finish: satin,
+      count: 2,
+      step: [-119, 0, 0],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+modules:
+  screen:
+    use: lcd-dsi-10.1
+    name: Screen
+    at: [0, 10.8, 0]
+    connect: { V+: { pin: 5V }, GND: { pin: GND }, SCL: { pin: RIBBON.SCL }, SDA: { pin: RIBBON.SDA } }
+  touch:
+    use: touch-dsi-10.1
+    name: Touch screen
+    at: [0, 10.83, 0]
+    connect: { V+: { pin: 5V }, GND: { pin: GND }, SCL: { pin: RIBBON.SCL }, SDA: { pin: RIBBON.SDA } }

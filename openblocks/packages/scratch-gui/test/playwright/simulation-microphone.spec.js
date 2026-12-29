@@ -128,7 +128,8 @@ test('a sound file is heard; a recording of it is played', async ({page}) => {
     expect(errors).toEqual([]);
 });
 
-test('the microphone of the computer: a sign while it is on, off with Stop', async ({page}) => {
+test('the microphone of the computer: a sign while it is on, off with Stop', async ({browserName, page}) => {
+    test.skip(browserName !== 'chromium', 'only Chromium has a pretend microphone');
     await page.addInitScript(() => {
         window.__tracks = [];
         const {mediaDevices} = navigator;

@@ -77,15 +77,16 @@ const openTab = (page, tab) => page.getByRole('tablist').getByRole('tab')
     .click();
 
 /**
- * Wire parts to the board.
+ * Wire parts to the board, the ESP32-S3-DevKitC-1 when no other one is given.
  * @param {import('@playwright/test').Page} page - the page
  * @param {Array<string>} parts - catalogue ids; each instance is `<id>-1`, named as in `names`
  * @param {object} wires - `{'<id>-1:PIN': 'PIN of the board'}`
+ * @param {string} [board] - the board's id in the catalogue
  * @returns {Promise<void>} once it is done
  */
-const wire = (page, parts, wires) => page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), {
+const wire = (page, parts, wires, board = 'esp32-s3-devkitc-1') => page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), {
     version: 1,
-    parts: [{id: 'board', part: 'esp32-s3-devkitc-1', name: 'Board', x: 0, y: 0}].concat(
+    parts: [{id: 'board', part: board, name: 'Board', x: 0, y: 0}].concat(
         parts.map((part, i) => ({id: `${part}-1`, part, name: `${part} 1`, x: 40, y: i * 12}))),
     wires: Object.entries(wires).map(([from, to], i) => ({id: `w${i}`, from, to: `board:${to}`}))
 });

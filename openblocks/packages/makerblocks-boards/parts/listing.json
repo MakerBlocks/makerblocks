@@ -25530,6 +25530,50 @@
       ]
     },
     {
+      "id": "raspberry-pi-camera",
+      "name": "Raspberry Pi Camera Module",
+      "title": "Camera",
+      "description": "A small camera on a ribbon cable, for the CAMERA socket of the Waveshare ESP32-P4.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/raspberry-pi-camera/part.yaml"
+      },
+      "category": "sensors",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "camera",
+        "wifi"
+      ],
+      "status": "ready",
+      "part": "raspberry-pi-camera",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the CAMERA socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "raspberry-pi-camera",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/raspberry-pi-camera"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "reed-switch",
       "name": "Reed switch",
       "title": "Reed switch (magnet switch)",
@@ -35366,6 +35410,98 @@
           "source": 0,
           "targets": [
             "bbc-microbit",
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waveshare-10-1-dsi-touch-a",
+      "name": "10.1-DSI-TOUCH-A",
+      "title": "10.1 inch touch screen",
+      "description": "A 10.1 inch colour touch screen with 800x1280 pixels, for the DISPLAY socket of the Waveshare ESP32-P4.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/waveshare-10-1-dsi-touch-a/part.yaml"
+      },
+      "category": "displays",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "colour",
+        "display",
+        "touch",
+        "wifi"
+      ],
+      "status": "ready",
+      "part": "waveshare-10-1-dsi-touch-a",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "waveshare-10-1-dsi-touch-a",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/waveshare-10-1-dsi-touch-a"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waveshare-7-dsi-touch-a",
+      "name": "7-DSI-TOUCH-A",
+      "title": "7 inch touch screen",
+      "description": "A 7 inch colour touch screen with 720x1280 pixels, for the DISPLAY socket of the Waveshare ESP32-P4.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/waveshare-7-dsi-touch-a/part.yaml"
+      },
+      "category": "displays",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "colour",
+        "display",
+        "touch",
+        "wifi"
+      ],
+      "status": "ready",
+      "part": "waveshare-7-dsi-touch-a",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "maybe"
+      },
+      "reason": "Its ribbon cable needs the DISPLAY socket of the Waveshare ESP32-P4-WIFI6-DEV-KIT.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "waveshare-7-dsi-touch-a",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/waveshare-7-dsi-touch-a"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
             "esp32"
           ]
         }

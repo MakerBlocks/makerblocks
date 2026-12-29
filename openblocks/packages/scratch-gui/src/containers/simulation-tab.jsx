@@ -27,9 +27,11 @@ import {useBoardVariant} from '../lib/boards/variants';
 import errorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 import {translateText} from '../lib/makerblocks-l10n';
 import {pinPlanReasons} from '../lib/makerblocks-pin-plan';
+import CameraEyes from '../lib/simulation/camera-eyes';
 import {decodePictures} from '../lib/simulation/pictures';
 import simulationFiles from '../lib/simulation/simulation-files';
 import projectSoundFiles from '../lib/simulation/project-sounds';
+import useCamera from '../lib/simulation/use-camera';
 import useMicrophone from '../lib/simulation/use-microphone';
 import useSimulation from '../lib/simulation/use-simulation';
 import useSound from '../lib/simulation/use-sound';
@@ -116,7 +118,8 @@ const SimulationTab = props => {
     const [missing, setMissing] = useState(NONE);
     const [refused, setRefused] = useState(null);
     const sound = useSound();
-    const simulation = useSimulation(sound.player);
+    const [eyes] = useState(() => new CameraEyes());
+    const simulation = useSimulation(sound.player, eyes);
     const {view, speed, now, run, stop, goBack, pause, setSpeed, set, feed} = simulation;
     // the sheet of an e-paper board is there before anything is on it
     const papers = useMemo(() => Object.fromEntries((circuit ? circuit.devices : [])
@@ -124,6 +127,7 @@ const SimulationTab = props => {
     const shown = useMemo(() => Object.assign({}, view, {states: Object.assign({}, papers, view.states)}),
         [papers, view]);
     const microphone = useMicrophone(circuit, simulation);
+    const camera = useCamera(eyes, circuit, world, simulation);
     const runAsked = useRef(0);
     const handleRun = useCallback(() => {
         // What stops an upload stops a run: a block whose part has no wire to the board has no pin to use.
@@ -159,7 +163,9 @@ const SimulationTab = props => {
     return (
         <SimulationTabComponent
             boardName={manifest ? manifest.name : null}
+            camera={camera}
             circuit={circuit}
+            eyes={eyes}
             isIn3d={isIn3d}
             isOlderVersion={variant === 'v1'}
             isRealtimeMode={isRealtimeMode}

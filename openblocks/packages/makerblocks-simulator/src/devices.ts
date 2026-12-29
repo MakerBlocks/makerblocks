@@ -13,11 +13,13 @@ import {
 } from './basics'
 import { makeBattery } from './battery'
 import { makeBusSwitch, makeExpander, makeLevelShifter } from './bus-parts'
+import { makeCamera } from './camera'
 import { gpioOf } from './chip'
 import { makeClimate } from './climate'
 import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
+import { makeDsiScreen } from './dsi-screen'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
 import { makePaper } from './epaper'
 import { makeCurrentSensor, makeGauge } from './gauges'
@@ -33,7 +35,7 @@ import { makePowerChip } from './power-chip'
 import { makePybitChip } from './pybit'
 import { makeSensingResistor, makeTiltSwitch } from './quantities'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
-import { makeSdCard } from './sd-card'
+import { makeCardSlot, makeSdCard } from './sd-card'
 import type { Senses } from './senses'
 import {
   makeColourSensor,
@@ -87,6 +89,8 @@ export interface Wires {
   changed(): void
   /** Whether infrared light that carries a signal comes from any LED of the circuit. */
   infrared(): boolean
+  /** The interpreter's memory, for what a program hands over by its address; it is another one when it grew. */
+  memory(): Uint8Array
   /** What the board plays. */
   readonly sound: Sounds
   /** Its microphones. */
@@ -158,7 +162,9 @@ export interface Device {
   moved?(): void
   /** The pulse it gives on a GPIO, once: from when to when it is high. That may lie before now, or after. */
   takePulse?(gpio: number): { from: number; until: number } | null
-  /** What it tells the board's own modules without a pin between them (`_sim.ask`): question -> answer. */
+  /** The program waits for something that the page has to make: the clock stands still until it is there. */
+  isAwaiting?(): boolean
+  /** What it tells the board's own modules without a pin between them (`_sim.ask`): question -> answer; undefined: not its business. */
   answers?: Readonly<
     Record<string, (...values: (number | string | boolean)[]) => number | string | boolean | null | undefined>
   >
@@ -475,6 +481,9 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   stepper: makeStepper,
   'serial-radio': makeSerialRadio,
   'sd-card': makeSdCard,
+  'card-slot': makeCardSlot,
+  'dsi-screen': makeDsiScreen,
+  camera: makeCamera,
   'clock-display': makeClockDisplay,
   matrix: makeMatrix,
   backpack: makeBackpack,

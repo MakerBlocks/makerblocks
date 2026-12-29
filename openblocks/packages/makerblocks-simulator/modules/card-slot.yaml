@@ -1,0 +1,5 @@
+# A slot for a microSD card that is part of the case it is built into.
+module: 1
+size: [11, 1, 15]
+shape: []
+behaviour: { is: card-slot }

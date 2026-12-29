@@ -49,6 +49,7 @@ const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
 
 /**
  * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
+ * @param {object} eyes - CameraEyes: takes the pictures that a camera of the run wants
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
  * floating, world, drawn}`; `world` is where everything in the world got to, null while it is as it was built; `drawn`
  * has the lines of the pens), `speed`,
@@ -56,7 +57,7 @@ const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
  * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and
  * `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
  */
-const useSimulation = sound => {
+const useSimulation = (sound, eyes) => {
     const [view, setView] = useState(NOTHING_YET);
     const [speed, setSpeedShown] = useState(1);
     const simulation = useRef(null);
@@ -102,12 +103,27 @@ const useSimulation = sound => {
         waiting.current = [];
         setClock(0, 0);
         setView(Object.assign({}, NOTHING_YET, {status: 'starting', states: Object.assign({}, inputs.current)}));
+        // What a camera sees now; the program waits for its picture, so it cannot wait for a frame of the browser.
+        let seen = Object.assign({}, NOTHING_YET, {states: Object.assign({}, inputs.current)});
+        const taken = {};
+        const lookAt = message => {
+            if (message.is !== 'states' && message.is !== 'world') return;
+            seen = Object.assign(viewAfter(seen, [message]), {now: message.t});
+            Object.entries(message.states || {}).forEach(([device, state]) => {
+                if (!state.wanted || taken[device] === state.wanted.id) return;
+                taken[device] = state.wanted.id;
+                eyes.take(device, state, seen, picture => {
+                    if (simulation.current === mine) mine.send({do: 'set', device, change: {frame: picture}});
+                });
+            });
+        };
         const mine = startSimulation({circuit, program, files, speed, world}, message => {
             if (simulation.current !== mine) return;
             if (message.is === 'sound') {
                 sound.play(message);
                 return;
             }
+            lookAt(message);
             const {rate} = clock.current;
             if (message.is === 'running') setClock(0, Number.isFinite(speed) ? speed : 1);
             else setClock(message.t, message.is === 'ended' ? 0 : rate);
@@ -122,7 +138,7 @@ const useSimulation = sound => {
         });
         simulation.current = mine;
         Object.entries(inputs.current).forEach(([device, change]) => mine.send({do: 'set', device, change}));
-    }, [setClock, sound, speed]);
+    }, [eyes, setClock, sound, speed]);
 
     const pause = useCallback(paused => {
         if (!simulation.current) return;

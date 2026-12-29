@@ -97,7 +97,11 @@ headers:
           IO45,
         ],
     }
+  - { id: sockets, side: top, offset: 4, step: 8, inset: 1, pins: [DISPLAY, CAMERA] }
 pins:
+  # The flat-cable sockets: one pad stands for the whole cable. Their I2C lines are IO7 and IO8.
+  DISPLAY: { type: passive, role: dsi.socket, note: 'The socket for the ribbon cable of a DSI display.' }
+  CAMERA: { type: passive, role: csi.socket, note: 'The socket for the ribbon cable of a CSI camera.' }
   IO0: { type: io, silk: '0' }
   IO1: { type: io, silk: '1' }
   IO2: { type: io, silk: '2' }

@@ -180,6 +180,10 @@ export interface Module {
   seen?: Side
   /** A board's settings that its firmware reads: id -> the value that stands for "nothing chosen". */
   settings: Record<string, Setting>
+  /** A board's sockets for a ribbon cable, by their pad in the wiring diagram: lead -> the GPIO it is on. */
+  ribbons?: Record<string, Record<string, number>>
+  /** The resistors on a board that pull a GPIO to 3.3 V, in ohms. */
+  pulls?: Record<number, number>
 }
 
 /** The usual light of a plain LED: red. */
@@ -252,6 +256,8 @@ export function parseModule(id: string, text: string): Module {
     'jaws',
     'material',
     'fixed',
+    'ribbons',
+    'pulls',
   ])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)
   if (raw.module !== 1) fail('"module: 1" is missing')
@@ -324,6 +330,8 @@ export function parseModule(id: string, text: string): Module {
     settings,
     ...(jaws ? { jaws } : {}),
     ...(look ? { look } : {}),
+    ...(raw.ribbons ? { ribbons: raw.ribbons as Module['ribbons'] } : {}),
+    ...(raw.pulls ? { pulls: raw.pulls as Module['pulls'] } : {}),
   }
   if (raw.material === undefined) return module
   if (typeof raw.material !== 'string' || !Object.hasOwn(MATERIALS, raw.material)) return fail('unknown "material"')

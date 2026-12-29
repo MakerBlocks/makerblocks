@@ -7,7 +7,8 @@
 # scripts/micropython/simulator.patch changes the webassembly port: the simulator's clock and events stand behind sleep and
 # the interpreter's poll, and the loader takes a compiled module. It also lets viper code run as bytecode (modules/sim_viper).
 # LVGL, its binding, our fonts and our picture type are those of the firmware: the same commits, patches and settings. The
-# results go to wasm/, with wasm/SHA256SUMS and the licences of what is in them.
+# QR codes are read by the library the firmware has, quirc. The results go to wasm/, with wasm/SHA256SUMS and the licences of
+# what is in them.
 #
 # Needs: git, make, python3, awk, a C compiler, and the Emscripten SDK that makerblocks-mpy-cross/scripts/build-wasm.sh installs.
 set -euo pipefail
@@ -24,6 +25,8 @@ MP_REPO=${MP_REPO:-https://github.com/micropython/micropython.git}
 MP_SHA=483a622c44df09ef52c32381fddf0a32d605b9fd
 LV_BINDING_REPO=${LV_BINDING_REPO:-https://github.com/lvgl/lv_binding_micropython.git}
 LV_BINDING_SHA=032dda4b7e8419702a4b9c4c8748a4d85d51be61
+QUIRC_REPO=${QUIRC_REPO:-https://github.com/dlbeer/quirc.git}
+QUIRC_SHA=542848dd6b9b0eaa9587bbf25b9bc67bd8a71fca # v1.2, as board-firmware/components/makerblocks_vision has
 
 for sha in "$MP_SHA" "$LV_BINDING_SHA"; do
   grep -q "$sha" "$FIRMWARE/Makefile" || {
@@ -62,6 +65,8 @@ for patch in "$FIRMWARE"/patches/lv_binding/*.patch "$HERE/micropython/lv_bindin
   git -C "$LVB" apply "$patch"
 done
 
+fetch "$WORK/quirc" "$QUIRC_REPO" "$QUIRC_SHA"
+
 # The firmware's own C modules a screen needs, with rules for make
 rm -rf "$WORK/modules"
 mkdir -p "$WORK/modules"
@@ -79,24 +84,24 @@ mkdir -p "$OUT"
 build() {
   rm -rf "$WORK/build"
   make -C "$TREE/ports/webassembly" -j"$JOBS" BUILD="$WORK/build" VARIANT_DIR="$HERE/micropython/$1" \
-    USER_C_MODULES="$3" MICROPY_MANIFEST_LV_BINDING_DIR="$LVB" >/dev/null
+    USER_C_MODULES="$3" MICROPY_MANIFEST_LV_BINDING_DIR="$LVB" QUIRC_DIR="$WORK/quirc" >/dev/null
   cp "$WORK/build/micropython.mjs" "$OUT/$2.mjs"
   cp "$WORK/build/micropython.wasm" "$OUT/$2.wasm"
   chmod 644 "$OUT/$2".*
 }
 build variant micropython "$HERE/micropython/modules"
-build variant-lvgl micropython-lvgl "$HERE/micropython/modules $WORK/modules $LVB"
+build variant-lvgl micropython-lvgl "$HERE/micropython/modules $HERE/micropython/modules-lvgl $WORK/modules $LVB"
 
 LIBS=$LVB/lvgl/src/libs
 FONTS=$LVB/lvgl/scripts/built_in_font/font_license
 {
   echo "micropython.wasm and micropython-lvgl.wasm contain MicroPython; micropython-lvgl.wasm also contains LVGL with"
-  echo "libraries and fonts that come with it, and LVGL's binding for MicroPython. Their licences:"
+  echo "libraries and fonts that come with it, LVGL's binding for MicroPython, and quirc. Their licences:"
   for entry in "MicroPython=$TREE/LICENSE" "LVGL binding for MicroPython=$LVB/LICENSE" "LVGL=$LVB/lvgl/LICENCE.txt" \
     "LodePNG=$LIBS/lodepng/LICENSE.txt" "TJpgDec=$LIBS/tjpgd/LICENSE.txt" "gifdec=$LIBS/gif/LICENSE.txt" \
     "QR Code generator=$LIBS/qrcode/LICENSE.txt" "code128=$LIBS/barcode/LICENSE.txt" \
     "printf=$LVB/lvgl/src/stdlib/builtin/LICENSE_SPRINTF.txt" "Montserrat=$FONTS/Montserrat/OFL.txt" \
-    "Font Awesome=$FONTS/FontAwesome5/LICENSE.txt"; do
+    "Font Awesome=$FONTS/FontAwesome5/LICENSE.txt" "quirc=$WORK/quirc/LICENSE"; do
     printf '\n==== %s ====\n\n' "${entry%%=*}"
     tr -d '\r' < "${entry#*=}"
   done
@@ -108,6 +113,7 @@ emcc: $EMCC_VERSION
 micropython: https://github.com/micropython/micropython.git ($MP_SHA) with scripts/micropython/simulator.patch
 lvgl: https://github.com/lvgl/lv_binding_micropython.git ($LV_BINDING_SHA) with board-firmware/patches/lv_binding and
   scripts/micropython/lv_binding.patch
+quirc: https://github.com/dlbeer/quirc.git ($QUIRC_SHA)
 EOF
 (cd "$OUT" && sha256sum BUILD-INFO.txt LICENSES.txt micropython*.mjs micropython*.wasm > SHA256SUMS)
 ls -l "$OUT"

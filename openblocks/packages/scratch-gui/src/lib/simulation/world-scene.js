@@ -42,6 +42,10 @@ const SKY = 1.9;
 const SUNWARD = new Vector3(-0.5, 1.4, 0.7);
 /** The light on the table in a room with the usual light, as three.js counts it. */
 const ON_TABLE = (SUN * SUNWARD.y / SUNWARD.length()) + SKY;
+/** What is nearer than this share of the way to what is looked at is not drawn. */
+const NEAREST = 0.05;
+/** How far before a camera in the world is what it is probably turned to, in millimetres. */
+const PHOTOGRAPHED = 300;
 /** The width of a pen's line, in millimetres. */
 const PEN = 3;
 
@@ -917,15 +921,44 @@ class WorldScene {
     }
 
     render () {
-        // the sun stands over what is looked at, so its shadow has as many points as it can
         const {target} = this.controls;
-        const reach = Math.min(600, Math.max(120, this.camera.position.distanceTo(target)));
+        const away = this.camera.position.distanceTo(target);
+        // from afar a screen and the glass around it are hardly apart
+        this.camera.near = Math.max(1, away * NEAREST);
+        this.camera.updateProjectionMatrix();
+        this.renderFrom(this.camera, target, away);
+    }
+
+    renderFrom (camera, target, away) {
+        // the sun stands over what is looked at, so its shadow has as many points as it can
+        const reach = Math.min(600, Math.max(120, away));
         this.sun.position.copy(target).addScaledVector(SUNWARD, reach);
         this.sun.target.position.copy(target);
-        const {camera} = this.sun.shadow;
-        Object.assign(camera, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 4 * reach});
-        camera.updateProjectionMatrix();
-        this.renderer.render(this.scene, this.camera);
+        const {camera: shade} = this.sun.shadow;
+        Object.assign(shade, {left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 4 * reach});
+        shade.updateProjectionMatrix();
+        this.renderer.render(this.scene, camera);
+    }
+
+    /**
+     * What a camera in the world sees; the canvas is this picture until the next one.
+     * @param {{at: Array<number>, way: Array<number>, up: Array<number>}} eye - where it is and looks
+     * @param {number} angle - what it sees from top to bottom, in degrees
+     * @param {number} width - of the picture, in pixels
+     * @param {number} height - of the picture, in pixels
+     * @returns {HTMLCanvasElement} the picture, to be copied at once
+     */
+    photograph (eye, angle, width, height) {
+        const camera = new PerspectiveCamera(angle, width / height, 1, 6000);
+        camera.up.fromArray(eye.up);
+        camera.position.fromArray(eye.at);
+        const target = camera.position.clone().addScaledVector(new Vector3(...eye.way), PHOTOGRAPHED);
+        camera.lookAt(target);
+        this.renderer.setPixelRatio(1);
+        if (this.canvas.width !== width || this.canvas.height !== height) this.renderer.setSize(width, height, false);
+        this.beams.visible = false;
+        this.renderFrom(camera, target, PHOTOGRAPHED);
+        return this.canvas;
     }
 
     dispose () {

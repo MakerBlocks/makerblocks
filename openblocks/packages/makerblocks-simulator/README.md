@@ -9,6 +9,9 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/devices.ts`            | the built-in behaviours a module chooses from; `src/sh1106.ts` and `src/battery.ts` hold two of them    |
 | `src/colour-screen.ts`      | a colour screen on SPI: the commands the ST7735, ST7789, GC9A01 and CO5300 share                        |
 | `src/chip.ts`               | a chip on I2C as registers; `touch`, `clock-chip`, `tilt`, `power-chip` and `vibration` are made of it  |
+| `src/dsi-screen.ts`         | a display on a ribbon cable: what the firmware's DSI driver is given                                    |
+| `src/sd-card.ts`            | memory cards: a module on SPI, and the slot of a board                                                  |
+| `src/camera.ts`             | a camera: asks the page for its pictures                                                                |
 | `src/machine.ts`            | the pins, what drives them, I2C, timers, and the clock the interpreter waits by                         |
 | `src/circuit.ts`            | the devices and connections of a wiring diagram                                                         |
 | `modules/pieces/*.yaml`     | the constructor's building pieces                                                                       |

@@ -10,12 +10,14 @@ import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
 import BatterySlider from './battery-slider.jsx';
+import CameraCard from './camera-card.jsx';
 import CircuitNotes from './circuit-notes.jsx';
 import ownDevices, {pinName} from './device-names';
 import {EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import PartReadout, {DOING, LevelSlider, QuantitySliders} from './part-card.jsx';
+import SdCardSwitch from './sd-card-switch.jsx';
 import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
 import TiltCard from './tilt-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
@@ -211,7 +213,8 @@ const nothing = {};
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
-const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet}) => {
+const DeviceCard = props => {
+    const {camera, device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet} = props;
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const state = states[device.id] || nothing;
@@ -322,6 +325,19 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     sound={sound}
                     state={state}
                 /> : null}
+                {device.is === 'card-slot' ? <SdCardSwitch
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
+                {device.is === 'camera' ? <CameraCard
+                    device={device}
+                    eyes={camera.eyes}
+                    isRunning={camera.isRunning}
+                    seen={camera.seen}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
                 {HEARING.includes(device.is) ? <MicrophoneCard
                     device={device}
                     state={state}
@@ -333,6 +349,8 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
     );
 };
 DeviceCard.propTypes = {
+    /** For the card of a camera: the CameraEyes, whether the program goes on, and what the simulator shows now */
+    camera: PropTypes.shape({eyes: PropTypes.object, isRunning: PropTypes.bool, seen: PropTypes.func}).isRequired,
     device: PropTypes.shape({
         id: PropTypes.string,
         is: PropTypes.string,
@@ -592,10 +610,9 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, circuit, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now, onAssembly, onBack,
-        onChooseBoard,
-        onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported,
-        view, world} = props;
+    const {boardName, camera, circuit, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now,
+        onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo,
+        problems, sound, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
@@ -620,6 +637,12 @@ const SimulationTab = props => {
     }, []);
     const handlePause = useCallback(() => onPause(!view.paused), [onPause, view.paused]);
     const handleSpeed = useCallback(event => onSpeed(Number(event.target.value)), [onSpeed]);
+    const latest = useRef(view);
+    latest.current = view;
+    const seen = useCallback(() => {
+        const {drawn, states, world: moved} = latest.current;
+        return {drawn, states, world: moved, now: now()};
+    }, [now]);
     if (!circuit) {
         return (<NoSimulation
             boardName={boardName}
@@ -628,6 +651,7 @@ const SimulationTab = props => {
         />);
     }
     const isRunning = view.status === 'running' || view.status === 'starting';
+    const cameras = {eyes, isRunning: isRunning && !view.paused, seen};
     const board = {id: 'board', is: 'board', module: circuit.board, name: boardName};
     const parts = circuit.devices.filter(({id}) => !id.includes('/'));
     const hosts = (circuit.hosts || []).map(host => Object.assign({is: 'host'}, host));
@@ -807,6 +831,7 @@ const SimulationTab = props => {
                     <div className={styles.cards}>
                         {things.filter(({id}) => open.includes(id)).map(device => (
                             <DeviceCard
+                                camera={cameras}
                                 device={device}
                                 key={device.id}
                                 module={device.module}
@@ -839,6 +864,7 @@ const SimulationTab = props => {
                 <div className={styles.devices}>
                     {things.map(device => (
                         <DeviceCard
+                            camera={cameras}
                             device={device}
                             key={device.id}
                             module={device.module}
@@ -872,6 +898,7 @@ const SimulationTab = props => {
                     problems={problems}
                 />
                 <CircuitNotes
+                    camera={camera}
                     circuit={circuit}
                     microphone={microphone}
                     speed={speed}
@@ -890,6 +917,8 @@ const SimulationTab = props => {
 SimulationTab.propTypes = {
     /** null while no board is chosen */
     boardName: PropTypes.string,
+    /** The computer's own camera (`useCamera`) */
+    camera: PropTypes.string.isRequired,
     /** The simulated hardware (`buildCircuit`), or null for a board the simulator does not know */
     circuit: PropTypes.shape({
         board: PropTypes.string,
@@ -897,6 +926,8 @@ SimulationTab.propTypes = {
         hosts: PropTypes.arrayOf(PropTypes.object),
         notSimulated: PropTypes.arrayOf(PropTypes.string)
     }),
+    /** What the simulated cameras see (lib/simulation/camera-eyes.js) */
+    eyes: PropTypes.shape({paint: PropTypes.func, watch: PropTypes.func}).isRequired,
     isIn3d: PropTypes.bool.isRequired,
     isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,

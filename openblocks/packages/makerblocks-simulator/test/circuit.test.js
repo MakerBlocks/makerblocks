@@ -97,7 +97,8 @@ describe('buildCircuit', () => {
       const part = catalogue[id]
       if (!behaviour || !part) continue
       const names = [...Object.values(behaviour.pins), ...Object.values(behaviour.outs ?? {})]
-      for (const pin of names) expect(part.pins, id).toHaveProperty([pin])
+      // a lead of a ribbon cable: `RIBBON.SCL`
+      for (const pin of names) expect(part.pins, id).toHaveProperty([pin.split('.')[0]])
     }
   })
 })

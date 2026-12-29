@@ -11,6 +11,18 @@ export interface RunResult {
   reset: boolean
 }
 
+/** What the programs of most boards have for themselves, in megabytes. */
+const MEMORY = 4
+
+/** What scripts/bundle-boards.mjs writes. */
+interface Firmware {
+  hasLvgl: boolean
+  start: string
+  /** Megabytes, for a board whose programs need more than usual. */
+  memory?: number
+  files: Record<string, string>
+}
+
 /** Which firmware each board runs. */
 const firmwareOf: Partial<Record<string, string>> = boards
 const firmwareFiles: Partial<Record<string, () => Promise<unknown>>> = import.meta.glob('./generated/firmware/*.json')
@@ -38,18 +50,14 @@ export async function runProgram(
 ): Promise<RunResult> {
   const load = firmwareFiles[`./generated/firmware/${firmwareOf[options.board] ?? ''}.json`]
   if (!load) throw new Error(`simulator: no board "${options.board}"`)
-  const {
-    hasLvgl,
-    start: boot,
-    files: board,
-  } = ((await load()) as { default: { hasLvgl: boolean; start: string; files: Record<string, string> } }).default
+  const { hasLvgl, start: boot, memory = MEMORY, files: board } = ((await load()) as { default: Firmware }).default
   const decoder = new TextDecoder()
   const onOutput = (bytes: Uint8Array) => {
     options.onPrint(decoder.decode(bytes, { stream: true }))
   }
   const micropython = await loadMicroPython(
     {
-      heapsize: 4 * 1024 * 1024,
+      heapsize: memory * 1024 * 1024,
       sim: machine.interpreter,
       linebuffer: false,
       stdout: onOutput,

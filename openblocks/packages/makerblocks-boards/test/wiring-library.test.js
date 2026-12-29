@@ -93,6 +93,7 @@ describe('index.yaml', () => {
       'power',
       'motors',
       'displays',
+      'cameras',
       'more-modules',
       'clocks-and-storage',
       'bus-helpers',

@@ -132,9 +132,8 @@ How far this is built: "Built: circuits and the parts of the catalogue". Time st
 ## The camera
 
 `makerblocks_camera.capture(width, height)` is the only way to a picture, so its source can be the world, a picture, a video or
-the webcam. In the world, faces, hands and QR codes are known from its objects. For the other sources a browser model looks for
-them; its results differ from the board's model, and the tab says so. Webcam pictures stay in the browser: not in the project, not
-to the AI assistant, and a sign shows while the camera is on.
+the webcam. Webcam pictures stay in the browser: not in the project, not to the AI assistant, and a sign shows while the camera
+is on. Built, see "the ESP32-P4 board and the camera" below.
 
 ## For debugging
 
@@ -548,15 +547,40 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   18.5 x 15 mm; the microphone of the INMP441 is underneath; the colour sensor is where Adafruit's board has it.
 - **Estimated:** the places of the small parts on the L298N, the VL53L0X and the TCRT5000 board.
 
+## Built: the ESP32-P4 board and the camera (2026-12-29)
+
+- **The board** (Waveshare ESP32-P4-WIFI6-DEV-KIT): its 23 pins, BOOT, the microphone and a loudspeaker at the SPK socket (its ES8311),
+  and the slot for a memory card. The network, USB-A and I2C sockets are only drawn.
+- **Parts on a ribbon cable:** the displays 7-DSI-TOUCH-A (720x1280) and 10.1-DSI-TOUCH-A (800x1280) with their touch panels, and the
+  Raspberry Pi Camera Module 1, 2 or 3, are parts of the catalogue. One wire stands for the whole cable; `ribbons` in the module of
+  a board says which pins are in it, and a part names them `RIBBON.SCL`. A display also needs 5V and GND.
+- **Memory card** (`src/sd-card.ts`): a FAT card of 32 MB, empty at each start of a program. The BOX and the T-Dongle have it too. In its
+  card it can be taken out and put in. Files on it have no real times.
+- **The camera** (`src/camera.ts`): the worker asks the page for each picture (`wanted` in the camera's state), the page answers with
+  `frame`, and the program's clock stands still until then. A page that needs longer says so once a second; after three seconds of
+  silence the picture is black and a note says why. The page's side is `lib/simulation/camera-eyes.js`:
+  - *the 3D world*, drawn a second time from the `eye` of the camera's module, also when the parts are shown flat;
+  - *a picture* or *a video* from a file. A picture is held into the view as a whole, a video fills it; it goes on with the program;
+  - *the computer's camera*, on only while a program runs. While the browser asks for it the program waits.
+- **Any board can have a camera:** a module with `behaviour: { is: camera }` and an `eye` spot. The firmware's side is
+  `python/makerblocks_camera.py`, so far for the ESP32-P4 only.
+- **QR codes** are read by quirc, which the firmware uses too. **Faces and hands are not recognised:** the person puts a frame into
+  the picture where one is and chooses what the hand shows; `makerblocks_vision` gives the program those. The card says so.
+- **What a camera sees** is Raspberry Pi's angle less what the firmware's drivers cut off: 34.6 x 34.6, 62.2 x 48.8 and 56.8 x 34.6 degrees.
+  A program gets the middle of that in the shape it asks for.
+- **The camera stands in a small stand of our own**: on the edge of its 1 mm board it would fall over once the program runs.
+- **Estimated or left out:** which end of the displays is up; one finger only (the mouse); the off-centre cut of Camera Module 1; blur, noise
+  and exposure. The displays were never tested on a real board, the camera was, but not compared.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
    made from the modules. Then circuit steps 1 and 2.
-2. Displays; a picture or a video as the camera.
+2. Displays.
 3. The 3D view and the assembly (built); a board that is turned, with its motion sensor (built).
 4. The world: walls, floor pictures, light. Pybit (built, not measured yet), with distance and line sensors.
-5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world.
-6. Capacitors and coils; MakeCode C++; webcam, faces and hands.
+5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world, a file or the webcam (built).
+6. Capacitors and coils; MakeCode C++; a model that finds faces and hands.
 
 ## For lessons, later
 

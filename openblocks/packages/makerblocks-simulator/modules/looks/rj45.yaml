@@ -1,0 +1,18 @@
+# A socket for a network cable (RJ45) with its magnets inside, that opens to the front (z), its opening at 0: 16.2 mm wide, 13.5 mm high, 21.3 mm deep.
+look: 1
+parts:
+  - {
+      plate: [16.2, 20.8, 13.4],
+      at: [0, 6.75, -10.4],
+      axis: [0, 0, 1],
+      corner: 0.3,
+      round: 0.1,
+      color: '#a5a8ac',
+      finish: metal,
+      holes: [[0, 0.6, 12, 8, 0.4], [0, -4.6, 6, 3, 0.3]],
+    }
+  - { box: [15.9, 13.1, 0.4], at: [0, 6.75, -20.9], color: '#a5a8ac', finish: metal }
+  - { box: [13, 12, 0.3], at: [0, 6.75, -13], color: '#0b0c0e' }
+  - { box: [0.35, 0.3, 5], at: [-3.57, 9.6, -4], color: '#c9a24a', finish: metal, count: 8, step: [1.02, 0, 0] }
+  - { box: [2.6, 1.8, 0.3], at: [-6.4, 11.9, -0.1], color: '#2f7d3a', finish: gloss }
+  - { box: [2.6, 1.8, 0.3], at: [6.4, 11.9, -0.1], color: '#c08a22', finish: gloss }

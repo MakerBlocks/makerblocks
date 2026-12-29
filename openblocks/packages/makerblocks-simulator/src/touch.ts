@@ -71,15 +71,85 @@ class Gestures {
   }
 }
 
+/** The registers of a GT9271, which have two bytes to their number: its name, its size, its state, and the fingers behind that. */
+const GOODIX = { address: 0x5d, name: 0x8140, size: 0x8048, status: 0x814e, points: 0x814f }
+/** The bit of its state for a new reading, the most fingers it can tell, and how large one is to it. */
+const GOODIX_NEW = 0x80
+const MOST_FINGERS = 10
+const FINGER = 40
+
+/**
+ * The large touch chip of a tablet, a GT9271. It makes a reading every 10 ms while the screen is touched and one more when the finger
+ * leaves, and waits with the next until the program says that it has this one.
+ * @param spec - its settings (`width`, `height`) and connections (SCL, SDA, V+, GND)
+ * @param wires - the pins
+ * @returns the device, with the state of the other touch panels
+ */
+function makeTabletTouch(spec: DeviceSpec, wires: Wires): Device {
+  const size = [Number(spec.settings.width), Number(spec.settings.height)]
+  let state: DeviceState = { touch: null }
+  let next = 0
+  let readAt = -Infinity
+  /** The reading that is there to be fetched: where the finger is, or that there is none. */
+  let reading: { finger: Point | null } | null = null
+  let hasLeft = false
+  const look = () => {
+    if (reading || wires.now() - readAt < EVERY) return
+    if (isPoint(state.touch))
+      reading = { finger: state.touch.map((n, i) => Math.min(size[i] - 1, Math.floor(n * size[i]))) as Point }
+    else if (hasLeft) reading = { finger: null }
+    hasLeft = false
+  }
+  const pair = (value: number, isHigh: boolean) => (isHigh ? value >> 8 : value & 255)
+  const byteAt = (register: number): number => {
+    if (register >= GOODIX.name && register < GOODIX.name + 4) return '9271'.charCodeAt(register - GOODIX.name)
+    const place = register - GOODIX.size
+    if (place >= 0 && place < 4) return pair(size[place >> 1], Boolean(place & 1))
+    if (place === 4) return MOST_FINGERS
+    if (register === GOODIX.status) {
+      look()
+      return reading ? GOODIX_NEW | (reading.finger ? 1 : 0) : 0
+    }
+    const field = register - GOODIX.points - 1
+    if (!reading?.finger || field < 0 || field >= 6) return 0
+    return pair([...reading.finger, FINGER][field >> 1], Boolean(field & 1))
+  }
+  return {
+    get state() {
+      return state
+    },
+    set: ({ touch }) => {
+      if (isPoint(touch)) state = { touch: touch.map((n) => Math.min(1, Math.max(0, n))) }
+      else if (touch === null && state.touch) {
+        state = { touch: null }
+        hasLeft = true
+      }
+    },
+    i2c: {
+      address: GOODIX.address,
+      isOn: () => wires.isPowered(),
+      write: (bytes) => {
+        if (bytes.length < 2) return
+        next = (bytes[0] << 8) | bytes[1]
+        if (next !== GOODIX.status || bytes.length < 3 || bytes[2] !== 0) return
+        reading = null
+        readAt = wires.now()
+      },
+      read: (count) => Uint8Array.from({ length: count }, () => byteAt(next++)),
+    },
+  }
+}
+
 /**
  * The touch panel over a screen. Its interrupt line goes low for a moment at every reading while the screen is touched, and once
  * more when the finger leaves.
- * @param spec - its settings and connections (SCL, SDA, INT): its `chip`, `cst816` or `ft6336`, the `width` and `height` it counts,
+ * @param spec - its settings and connections (SCL, SDA, INT): its `chip`, `cst816` or `ft6336` (a `gt9271` is another kind), the `width` and `height` it counts,
  * and whether it is `mirrored`: counts from the bottom right
  * @param wires - the pins
  * @returns the device; `touch` in its state is where the finger is, from 0 to 1 to the right and down, null without one
  */
 export function makeTouch(spec: DeviceSpec, wires: Wires): Device {
+  if (spec.settings.chip === 'gt9271') return makeTabletTouch(spec, wires)
   const size = [Number(spec.settings.width), Number(spec.settings.height)]
   const interrupt = gpioOf(spec.pins.INT)
   const gestures = new Gestures()

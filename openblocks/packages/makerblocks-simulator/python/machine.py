@@ -465,6 +465,42 @@ class I2S:
         self._mode = None
 
 
+class SDCard:
+    """The card in the board's own slot (src/sd-card.ts); the board knows its pins."""
+
+    _LAST_ERROR = -5  # EIO
+
+    def __init__(self, slot=1, width=1, cd=None, wp=None, sck=None, miso=None, mosi=None, cs=None, freq=20000000, cmd=None,
+                 data=None):
+        self._is_open = True
+
+    def info(self):
+        blocks = _sim.ask("card.blocks")
+        if blocks is None:
+            raise OSError(_ENODEV, "ENODEV")
+        return (int(blocks) * 512, 512)
+
+    def _move(self, what, block, buf):
+        if not self._is_open or _sim.ask("card.blocks") is None:
+            return False  # as the firmware: no card starts up
+        return 0 if _sim.ask(what, block, len(buf) // 512, uctypes.addressof(buf)) else SDCard._LAST_ERROR
+
+    def readblocks(self, block, buf):
+        return self._move("card.read", block, buf)
+
+    def writeblocks(self, block, buf):
+        return self._move("card.write", block, buf)
+
+    def ioctl(self, op, arg):
+        if op == 4:
+            blocks = _sim.ask("card.blocks")
+            return -1 if blocks is None else int(blocks)
+        return 512 if op == 5 else 0
+
+    def deinit(self):
+        self._is_open = False
+
+
 def lightsleep(ms=None):
     """Nothing but the time wakes the board up here."""
     if ms is None:

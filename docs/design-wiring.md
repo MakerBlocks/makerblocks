@@ -28,6 +28,8 @@ the ESP32-DevKitC-32E board and a graphical catalogue editor are later work. Dec
    for tagged pins. Every entry has a stable code (`SHORT-CIRCUIT`), a level and a message with
    placeholders. The model follows the ERC matrices of KiCad, OrCAD Capture and SKiDL and the named
    audits of Allegro and Valydate; no code or data was copied from them.
+   A role with `connector` is a whole ribbon cable drawn as one wire (a DSI display, a CSI camera): it
+   fits on its counterpart only (`WRONG-CONNECTOR`), and is no pin of a pin block.
 4. **Four levels.** `refuse`: the wire is not drawn. `error`: drawn, and will block upload once
    the Code tab reads the diagram. `warning` and `info`: drawn and listed.
 5. **Checks judge whole nets.** Wires and the pins a part joins inside itself (a breadboard rail,

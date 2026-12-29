@@ -318,6 +318,8 @@ export interface SignalRule {
   joins?: string[]
   /** Several pins with this same role may share a net (I2C lines, a PWM signal to two servos). */
   shared?: boolean
+  /** The pin is a whole connector (a ribbon cable): it joins only the roles in `joins`, and no pin without a role. */
+  connector?: boolean
   /** The capability a board pin needs to carry the signal (`i2c`, `pwm`, `adc`). */
   needs?: string
   /** A sentence added to a refusal (`TX goes to the other side's RX.`). */

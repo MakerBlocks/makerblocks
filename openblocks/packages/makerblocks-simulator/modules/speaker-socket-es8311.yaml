@@ -1,0 +1,7 @@
+# The socket for a loudspeaker on a board, with a small one plugged in that is not drawn: an amplifier behind an ES8311 codec.
+module: 1
+size: [7, 3.3, 4.8]
+shape:
+  - { box: [7, 3.2, 4.6], at: [0, 1.6, -2.3], color: '#cfc9ba' }
+look: [{ use: molex-125-2, at: [0, 0, 0] }]
+behaviour: { is: amplifier, chip: es8311 }
