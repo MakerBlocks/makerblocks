@@ -148,6 +148,10 @@ Row.propTypes = {
 
 const MyBlockList = ({all, canChooseAll, rows, onChoose, onToggle, onToggleAll}) => {
     const sprites = Array.from(new Set(rows.map(({entry}) => entry.sourceId)));
+    const isMixed = rows.some(({ticked}) => ticked) && rows.some(({disabled, ticked}) => !disabled && !ticked);
+    const showMixed = useCallback(input => {
+        if (input) input.indeterminate = isMixed;
+    }, [isMixed]);
     return (
         <div
             className={styles.list}
@@ -157,6 +161,7 @@ const MyBlockList = ({all, canChooseAll, rows, onChoose, onToggle, onToggleAll})
                 <input
                     checked={all}
                     disabled={!canChooseAll}
+                    ref={showMixed}
                     type="checkbox"
                     onChange={onToggleAll}
                 />

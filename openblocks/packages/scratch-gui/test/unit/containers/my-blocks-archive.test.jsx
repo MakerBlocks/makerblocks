@@ -138,7 +138,11 @@ describe('Add from archive', () => {
             onClose={jest.fn()}
         />);
         await openFile();
+        // “mine” is already there and could still be chosen: not all of them are ticked
+        expect(box('Select all').indeterminate).toBe(true);
         fireEvent.click(box('Select all'));
+        expect(box('Select all').indeterminate).toBe(false);
+        expect(box('Select all').checked).toBe(false);
         expect(screen.getByRole('button', {name: 'Add 0 blocks'}).disabled).toBe(true);
         fireEvent.click(box('Select all'));
         expect(screen.getByRole('button', {name: 'Add 2 blocks'}).disabled).toBe(false);
