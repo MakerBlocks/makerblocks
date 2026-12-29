@@ -130,3 +130,27 @@ test('walk the dog: the AI Dog walks on its legs and pushes a ball into a goal',
     await expect(page.getByTestId('simulation-console')).toHaveText('');
     expect(errors).toEqual([]);
 });
+
+test('drive the Pybit: the car follows the line, and stops where something is in its way', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'drive-the-pybit.sb3');
+    await expect(page.locator('.cm-content').first())
+        .toContainText("while not (pybit.sonar('cm') > 0 and pybit.sonar('cm') < 12):", {timeout: 20000});
+    const {parts, place} = await page.evaluate(() => {
+        const {assembly, wiring} = window.__makerblocksTestHooks.vm.runtime;
+        return {parts: wiring.parts.map(({part}) => part), place: assembly.items.find(({id}) => id === 'board').place};
+    });
+    expect(parts).toEqual(['bbc-microbit', 'siyeenove-pybit']);
+    expect(place).toEqual({to: 'pybit', spot: 'socket', by: 'edge', roll: 180});
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-speed').selectOption('2');
+    await page.getByTestId('simulation-run').click();
+    const distance = card(page, 'pybit/sonar').getByTestId('simulation-readout');
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 90000});
+    await expect(distance).toContainText(/1[0-2](\.\d)? ?cm|1[0-2]\d ?mm/);
+    // only that the micro:bit's speaker is not heard at this speed
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveText([/1×/]);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    expect(errors).toEqual([]);
+});

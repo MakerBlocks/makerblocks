@@ -30,6 +30,7 @@ import { makeLevelMicrophone, makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { makeDht, makeThermometer, type OneWire } from './one-wire'
 import { makePowerChip } from './power-chip'
+import { makePybitChip } from './pybit'
 import { makeSensingResistor, makeTiltSwitch } from './quantities'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
 import { makeSdCard } from './sd-card'
@@ -496,6 +497,7 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   led: makeLed,
   pixels: makePixels,
   'power-chip': makePowerChip,
+  'pybit-chip': makePybitChip,
   servo: makeServo,
   ssd1306: makeScreen,
   amplifier: makeAmplifier,

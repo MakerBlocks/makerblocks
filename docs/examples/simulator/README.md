@@ -3,6 +3,8 @@
 Projects with everything the simulator needs: the blocks, the board, the wiring and where the parts sit in the 3D view. Open one
 with File > Load from your computer, go to the Simulation tab and click Run.
 
+- **drive-the-pybit.sb3** (a BBC micro:bit V2 in Siyeenove's Pybit robot car): the car follows the black line until its ultrasonic
+  sensor finds a wall in the way; then it stops and its headlights turn red. Put the wall somewhere else in Build.
 - **follow-the-line.sb3** (ESP32-S3-DevKitC-1, two gear motors with a DRV8833 motor driver and four AA cells, two TCRT5000 line
   sensors): a car follows the black line of a mat, and a pen draws its way. The side whose sensor sees the line slows down. Try
   other speeds, or in Build the mat's figure of eight.

@@ -350,12 +350,18 @@ export const MODULES: Readonly<Partial<Record<string, Module>>> = {
 
 /**
  * The id of the device of a module inside another one.
- * @param outer - the device of the module it is in; the board's own is its item
+ * @param outer - the device of the module it is in, or the item of the outermost
  * @param name - its name there
- * @returns `board/leg`, or `board/panel/left`
+ * @returns `board/leg`, `board/panel/left`, or `car/wheel` for the wheel of a part called `car`
  */
-export const innerDevice = (outer: string, name: string): string =>
-  outer.startsWith('board/') ? `${outer}/${name}` : `board/${name}`
+export const innerDevice = (outer: string, name: string): string => `${outer}/${name}`
+
+/**
+ * What a device belongs to.
+ * @param device - its id
+ * @returns the item of the outermost module it is in: `board`, or a part
+ */
+export const itemOf = (device: string): string => device.split('/', 1)[0]
 
 /** A module inside another one, however deep. */
 export interface Inside {

@@ -43,12 +43,12 @@ const WORLDLY = new Set([
 ]) // prettier-ignore
 
 /**
- * Whether something in a world can be pushed, lifted or dropped, a sensor looks at it, or the board walks: servos of
- * its own are legs.
+ * Whether something in a world can be pushed, lifted or dropped, a sensor looks at it, or something moves with
+ * servos of its own: legs, an arm.
  * @param world - what the board stands in
  * @param circuit - the devices
  * @returns true when it needs physics; without, a servo only turns
  */
 export const needsPhysics = (world: World, circuit: Circuit): boolean =>
   world.assembly.items.some(({ id }) => id.includes('+')) ||
-  circuit.devices.some(({ id, is }) => WORLDLY.has(is) || (is === 'servo' && id.startsWith('board/')))
+  circuit.devices.some(({ id, is }) => WORLDLY.has(is) || (is === 'servo' && id.includes('/')))

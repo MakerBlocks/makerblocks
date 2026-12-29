@@ -43,6 +43,7 @@ export { MATERIALS, type Material } from './materials'
 export {
   HORN,
   innerDevice,
+  itemOf,
   ridersOf,
   insideOf,
   LIT,

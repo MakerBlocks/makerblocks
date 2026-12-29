@@ -524,13 +524,29 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   the y axis (taken from CODAL: positive with the logo up).
 - **Sizes:** the whole and the heights from the maker, the rest measured in photos.
 
+## Built: the Pybit, a car that a micro:bit plugs into (2026-12-29)
+
+- **Parts can be made of devices too,** not only boards: whatever a part's module has in `modules` is a device `<part>/<name>`
+  (`pybit/sonar`), and `{ pin: P14 }` in its `connect` is whatever the wiring joins to that pin of the part. Such a part and what is
+  hidden on it have cards of their own.
+- **Plugs:** a `connector` spot has the name of the part's header in the catalogue. What the wiring diagram plugs into something also sits
+  there in the 3D world, and can be pulled out and put back in Build.
+- **On the car:** two gear motors with wheels, three line sensors with their lamps, an HC-SR04 on its socket, an infrared receiver, two WS2812
+  lights underneath, and the helper chip (`src/pybit.ts`), which works the motors and the headlights and measures the battery.
+- **From the maker:** the wheels (53 mm), the whole car (97 x 117.5 x 70 mm), 120 turns a minute, what the line sensors say (1 on
+  white). The places are read off the maker's drawings, the registers off its MakeCode extension.
+- **Estimated:** the voltage at which the motors turn that fast (6 V) and their torque, how far the line sensors see, what counts as an empty
+  battery, which of the two lights underneath is the first. **Never compared with a real car,** nor its speed.
+- **Not simulated:** its three servo sockets and sensor sockets (the catalogue has no pins for them), the switch, the lamp's
+  blinking when the battery is low. A battery does not run down. The compass of a micro:bit that stands upright points nowhere.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
    made from the modules. Then circuit steps 1 and 2.
 2. Displays; a picture or a video as the camera.
 3. The 3D view and the assembly (built); a board that is turned, with its motion sensor (built).
-4. The world: walls, floor pictures, light. Pybit, measured, with distance and line sensors.
+4. The world: walls, floor pictures, light. Pybit (built, not measured yet), with distance and line sensors.
 5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world.
 6. Capacitors and coils; MakeCode C++; webcam, faces and hands.
 

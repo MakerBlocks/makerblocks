@@ -17,7 +17,7 @@ export type Setting = number | string | boolean
 
 /** A device of the simulated hardware: a module's behaviour with its settings and connections. */
 export interface DeviceSpec {
-  /** Stable name: the part's instance id, or `board/<module id>` for what sits on the board. */
+  /** Stable name: the part's instance id, or `<item>/<name>` for what sits on the board (`board`) or on a part. */
   id: string
   /** The module it is made from, for its shape and spots. */
   module: string
@@ -32,6 +32,8 @@ export interface DeviceSpec {
 /** The hardware a program runs on. */
 export interface Circuit {
   board: string
+  /** The wired parts that are made of devices: a robot car. */
+  hosts?: { id: string; module: string; name: string }[]
   devices: DeviceSpec[]
   /** The board's settings that the program's modules read: setting id -> value. */
   settings: Record<string, string>

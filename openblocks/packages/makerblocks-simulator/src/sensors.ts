@@ -248,17 +248,20 @@ export function makeLaser(spec: DeviceSpec, wires: Wires): Device {
   }
 }
 
-/** A TCRT5000: how far it sees at all, where it sees best, and the share of light at which D0 switches. */
+/** A TCRT5000: how far it sees at all, where it sees best, and the share of light at which DO switches. */
 const LINE = { most: 25, best: [1, 6], switches: 0.35 }
 
 /**
  * A TCRT5000 line sensor: infrared light that comes back from the floor. AO falls as more comes back, DO is low over a light
  * floor.
- * @param spec - its settings and connections
+ * @param spec - its connections, and where it is not a usual one: `most` and `best` (`LINE`), and `isHighOnLight`: DO is high
+ * over a light floor
  * @param wires - the pins
  * @returns the device; the reading is the share of the light that comes back
  */
 export function makeLineSensor(spec: DeviceSpec, wires: Wires): Device {
+  const { most, best } = { ...LINE, ...(spec.settings as Partial<typeof LINE>) }
+  const isHighOnLight = spec.settings.isHighOnLight === true
   const reading = new Reading<number>(
     wires,
     0,
@@ -266,9 +269,9 @@ export function makeLineSensor(spec: DeviceSpec, wires: Wires): Device {
       const senses = wires.senses()
       const eye = senses?.eyeOf(spec.id)
       const hit = eye && senses?.nearest(eye, 0)
-      if (!hit || hit.away > LINE.most) return { reading: 0 }
-      const [first, last] = LINE.best
-      const share = hit.away < first ? hit.away / first : between((LINE.most - hit.away) / (LINE.most - last), 0, 1)
+      if (!hit || hit.away > most) return { reading: 0 }
+      const [first, last] = best
+      const share = hit.away < first ? hit.away / first : between((most - hit.away) / (most - last), 0, 1)
       return { reading: Math.round(infraredOf(hit.color) * share * 100) / 100, beam: [eye.at, hit.at] }
     },
     (value) => (number(value) ? between(value, 0, 1) : null),
@@ -284,7 +287,7 @@ export function makeLineSensor(spec: DeviceSpec, wires: Wires): Device {
       const supply = wires.isPowered() ? wires.at('V+') : null
       if (supply === null) return null
       if (pin === 'AO') return supply * (0.95 - 0.9 * reading.now())
-      return pin === 'DO' ? (reading.now() > LINE.switches ? 0 : supply) : null
+      return pin === 'DO' ? (reading.now() > LINE.switches === isHighOnLight ? supply : 0) : null
     },
   }
 }

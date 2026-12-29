@@ -268,7 +268,7 @@ const CircuitNotes = ({circuit, microphone, speed, view}) => {
         }
         if (is === 'microphone') {
             // the board's own microphone is there whether the program needs it or not
-            const deaf = id.startsWith('board/') ? null : lateReason(state, view.status);
+            const deaf = id.includes('/') ? null : lateReason(state, view.status);
             if (deaf) {
                 notes.push(intl.formatMessage(deafMessages[deaf], {
                     name,

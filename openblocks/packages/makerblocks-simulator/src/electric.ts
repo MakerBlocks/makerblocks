@@ -362,6 +362,7 @@ export class Electric {
     const ends = [
       ...this.#list.resistors.flatMap(({ a, b }) => [a, b]),
       ...Object.values(this.#list.pins).flatMap(namesIn),
+      ...this.#list.outs.filter((out) => out.device !== device).map((out) => out.net),
     ]
     return ends.filter((end) => end === net).length > 1
   }

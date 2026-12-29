@@ -81,7 +81,9 @@ export interface Joint {
   spot: Spot
 }
 
-const JOINTS = new Set(['anchor', 'spindle', 'swivel', 'knob'])
+const JOINTS = new Set(['anchor', 'connector', 'spindle', 'swivel', 'knob'])
+/** The way a plug goes into a socket: its upper side to the front of what the socket is on. */
+const PLUGGED = 180
 /** Every module can stand on something, also one whose file names no anchor. */
 const BASE: Spot = { kind: 'anchor', at: [0, 0, 0], axis: [0, -1, 0] }
 const NO_DRIVE: DriveOf = () => 0
@@ -95,7 +97,7 @@ const joints = new WeakMap<Module, Joint[]>()
 /**
  * The places of a module where something can be joined. Those of a row are numbered from 1: `top.1`.
  * @param module - whose places
- * @returns its anchors, spindles, swivels and knobs
+ * @returns its anchors, connectors, spindles, swivels and knobs
  */
 export function jointsOf(module: Module): Joint[] {
   const known = joints.get(module)
@@ -174,13 +176,15 @@ export function bestJoin(
 ): { by: string; roll: number } | null {
   let best: { by: string; roll: number } | null = null
   let least = Infinity
-  const anchors = jointsOf(module).filter(({ spot, name }) => spot.kind === 'anchor' && isFree(name))
+  // a plug goes only into a socket
+  const kind = joint.spot.kind === 'connector' ? 'connector' : 'anchor'
+  const anchors = jointsOf(module).filter(({ spot, name }) => spot.kind === kind && isFree(name))
   // what a servo works sits with that place on its spindle, and with another one elsewhere
   const isDriven = joint.spot.kind === 'spindle' && anchors.some(({ spot }) => spot.isDrive)
   for (const by of anchors) {
     if (Boolean(by.spot.isDrive) !== isDriven) continue
     const away = Math.hypot(by.at[0] - grab[0], by.at[1] - grab[1], by.at[2] - grab[2])
-    for (const roll of [0, 90, 180, -90]) {
+    for (const roll of kind === 'connector' ? [PLUGGED] : [0, 90, 180, -90]) {
       const now = joinedPose(host, joint, by, roll).turn
       const change = Math.acos(Math.min(1, Math.abs(now.reduce((sum, n, i) => sum + n * turn[i], 0))))
       // a different direction weighs more than any distance
@@ -506,14 +510,27 @@ export function removeItem(
   return without(assembly, (item) => item.id !== id, moduleOf, poses)
 }
 
+/** Of a wiring diagram: a header of a part in a socket of another; a module has a connector of the same name for each. */
+interface Plug {
+  part: string
+  header: string
+  into: { part: string; header: string }
+}
+
 /**
  * Make an assembly fit the wiring diagram: a new part gets a free place, one that is gone leaves.
  * @param assembly - what is joined to what
  * @param wired - the diagram's parts and their modules, the board first
  * @param moduleOf - what each item is
+ * @param plugs - the diagram's plugs: what is plugged into something goes there when one of the two is new
  * @returns the assembly; the same one when nothing had to change
  */
-export function fitAssembly(assembly: Assembly, wired: { id: string; use: string }[], moduleOf: ModuleOf): Assembly {
+export function fitAssembly(
+  assembly: Assembly,
+  wired: { id: string; use: string }[],
+  moduleOf: ModuleOf,
+  plugs: readonly Plug[] = [],
+): Assembly {
   const uses = new Map(wired.map(({ id, use }) => [id, use]))
   const poses = posesOf(assembly, moduleOf)
   const isPiece = ({ id, use }: AssemblyItem) =>
@@ -533,6 +550,13 @@ export function fitAssembly(assembly: Assembly, wired: { id: string; use: string
     const module = moduleOf(use)
     if (!module || fitted.items.some((item) => item.id === id)) continue
     fitted = withItems(fitted, [...fitted.items, { id, use, place: freePlace(fitted, moduleOf, module) }])
+  }
+  const known = new Set(assembly.items.map(({ id }) => id))
+  const hasSpot = (id: string, name: string) => jointOf(moduleOf(uses.get(id) ?? ''), name)?.spot.kind === 'connector'
+  for (const { part, header, into } of plugs) {
+    if (known.has(part) && known.has(into.part)) continue
+    if (hasSpot(part, header) && hasSpot(into.part, into.header))
+      fitted = moveItem(fitted, part, { to: into.part, spot: into.header, by: header, roll: PLUGGED })
   }
   return fitted
 }

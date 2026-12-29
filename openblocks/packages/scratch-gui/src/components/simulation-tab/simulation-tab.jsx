@@ -260,7 +260,7 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     state={state}
                     onSet={onSet}
                 /> : null}
-                {['battery', 'power-chip'].includes(device.is) ? <BatterySlider
+                {['battery', 'power-chip', 'pybit-chip'].includes(device.is) ? <BatterySlider
                     device={device}
                     state={state}
                     onSet={onSet}
@@ -629,8 +629,9 @@ const SimulationTab = props => {
     }
     const isRunning = view.status === 'running' || view.status === 'starting';
     const board = {id: 'board', is: 'board', module: circuit.board, name: boardName};
-    const parts = circuit.devices.filter(({id}) => !id.startsWith('board/'));
-    const things = [board, ...ownDevices(intl, circuit), ...parts];
+    const parts = circuit.devices.filter(({id}) => !id.includes('/'));
+    const hosts = (circuit.hosts || []).map(host => Object.assign({is: 'host'}, host));
+    const things = [board, ...hosts].flatMap(host => [host, ...ownDevices(intl, circuit, host)]).concat(parts);
     const isShownIn3d = isIn3d && has3d;
     const moved = view.world;
     const goals = moved ? world.assembly.items.filter(({id}) => moved.goals[id]).map(({id, use}) => ({
@@ -893,6 +894,7 @@ SimulationTab.propTypes = {
     circuit: PropTypes.shape({
         board: PropTypes.string,
         devices: PropTypes.arrayOf(PropTypes.object),
+        hosts: PropTypes.arrayOf(PropTypes.object),
         notSimulated: PropTypes.arrayOf(PropTypes.string)
     }),
     isIn3d: PropTypes.bool.isRequired,

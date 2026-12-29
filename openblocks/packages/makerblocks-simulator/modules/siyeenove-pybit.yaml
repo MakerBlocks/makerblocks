@@ -1,0 +1,485 @@
+# The Pybit, a robot car that a micro:bit is plugged into; it drives to the front (z). Wheels 53 mm, 97 x 117.5 x 70 mm in all: the maker; the places are read off the maker's drawings; the caster, the sonar and the battery holder have the usual sizes.
+module: 1
+size: [97, 54.5, 114]
+shape:
+  - { box: [97, 1.6, 38], at: [0, 20.7, 24.59], color: '#e6e9ed' }
+  - { box: [72, 1.6, 14], at: [0, 20.7, 49.59], color: '#e6e9ed' }
+  - { box: [63.7, 1.6, 62.5], at: [0, 20.7, -25.61], color: '#e6e9ed' }
+  - { box: [55.8, 14, 5.9], at: [0, 28.5, 20.33], color: '#e2c81c' }
+  - { box: [10.2, 8.5, 2.5], at: [0, 25.75, 34.01], color: '#e2c81c' }
+  - { box: [6.4, 6.2, 13], at: [37.76, 24.6, 17.04], color: '#aeb2b7' }
+  - { box: [7, 3.2, 6.6], at: [0, 23.1, 10.72], color: '#9aa0a8' }
+  - { box: [10.4, 7, 5.8], at: [13.95, 25, 1.78], color: '#eef1f5' }
+  - { box: [29.6, 8, 22], at: [0, 15.9, 40.2], color: '#17181b' }
+  - { sphere: 16, at: [0, 8, 32.2], color: '#24262b', grip: 0.04 }
+  - { box: [62, 15, 47], at: [0, 41.5, -23.75], color: '#232529' }
+look:
+  - {
+      outline:
+        [
+          48.5,
+          8.36,
+          48.23,
+          13.42,
+          47.44,
+          18.44,
+          46.13,
+          23.34,
+          44.31,
+          28.08,
+          42,
+          32.61,
+          39.24,
+          36.86,
+          36.04,
+          40.81,
+          32.45,
+          44.4,
+          28.51,
+          47.59,
+          24.25,
+          50.36,
+          19.73,
+          52.66,
+          14.99,
+          54.48,
+          10.08,
+          55.8,
+          5.07,
+          56.59,
+          0,
+          56.86,
+          -5.07,
+          56.59,
+          -10.08,
+          55.8,
+          -14.99,
+          54.48,
+          -19.73,
+          52.66,
+          -24.25,
+          50.36,
+          -28.51,
+          47.59,
+          -32.45,
+          44.4,
+          -36.04,
+          40.81,
+          -39.24,
+          36.86,
+          -42,
+          32.61,
+          -44.31,
+          28.08,
+          -46.13,
+          23.34,
+          -47.44,
+          18.44,
+          -48.23,
+          13.42,
+          -48.5,
+          8.36,
+          -48.5,
+          8.59,
+          -47.5,
+          6.49,
+          -45.5,
+          5.59,
+          -33.35,
+          5.59,
+          -31.85,
+          4.09,
+          -31.85,
+          -47.4,
+          -30.85,
+          -49.8,
+          -28.35,
+          -51.4,
+          -20,
+          -54.16,
+          -10,
+          -56.22,
+          0,
+          -56.9,
+          10,
+          -56.22,
+          20,
+          -54.16,
+          28.35,
+          -51.4,
+          30.85,
+          -49.8,
+          31.85,
+          -47.4,
+          31.85,
+          4.09,
+          33.35,
+          5.59,
+          45.5,
+          5.59,
+          47.5,
+          6.49,
+          48.5,
+          8.59,
+        ],
+      height: 1.6,
+      at: [0, 20.7, 0],
+      color: '#e6e9ed',
+      finish: satin,
+      holes:
+        [
+          [31.97, 38.09, 4.8],
+          [31.97, 30.2, 4.8],
+          [-31.97, 38.09, 4.8],
+          [-31.97, 30.2, 4.8],
+          [24.08, 6.25, 4.8],
+          [-23.95, 6.25, 4.8],
+          [24.08, -49.8, 4.8],
+          [-23.95, -49.8, 4.8],
+          [24.08, -7.83, 3],
+          [-23.95, -7.83, 3],
+          [24.08, -39.8, 3],
+          [-23.95, -39.8, 3],
+          [8.16, 46.64, 3],
+          [-7.89, 46.64, 3],
+        ],
+    }
+  - {
+      outline:
+        [
+          23.81,
+          50.55,
+          20.66,
+          52.18,
+          17.39,
+          53.58,
+          14.02,
+          54.73,
+          10.58,
+          55.64,
+          7.09,
+          56.28,
+          3.55,
+          56.67,
+          0,
+          56.81,
+          -3.55,
+          56.67,
+          -7.09,
+          56.28,
+          -10.58,
+          55.64,
+          -14.02,
+          54.73,
+          -17.39,
+          53.58,
+          -20.66,
+          52.18,
+          -23.81,
+          50.55,
+        ],
+      height: 0.03,
+      at: [0, 21.52, 0],
+      color: '#1d9fd6',
+      finish: satin,
+    }
+  - {
+      outline: [31.85, 5.59, 45.5, 5.59, 47.5, 6.49, 48.45, 8.59, 48.45, 9.8, 31.85, 9.8],
+      height: 0.03,
+      at: [0, 21.52, 0],
+      color: '#1d9fd6',
+      finish: satin,
+    }
+  - {
+      outline: [31.85, -16.51, 31.85, -31.38, 25.85, -31.38, 25.85, -16.51],
+      height: 0.03,
+      at: [0, 21.52, 0],
+      color: '#1d9fd6',
+      finish: satin,
+    }
+  - {
+      outline: [-31.85, 9.8, -48.45, 9.8, -48.45, 8.59, -47.5, 6.49, -45.5, 5.59, -31.85, 5.59],
+      height: 0.03,
+      at: [0, 21.52, 0],
+      color: '#1d9fd6',
+      finish: satin,
+    }
+  - {
+      outline: [-25.85, -16.51, -25.85, -31.38, -31.85, -31.38, -31.85, -16.51],
+      height: 0.03,
+      at: [0, 21.52, 0],
+      color: '#1d9fd6',
+      finish: satin,
+    }
+  - { tube: [7.2, 5, 0.04], at: [31.97, 21.53, 38.09], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [31.97, 21.53, 30.2], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [-31.97, 21.53, 38.09], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [-31.97, 21.53, 30.2], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [24.08, 21.53, 6.25], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [-23.95, 21.53, 6.25], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [24.08, 21.53, -49.8], color: '#1d9fd6' }
+  - { tube: [7.2, 5, 0.04], at: [-23.95, 21.53, -49.8], color: '#1d9fd6' }
+  - { tube: [5.6, 3.2, 0.04], at: [24.08, 21.53, -7.83], color: '#b9bec5' }
+  - { tube: [5.6, 3.2, 0.04], at: [-23.95, 21.53, -7.83], color: '#b9bec5' }
+  - { tube: [5.6, 3.2, 0.04], at: [24.08, 21.53, -39.8], color: '#b9bec5' }
+  - { tube: [5.6, 3.2, 0.04], at: [-23.95, 21.53, -39.8], color: '#b9bec5' }
+  - { tube: [5.6, 3.2, 0.04], at: [8.16, 21.53, 46.64], color: '#b9bec5' }
+  - { tube: [5.6, 3.2, 0.04], at: [-7.89, 21.53, 46.64], color: '#b9bec5' }
+  - { box: [55.8, 14, 5.9], at: [0, 28.5, 20.33], round: 0.5, color: '#e2c81c', finish: satin }
+  - { box: [51.8, 0.06, 1.8], at: [0, 35.51, 20.33], color: '#26241a' }
+  - {
+      box: [0.5, 0.5, 1.6],
+      at: [25.26, 21.75, 24.14],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 40,
+      step: [-1.27, 0, 0],
+    }
+  - { box: [10.2, 8.5, 2.5], at: [0, 25.75, 34.01], round: 0.2, color: '#e2c81c', finish: satin }
+  - { box: [1.2, 0.05, 1.2], at: [3.81, 30.02, 34.01], color: '#26241a', count: 4, step: [-2.54, 0, 0] }
+  - { box: [10.2, 8.5, 2.5], at: [0, 25.75, 31.38], round: 0.2, color: '#e2c81c', finish: satin }
+  - { box: [1.2, 0.05, 1.2], at: [3.81, 30.02, 31.38], color: '#26241a', count: 4, step: [-2.54, 0, 0] }
+  - { box: [2.4, 2.5, 7.4], at: [13.42, 22.75, -51.78], round: 0.2, color: '#1d9fd6', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [13.42, 28, -49.24],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, -2.54],
+    }
+  - { box: [2.4, 2.5, 7.4], at: [10.88, 22.75, -51.78], round: 0.2, color: '#9c211c', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [10.88, 28, -49.24],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, -2.54],
+    }
+  - { box: [2.4, 2.5, 7.4], at: [8.34, 22.75, -51.78], round: 0.2, color: '#17181b', finish: satin }
+  - { box: [0.64, 8.2, 0.64], at: [8.34, 28, -49.24], color: '#b0b3b7', finish: metal, count: 3, step: [0, 0, -2.54] }
+  - { box: [2.4, 2.5, 7.4], at: [-8.42, 22.75, -51.78], round: 0.2, color: '#17181b', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [-8.42, 28, -49.24],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, -2.54],
+    }
+  - { box: [2.4, 2.5, 7.4], at: [-10.96, 22.75, -51.78], round: 0.2, color: '#9c211c', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [-10.96, 28, -49.24],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, -2.54],
+    }
+  - { box: [2.4, 2.5, 7.4], at: [-13.5, 22.75, -51.78], round: 0.2, color: '#e2c81c', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [-13.5, 28, -49.24],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, -2.54],
+    }
+  - { box: [2.4, 2.5, 10], at: [-36.97, 22.75, 17.17], round: 0.2, color: '#1d9fd6', finish: satin }
+  - {
+      box: [0.64, 8.2, 0.64],
+      at: [-36.97, 28, 20.98],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 4,
+      step: [0, 0, -2.54],
+    }
+  - { box: [6.4, 6.2, 13], at: [37.76, 24.6, 17.04], round: 0.2, color: '#aeb2b7', finish: metal }
+  - { box: [4.6, 3, 3], at: [43.29, 24.6, 15.46], round: 0.2, color: '#17181b' }
+  - { box: [1, 6.3, 13.1], at: [36.97, 24.65, 17.04], color: '#8a5a34' }
+  - { use: sop-16, at: [13.68, 21.5, 11.64], yaw: 90 }
+  - { box: [7, 3.2, 6.6], at: [0, 23.1, 10.72], round: 0.6, color: '#9aa0a8', finish: metal }
+  - { use: tssop-24, at: [-13.16, 21.5, 10.72] }
+  - { use: qfn-5x5, at: [-0.13, 21.5, 3.62] }
+  - { use: tssop-14, at: [0, 21.5, -12.57] }
+  - { box: [10.4, 7, 5.8], at: [13.95, 25, 1.78], round: 0.3, color: '#eef1f5', finish: satin }
+  - { use: capacitor-0805, at: [6.18, 21.5, 3.62] }
+  - { use: capacitor-0805, at: [3.68, 21.5, 3.62] }
+  - { use: capacitor-0805, at: [-3.82, 21.5, 3.62] }
+  - { use: capacitor-0805, at: [-6.05, 21.5, 3.62] }
+  - { use: capacitor-0805, at: [-8.29, 21.5, 3.62] }
+  - { use: capacitor-0805, at: [-10.53, 21.5, 3.62] }
+  - { use: resistor-0603, at: [23.16, 21.5, 14.41], yaw: 90 }
+  - { use: resistor-0603, at: [20.92, 21.5, 14.41], yaw: 90 }
+  - { use: resistor-0603, at: [18.68, 21.5, 14.41], yaw: 90 }
+  - { use: resistor-0603, at: [6.97, 21.5, 14.41], yaw: 90 }
+  - { use: resistor-0603, at: [-6.71, 21.5, 12.7], yaw: 90 }
+  - { use: resistor-0603, at: [-18.29, 21.5, 13.75], yaw: 90 }
+  - { use: resistor-0603, at: [-4.34, 21.5, -0.07], yaw: 90 }
+  - { use: resistor-0603, at: [-4.34, 21.5, -1.64], yaw: 90 }
+  - { use: resistor-0603, at: [-7.89, 21.5, -0.07], yaw: 90 }
+  - { use: resistor-0603, at: [-7.89, 21.5, -1.64], yaw: 90 }
+  - { use: resistor-0603, at: [3.42, 21.5, -0.86], yaw: 90 }
+  - { use: resistor-0603, at: [3.82, 21.5, -7.3], yaw: 90 }
+  - { use: resistor-0603, at: [-3.82, 21.5, -7.3], yaw: 90 }
+  - { use: resistor-0603, at: [1.71, 21.5, -40.2], yaw: 90 }
+  - { use: resistor-0603, at: [-1.58, 21.5, -40.2], yaw: 90 }
+  - { use: capacitor-1206, at: [0, 21.5, -7.3], yaw: 90 }
+  - { use: capacitor-0805, at: [0, 21.5, -37.3], yaw: 90 }
+  - { use: sot-23, at: [6.18, 21.5, -0.86] }
+  - { print: 'RGB', height: 1.3, at: [-21.97, 21.52, 38.09], color: '#23262b' }
+  - { print: 'RGB', height: 1.3, at: [21.97, 21.52, 38.09], color: '#23262b' }
+  - { print: 'ON', height: 1.1, at: [34.08, 21.52, 23.62], color: '#23262b' }
+  - { print: 'OFF', height: 1.1, at: [34.08, 21.52, 9.93], color: '#23262b' }
+  - { box: [24, 1.6, 24], at: [0, 19.1, 43.91], round: 0.3, color: '#17181b', finish: satin }
+  - { box: [2, 12, 22], at: [13.8, 13.9, 38.2], round: 0.4, color: '#17181b', finish: satin }
+  - { cone: [16, 5, 11], at: [6.7, 8, 32.2], axis: [1, 0, 0], color: '#24262b', finish: satin }
+  - { box: [2, 12, 22], at: [-13.8, 13.9, 38.2], round: 0.4, color: '#17181b', finish: satin }
+  - { cone: [16, 5, 11], at: [-6.7, 8, 32.2], axis: [-1, 0, 0], color: '#24262b', finish: satin }
+  - { cylinder: [16, 2.6], at: [0, 8, 32.2], axis: [1, 0, 0], round: 0.4, color: '#1d1f23', finish: satin }
+  - { box: [62, 1.6, 47], at: [0, 34.8, -23.75], round: 0.3, color: '#232529', finish: satin }
+  - {
+      box: [1.6, 14, 47],
+      at: [-30.2, 41, -23.75],
+      round: 0.3,
+      color: '#232529',
+      finish: satin,
+      count: 2,
+      step: [60.4, 0, 0],
+    }
+  - {
+      box: [62, 9, 1.4],
+      at: [0, 38.5, -46.55],
+      round: 0.3,
+      color: '#232529',
+      finish: satin,
+      count: 2,
+      step: [0, 0, 45.6],
+    }
+  - {
+      cylinder: [14.2, 49],
+      at: [1, 42.8, -38.45],
+      axis: [1, 0, 0],
+      round: 0.6,
+      color: '#1d8f9c',
+      finish: gloss,
+      count: 3,
+      step: [0, 0, 14.7],
+    }
+  - {
+      cylinder: [14.25, 8],
+      at: [-20, 42.8, -38.45],
+      axis: [1, 0, 0],
+      color: '#23262b',
+      finish: gloss,
+      count: 3,
+      step: [0, 0, 14.7],
+    }
+  - {
+      cylinder: [5.2, 1.6],
+      at: [26.2, 42.8, -38.45],
+      axis: [1, 0, 0],
+      color: '#b0b3b7',
+      finish: metal,
+      count: 3,
+      step: [0, 0, 14.7],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  socket: { kind: connector, at: [0, 28, 20.33], axis: [0, 1, 0] }
+modules:
+  chip:
+    {
+      use: pybit-chip,
+      name: Battery and headlights,
+      at: [0, 21.5, 46.5],
+      connect: { SDA: { pin: P20 }, SCL: { pin: P19 } },
+    }
+  wheel-left:
+    {
+      use: wheel-motor-n20,
+      name: Left wheel,
+      at: [0, 21.5, -23.75],
+      yaw: 0,
+      connect: { M1: { module: chip, out: L1 }, M2: { module: chip, out: L2 } },
+    }
+  wheel-right:
+    {
+      use: wheel-motor-n20,
+      name: Right wheel,
+      at: [0, 21.5, -23.75],
+      yaw: 180,
+      connect: { M1: { module: chip, out: R1 }, M2: { module: chip, out: R2 } },
+    }
+  line-left:
+    {
+      use: line-eye-smd,
+      name: Left line sensor,
+      at: [10.6, 19.9, 14.43],
+      axis: [0, -1, 0],
+      connect: { V+: 3v3, GND: gnd, DO: { pin: P14 } },
+    }
+  line-left-lamp:
+    {
+      use: led-0603,
+      name: Lamp of the left line sensor,
+      at: [9.21, 21.5, 52.7],
+      yaw: 90,
+      connect: { A: 3v3, K: { pin: P14 } },
+    }
+  line-centre:
+    {
+      use: line-eye-smd,
+      name: Centre line sensor,
+      at: [0, 19.9, 19.08],
+      axis: [0, -1, 0],
+      connect: { V+: 3v3, GND: gnd, DO: { pin: P15 } },
+    }
+  line-centre-lamp:
+    {
+      use: led-0603,
+      name: Lamp of the centre line sensor,
+      at: [0, 21.5, 53.75],
+      yaw: 90,
+      connect: { A: 3v3, K: { pin: P15 } },
+    }
+  line-right:
+    {
+      use: line-eye-smd,
+      name: Right line sensor,
+      at: [-10.6, 19.9, 14.43],
+      axis: [0, -1, 0],
+      connect: { V+: 3v3, GND: gnd, DO: { pin: P16 } },
+    }
+  line-right-lamp:
+    {
+      use: led-0603,
+      name: Lamp of the right line sensor,
+      at: [-8.95, 21.5, 52.7],
+      yaw: 90,
+      connect: { A: 3v3, K: { pin: P16 } },
+    }
+  sonar:
+    {
+      use: hc-sr04,
+      name: Sonar,
+      at: [0, 30.5, 39.81],
+      connect: { VCC: 3v3, GND: gnd, TRIG: { pin: P13 }, ECHO: { pin: P12 } },
+    }
+  infrared:
+    {
+      use: infrared-smd,
+      name: Infrared receiver,
+      at: [0, 21.5, -53.36],
+      connect: { V+: 3v3, GND: gnd, S: { pin: P9 } },
+    }
+  lamps:
+    {
+      use: rgb-led-pair,
+      name: Lamps under the car,
+      at: [0, 19.9, -23.6],
+      axis: [0, -1, 0],
+      connect: { DIN: { pin: P8 } },
+    }
+  power-lamp: { use: led-0603, name: Power lamp, at: [38.29, 21.5, 26.38], connect: { A: 3v3, K: gnd } }

@@ -1,0 +1,39 @@
+# A small gear motor (GA12-N20) with a wheel of 53 mm on its shaft, for a robot car. It lies along x; x is 0 between a car's two motors.
+# 120 turns a minute (the maker's); at which voltage, and its torque, are those of a usual one for 6 V.
+module: 1
+size: [95, 53, 53]
+shape:
+  - { box: [15.8, 12, 14.8], at: [18.2, 6, 0], color: '#eef1f5' }
+  - { box: [7.4, 10, 12], at: [6.6, 5, 0], color: '#b4bac2' }
+look:
+  - { box: [15.8, 12, 14.8], at: [18.2, 6, 0], round: 1, color: '#dfe3e8', finish: satin }
+  - { box: [4, 1.6, 22], at: [18.2, 0.8, 0], round: 0.3, color: '#dfe3e8', finish: satin }
+  - { cylinder: [8, 1.6], at: [16, 0.8, -8.9], color: '#dfe3e8', finish: satin, count: 2, step: [0, 0, 17.8] }
+  - { use: screw-m2, at: [16, 1.6, -9.4], count: 2, step: [0, 0, 18.8] }
+  - { cylinder: [12, 7.4], at: [6.6, 5, 0], axis: [1, 0, 0], sides: 24, color: '#b4bac2', finish: metal }
+  - { box: [1.4, 9.8, 11.6], at: [26.8, 5, 0], color: '#b08d45', finish: metal }
+  - { cylinder: [4, 1.2], at: [2.4, 5, 0], axis: [1, 0, 0], color: '#1c1d21' }
+spots:
+  spindle:
+    kind: spindle
+    at: [27.4, 5, 0]
+    axis: [1, 0, 0]
+    arm:
+      - { cylinder: [53, 14], at: [0, 0, 13.1], axis: [0, 0, 1], color: '#1b1c1f', grip: 1 }
+    armLook:
+      - { tube: [53, 43, 14], at: [0, 0, 13.1], axis: [0, 0, 1], round: 3, color: '#1b1c1f', finish: matt }
+      - { tube: [43.2, 38.5, 12.6], at: [0, 0, 13.1], axis: [0, 0, 1], round: 0.4, color: '#cfd3d8', finish: satin }
+      - {
+          plate: [40, 2.4, 40],
+          at: [0, 0, 16],
+          axis: [0, 0, 1],
+          corner: 20,
+          color: '#cfd3d8',
+          finish: satin,
+          holes: [[12.55, 4.08, 9.6], [0, 13.2, 9.6], [-12.55, 4.08, 9.6], [-7.76, -10.68, 9.6], [7.76, -10.68, 9.6]],
+        }
+      - { cylinder: [8, 17], at: [0, 0, 9.4], axis: [0, 0, 1], round: 0.4, color: '#cfd3d8', finish: satin }
+      - { box: [4.4, 0.1, 1.4], at: [0, 0, 17.93], axis: [0, 0, 1], color: '#3a3d42' }
+      - { box: [1.4, 0.1, 4.4], at: [0, 0, 17.94], axis: [0, 0, 1], color: '#3a3d42' }
+      - { cylinder: [3, 4], at: [0, 0, -0.5], axis: [0, 0, 1], color: '#b0b3b7', finish: metal }
+behaviour: { is: motor, pins: { M1: M1, M2: M2 }, volts: 6, speed: 720, torque: 1, friction: 0.12 }

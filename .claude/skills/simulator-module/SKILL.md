@@ -28,7 +28,8 @@ same. Make a new component only when no setting of an old one will do. Drawing h
    - `size`, `shape` (plain bodies: physics, sensors and the flat view), `look` (3D), `spots` (where a screen, light, button, eye
      or spindle is), `behaviour: { is, pins }` with the settings of that kind beside them.
    - Inner modules: `modules: { name: { use, at, axis, yaw, on, connect } }`. In `connect`, a number is a GPIO; `gnd`, `3v3`,
-     `{ pin: X }` and `{ module: <sibling>, out: <pin> }` are the others. The device's id is `board/<name>/<name>`.
+     `{ pin: X }` and `{ module: <sibling>, out: <pin> }` are the others. The device's id is `board/<name>/<name>`, or
+     `<part>/<name>` in a catalogue part. A `connector` spot named like the part's header holds what the wiring plugs in.
    - Quote `'NO'`, `'N'`, `'Y'`: some YAML readers take them for true or false.
 3. **Behaviour, if a new one is needed:** a `Device` (`src/devices.ts`) in the file of its kind. Voltages go through the solver
    (`links`, `volts`), registers through `src/chip.ts`, what a hand sets through `src/quantities.ts` or `src/sensors.ts`.

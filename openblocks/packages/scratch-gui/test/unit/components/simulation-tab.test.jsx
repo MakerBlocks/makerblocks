@@ -493,6 +493,34 @@ describe('the Simulation tab', () => {
         expect(handlers.onSet).toHaveBeenLastCalledWith('board/stick-right', {x: 0.5, y: 1});
     });
 
+    test('a part made of devices has a card of its own, and so has what is hidden on it', () => {
+        const parts = [
+            {id: 'board', part: 'bbc-microbit', name: 'm'},
+            {id: 'pybit', part: 'siyeenove-pybit', name: 'Car'}
+        ];
+        const {container, getByLabelText, handlers} = show({
+            circuit: buildCircuit('bbc-microbit', {
+                parts,
+                nets: {pins: new Map(), netOf: new Map()},
+                addressOf: () => null
+            }),
+            view: Object.assign({}, view, {status: 'running',
+                states: {
+                    'pybit/chip': {volts: 4.5, colours: [[255, 0, 0], [0, 0, 0]]},
+                    'pybit/wheel-left': {why: null}
+                }})
+        });
+        const cards = Array.from(container.querySelectorAll('[data-device]')).map(card => card.dataset.device);
+        expect(cards.filter(id => id.startsWith('pybit'))).toEqual(['pybit', 'pybit/chip', 'pybit/line-left',
+            'pybit/line-centre', 'pybit/line-right', 'pybit/sonar', 'pybit/infrared', 'pybit/lamps']);
+        const card = id => container.querySelector(`[data-device="${id}"]`);
+        expect(card('pybit').querySelector('h3').textContent).toBe('Car');
+        expect(card('pybit').querySelectorAll('[data-module="wheel-motor-n20"]')).toHaveLength(2);
+        expect(card('pybit/line-left').textContent).toContain('Left line sensor');
+        fireEvent.change(getByLabelText('Voltage of Battery and headlights'), {target: {value: '3.6'}});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('pybit/chip', {volts: 3.6});
+    });
+
     test('a watch: what is inside it or on its side has a control of its own', () => {
         const states = {
             'board/clock': {time: '2026-01-02 03:04:05'},

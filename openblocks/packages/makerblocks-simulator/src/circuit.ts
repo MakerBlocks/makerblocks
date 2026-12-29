@@ -1,5 +1,5 @@
 import { netlistOf, type Netlist } from './electric'
-import { insideOf, MODULES, type Join } from './modules'
+import { insideOf, MODULES, type Join, type Module } from './modules'
 import type { Circuit, DeviceSpec, Reach, Setting } from './types'
 
 /** What is read of the wiring diagram: the shapes of `@makerblocks/boards`' `Diagram`, `Nets` and `PartDefinition`. */
@@ -26,6 +26,8 @@ export interface Wiring {
   /** The I2C address of a part, or null. */
   addressOf: (part: WiredPart) => number | null
 }
+
+type Behaviour = NonNullable<Module['behaviour']>
 
 /** Below this a resistor in a line is not there to pull a pin to a supply. */
 const PULL_OHMS = 1000
@@ -102,6 +104,39 @@ const chosenOf = ({ instance, part }: Pick<WiredPin, 'instance' | 'part'>): Reco
     }),
   )
 
+// what the pins of something inside a module are joined to, by the names its behaviour gives them
+function joinsOf(behaviour: Behaviour, connect: Record<string, Join>): [string, Join][] {
+  const names = Object.entries(behaviour.pins)
+  if (names.length === 0) return Object.entries(connect)
+  return names.flatMap(([name, pin]) => (Object.hasOwn(connect, pin) ? [[name, connect[pin]]] : []))
+}
+
+// what does not depend on where the module around it is: its supply, and what is beside it there
+function joinInside(outer: string, join: Join): Reach {
+  if (join === 'gnd') return { volts: 0, ohms: 0 }
+  if (join === '3v3') return { volts: 3.3, ohms: 0 }
+  if (typeof join === 'object' && 'module' in join)
+    return { device: `${outer}/${join.module}`, pin: join.out, ohms: 0 }
+  return null
+}
+
+// the devices of what is inside a module
+const devicesIn = (outer: string, module: Module, reachAt: (join: Join) => Reach): DeviceSpec[] =>
+  insideOf(module).flatMap(({ path, use, name, module: { behaviour }, connect }) =>
+    behaviour
+      ? [
+          {
+            id: `${outer}/${path}`,
+            module: use,
+            name,
+            is: behaviour.is,
+            settings: behaviour.settings,
+            pins: Object.fromEntries(joinsOf(behaviour, connect).map(([pin, join]) => [pin, reachAt(join)])),
+          },
+        ]
+      : [],
+  )
+
 /**
  * Add the parts and wires of a diagram to what is joined on the board.
  * @param list - the net list of the board
@@ -146,7 +181,26 @@ function addWiring(list: Netlist, { nets }: Wiring): void {
       list.resistors.push({ a, b, ohms: resistanceOf(wired) })
       continue
     }
-    const behaviour = MODULES[wired.instance.part]?.behaviour
+    const module = MODULES[wired.instance.part]
+    for (const { path, module: inner, connect } of module ? insideOf(module) : []) {
+      if (!inner.behaviour) continue
+      const netAt = (join: Join): string | null => {
+        const reach = joinInside(id, join)
+        if (typeof join === 'object' && 'pin' in join) return nameOf(`${id}:${join.pin}`)
+        if (reach && 'volts' in reach) {
+          list.rails[`rail:${reach.volts}`] = reach.volts
+          return `rail:${reach.volts}`
+        }
+        if (!reach || !('device' in reach)) return null
+        const net = `${reach.device}:${reach.pin}`
+        if (!list.outs.some((out) => out.net === net)) list.outs.push({ net, device: reach.device, pin: reach.pin })
+        return net
+      }
+      list.pins[`${id}/${path}`] = Object.fromEntries(
+        joinsOf(inner.behaviour, connect).map(([pin, join]) => [pin, netAt(join) ?? `${id}/${path}:${pin}`]),
+      )
+    }
+    const behaviour = module?.behaviour
     if (!behaviour) continue
     const pins = { ...behaviour.pins, ...behaviour.outs }
     const all =
@@ -176,40 +230,19 @@ function numbered(wiring: Wiring): Wiring {
  */
 export function buildCircuit(board: string, diagram: Wiring | null, settings: Record<string, Setting> = {}): Circuit {
   const wiring = diagram && numbered(diagram)
-  const devices: DeviceSpec[] = []
   const notSimulated: string[] = []
+  const hosts: NonNullable<Circuit['hosts']> = []
   const pulls: Record<number, number> = {}
   const used: Record<string, string> = {}
   const joinOf = (join: Join): Reach => {
-    if (join === 'gnd') return { volts: 0, ohms: 0 }
-    if (join === '3v3') return { volts: 3.3, ohms: 0 }
     if (typeof join === 'number') return { gpio: join, ohms: 0 }
-    if ('module' in join) return { device: `board/${join.module}`, pin: join.out, ohms: 0 }
-    // a board is in nothing that could join its pins
-    if ('pin' in join) return null
+    if (typeof join !== 'object' || !('setting' in join)) return joinInside('board', join)
     const gpio = Number(settings[join.setting] ?? join.default)
     used[join.setting] = String(gpio)
     return { gpio, ohms: 0 }
   }
   const own = MODULES[board]
-  for (const { path, use, name, module, connect } of own ? insideOf(own) : []) {
-    const { behaviour } = module
-    if (!behaviour) continue
-    const names = Object.entries(behaviour.pins)
-    const joins =
-      names.length > 0
-        ? names.flatMap(([name, pin]) => (Object.hasOwn(connect, pin) ? [[name, connect[pin]] as const] : []))
-        : Object.entries(connect)
-    const pins = Object.fromEntries(joins.map(([name, join]) => [name, joinOf(join)]))
-    devices.push({
-      id: `board/${path}`,
-      module: use,
-      name,
-      is: behaviour.is,
-      settings: behaviour.settings,
-      pins,
-    })
-  }
+  const devices = own ? devicesIn('board', own, joinOf) : []
   for (const [id, none] of Object.entries(own?.settings ?? {})) {
     if (id in settings && settings[id] !== none) used[id] = String(settings[id])
   }
@@ -217,12 +250,22 @@ export function buildCircuit(board: string, diagram: Wiring | null, settings: Re
   if (wiring) addWiring(nets, wiring)
   for (const part of wiring?.parts ?? []) {
     if (!wiring || part.part === board) continue
-    const behaviour = MODULES[part.part]?.behaviour
+    const module = MODULES[part.part]
+    const inside = module
+      ? devicesIn(part.id, module, (join) =>
+          typeof join === 'object' && 'pin' in join
+            ? reachOf(wiring, `${part.id}:${join.pin}`)
+            : joinInside(part.id, join),
+        )
+      : []
+    if (inside.length > 0) hosts.push({ id: part.id, module: part.part, name: part.name })
+    devices.push(...inside)
+    const behaviour = module?.behaviour
     const own = Array.from(wiring.nets.pins.values()).filter((pin) => pin.instance.id === part.id)
     if (!behaviour) {
       // a battery does all it does through its voltage
       const isSupply = own.length > 0 && own.every(({ pin }) => pin.type === 'power-out' || pin.type === 'ground')
-      if (!UNSEEN_PARTS.has(part.part) && !isSupply) notSimulated.push(part.name)
+      if (inside.length === 0 && !UNSEEN_PARTS.has(part.part) && !isSupply) notSimulated.push(part.name)
       continue
     }
     const names =
@@ -248,5 +291,5 @@ export function buildCircuit(board: string, diagram: Wiring | null, settings: Re
     const pull = reachOf(wiring, ref, true)
     if (pull && 'volts' in pull && pull.ohms >= PULL_OHMS) pulls[pin.gpio] = pull.volts
   }
-  return { board, devices, settings: used, pulls, nets, notSimulated }
+  return { board, hosts, devices, settings: used, pulls, nets, notSimulated }
 }

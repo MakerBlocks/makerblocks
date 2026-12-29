@@ -85,7 +85,7 @@ const SimulationTab = props => {
     }, [manifest, vm, wiring]);
     const {models} = assembly;
     const things = useMemo(() => {
-        if (!wiring) return {boxes: {}, wired: NONE, moduleOf: null, nameOf: null};
+        if (!wiring) return {boxes: {}, plugs: NONE, wired: NONE, moduleOf: null, nameOf: null};
         const {catalogue} = wiring;
         const parts = wiring.wired.parts.filter(({part}) => catalogue[part] && !UNSEEN_PARTS.has(part));
         if (!catalogue[manifest.id]) parts.unshift({id: 'board', name: manifest.name, part: manifest.id});
@@ -95,13 +95,15 @@ const SimulationTab = props => {
             part === manifest.id ? manifest.name : name]));
         return {
             boxes,
+            plugs: wiring.wired.plugs || NONE,
             wired: parts.map(({id, part}) => ({id, use: part})),
             moduleOf: modulesWith(boxes, models),
             nameOf: (id, use) => names[id] || pieceName(intl, use, id.slice(id.indexOf('+') + 1), models)
         };
     }, [intl, manifest, models, wiring]);
     const world = useMemo(() => ({
-        assembly: things.moduleOf ? fitAssembly(assembly, things.wired, things.moduleOf) : assembly,
+        assembly: things.moduleOf ?
+            fitAssembly(assembly, things.wired, things.moduleOf, things.plugs) : assembly,
         canRedo,
         canUndo,
         moduleOf: things.moduleOf,

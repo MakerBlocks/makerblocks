@@ -81,6 +81,16 @@ const eyeOfDog = (name, x) => [`${DOG}_animation_createShape`, field('SHAPE', 'c
 const word = (words, x) => [`${DOG}_animation_createText`, value('TEXT', text(words)) + value('NAME', text('word')) +
     at(x, 38) + colour('#ffffff') + field('FONT', 'Montserrat-16')];
 const stands = (id, use, spot, more) => Object.assign({id, use, place: {at: spot, turn: [0, 0, 0, 1]}}, more);
+/** The Pybit's blocks: its wheels, its two headlights, and whether a line sensor sees black. */
+const PYBIT = 'bbcmicrobit';
+const wheels = (left, right) => [`${PYBIT}_pybitCar_setWheelSpeeds`,
+    value('LEFT', number(left)) + value('RIGHT', number(right))];
+const headlights = code => [`${PYBIT}_pybitLights_headlightColour`, field('LIGHT', 'all') + colour(code)];
+const seesBlack = channel => `<block type="${PYBIT}_pybitSensors_trackingSensorIs">${field('CHANNEL', channel)}${
+    field('STATE', '0')}</block>`;
+const distance = `<block type="${PYBIT}_pybitSensors_sonar">${field('UNIT', 'cm')}</block>`;
+const either = (condition, then, otherwise) => ['control_if_else', `${value('CONDITION', condition)
+}<statement name="SUBSTACK">${stack(then)}</statement><statement name="SUBSTACK2">${stack(otherwise)}</statement>`];
 const GOAL_NET = {material: 'plastic', color: '#f7f7f2'};
 
 const EXAMPLES = {
@@ -153,6 +163,37 @@ const EXAMPLES = {
             ]
         }
     },
+    // The Pybit follows a line until something is in its way: then it stops and its headlights turn red.
+    'drive-the-pybit': {
+        device: PYBIT,
+        kit: 'microbit-pybit',
+        blocks: stack([
+            [`event_when${PYBIT}begin`, ''],
+            headlights('#ffffff'),
+            [`${PYBIT}_pybitCar_setWheelSpeeds`, value('LEFT', number(45)) + value('RIGHT', number(45))],
+            ['control_repeat_until', `${value('CONDITION',
+                `<block type="operator_and">${
+                    value('OPERAND1', `<block type="operator_gt">${value('OPERAND1', text('') + distance)}${
+                        value('OPERAND2', text(0))}</block>`)}${
+                    value('OPERAND2', `<block type="operator_lt">${value('OPERAND1', text('') + distance)}${
+                        value('OPERAND2', text(12))}</block>`)}</block>`)
+            }<statement name="SUBSTACK">${stack([
+                either(seesBlack('left'), [wheels(10, 50)], [either(seesBlack('right'), [wheels(50, 10)],
+                    [wheels(45, 45)])])
+            ])}</statement>`],
+            [`${PYBIT}_pybitCar_carStop`, ''],
+            headlights('#ff0000')
+        ]).replace('<block ', '<block x="40" y="40" '),
+        assembly: {
+            version: 1,
+            items: [
+                {id: 'pybit', use: 'siyeenove-pybit', place: {at: [0, 0, 0], turn: TURNED}},
+                {id: 'board', use: 'bbc-microbit', place: {to: 'pybit', spot: 'socket', by: 'edge', roll: 180}},
+                stands('mat+1', 'mat.1200x1x800', [150, 0, -350], {picture: 'oval'}),
+                {id: 'wall+1', use: 'wall.160x80x10', color: '#e8a33d', place: {at: [80, 0, -650], turn: TURNED}}
+            ]
+        }
+    },
     'talk-to-the-devkit': {
         packs: ['drv-ssd1306', 'drv-inmp441', 'c3-header-buzzer'],
         blocks: `<variables><variable type="" id="loudness">loudness</variable></variables>${stack([
@@ -211,9 +252,10 @@ const assemblyOf = (build, idOf) => {
     return {version: 1, items};
 };
 
-const make = async (page, server, {device, packs = [], wiring, blocks, build, assembly}) => {
+const make = async (page, server, {device, kit, packs = [], wiring, blocks, build, assembly}) => {
     const errors = await openEditor(page, server);
-    await chooseBoard(page, device);
+    await chooseBoard(page, kit ? `${device}-kit-${kit}` : device);
+    if (kit) await page.getByTestId('makerblocks-variant-close').click();
     for (const pack of packs) {
         await page.evaluate(async id => {
             const {vm} = window.__makerblocksTestHooks;
@@ -222,13 +264,13 @@ const make = async (page, server, {device, packs = [], wiring, blocks, build, as
         }, pack);
     }
     if (wiring) await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), wiring);
-    const awaited = new RegExp(`${D}_\\w+_setup|${DOG}_[a-z]+_\\w+`, 'g');
+    const awaited = new RegExp(`${D}_\\w+_setup|(?:${DOG}|${PYBIT})_[a-zA-Z]+_\\w+`, 'g');
     for (const [type] of blocks.matchAll(awaited)) await blocksOf(page, type);
     await addBlocks(page, blocks);
     await page.waitForFunction(count => {
         const {runtime} = window.__makerblocksTestHooks.vm;
         return count === 1 || (runtime.wiring && runtime.wiring.parts.length === count);
-    }, wiring ? wiring.parts.length : packs.length + 1);
+    }, wiring ? wiring.parts.length : packs.length + (kit ? 2 : 1));
     const parts = await page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.wiring || {parts: []}).parts);
     const made = assembly || assemblyOf(build, part => parts.find(one => one.part === part).id);
     const bytes = await page.evaluate(async items => {

@@ -3,6 +3,7 @@ import { Clock } from './clock'
 import { BEHAVIOURS, type Device, type I2cChip, type Wires } from './devices'
 import { Electric, netlistOf, type Netlist, type VoltsAt } from './electric'
 import { Ears } from './microphone'
+import { itemOf } from './modules'
 import type { OneWire } from './one-wire'
 import type { Physics } from './physics'
 import type { Senses } from './senses'
@@ -118,7 +119,7 @@ export class Machine {
     const { ears, sound } = this
     let electric: Electric | null = null
     const poseOf = (device: string): Pose | undefined => {
-      const item = device.startsWith('board/') ? 'board' : device
+      const item = itemOf(device)
       return this.#physics?.poseOf(item) ?? this.#still.get(item)
     }
     const common = {

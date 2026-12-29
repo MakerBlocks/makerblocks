@@ -1,6 +1,6 @@
 import { LAMP_LIGHT, MAT_PICTURE, ROOM_LIGHT } from './assembly'
 import { mix, type Light } from './light'
-import { insideOf } from './modules'
+import { innerDevice, insideOf, itemOf } from './modules'
 import type { Hit, Physics } from './physics'
 import { drawPicture, type Picture } from './pictures'
 import { readShapeUse } from './shapes'
@@ -70,18 +70,21 @@ export class Senses {
     this.#room = ((world.assembly.light ?? ROOM_LIGHT) / 100) * ROOM_LUX
     const moduleOf = modulesWith(world.modules, world.assembly.models)
     const uses = new Map(world.assembly.items.map((item) => [item.id, item.use]))
-    const board = moduleOf(circuit.board)
-    const onBoard = new Map((board ? insideOf(board) : []).map(({ path, pose }) => [`board/${path}`, pose]))
+    const inside = new Map(
+      Array.from(uses).flatMap(([item, use]) => {
+        const module = moduleOf(use)
+        return (module ? insideOf(module) : []).map(({ path, pose }) => [innerDevice(item, path), pose] as const)
+      }),
+    )
     for (const { id, module: use, is } of circuit.devices) {
-      const inner = onBoard.get(id)
-      const item = inner ? 'board' : id
-      const base: Pose = inner ?? { at: [0, 0, 0], turn: NO_TURN }
+      const item = itemOf(id)
+      const base: Pose = inside.get(id) ?? { at: [0, 0, 0], turn: NO_TURN }
       if (!uses.has(item)) continue
       const module = moduleOf(use)
       for (const spot of Object.values(module?.spots ?? {})) {
         const pose = within(base, { at: spot.at, turn: facing(unit(spot.axis ?? [0, 1, 0])) })
         if (spot.kind === 'eye' || spot.kind === 'button') this.#eyes.set(id, { item, pose })
-        if (spot.kind !== 'light' || !['led', 'pixels', 'apa102'].includes(is)) continue
+        if (spot.kind !== 'light' || !['led', 'pixels', 'apa102', 'pybit-chip'].includes(is)) continue
         const count = is !== 'led' ? Number(module?.behaviour?.settings.count ?? 1) : 1
         for (let i = 0; i < count; i++) {
           this.#lamps.push({
