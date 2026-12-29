@@ -65,6 +65,7 @@ async function microbitFiles() {
     '_machine_base.py': await readFile(path.join(firmware, 'tests/fakes/machine.py'), 'utf8'),
     '_machine.py': own['machine.py'],
     'sim_screen.py': own['sim_screen.py'],
+    'makerblocks_native.py': own['makerblocks_native.py'],
     ...Object.fromEntries(await pythonFiles(path.join(here, '../python/microbit'))),
   }
 }

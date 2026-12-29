@@ -2,6 +2,7 @@ import { gpioOf } from './chip'
 import { Clock } from './clock'
 import { BEHAVIOURS, type Device, type I2cChip, type Wires } from './devices'
 import { Electric, netlistOf, type Netlist, type VoltsAt } from './electric'
+import { fromHex, toHex } from './hex'
 import { Ears } from './microphone'
 import { itemOf } from './modules'
 import type { OneWire } from './one-wire'
@@ -48,10 +49,6 @@ interface PinState {
   lookedAt: number
 }
 
-const toHex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-const fromHex = (hex: string): Uint8Array =>
-  Uint8Array.from({ length: hex.length / 2 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
-
 /** The shortest time of the page's timers, in milliseconds. */
 const TIMER = 1
 /** How long the clock waits at most for an interrupt's function, in real milliseconds. */
@@ -64,12 +61,16 @@ export class Machine {
   onFloating: ((gpio: number) => void) | null = null
   /** Called before the program waits and each time it lets the page work: the time to show what changed. */
   onRest: (() => void) | null = null
+  /**
+   * Called when something happened that the program is told of (`_event` in machine.py): what, and its simulated time.
+   */
+  onEvent: ((code: number, at: number) => void) | null = null
   resetAsked = false
   /** The interpreter's memory, for what a program hands over by its address; it moves when it grows. */
   readonly heap = { bytes: () => new Uint8Array() as Uint8Array }
   /** What the buzzers and loudspeakers play. */
   readonly sound = new Sounds({ now: () => this.clock.now(), speed: () => this.clock.speed }, () => {
-    if (!this.#events.includes(SOUND_EVENT)) this.#events.push(SOUND_EVENT)
+    if (!this.#events.includes(SOUND_EVENT)) this.#tell(SOUND_EVENT)
   })
   /** The microphones, and what they hear. */
   readonly ears = new Ears(() => this.clock.now())
@@ -87,6 +88,8 @@ export class Machine {
   #awaited: Device | null = null
   /** How far the world lets the clock go. */
   #reach = Infinity
+  /** How far the calls of compiled code let it go; Infinity while none runs. */
+  #allowed = Infinity
   /** What came in on serial lines and was not read yet, by the board's pin. */
   readonly #received = new Map<number, { baud: number; bytes: number[] }>()
   /** The devices that act when something changes. */
@@ -100,6 +103,8 @@ export class Machine {
   readonly #background = new Set<number>()
   readonly #floating = new Set<number>()
   #lastRest = performance.now()
+  /** When compiled code last had its changes shown. */
+  #shownAt = 0
   #noise = 1
   #wake: (() => void) | null = null
   #physics: Physics | null = null
@@ -349,6 +354,11 @@ export class Machine {
     return this.#electric.input(gpio)
   }
 
+  #tell(code: number, at = this.clock.now()): void {
+    this.#events.push(code)
+    this.onEvent?.(code, at)
+  }
+
   // When a device next changes a pin by itself, if the program watches any or others see it.
   #deviceDue(): number {
     const isWatching = Array.from(this.#pins.values()).some(({ watched }) => watched)
@@ -388,7 +398,7 @@ export class Machine {
         [turn + duty, low],
       ]) {
         if (at * period <= from || at * period > now) continue
-        if (level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
+        if (level !== pin.seen) this.#tell(gpio + (level ? 1000 : 0), at * period)
         pin.seen = level as 0 | 1
       }
     }
@@ -456,11 +466,11 @@ export class Machine {
     const now = this.clock.now()
     this.#settle()
     for (const device of this.#devices.values()) {
-      while (device.takeEdge && (device.due?.() ?? Infinity) <= now) {
+      for (let at = 0; device.takeEdge && (at = device.due?.() ?? Infinity) <= now;) {
         const { gpio, level } = device.takeEdge()
         const pin = this.#pins.get(gpio)
         if (!pin?.watched || pin.seen === level) continue
-        this.#events.push(gpio + (level ? 1000 : 0))
+        this.#tell(gpio + (level ? 1000 : 0), at)
         pin.seen = level
       }
     }
@@ -472,7 +482,7 @@ export class Machine {
       const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
       if (volts === null) continue
       const level = volts > 1.65 ? 1 : 0
-      if (pin.seen !== null && level !== pin.seen) this.#events.push(gpio + (level ? 1000 : 0))
+      if (pin.seen !== null && level !== pin.seen) this.#tell(gpio + (level ? 1000 : 0), now)
       pin.seen = level
     }
     if (this.#exact.length > 0) {
@@ -486,7 +496,9 @@ export class Machine {
   /** Say how far the clock may go. */
   #hold(): void {
     const isStanding = this.#hearing !== null || this.#awaited?.isAwaiting?.() === true
-    this.clock.holdAt(isStanding ? this.clock.now() : Math.min(this.#reach, this.#exactDue, this.#until))
+    this.clock.holdAt(
+      isStanding ? this.clock.now() : Math.min(this.#reach, this.#exactDue, this.#until, this.#allowed),
+    )
   }
 
   /** The program has answered what it was told. */
@@ -508,6 +520,65 @@ export class Machine {
     const steady = pin.output ? { duty: pin.level, frequency: 0 } : null
     for (const device of this.#wiredTo.get(gpio) ?? []) device.driven?.(gpio, pin.pwm ?? steady)
     this.#look()
+  }
+
+  // Compiled code cannot be stopped to let the page work: the world is moved on, and what changed shown, in between.
+  #passOn(): void {
+    this.#isHeard()
+    this.#keepOn()
+    if (this.clock.now() >= this.#reach) this.#move()
+    if (performance.now() - this.#shownAt < LEAD) return
+    this.#shownAt = performance.now()
+    this.onRest?.()
+  }
+
+  /**
+   * The time of compiled code (native.ts), which the program waits for. The clock goes on only as far as the code's calls
+   * take, so that it misses nothing when the computer is busy.
+   */
+  readonly compiled = {
+    begin: () => {
+      this.#shownAt = performance.now()
+      this.#allowed = this.clock.now()
+      this.#hold()
+    },
+    end: () => {
+      this.#allowed = Infinity
+      this.#hold()
+    },
+    /**
+     * A call takes its time.
+     * @param ms - simulated milliseconds
+     */
+    pass: (ms: number) => {
+      this.#allowed = this.clock.now() + ms
+      this.#hold()
+      this.clock.skipTo(this.#allowed)
+      this.#passOn()
+    },
+    /**
+     * It waits.
+     * @param ms - simulated milliseconds
+     * @param meanwhile - called again and again; true ends the wait
+     */
+    wait: (ms: number, meanwhile?: () => boolean) => {
+      const until = this.clock.now() + ms
+      do {
+        this.#allowed = until
+        this.#hold()
+        this.clock.skipTo(until)
+        this.#passOn()
+      } while (meanwhile?.() !== true && this.clock.now() < until)
+    },
+    /**
+     * Something of its own to tell the program.
+     * @param code - as `_event` in machine.py takes it
+     */
+    tell: (code: number) => {
+      if (this.#events.includes(code)) return
+      this.#tell(code)
+      this.#wake?.()
+    },
   }
 
   /** What `machine.py` calls (the Python module `_sim`). */
@@ -802,7 +873,7 @@ export class Machine {
         if (timer.at > now) continue
         if (timer.every > 0) timer.at = Math.max(timer.at + timer.every, now - timer.every)
         else this.#timers.delete(id)
-        this.#events.push(2000 + id)
+        this.#tell(2000 + id)
       }
       if (this.#events.length === 0) this.#isHeard()
       return this.#events.shift() ?? -1

@@ -1,4 +1,5 @@
 import type { Netlist } from './electric'
+import type { NativeModule } from './native'
 import type { Turning } from './physics'
 import type { Pose, Vector } from './vectors'
 import type { World } from './world'
@@ -55,6 +56,8 @@ export type ToWorker =
       circuit: Circuit
       program: string
       files: Record<string, string | Uint8Array>
+      /** The C++ of extensions: the name of the Python module -> what was built of it. */
+      natives?: Record<string, NativeModule>
       speed: number
       world?: World
     }

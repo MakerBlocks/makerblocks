@@ -44,11 +44,12 @@ export const armWorld = (...items) => ({
  * @param {object} [options] - how to run it
  * @param {number} [options.speed] - simulated milliseconds per real one
  * @param {object} [options.files] - further modules: name -> text
+ * @param {object} [options.natives] - the C++ of extensions: Python module -> what was built of it
  * @param {object} [options.world] - what the board stands in
  * @param {(send: object, message: object, result: object) => void} [options.act] - called with a function that sends to the worker, each message, and the result so far
  * @returns {Promise<object>} `{printed, end, states, log, floating, sounds}`
  */
-export const run = (circuit, program, { speed = Infinity, files = {}, world, act = () => {} } = {}) =>
+export const run = (circuit, program, { speed = Infinity, files = {}, natives, world, act = () => {} } = {}) =>
   new Promise((resolve) => {
     const result = { text: '', states: {}, log: [], floating: [], sounds: [] }
     const port = {
@@ -69,7 +70,7 @@ export const run = (circuit, program, { speed = Infinity, files = {}, world, act
       },
     }
     serveSimulator(port)
-    port.onmessage({ data: { do: 'run', circuit, program, files, speed, world } })
+    port.onmessage({ data: { do: 'run', circuit, program, files, natives, speed, world } })
   })
 
 export const BOARD = 'esp32-s3-devkitc-1'

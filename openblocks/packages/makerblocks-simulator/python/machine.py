@@ -524,11 +524,16 @@ soft_reset = reset
 
 def _event(code):
     """What the hardware did meanwhile: a watched pin changed (its number, + 1000 when it went up) or a timer ran out
-    (2000 + its number), or the sound output played a buffer (1900)."""
+    (2000 + its number), the sound output played a buffer (1900), or an extension's C++ has something to do (1901)."""
     if code == 1900:
         import makerblocks_pdm
 
         makerblocks_pdm._sent()
+        return
+    if code == 1901:
+        import makerblocks_native
+
+        makerblocks_native.run()
         return
     if code >= 2000:
         timer = Timer._all.get(code - 2000)

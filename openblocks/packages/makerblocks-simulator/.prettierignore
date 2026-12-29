@@ -2,3 +2,4 @@
 /wasm/micropython*
 /src/generated
 /scripts/micropython
+/test/fixtures/native/*.json

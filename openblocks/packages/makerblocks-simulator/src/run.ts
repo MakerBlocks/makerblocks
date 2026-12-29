@@ -1,6 +1,7 @@
 import { loadMicroPython } from '../wasm/load.mjs'
 import boards from './boards.json'
 import { Machine } from './machine'
+import { Native, type NativeModule } from './native'
 import type { Circuit } from './types'
 
 /** How a program ended. */
@@ -34,6 +35,7 @@ const firmwareFiles: Partial<Record<string, () => Promise<unknown>>> = import.me
  * @param options.board - the id of the board it was made for
  * @param options.program - the text of main.py
  * @param options.files - further modules: name -> text
+ * @param options.natives - the C++ of extensions: the name of the Python module -> what was built of it
  * @param options.settings - the board's settings its modules read
  * @param options.onPrint - called with what the program prints, piece by piece
  * @returns how it ended
@@ -44,6 +46,7 @@ export async function runProgram(
     board: Circuit['board']
     program: string
     files?: Record<string, string | Uint8Array>
+    natives?: Record<string, NativeModule>
     settings?: Record<string, string>
     onPrint: (text: string) => void
   },
@@ -69,7 +72,10 @@ export async function runProgram(
   micropython.registerJsModule('_sim', machine.python)
   micropython.registerJsModule('_sound', machine.sound.python)
   micropython.registerJsModule('_mic', machine.ears.python)
-  for (const [name, text] of Object.entries({ ...board, ...options.files, 'main.py': options.program })) {
+  const native = new Native(machine, options.natives ?? {}, options.onPrint)
+  micropython.registerJsModule('_native', native.python)
+  const files = { ...board, ...native.files(), ...options.files, 'main.py': options.program }
+  for (const [name, text] of Object.entries(files)) {
     const folder = name.split('/').slice(0, -1).join('/')
     if (folder) micropython.FS.mkdirTree(`/${folder}`)
     micropython.FS.writeFile(`/${name}`, text)

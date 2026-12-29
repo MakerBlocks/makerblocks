@@ -24,7 +24,7 @@ const MOST_PRINTED = 32768
 export function serveSimulator(port: Port): void {
   let machine: Machine | null = null
   const early: ToWorker[] = []
-  const run = async ({ circuit, program, files, speed, world }: Extract<ToWorker, { do: 'run' }>) => {
+  const run = async ({ circuit, program, files, natives, speed, world }: Extract<ToWorker, { do: 'run' }>) => {
     const mine = new Machine(circuit, speed)
     machine = mine
     let shown: Record<string, DeviceState> = {}
@@ -75,7 +75,14 @@ export function serveSimulator(port: Port): void {
         // a program that prints without a pause: the page gets the end of it
         printed = (printed + text).slice(-MOST_PRINTED)
       }
-      result = await runProgram(mine, { board: circuit.board, program, files, settings: circuit.settings, onPrint })
+      result = await runProgram(mine, {
+        board: circuit.board,
+        program,
+        files,
+        natives,
+        settings: circuit.settings,
+        onPrint,
+      })
     } catch (error) {
       result = { error: String((error as Error).message || error), reset: false }
     }
