@@ -250,14 +250,19 @@ except ImportError:
     _run_every = None
 _tasks = []
 _scheduled = []
+_answering = []
+_running = None
 
 
 def _step():
     # The extension's background work, as MakeCode runs it in fibers: each task runs until it pauses.
+    # A task that set off a hat goes on when the hat's blocks are done: they read what it found.
+    global _running
     now = utime.ticks_ms()
     for task in _tasks[:]:
-        if utime.ticks_diff(now, task[1]) < 0:
+        if utime.ticks_diff(now, task[1]) < 0 or task[2] in _answering:
             continue
+        _running = task
         try:
             task[1] = utime.ticks_add(now, int(next(task[0]) or 0))
         except StopIteration:
@@ -265,13 +270,14 @@ def _step():
         except Exception as e:
             _tasks.remove(task)
             print("background task stopped:", e)
+        _running = None
 
 
 def _background(fn):
     work = fn()
     if work is None or not hasattr(work, "send"):
         return
-    _tasks.append([work, 0])
+    _tasks.append([work, 0, None])
     if _run_every and not _scheduled:
         _scheduled.append(1)
         _run_every(_step, ms=10)
@@ -293,11 +299,21 @@ def _poll():
 _watched = []
 
 
+def _happened(key):
+    _pending.append(key)
+    if _running:
+        _running[2] = key
+        _answering.append(key)
+
+
 def _when(key, register):
     # A hat asks whether its event happened since it last asked; the first time, it starts listening.
     if key not in _watched:
         _watched.append(key)
-        register(lambda *values: _pending.append(key))
+        register(lambda *values: _happened(key))
+    if key not in _pending:
+        while key in _answering:
+            _answering.remove(key)
     _poll()
     if key in _pending:
         _pending.remove(key)
@@ -840,6 +856,20 @@ export function translate(
     }
   }
   const isFunctionParam = (p: TS.ParameterDeclaration): boolean => !!p.type && ts.isFunctionTypeNode(p.type)
+  /**
+   * Whether an expression names a handler that a function around it was given.
+   * @param node - what is called
+   * @returns true for the `handler` of `irCallBack(handler)`
+   */
+  const isHandler = (node: TS.Expression): boolean => {
+    if (!ts.isIdentifier(node)) return false
+    for (let around: TS.Node = node; !ts.isSourceFile(around); around = around.parent) {
+      if (!ts.isFunctionLike(around)) continue
+      const param = around.parameters.find((p) => p.name.getText() === node.text)
+      if (param) return isFunctionParam(param)
+    }
+    return false
+  }
 
   // ------------------------------------------------------------------------------------- which namespace
 
@@ -1654,6 +1684,8 @@ export function translate(
       return
     }
     out.push(`${ind}${strip(expr(x))}`)
+    // A hat's blocks run while the background work that set them off waits (HELPERS._when).
+    if (inGenerator && ts.isCallExpression(x) && isHandler(x.expression)) out.push(`${ind}yield 0`)
   }
 
   const statement = (s: TS.Statement, ind: string, out: string[]): void => {
