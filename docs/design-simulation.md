@@ -415,12 +415,37 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Rows of pin names:** `print` takes a list, one text a `step` after the other.
 - **Not compared with real boards.** Sizes come from drawings with measures and from photos; each module file says which.
 
+## Built: the boards with a colour screen (2026-12-29)
+
+- **Six more boards:** LilyGO T-Dongle S3, SpotPear's 1.28" box and 1.43" AMOLED, Waveshare's ESP32-S3-Touch-LCD-1.69, LilyGO T-Watch 2020
+  V3 and T-Watch S3. The firmware of the T-Dongle and of the box was tested on real ones; the AMOLED, Waveshare's board and the watches have
+  never run on hardware, so the simulation shows what the firmware does, not that it is right.
+- **A touch screen** is a component of its own over the screen, with a spot of the kind `touch`: the pointer is the finger, in 3D and in
+  the flat drawing; Enter and the space bar touch the middle. `src/touch.ts` is a CST816 or an FT6336. Gestures are named as the person
+  makes them. One finger only.
+- **Round and rounded screens:** `corner` of a `surface` or `touch` spot says how round its corners are; half the width makes a disc. The
+  program still draws all pixels, as on the real one.
+- **An AMOLED** has no pin that tells commands from colours: they come in frames of four bytes and more, and a command sets the
+  brightness.
+- **The motion sensor** (`src/tilt.ts`, a QMI8658 or a BMA423) follows how the board lies in the 3D world, or two sliders, and a button
+  shakes it. It does not feel how the board speeds up. `axes` says how the chip sits; for Waveshare's board and the watches that is taken
+  from their firmware, which nobody has tried.
+- **The clock** starts with the time of the computer and goes with the simulated time.
+- **The power chip of a watch** (AXP202, AXP2101) has the battery, the crown and switched supplies. What such a supply feeds has
+  `{ module: crown, out: SPEAKER }` in its `connect`. Switching the watch off is not simulated.
+- **Vibration** is shown as a strength. **The codecs** ES8311 and ES7210 know volume and mute, nothing else.
+- **Controls of their own** in the flat view: what is inside the case (battery, motion sensor, clock, speaker, microphone, vibration motor),
+  and buttons and lights that the drawing does not show.
+- **`start`** in `scripts/bundle-boards.mjs` is what a firmware's `_boot.py` does before the program and the simulation needs.
+- **Not simulated:** memory cards, the watches' microphone, infrared light and LoRa radio, the PWR button of the box and of the
+  AMOLED.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
    made from the modules. Then circuit steps 1 and 2.
 2. Displays; a picture or a video as the camera.
-3. The 3D view and the assembly (built); a board that is turned, with its motion sensor.
+3. The 3D view and the assembly (built); a board that is turned, with its motion sensor (built).
 4. The world: walls, floor pictures, light. Pybit, measured, with distance and line sensors.
 5. MakeCode extensions (TypeScript); eArm; AI Dog, measured; the camera in the world.
 6. Capacitors and coils; MakeCode C++; webcam, faces and hands.

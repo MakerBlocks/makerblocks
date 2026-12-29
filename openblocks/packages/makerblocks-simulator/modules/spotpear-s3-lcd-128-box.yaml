@@ -6,7 +6,7 @@ module: 1
 size: [45, 22.4, 45]
 shape:
   - { cylinder: [45, 22], at: [0, 11, 0], color: '#1d1e21' }
-  - { cylinder: [41, 0.4], at: [0, 22.1, 0], color: '#0a0b0d' }
+  - { cylinder: [41, 0.4], at: [0, 21.95, 0], color: '#0a0b0d' }
 look:
   - { cylinder: [45, 21.8], at: [0, 10.9, 0], round: 1.4, color: '#1b1c1f', finish: satin }
   - { cylinder: [41.4, 0.6], at: [0, 21.9, 0], round: 0.2, color: '#060709', finish: gloss }

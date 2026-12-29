@@ -90,3 +90,105 @@ test('the C3 board with an OLED: its screen, its BOOT button and its blue LED', 
     await page.screenshot({path: test.info().outputPath('oled-3d.png')});
     expect(errors).toEqual([]);
 });
+
+test('the round box: a finger on its touch screen, flat and in 3D, and its battery', async ({page}) => {
+    test.setTimeout(90000);
+    const errors = await openEditor(page, server);
+    await chooseBoard(page, 'spotpears3box');
+    await typeProgram(page, [
+        'from makerblocks import *',
+        'import battery',
+        'clear_screen(0x0000ff)',
+        'was = 0',
+        'while True:',
+        '    pressed, x, y, gesture = touch_get()',
+        '    if pressed != was:',
+        '        was = pressed',
+        '        print("down" if pressed else "up", x // 24, y // 24, battery.percent() if pressed else "")',
+        '    if pressed:',
+        '        draw_rectangle(x - 10, y - 10, 20, 20, 0xffff00)',
+        '    time.sleep(0.02)'
+    ]);
+    await openTab(page, 'simulation');
+    const board = card(page, 'board');
+    const panel = board.getByRole('button', {name: 'Touch screen'});
+    const said = page.getByTestId('simulation-console');
+    await page.getByTestId('simulation-run').click();
+    await expect.poll(() => colourAt(page, 60, 180).catch(() => null), {timeout: 30000}).toEqual([0, 0, 255, 255]);
+    const {x, y, width, height} = await panel.boundingBox();
+    await page.mouse.move(x + (width * 0.3), y + (height * 0.7));
+    await page.mouse.down();
+    await expect.poll(() => colourAt(page, 72, 168)).toEqual([255, 255, 0, 255]);
+    await page.mouse.move(x + (width * 0.7), y + (height * 0.7), {steps: 4});
+    await expect.poll(() => colourAt(page, 168, 168)).toEqual([255, 255, 0, 255]);
+    await page.screenshot({path: test.info().outputPath('box-flat.png')});
+    await page.mouse.up();
+    await expect(said).toHaveText(/down [23] [67] (59|60)\s+up /);
+    // what is in its case has controls of its own
+    await expect(card(page, 'board/led')).toBeVisible();
+    await card(page, 'board/battery').getByRole('slider')
+        .fill('4.2');
+    // a key touches the middle
+    await panel.focus();
+    await page.keyboard.down('Enter');
+    await expect(said).toHaveText(/down 5 5 (99|100)\s*$/);
+    await page.keyboard.up('Enter');
+    await expect(said).toHaveText(/up \d+ \d+\s*$/);
+
+    await page.getByTestId('simulation-3d').click();
+    const world = page.getByTestId('simulation-world');
+    await expect(world).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+    const canvas = await world.locator('canvas').boundingBox();
+    const middle = [canvas.x + (canvas.width / 2), canvas.y + (canvas.height / 2)];
+    await page.mouse.move(...middle);
+    await expect(world).toHaveAttribute('data-over', 'board/touch:touch');
+    const before = (await said.textContent()).match(/down/g).length;
+    await page.mouse.down();
+    await expect.poll(async () => (await said.textContent()).match(/down/g).length).toBe(before + 1);
+    await page.screenshot({path: test.info().outputPath('box-3d.png')});
+    await page.mouse.up();
+    await expect(said).toHaveText(/up \d+ \d+\s*$/);
+    expect(errors).toEqual([]);
+});
+
+test('a watch: its clock, its crown, how it is tilted and shaken', async ({page}) => {
+    test.setTimeout(90000);
+    const errors = await openEditor(page, server);
+    await chooseBoard(page, 'lilygotwatchs3');
+    await typeProgram(page, [
+        'from makerblocks import *',
+        'from makerblocks_motion import read',
+        'import haptic',
+        'clear_screen(0x00ff00)',
+        'while read()[0] < 0.6:',
+        '    time.sleep(0.02)',
+        'print("tilted")',
+        'while abs(read()[0]) < 1.5:',
+        '    time.sleep(0.01)',
+        'print("shaken")',
+        'while not get_button(1, "pressed"):',
+        '    time.sleep(0.02)',
+        'haptic.vibrate(800, 100)',
+        'time.sleep(1)',
+        'raise SystemExit'
+    ]);
+    await openTab(page, 'simulation');
+    const motion = card(page, 'board/motion');
+    const said = page.getByTestId('simulation-console');
+    await page.getByTestId('simulation-run').click();
+    await expect.poll(() => colourAt(page, 10, 10).catch(() => null), {timeout: 30000}).toEqual([0, 255, 0, 255]);
+    await expect(card(page, 'board/clock')).toContainText(String(new Date().getFullYear()));
+    await motion.getByTestId('simulation-sensor-source').selectOption('hand');
+    await motion.getByTestId('simulation-tilt-right').fill('45');
+    await expect(said).toHaveText('tilted\n');
+    await motion.getByTestId('simulation-shake').click();
+    await expect(said).toHaveText('tilted\nshaken\n');
+    await page.screenshot({path: test.info().outputPath('watch-flat.png'), fullPage: true});
+    await card(page, 'board/crown').getByRole('button')
+        .focus();
+    await page.keyboard.press('Enter', {delay: 100});
+    await expect(card(page, 'board/vibration')).toContainText('Vibrates at');
+    await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end');
+    await expect(card(page, 'board/vibration')).toContainText('Does not vibrate');
+    expect(errors).toEqual([]);
+});

@@ -2,8 +2,8 @@
  * OpenBlock / MakerBlocks: the bodies of the simulator's modules as shapes of three.js (docs/design-simulation.md).
  */
 import {
-    BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Path, Shape,
-    SphereGeometry, Vector2
+    BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Path,
+    PlaneGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2
 } from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -11,6 +11,7 @@ import {cornersOf, hullOf} from '@makerblocks/simulator';
 
 /** Sides of what is round, by its width: a board has a hundred tiny things on it. */
 const sidesOf = width => {
+    if (width > 25) return 96;
     if (width > 3) return 40;
     return width > 1.2 ? 20 : 12;
 };
@@ -69,6 +70,20 @@ const rectangle = (path, x, y, width, height, corner = 0) => {
     return path;
 };
 
+/**
+ * A screen that a picture is drawn on, or the touch panel over it: it faces z.
+ * @param {Array<number>} size - its width and height in millimetres
+ * @param {number} [corner] - how round its corners are; half its width makes it a disc
+ * @returns {BufferGeometry} its shape, with the picture from edge to edge
+ */
+const faceGeometry = ([width, height], corner = 0) => {
+    if (!corner) return new PlaneGeometry(width, height);
+    const geometry = new ShapeGeometry(rectangle(new Shape(), 0, 0, width, height, corner), 24);
+    const {position, uv} = geometry.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (position.getX(i) / width) + 0.5, (position.getY(i) / height) + 0.5);
+    return geometry;
+};
+
 const inPairs = list => Array.from({length: list.length / 2}, (_, i) => list.slice(i * 2, (i * 2) + 2));
 
 /** A flat piece with holes, lying in its middle. */
@@ -124,4 +139,4 @@ const geometryOf = body => {
     return flatSided(body);
 };
 
-export {geometryOf};
+export {faceGeometry, geometryOf};

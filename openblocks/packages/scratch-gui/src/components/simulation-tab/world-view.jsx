@@ -45,6 +45,12 @@ const LOOKS = {
 
 const nothing = {};
 
+/** The hand leaves a button or a touch screen. */
+const letGo = ({kind, hit}, onSet) => {
+    if (kind === 'button') onSet(hit.device, {pressed: false});
+    if (kind === 'touch') onSet(hit.device, {touch: null});
+};
+
 /** The servo that works the jaws of an item, if it has any and sits on one with the right place. */
 const driverOf = ({place}, module) => (
     module.jaws && 'to' in place && (module.spots[place.by] || nothing).isDrive ? place.to : null
@@ -262,6 +268,7 @@ const WorldView = props => {
         scene.current.controls.enabled = false;
         event.currentTarget.setPointerCapture(event.pointerId);
         if (kind === 'button') onSet(hit.device, {pressed: true});
+        if (kind === 'touch') onSet(hit.device, {touch: scene.current.touchOn(hit.target, start.x, start.y)});
         if (kind === 'knob') {
             const {position} = states[hit.device] || nothing;
             drag.current.position = typeof position === 'number' ? position : 0.5;
@@ -299,13 +306,17 @@ const WorldView = props => {
         if (kind === 'knob') {
             onSet(hit.device, {position: Math.min(1, Math.max(0, position + ((point.x - start.x) / KNOB)))});
         }
+        if (kind === 'touch') {
+            const touch = scene.current.touchOn(hit.target, point.x, point.y);
+            if (touch) onSet(hit.device, {touch});
+        }
         if (kind === 'item') dragTo(point);
     }, [dragTo, isReady, onSet, pointAt]);
 
     const handlePointerUp = useCallback(() => {
         if (!drag.current) return;
         const {kind, hit, isMoved} = drag.current;
-        if (kind === 'button') onSet(hit.device, {pressed: false});
+        letGo(drag.current, onSet);
         if (kind === 'open' && !isMoved) onOpen(hit.item);
         if (kind === 'view' && !isMoved) setSelected(null);
         endDrag(kind === 'item' && isMoved);
@@ -313,7 +324,7 @@ const WorldView = props => {
 
     const handlePointerCancel = useCallback(() => {
         if (!drag.current) return;
-        if (drag.current.kind === 'button') onSet(drag.current.hit.device, {pressed: false});
+        letGo(drag.current, onSet);
         endDrag(false);
     }, [endDrag, onSet]);
 

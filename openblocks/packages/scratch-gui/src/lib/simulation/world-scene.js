@@ -19,7 +19,7 @@ import {
     innerDevice, jointsOf, placeOf, readShapeUse, standing
 } from '@makerblocks/simulator';
 
-import {geometryOf} from './body-geometry';
+import {faceGeometry, geometryOf} from './body-geometry';
 import {paintColours} from './colour-screen';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
@@ -241,7 +241,7 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
         const texture = new CanvasTexture(canvas);
         texture.magFilter = NearestFilter;
         texture.colorSpace = SRGBColorSpace;
-        const screen = new Mesh(new PlaneGeometry(...spot.size), new MeshBasicMaterial({map: texture}));
+        const screen = new Mesh(faceGeometry(spot.size, spot.corner), new MeshBasicMaterial({map: texture}));
         const place = spotGroup(spot);
         place.add(screen);
         group.add(place);
@@ -267,6 +267,15 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
             context.putImageData(image, 0, 0);
             texture.needsUpdate = true;
         }];
+    }
+    if (spot.kind === 'touch') {
+        const place = spotGroup(spot);
+        const target = new Mesh(faceGeometry(spot.size, spot.corner), new MeshBasicMaterial());
+        target.visible = false;
+        Object.assign(target.userData, {spot: spot.kind, size: spot.size});
+        place.add(target);
+        group.add(place);
+        return [];
     }
     if (spot.kind === 'knob' || spot.kind === 'spindle') {
         const place = spotGroup(spot);
@@ -693,8 +702,8 @@ class WorldScene {
      * @param {number} y - pixels from its top edge
      * @param {Set<string>} [without] - items that are not looked at
      * @returns {?{item: string, use: string, device: string, spot: ?string, at: Array<number>}} the nearest thing: its
-     *   module, the device it belongs to, 'button' or 'knob' when it is one, and the place on the item in the item's
-     *   own millimetres, and in the world
+     *   module, the device it belongs to, 'button', 'knob' or 'touch' when it is one and the `target` that was hit, and
+     *   the place on the item in the item's own millimetres, and in the world
      */
     pick (x, y, without = new Set()) {
         const groups = this.groups(without);
@@ -717,9 +726,26 @@ class WorldScene {
             use: group.userData.use,
             device: device || group.userData.device,
             spot: object.userData.spot || null,
+            target: object,
             at: group.worldToLocal(point.clone()).toArray(),
             world: point.toArray()
         };
+    }
+
+    /**
+     * Where a finger is on a touch panel.
+     * @param {Mesh} target - the `target` of a pick
+     * @param {number} x - pixels from the left edge of the canvas
+     * @param {number} y - pixels from its top edge
+     * @returns {?Array<number>} from 0 to 1 to the right and down, at its edge for a point beside it
+     */
+    touchOn (target, x, y) {
+        const ray = this.aim(x, y).ray.clone()
+            .applyMatrix4(target.matrixWorld.clone().invert());
+        const at = ray.intersectPlane(new Plane(new Vector3(0, 0, 1), 0), new Vector3());
+        if (!at) return null;
+        const [width, height] = target.userData.size;
+        return [0.5 + (at.x / width), 0.5 - (at.y / height)].map(n => Math.min(1, Math.max(0, n)));
     }
 
     groups (without) {

@@ -138,8 +138,10 @@ const useSimulation = sound => {
     }, [now, setClock, sound]);
 
     const set = useCallback((device, change) => {
-        // a button is let go with the hand, a knob stays
-        if (!('pressed' in change)) inputs.current[device] = change;
+        // a button and a touch screen are let go with the hand, a knob stays
+        if (!('pressed' in change || 'touch' in change)) {
+            inputs.current[device] = Object.assign({}, inputs.current[device], change);
+        }
         if (simulation.current) simulation.current.send({do: 'set', device, change});
         setView(before => Object.assign({}, before, {
             states: Object.assign({}, before.states, {[device]: Object.assign({}, before.states[device], change)})

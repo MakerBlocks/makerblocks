@@ -5,6 +5,7 @@
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {defineMessages, useIntl} from 'react-intl';
 import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
 import {angleOf} from '../../lib/simulation/drives';
@@ -12,6 +13,14 @@ import {paintColours} from '../../lib/simulation/colour-screen';
 import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 import ArmView from './arm-view.jsx';
 import styles from './simulation-tab.css';
+
+const messages = defineMessages({
+    touch: {
+        id: 'gui.simulation.touchScreen',
+        defaultMessage: 'Touch screen',
+        description: 'Accessibility label of a simulated touch screen: a click or the Enter key touches it'
+    }
+});
 
 /** How far a servo's arm reaches from its spindle, in millimetres. */
 const ARM = 14;
@@ -165,6 +174,75 @@ PushButton.propTypes = {
     ...SPOT
 };
 
+/** A touch panel: the pointer is a finger on it, and Enter or the space bar touches its middle. */
+const TouchPanel = ({onChange, side, spot, state}) => {
+    const intl = useIntl();
+    const panel = useRef(null);
+    const [wide, high] = spot.size;
+    const isTouched = Array.isArray(state.touch);
+    const touchAt = useCallback(event => {
+        const {x, y} = new DOMPoint(event.clientX, event.clientY)
+            .matrixTransform(panel.current.getScreenCTM().inverse());
+        onChange({touch: [(x / wide) + 0.5, (y / high) + 0.5].map(n => Math.min(1, Math.max(0, n)))});
+    }, [high, onChange, wide]);
+    const handleDown = useCallback(event => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        touchAt(event);
+    }, [touchAt]);
+    const handleMove = useCallback(event => {
+        if (isTouched && event.currentTarget.hasPointerCapture(event.pointerId)) touchAt(event);
+    }, [isTouched, touchAt]);
+    const handleKey = useCallback(event => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) onChange({touch: [0.5, 0.5]});
+    }, [onChange]);
+    const release = useCallback(() => {
+        if (isTouched) onChange({touch: null});
+    }, [isTouched, onChange]);
+    return (
+        <g
+            aria-label={intl.formatMessage(messages.touch)}
+            aria-pressed={isTouched}
+            className={styles.touch}
+            data-testid="simulated-touch"
+            ref={panel}
+            role="button"
+            tabIndex="0"
+            transform={faceOf(side, spot).transform}
+            onBlur={release}
+            onKeyDown={handleKey}
+            onKeyUp={release}
+            onLostPointerCapture={release}
+            onPointerDown={handleDown}
+            onPointerMove={handleMove}
+        >
+            <rect
+                fill="transparent"
+                height={high}
+                rx={spot.corner || 0}
+                width={wide}
+                x={-wide / 2}
+                y={-high / 2}
+            />
+            {isTouched ? (
+                <circle
+                    cx={(state.touch[0] - 0.5) * wide}
+                    cy={(state.touch[1] - 0.5) * high}
+                    fill="#ffffff"
+                    opacity="0.5"
+                    r="2"
+                />
+            ) : null}
+        </g>
+    );
+};
+TouchPanel.propTypes = {
+    onChange: PropTypes.func.isRequired,
+    ...SPOT
+};
+
 const Knob = ({side, spot, state}) => {
     const [x, y] = seenFrom(side, spot.at);
     const [from, to] = spot.turn;
@@ -241,7 +319,7 @@ Spindle.propTypes = {
 };
 
 /** The picture of a colour screen. */
-const ColourScreen = ({size: [wide, high], state, transform}) => {
+const ColourScreen = ({corner = 0, size: [wide, high], state, transform}) => {
     const canvas = useRef(null);
     const {height, light, picture, width} = state;
     useEffect(() => {
@@ -261,12 +339,15 @@ const ColourScreen = ({size: [wide, high], state, transform}) => {
                 data-testid="simulated-screen"
                 height={height}
                 ref={canvas}
+                style={corner ? {borderRadius: `${100 * corner / wide}% / ${100 * corner / high}%`} : null}
                 width={width}
             />
         </foreignObject>
     );
 };
 ColourScreen.propTypes = {
+    /** How round its corners are, in millimetres */
+    corner: PropTypes.number,
     size: PropTypes.arrayOf(PropTypes.number).isRequired,
     state: PropTypes.shape({
         height: PropTypes.number.isRequired,
@@ -284,6 +365,7 @@ const Screen = ({side, spot, state, width}) => {
     const {transform} = faceOf(side, spot);
     if (state.picture) {
         return (<ColourScreen
+            corner={spot.corner}
             size={spot.size}
             state={state}
             transform={transform}
@@ -312,7 +394,7 @@ Screen.propTypes = {
 const nothing = {};
 
 /** What is only to be seen where it faces the person. */
-const FACES = ['button', 'knob', 'surface'];
+const FACES = ['button', 'knob', 'surface', 'touch'];
 
 /**
  * A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`, and are
@@ -395,6 +477,15 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
                     return (<PushButton
                         key={key}
                         name={name}
+                        side={side}
+                        spot={spot}
+                        state={state}
+                        onChange={handleChange}
+                    />);
+                }
+                if (spot.kind === 'touch') {
+                    return (<TouchPanel
+                        key={key}
                         side={side}
                         spot={spot}
                         state={state}

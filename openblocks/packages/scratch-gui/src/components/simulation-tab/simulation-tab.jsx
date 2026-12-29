@@ -15,6 +15,7 @@ import ownDevices from './device-names';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
+import TiltCard from './tilt-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
 import {HEARING} from '../../lib/simulation/use-microphone';
 import {SOUNDING} from '../../lib/simulation/use-sound';
@@ -174,6 +175,35 @@ const LedReadout = ({state}) => {
 };
 LedReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
 
+const VibrationReadout = ({state}) => {
+    const intl = useIntl();
+    return state.strength > 0 ? (
+        <FormattedMessage
+            defaultMessage="Vibrates at {share}"
+            description="What a simulated vibration motor does; {share} is a percentage of its full strength"
+            id="gui.simulation.vibrates"
+            values={{share: intl.formatNumber(state.strength, {style: 'percent'})}}
+        />
+    ) : (
+        <FormattedMessage
+            defaultMessage="Does not vibrate"
+            description="What the simulated vibration motor of a watch does"
+            id="gui.simulation.vibratesNot"
+        />
+    );
+};
+VibrationReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
+
+/** What a clock chip says; nothing before the first run. */
+const ClockReadout = ({state}) => {
+    const intl = useIntl();
+    if (!state.time) return null;
+    return (<time dateTime={state.time}>
+        {intl.formatDate(new Date(state.time.replace(' ', 'T')), {dateStyle: 'medium', timeStyle: 'medium'})}
+    </time>);
+};
+ClockReadout.propTypes = {state: PropTypes.objectOf(PropTypes.any).isRequired};
+
 const nothing = {};
 
 /** The pixels a millimetre takes: a small part is drawn larger than the board it belongs to. */
@@ -227,7 +257,7 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     state={state}
                     onSet={onSet}
                 /> : null}
-                {device.is === 'battery' ? <BatterySlider
+                {['battery', 'power-chip'].includes(device.is) ? <BatterySlider
                     device={device}
                     state={state}
                     onSet={onSet}
@@ -238,6 +268,14 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     turning={turnings[device.id]}
                 /> : null}
                 {device.is === 'led' ? <LedReadout state={state} /> : null}
+                {device.is === 'vibration' ? <VibrationReadout state={state} /> : null}
+                {device.is === 'clock-chip' ? <ClockReadout state={state} /> : null}
+                {device.is === 'accelerometer' ? <TiltCard
+                    device={device}
+                    state={state}
+                    onFeed={onFeed}
+                    onSet={onSet}
+                /> : null}
                 {device.is === 'motor' ? <MotorReadout
                     state={state}
                     turning={turnings[device.id]}

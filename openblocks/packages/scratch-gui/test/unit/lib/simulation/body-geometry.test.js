@@ -1,4 +1,4 @@
-import {geometryOf} from '../../../../src/lib/simulation/body-geometry';
+import {faceGeometry, geometryOf} from '../../../../src/lib/simulation/body-geometry';
 
 const sizeOf = geometry => {
     geometry.computeBoundingBox();
@@ -38,5 +38,14 @@ describe('the shapes of a look', () => {
         const corner = geometryOf({outline: [0, 0, 10, 0, 0, 6], height: 1});
         expect(sizeOf(corner)).toEqual([[0, 10], [-0.5, 0.5], [0, 6]]);
         expect(topOf(corner)).toBeCloseTo(30);
+    });
+
+    test('a round screen has its picture from edge to edge', () => {
+        const {attributes: {position, uv}} = faceGeometry([20, 20], 10);
+        for (let i = 0; i < uv.count; i++) {
+            expect(Math.hypot(position.getX(i), position.getY(i))).toBeLessThan(10.001);
+            expect([uv.getX(i), uv.getY(i)].map(n => (n - 0.5) * 20)).toEqual([
+                expect.closeTo(position.getX(i), 4), expect.closeTo(position.getY(i), 4)]);
+        }
     });
 });

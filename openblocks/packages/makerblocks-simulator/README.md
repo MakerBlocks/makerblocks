@@ -7,7 +7,8 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | --------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `modules/*.yaml`            | modules, by the id of the part or board: size and shape in millimetres, spots, behaviour, inner modules |
 | `src/devices.ts`            | the built-in behaviours a module chooses from; `src/sh1106.ts` and `src/battery.ts` hold two of them    |
-| `src/colour-screen.ts`      | a colour screen on SPI: the commands the ST7735, ST7789 and GC9A01 share                                |
+| `src/colour-screen.ts`      | a colour screen on SPI: the commands the ST7735, ST7789, GC9A01 and CO5300 share                        |
+| `src/chip.ts`               | a chip on I2C as registers; `touch`, `clock-chip`, `tilt`, `power-chip` and `vibration` are made of it  |
 | `src/machine.ts`            | the pins, what drives them, I2C, timers, and the clock the interpreter waits by                         |
 | `src/circuit.ts`            | the devices and connections of a wiring diagram                                                         |
 | `modules/pieces/*.yaml`     | the constructor's building pieces                                                                       |

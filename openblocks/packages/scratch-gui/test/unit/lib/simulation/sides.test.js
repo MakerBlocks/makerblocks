@@ -1,5 +1,5 @@
-import {MODULES, around, standing} from '@makerblocks/simulator';
-import {armOutlines, drawingOf, faceOf, roomOf, seenFrom, turnedModule} from '../../../../src/lib/simulation/sides';
+import {MODULES, SIMULATED_BOARDS, around, insideOf, standing} from '@makerblocks/simulator';
+import {armOutlines, drawingOf, faceOf, roomOf, seenFrom, sideOf, turnedModule} from '../../../../src/lib/simulation/sides';
 
 const bounds = points => [0, 1].flatMap(i => {
     const all = points.map(point => point[i]);
@@ -69,5 +69,23 @@ describe('a module seen from a side', () => {
         expect(left).toBeCloseTo(-right);
         expect(top).toBeLessThan(-36);
         expect(bottom).toBeGreaterThan(-0.5);
+    });
+
+    test('no board covers its screen', () => {
+        const screens = SIMULATED_BOARDS.flatMap(id => {
+            const board = MODULES[id];
+            const side = sideOf(board);
+            return insideOf(board).filter(({path}) => path === 'screen')
+                .map(({module, pose}) => {
+                    const {screen} = turnedModule(module, pose.turn).spots;
+                    const [x, y, near] = seenFrom(side, pose.at.map((n, i) => n + screen.at[i]));
+                    const over = board.shape.map(body => drawingOf(body, side)).filter(body => (
+                        Math.abs(body.x - x) < body.width / 2 && Math.abs(body.y - y) < body.height / 2 &&
+                    body.near >= near));
+                    return [id, over.length];
+                });
+        });
+        expect(screens.length).toBeGreaterThan(8);
+        expect(screens.filter(([, count]) => count > 0)).toEqual([]);
     });
 });

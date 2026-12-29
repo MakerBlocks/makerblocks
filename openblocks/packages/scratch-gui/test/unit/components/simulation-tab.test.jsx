@@ -322,6 +322,75 @@ describe('the Simulation tab', () => {
         expect(handlers.onSet).toHaveBeenLastCalledWith('board/battery', {volts: 3.3});
     });
 
+    test('a watch: what is inside it or on its side has a control of its own', () => {
+        const states = {
+            'board/clock': {time: '2026-01-02 03:04:05'},
+            'board/vibration': {strength: 0.5},
+            'board/motion': {source: 'hand', reading: [10, -20], isShaking: false}
+        };
+        const {container, getByLabelText, getByTestId, handlers} = show({
+            circuit: buildCircuit('lilygo-t-watch-s3', null),
+            view: Object.assign({}, view, {states})
+        });
+        const cards = Array.from(container.querySelectorAll('[data-device]')).map(card => card.dataset.device);
+        expect(cards.sort()).toEqual(['board', 'board/clock', 'board/crown', 'board/motion', 'board/speaker',
+            'board/vibration']);
+        const card = id => container.querySelector(`[data-device="${id}"]`);
+        expect(card('board/clock').textContent).toMatch(/^ClockJan 2, 2026, 3:04:05\sAM$/);
+        expect(card('board/vibration').textContent).toBe('Vibration motorVibrates at 50%');
+
+        fireEvent.change(getByTestId('simulation-tilt-front'), {target: {value: '45'}});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/motion', {source: 'hand', reading: [10, 45]});
+        fireEvent.click(getByTestId('simulation-shake'));
+        expect(handlers.onFeed).toHaveBeenLastCalledWith('board/motion', {shake: true});
+
+        fireEvent.click(getByLabelText('Is charging'));
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/crown', {isCharging: true});
+        fireEvent.keyDown(card('board/crown').querySelector('[role="button"]'), {key: 'Enter'});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/crown', {pressed: true});
+    });
+
+    test('which parts of the boards have a control of their own', () => {
+        const own = board => {
+            const {container, unmount} = show({circuit: buildCircuit(board, null)});
+            const cards = Array.from(container.querySelectorAll('[data-device]')).map(card => card.dataset.device);
+            unmount();
+            return cards.slice(1).map(id => id.replace('board/', ''));
+        };
+        expect(own('esp32-s3-devkitc-1')).toEqual([]);
+        expect(own('makergo-esp32c3-supermini')).toEqual([]);
+        // its light is between its two boards
+        expect(own('spotpear-c3-minitv-144')).toEqual(['k1', 'k2', 'boot', 'led']);
+        // both on its underside
+        expect(own('lilygo-t-dongle-s3')).toEqual(['boot', 'led']);
+        expect(own('spotpear-s3-lcd-128-box')).toEqual(['boot', 'led', 'speaker', 'microphone', 'battery']);
+        expect(own('waveshare-s3-touch-lcd-169')).toEqual(['pwr', 'boot', 'buzzer', 'motion', 'clock', 'battery']);
+    });
+
+    test('a board that cannot tell whether its battery charges offers nothing for it', () => {
+        const charging = board => {
+            const {queryByTestId, unmount} = show({circuit: buildCircuit(board, null)});
+            const box = queryByTestId('simulation-charging');
+            unmount();
+            return box !== null;
+        };
+        expect(['spotpear-s3-amoled-143', 'spotpear-s3-lcd-128-box'].map(charging)).toEqual([true, false]);
+    });
+
+    test('a touch screen: a key touches its middle until it is let go', () => {
+        const circuit = buildCircuit('spotpear-s3-lcd-128-box', null);
+        const {getByLabelText, handlers, unmount} = show({circuit});
+        fireEvent.keyDown(getByLabelText('Touch screen'), {key: 'Enter'});
+        expect(handlers.onSet).toHaveBeenLastCalledWith('board/touch', {touch: [0.5, 0.5]});
+        unmount();
+        const touched = show({
+            circuit,
+            view: Object.assign({}, view, {states: {'board/touch': {touch: [0.5, 0.5]}}})
+        });
+        fireEvent.keyUp(touched.getByLabelText('Touch screen'), {key: 'Enter'});
+        expect(touched.handlers.onSet).toHaveBeenLastCalledWith('board/touch', {touch: null});
+    });
+
     test('a screen’s lit pixels become runs', () => {
         const pixels = new Uint8Array(16);
         pixels.set([1, 1, 0, 2], 0);

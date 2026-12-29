@@ -162,37 +162,54 @@ HandControl.propTypes = {
     reading: READING
 };
 
+/** Where a sensor gets its reading from. */
+const SourceMenu = ({source, onChange}) => {
+    const intl = useIntl();
+    const handleChange = useCallback(event => onChange(event.target.value), [onChange]);
+    return (
+        <label className={styles.selected}>
+            {intl.formatMessage(messages.source)}
+            <select
+                data-testid="simulation-sensor-source"
+                value={source}
+                onChange={handleChange}
+            >
+                {SENSOR_SOURCES.map(name => (
+                    <option
+                        key={name}
+                        value={name}
+                    >
+                        {intl.formatMessage(messages[name])}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+};
+SourceMenu.propTypes = {
+    /** Gets 'world' or 'hand' */
+    onChange: PropTypes.func.isRequired,
+    source: PropTypes.string.isRequired
+};
+
 const SensorCard = ({device, state, onSet}) => {
     const intl = useIntl();
     const {source = 'world', reading} = state;
     const {first, most, text} = KINDS[device.is];
     const isByHand = source === 'hand';
     const known = reading === null || typeof reading === 'undefined' ? first : reading;
-    const handleSource = useCallback(event => {
-        onSet(device.id, event.target.value === 'hand' ? {source: 'hand', reading: known} : {source: 'world'});
+    const handleSource = useCallback(next => {
+        onSet(device.id, next === 'hand' ? {source: 'hand', reading: known} : {source: 'world'});
     }, [device.id, known, onSet]);
     const handleReading = useCallback(next => onSet(device.id, {source: 'hand', reading: next}), [device.id, onSet]);
     // a box to tick says itself what it means
     const isSaid = typeof reading !== 'undefined' && (!isByHand || most || device.is === 'colour-sensor');
     return (
         <div className={styles.sensor}>
-            <label className={styles.selected}>
-                {intl.formatMessage(messages.source)}
-                <select
-                    data-testid="simulation-sensor-source"
-                    value={source}
-                    onChange={handleSource}
-                >
-                    {SENSOR_SOURCES.map(name => (
-                        <option
-                            key={name}
-                            value={name}
-                        >
-                            {intl.formatMessage(messages[name])}
-                        </option>
-                    ))}
-                </select>
-            </label>
+            <SourceMenu
+                source={source}
+                onChange={handleSource}
+            />
             {isByHand ? (
                 <HandControl
                     device={device}
@@ -258,4 +275,4 @@ MotorReadout.propTypes = {
     turning: PropTypes.shape({isBlocked: PropTypes.bool})
 };
 
-export {SensorCard as default, MotorReadout, SENSING};
+export {SensorCard as default, MotorReadout, SENSING, SourceMenu};
