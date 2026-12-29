@@ -119,21 +119,21 @@ const featuresOf = (python: string): string[] => {
 }
 
 /**
- * The blocks that reach C++: their code calls a driver function that calls a native module, directly or through
- * other driver functions.
+ * What the blocks call in C++: the functions of the native modules that a block's driver function calls, directly or
+ * through other driver functions.
  * @param driver - the driver's Python
  * @param moduleName - the driver's module name
- * @param nativeModules - the native modules' names
+ * @param native - the functions of the native modules, `<module>.<function>`
  * @param blocks - the pack's blocks
- * @returns their opcodes
+ * @returns their opcodes -> the functions; a block that reaches none is not in it
  */
-function blocksCallingNative(
+function nativeCallsOf(
   driver: string,
   moduleName: string,
-  nativeModules: string[],
+  native: string[],
   blocks: BoardBlocks,
-): string[] {
-  if (!nativeModules.length) return []
+): Record<string, string[]> {
+  if (!native.length) return {}
   // The driver's top-level functions with their bodies (nested defs belong to the function around them).
   const defs = new Map<string, string>()
   let current: string | null = null
@@ -143,27 +143,37 @@ function blocksCallingNative(
     else if (/^\S/.test(line)) current = null
     if (current !== null) defs.set(current, `${defs.get(current) ?? ''}${line}\n`)
   }
-  const calls = (body: string, name: string) => new RegExp(`(?<![\\w.])${name}\\(`).test(body)
-  const native = new Set(
-    [...defs].filter(([, body]) => nativeModules.some((m) => body.includes(`__import__("${m}")`))).map(([n]) => n),
+  const callsIn = (body: string) =>
+    native.filter((it) => {
+      const [module, name] = it.split('.')
+      return new RegExp(`__import__\\("${module}"\\)\\.${name}\\b`).test(body)
+    })
+  const callees = new Map(
+    [...defs].map(([name, body]) => [
+      name,
+      [...defs.keys()].filter((other) => new RegExp(`(?<![\\w.])${other}\\(`).test(body.replace(/^def .*/, ''))),
+    ]),
   )
+  const reached = new Map([...defs].map(([name, body]) => [name, new Set(callsIn(body))]))
   for (let grew = true; grew;) {
     grew = false
-    for (const [name, body] of defs) {
-      if (!native.has(name) && [...native].some((n) => calls(body, n))) {
-        native.add(name)
-        grew = true
-      }
+    for (const [name, calls] of reached) {
+      const before = calls.size
+      for (const callee of callees.get(name) ?? []) for (const it of reached.get(callee) ?? []) calls.add(it)
+      grew ||= calls.size > before
     }
   }
-  const opcodes: string[] = []
   const all = [...blocks.categories.flatMap((c) => c.blocks), ...(blocks.hats ?? [])]
-  for (const b of all) {
-    if (typeof b !== 'object') continue
-    const code = b.python.code ?? b.python.hat?.condition ?? ''
-    if ([...native].some((n) => code.includes(`${moduleName}.${n}(`))) opcodes.push(b.opcode)
-  }
-  return opcodes
+  return Object.fromEntries(
+    all.flatMap((b) => {
+      if (typeof b !== 'object') return []
+      const code = b.python.code ?? b.python.hat?.condition ?? ''
+      const calls = new Set(
+        [...reached].flatMap(([n, its]) => (code.includes(`${moduleName}.${n}(`) ? [...its] : [])),
+      )
+      return calls.size ? [[b.opcode, native.filter((it) => calls.has(it))] as const] : []
+    }),
+  )
 }
 
 /**
@@ -343,7 +353,15 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     if (!entry) nativeModules.push((entry = { module: n.pyModule, functions: [], blocks: [] }))
     if (!entry.functions.includes(n.pyFunction)) entry.functions.push(n.pyFunction)
   }
-  for (const m of nativeModules) m.blocks = blocksCallingNative(driver, t.moduleName, [m.module], blocksJson)
+  const nativeCalls = nativeCallsOf(
+    driver,
+    t.moduleName,
+    nativeModules.flatMap((m) => m.functions.map((fn) => `${m.module}.${fn}`)),
+    blocksJson,
+  )
+  const nativeBlocks = Object.keys(nativeCalls)
+  for (const m of nativeModules)
+    m.blocks = nativeBlocks.filter((opcode) => nativeCalls[opcode].some((it) => it.startsWith(`${m.module}.`)))
 
   const report: ImportReport = {
     extension: {
@@ -359,12 +377,8 @@ export async function importExtension(files: ExtensionFiles, options: ImportOpti
     flagged: t.flagged,
     native: t.native,
     nativeModules,
-    nativeBlocks: blocksCallingNative(
-      driver,
-      t.moduleName,
-      nativeModules.map((m) => m.module),
-      blocksJson,
-    ),
+    nativeBlocks,
+    nativeCalls,
     cppFiles,
     events: t.events,
     dependencies,

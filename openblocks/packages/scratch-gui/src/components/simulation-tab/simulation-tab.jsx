@@ -406,7 +406,7 @@ Goals.propTypes = {
 
 /** What the simulation leaves out, and what is wrong with the circuit. */
 const Notes = ({
-    board, floating, isOlderVersion, isRealtimeMode, missing, notSimulated, problems
+    board, floating, isOlderVersion, isRealtimeMode, missing, notSimulated, outdated, problems
 }) => (
     <>
         {problems.length ? (
@@ -463,6 +463,16 @@ const Notes = ({
                 />
             </p>
         ) : null}
+        {outdated.length ? (
+            <p className={styles.note}>
+                <FormattedMessage
+                    defaultMessage="These extensions have C++ that was not built for this simulation: {names}. Import them again to run it." // eslint-disable-line @stylistic/max-len
+                    description="Note on the Simulation tab naming MakeCode extensions imported before their C++ could run there" // eslint-disable-line @stylistic/max-len
+                    id="gui.simulation.outdatedNatives"
+                    values={{names: outdated.join(', ')}}
+                />
+            </p>
+        ) : null}
         {floating.length ? (
             <p className={styles.note}>
                 <FormattedMessage
@@ -481,6 +491,7 @@ Notes.propTypes = {
     isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
+    outdated: PropTypes.arrayOf(PropTypes.string).isRequired,
     notSimulated: PropTypes.arrayOf(PropTypes.string).isRequired,
     problems: PropTypes.arrayOf(PropTypes.string).isRequired
 };
@@ -610,7 +621,7 @@ OpenCard.propTypes = {
 };
 
 const SimulationTab = props => {
-    const {boardName, camera, circuit, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now,
+    const {boardName, camera, circuit, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone, missing, now, outdated,
         onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onPause, onRedo, onRun, onSet, onSpeed, onStop, onUndo,
         problems, sound, speed, supported, view, world} = props;
     const intl = useIntl();
@@ -894,6 +905,7 @@ const SimulationTab = props => {
                     isOlderVersion={isOlderVersion}
                     isRealtimeMode={isRealtimeMode}
                     missing={missing}
+                    outdated={outdated}
                     notSimulated={circuit.notSimulated}
                     problems={problems}
                 />
@@ -934,6 +946,7 @@ SimulationTab.propTypes = {
     /** The computer's own microphone (`useMicrophone`) */
     microphone: PropTypes.string.isRequired,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
+    outdated: PropTypes.arrayOf(PropTypes.string).isRequired,
     now: PropTypes.func.isRequired,
     /** Something was moved or built: the new assembly */
     onAssembly: PropTypes.func.isRequired,

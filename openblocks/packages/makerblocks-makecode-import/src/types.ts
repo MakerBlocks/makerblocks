@@ -160,6 +160,8 @@ export interface ImportReport {
   nativeModules: NativeModule[]
   /** The blocks that reach C++ (opcodes): they need the native modules on the board. */
   nativeBlocks: string[]
+  /** What each of them may call there: opcode -> `<module>.<function>`. */
+  nativeCalls: Record<string, string[]>
   /** C++ files of the extension (.cpp, .c, .h), built into the native modules by `@makerblocks/native-build`. */
   cppFiles: string[]
   /** Functions that take a handler: MakeCode shows them as event blocks; most become hats. */

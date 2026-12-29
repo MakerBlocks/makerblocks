@@ -53,9 +53,9 @@ const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
  * floating, world, drawn}`; `world` is where everything in the world got to, null while it is as it was built; `drawn`
  * has the lines of the pens), `speed`,
- * `now()` the simulated time in milliseconds, and `run({circuit, program, files, world})`, `stop()`, `goBack()` stops
- * and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and
- * `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
+ * `now()` the simulated time in milliseconds, and `run({circuit, program, files, natives, world})`, `stop()`,
+ * `goBack()` stops and puts everything back where it was built, `pause(paused)`, `setSpeed(speed)`,
+ * `set(device, change)`, and `feed(device, change)` for what lasts a moment: it is neither shown nor there in the next run
  */
 const useSimulation = (sound, eyes) => {
     const [view, setView] = useState(NOTHING_YET);
@@ -97,7 +97,7 @@ const useSimulation = (sound, eyes) => {
         }));
     }, [stop]);
 
-    const run = useCallback(({circuit, program, files, world}) => {
+    const run = useCallback(({circuit, program, files, natives, world}) => {
         if (simulation.current) simulation.current.stop();
         sound.hush();
         waiting.current = [];
@@ -117,7 +117,7 @@ const useSimulation = (sound, eyes) => {
                 });
             });
         };
-        const mine = startSimulation({circuit, program, files, speed, world}, message => {
+        const mine = startSimulation({circuit, program, files, natives, speed, world}, message => {
             if (simulation.current !== mine) return;
             if (message.is === 'sound') {
                 sound.play(message);

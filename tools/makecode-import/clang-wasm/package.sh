@@ -10,13 +10,15 @@
 #   TAG  the release it is published as: toolchain-clang-wasm-<llvm version>-<n> for the ARM back end,
 #        toolchain-clang-wasm-xtensa-<llvm version>-<n> for the Xtensa one (pinned in
 #        toolchain/clang-wasm-xtensa.json), toolchain-clang-wasm-riscv-<llvm version>-<n> for RISC-V
-#        (toolchain/clang-wasm-riscv.json)
+#        (toolchain/clang-wasm-riscv.json), toolchain-clang-wasm-wasm-<llvm version>-<n> for the simulator
+#        (toolchain/clang-wasm-wasm.json)
 set -eu
 DIR=$(realpath "${1:?usage: package.sh DIR TAG}")
 TAG=${2:?usage: package.sh DIR TAG}
 case "$TAG" in
 toolchain-clang-wasm-xtensa-*) NAME=xtensa ;;
 toolchain-clang-wasm-riscv-*) NAME=riscv ;;
+toolchain-clang-wasm-wasm-*) NAME=wasm ;;
 *) NAME= ;;
 esac
 LLVM=$(printf '%s' "${TAG#toolchain-clang-wasm-${NAME:+$NAME-}}" | sed -n 's/^\([0-9][0-9.]*\)-[0-9][0-9]*$/\1/p')

@@ -3,6 +3,12 @@
  * from the functions a block may reach (`imports` and `texts` of the modules of `@makerblocks/native-build`).
  */
 
+/**
+ * Which modules the simulator runs: those built with this number. It grows with a change that modules built before it
+ * do not run with.
+ */
+export const NATIVE_ABI = 1
+
 /** The functions of the boards' runtime (makerblocks_codal.h) and of its header for the pins' registers that native.ts has. */
 export const HAS = new Set([
   'makerblocks_mp_is_callable',

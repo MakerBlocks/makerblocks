@@ -3,13 +3,15 @@
  * site and only when an import has C++:
  *
  * - clang.wasm.gz (about 18 MB): the release toolchain/clang-wasm.json pins (the ARM back end, for the micro:bit;
- *   toolchain/clang-wasm-xtensa.json and clang-wasm-riscv.json for the ESP32-S3 and ESP32-C3 boards), put on the
+ *   toolchain/clang-wasm-xtensa.json and clang-wasm-riscv.json for the ESP32-S3 and ESP32-C3 boards,
+ *   toolchain/clang-wasm-wasm.json for the simulator), put on the
  *   site by the deploy (toolchain/site-toolchain.sh) at `static/toolchain/clang/<tag>/`; checked against the
  *   pin's SHA-256;
  * - the firmware's header bundle (`makerblocks-microbit-abi<n>.headers.tar.gz`, `makerblocks-esp32c3-abi<n>...` for an
  *   ESP32 board), next to the firmware's images, checked against the `SHA256SUMS` of its release;
  * - the firmware's description (`makerblocks-microbit-abi<n>.json`, `makerblocks-esp32c3-abi<n>.json`..., from
- *   `@makerblocks/native-build`).
+ *   `@makerblocks/native-build`);
+ * - for the simulator, both of these from `@makerblocks/simulator` (`makerblocks-simulator.*`).
  *
  * The two downloads are kept in the Cache API once checked, so they are fetched once per browser. The development
  * server serves a locally built clang.wasm.gz (tools/makecode-import/clang-wasm/package.sh) at the same path and
@@ -33,9 +35,9 @@ class ToolchainError extends Error {
 }
 
 /**
- * The pin the build injects for a back end (toolchain/clang-wasm.json for `arm`, clang-wasm-xtensa.json and
- * clang-wasm-riscv.json, plus `dev` on the development server).
- * @param {string} [backend] - `arm` (default), `xtensa` or `riscv`
+ * The pin the build injects for a back end (toolchain/clang-wasm.json for `arm`, clang-wasm-xtensa.json,
+ * clang-wasm-riscv.json and clang-wasm-wasm.json, plus `dev` on the development server).
+ * @param {string} [backend] - `arm` (default), `xtensa`, `riscv` or `wasm` (the simulator)
  * @returns {?object} `{tag, llvm, file, size, sha256, dev}`, or null in a build without one (tests)
  */
 const builtInPin = (backend = 'arm') => {
@@ -208,7 +210,7 @@ const clangFolder = pin => `static/toolchain/clang/${pin.tag}/`;
 
 /**
  * Load clang.wasm: downloaded once, checked, unpacked.
- * @param {object} [options] - `backend` (`arm`, the default, `xtensa` or `riscv`), `pin` (default: the build's
+ * @param {object} [options] - `backend` (`arm`, the default, `xtensa`, `riscv` or `wasm`), `pin` (default: the build's
  * for the back end), `fetch`, `caches`, `crypto`, `onProgress`
  * @returns {Promise<Uint8Array>} the WebAssembly
  */
@@ -321,6 +323,22 @@ const loadFirmwareInfo = async (abi, options = {}) => {
     return response.json();
 };
 
+/**
+ * Load what the C++ is built with for the simulator: its description and its header bundle.
+ * @param {object} [options] - `fetch`, `onProgress`
+ * @returns {Promise<{info: object, headers: Uint8Array}>} the `SimulatorInfo` of `@makerblocks/native-build`, and the
+ * .tar.gz
+ */
+const loadSimulatorFiles = async (options = {}) => {
+    const fetchImpl = options.fetch || ((...args) => fetch(...args));
+    const base = 'static/toolchain/native-build/makerblocks-simulator';
+    const [info, headers] = await Promise.all([
+        get(`${base}.json`, fetchImpl).then(response => response.json()),
+        get(`${base}.headers.tar.gz`, fetchImpl).then(response => readBody(response, options.onProgress))
+    ]);
+    return {info, headers};
+};
+
 export {
     TOOLCHAIN_CACHE,
     ToolchainError,
@@ -334,6 +352,7 @@ export {
     loadClangWasm,
     loadFirmwareInfo,
     loadHeaderBundle,
+    loadSimulatorFiles,
     parseSha256Sums,
     sha256Hex
 };

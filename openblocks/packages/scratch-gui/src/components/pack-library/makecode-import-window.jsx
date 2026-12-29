@@ -148,6 +148,11 @@ const messages = defineMessages({
         defaultMessage: 'Building the C++ ({index} of {count}): {module}',
         description: 'Progress while the C++ of a MakeCode extension is built into native modules'
     },
+    buildingSimulated: {
+        id: 'gui.packLibrary.import.buildingSimulated',
+        defaultMessage: 'Building the C++ for the simulation ({index} of {count}): {module}',
+        description: 'Progress while the C++ of a MakeCode extension is built for the Simulation tab'
+    },
     adding: {
         id: 'gui.packLibrary.import.adding',
         defaultMessage: 'Adding the blocks to the palette',
@@ -222,7 +227,7 @@ const importProgressText = (progress, intl) => {
         return intl.formatMessage(progress.dependency ? messages.translatingDependency : messages.translating,
             {repo: progress.repo});
     case 'build':
-        return intl.formatMessage(messages.buildingNative,
+        return intl.formatMessage(progress.simulator ? messages.buildingSimulated : messages.buildingNative,
             {index: progress.index + 1, count: progress.count, module: progress.module});
     case 'add':
         return intl.formatMessage(messages.adding);

@@ -2,7 +2,7 @@
  * OpenBlock / MakerBlocks: the C++ of an imported MakeCode extension built into native modules (the compiler, the
  * headers and the worker are stood in for: `@makerblocks/native-build` is tested in its own package).
  */
-import {buildNativeModules} from '../../../src/lib/packs/native-modules';
+import {buildNativeModules, buildSimulatorModules} from '../../../src/lib/packs/native-modules';
 
 const report = {nativeModules: [{module: 'pybit_infrared', functions: ['ir_code', 'read_bits']}]};
 const files = {'pxt.json': '{}', 'main.ts': '', 'IR.cpp': '//% int irCode() {}', 'ir.h': '#pragma once'};
@@ -109,4 +109,26 @@ test('for an ESP32 board: its chip\'s clang.wasm, headers and firmware; the modu
         missing: [],
         warnings: []
     }]);
+});
+
+test('for the simulator: its own compiler back end and headers; what was built comes back whole', async () => {
+    const built = {module: 'pybit_infrared', wasm: new Uint8Array(3), functions: [], failed: [], skipped: [], warnings: []};
+    const run = jest.fn(({jobs, onProgress}) => {
+        onProgress({module: jobs[0].module, index: 0});
+        return Promise.resolve([built, {module: 'other', error: {name: 'BuildError', message: 'no', log: 'why'}}]);
+    });
+    const simulator = {
+        loadClangWasm: jest.fn(() => Promise.resolve(new Uint8Array(1))),
+        loadSimulatorFiles: jest.fn(() => Promise.resolve({info: {name: 'simulator'}, headers: new Uint8Array(2)})),
+        run
+    };
+    const progress = [];
+    expect(await buildSimulatorModules({report, files, deps: simulator, onProgress: p => progress.push(p)}))
+        .toEqual([built, {module: 'other', error: 'no', log: 'why'}]);
+    expect(simulator.loadClangWasm).toHaveBeenCalledWith(expect.objectContaining({backend: 'wasm'}));
+    expect(run.mock.calls[0][0]).toMatchObject({
+        simulator: {name: 'simulator'},
+        jobs: [{module: 'pybit_infrared', cpp: {'IR.cpp': files['IR.cpp'], 'ir.h': files['ir.h']}}]
+    });
+    expect(progress).toEqual([{stage: 'build', simulator: true, module: 'pybit_infrared', index: 0, count: 1}]);
 });

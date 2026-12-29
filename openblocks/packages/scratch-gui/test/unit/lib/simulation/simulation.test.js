@@ -1,3 +1,5 @@
+import {NATIVE_ABI} from '@makerblocks/simulator';
+
 import simulationFiles from '../../../../src/lib/simulation/simulation-files';
 import {viewAfter} from '../../../../src/lib/simulation/use-simulation';
 
@@ -12,7 +14,31 @@ describe('the simulator’s page side', () => {
             {path: '/lib/servo.py', module: 'servo', text: 'x = 1'},
             {path: '/lib/radio.mpy', module: 'radio', bytes: new Uint8Array(4)},
             {path: '/lib/late.py', module: 'late', error: 'not fetched'}
-        ])).toEqual({files: {'lib/servo.py': 'x = 1'}, missing: ['radio', 'late']});
+        ], new Map())).toEqual({files: {'lib/servo.py': 'x = 1'}, natives: {}, missing: ['radio', 'late'], outdated: []});
+    });
+
+    test('an extension’s C++ runs as it was built for the simulator; without that the extension is named', () => {
+        const wasm = new Uint8Array(4);
+        const functions = [{python: 'ir_code'}];
+        const packOf = (name, simulated) => ({nativeBlocks: ['a'], pack: {name}, simulated});
+        const packs = new Map([
+            ['pybit', packOf('Pybit', {abi: NATIVE_ABI, calls: {}, modules: [{module: 'pybit_infrared', wasm, functions}]})],
+            ['before', packOf('Before', null)],
+            ['old', packOf('Old', {abi: NATIVE_ABI - 1, calls: {}, modules: []})],
+            ['plain', {nativeBlocks: [], pack: {name: 'Plain'}, simulated: null}]
+        ]);
+        expect(simulationFiles([
+            {path: '/lib/mc_pybit.py', module: 'mc_pybit', pack: 'pybit', text: 'x'},
+            {path: '/lib/pybit_infrared.mpy', module: 'pybit_infrared', pack: 'pybit', bytes: new Uint8Array(4)},
+            {path: '/lib/a.py', module: 'a', pack: 'before', text: 'a'},
+            {path: '/lib/b.py', module: 'b', pack: 'old', text: 'b'},
+            {path: '/lib/c.py', module: 'c', pack: 'plain', text: 'c'}
+        ], packs)).toEqual({
+            files: {'lib/mc_pybit.py': 'x', 'lib/a.py': 'a', 'lib/b.py': 'b', 'lib/c.py': 'c'},
+            natives: {pybit_infrared: {wasm, functions}}, // eslint-disable-line camelcase
+            missing: [],
+            outdated: ['Before', 'Old']
+        });
     });
 
     test('messages add up, and the end of a long output is kept', () => {

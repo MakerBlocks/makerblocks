@@ -236,6 +236,7 @@ namespace car {
     )
     expect(result.report.nativeModules).toEqual([{ module: 'car_ir', functions: ['code'], blocks: ['value'] }])
     expect(result.report.nativeBlocks).toEqual(['value'])
+    expect(result.report.nativeCalls).toEqual({ value: ['car_ir.code'] })
   })
 
   test('each native module lists the blocks that reach it', async () => {

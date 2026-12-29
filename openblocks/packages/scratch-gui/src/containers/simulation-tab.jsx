@@ -115,7 +115,7 @@ const SimulationTab = props => {
         if (source === 'user' && vm.runtime.assembly !== assembly) vm.setAssembly(assembly);
     }, [assembly, source, vm]);
     const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
-    const [missing, setMissing] = useState(NONE);
+    const [left, setLeft] = useState({missing: NONE, outdated: NONE});
     const [refused, setRefused] = useState(null);
     const sound = useSound();
     const [eyes] = useState(() => new CameraEyes());
@@ -136,12 +136,13 @@ const SimulationTab = props => {
         if (problems.length) return;
         // in the click: a browser gives no sound card later
         sound.player.open();
-        const drivers = simulationFiles(vm.programDrivers(code));
-        setMissing(drivers.missing);
+        const drivers = simulationFiles(vm.programDrivers(code), vm.runtime.packs);
+        setLeft(drivers);
         const start = ([files, pictures]) => run({
             circuit,
             program: code,
             files: Object.assign({}, drivers.files, files),
+            natives: drivers.natives,
             world: {assembly: forRun(scattered(world.assembly)), modules: things.boxes, pictures: pictures || {}}
         });
         const loading = [projectSoundFiles(vm, deviceId, code), decodePictures(world.assembly)];
@@ -170,7 +171,8 @@ const SimulationTab = props => {
             isOlderVersion={variant === 'v1'}
             isRealtimeMode={isRealtimeMode}
             microphone={microphone}
-            missing={missing}
+            missing={left.missing}
+            outdated={left.outdated}
             now={now}
             problems={problems}
             sound={sound}

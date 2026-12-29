@@ -37,6 +37,7 @@ const show = props => {
         microphone="off"
         missing={[]}
         now={now}
+        outdated={[]}
         problems={[]}
         sound={{isMuted: false, onMute: jest.fn(), samplesOf: () => null}}
         speed={1}

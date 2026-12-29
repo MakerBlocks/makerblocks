@@ -184,6 +184,7 @@ describe('loader', () => {
             natives: [],
             nativeBlocks: [],
             unbuiltBlocks: [],
+            simulated: null,
             translations: {},
             targetDrivers: {},
             libraries: []

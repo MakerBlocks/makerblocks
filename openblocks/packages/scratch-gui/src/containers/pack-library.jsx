@@ -148,6 +148,7 @@ class PackLibrary extends React.Component {
                 ...(record.nativeBlocks && record.nativeBlocks.length ? {nativeBlocks: record.nativeBlocks} : {}),
                 ...(record.unbuiltBlocks && record.unbuiltBlocks.length ?
                     {unbuiltBlocks: record.unbuiltBlocks} : {}),
+                ...(record.simulated ? {simulated: record.simulated} : {}),
                 ...(record.translations && Object.keys(record.translations).length ?
                     {translations: record.translations} : {}),
                 ...(record.targetDrivers && Object.keys(record.targetDrivers).length ?
