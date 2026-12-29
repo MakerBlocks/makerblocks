@@ -1,0 +1,14 @@
+# A small round vibration motor: 10 mm wide, 2.7 mm high (data sheets of common ones), here for 3 V.
+module: 1
+size: [10, 2.75, 10]
+shape:
+  - { cylinder: [10, 2.7], at: [0, 1.35, 0], color: '#a9acaf' }
+look:
+  - { cylinder: [10, 2.5], at: [0, 1.25, 0], round: 0.4, color: '#b0b3b7', finish: metal }
+  - { cylinder: [9, 0.25], at: [0, 2.62, 0], color: '#1b1c20', finish: satin }
+  - { box: [2.4, 0.3, 3.4], at: [5.4, 0.35, 0], color: '#a87b33' }
+  - { cylinder: [1, 12], at: [12, 0.7, -0.7], axis: [1, 0, 0], color: '#a5261f' }
+  - { cylinder: [1, 12], at: [12, 0.7, 0.7], axis: [1, 0, 0], color: '#1d3f8a' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: load, volts: 3, ohms: 30, isShaking: true }

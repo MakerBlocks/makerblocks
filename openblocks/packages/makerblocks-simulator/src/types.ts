@@ -1,3 +1,4 @@
+import type { Netlist } from './electric'
 import type { Turning } from './physics'
 import type { Pose, Vector } from './vectors'
 import type { World } from './world'
@@ -24,7 +25,7 @@ export interface DeviceSpec {
   name: string
   /** One of the built-in behaviours (`devices.ts`). */
   is: string
-  settings: Record<string, Setting | number[]>
+  settings: Record<string, Setting | number[] | string[]>
   pins: Record<string, Reach>
 }
 
@@ -36,6 +37,8 @@ export interface Circuit {
   settings: Record<string, string>
   /** GPIO -> the supply a resistor pulls it to. */
   pulls: Record<number, number>
+  /** What is joined to what; made from what the devices' pins reach when not given. */
+  nets?: Netlist
   /** Names of wired parts the simulator has no behaviour for. */
   notSimulated: string[]
 }

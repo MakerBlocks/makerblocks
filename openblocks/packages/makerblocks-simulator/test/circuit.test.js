@@ -1,42 +1,9 @@
-import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress } from '@makerblocks/boards'
 import { describe, expect, test } from 'vitest'
 import { buildCircuit, MODULES } from '../src/index'
+import { BOARD, catalogue, circuitOf, GND, io, V3, V5 } from './helpers'
 
-const BOARD = 'esp32-s3-devkitc-1'
-const catalogue = bundledPartsFor(getBundledBoard(BOARD).manifest)
-
-/**
- * The circuit of a diagram with the DevKitC-1 on it.
- * @param {object} parts - instance id -> its part, or `[part, settings]`
- * @param {string[]} wires - each `from to`
- * @returns {object} for the simulator to run on
- */
-const circuitOf = (parts, wires) => {
-  const diagram = {
-    version: 1,
-    parts: Object.entries({ board: BOARD, ...parts }).map(([id, of]) => {
-      const [part, config] = [of].flat()
-      return { id, part, config, name: id.toUpperCase(), x: 0, y: 0 }
-    }),
-    wires: wires.map((wire, i) => {
-      const [from, to] = wire.split(' ')
-      return { id: `w${i}`, from, to }
-    }),
-  }
-  return buildCircuit(BOARD, {
-    parts: diagram.parts,
-    nets: buildNets(diagram, catalogue),
-    addressOf: (part) => i2cAddress(catalogue[part.part], part.config),
-  })
-}
 const deviceOf = (circuit, id) => circuit.devices.find((device) => device.id === id)
-const pads = Object.entries(catalogue[BOARD].pins)
-const padOf = (test) => `board:${pads.find(([, pin]) => test(pin))[0]}`
-const io = (gpio) => padOf((pin) => pin.gpio === gpio)
-const GND = padOf((pin) => pin.type === 'ground')
-const V3 = padOf((pin) => pin.type === 'power-out' && pin.volts === 3.3)
 const padsOf = (part, type) => Object.entries(catalogue[part].pins).find(([, pin]) => pin.type === type)[0]
-const V5 = padOf((pin) => pin.type === 'power-out' && pin.volts === 5)
 
 describe('buildCircuit', () => {
   test('without a diagram: what sits on the board, its light on the pin the setting names', () => {
@@ -95,12 +62,12 @@ describe('buildCircuit', () => {
 
   test('a resistor to a supply pulls a pin, a part without a behaviour is named', () => {
     const [one, two] = Object.keys(catalogue.resistor.pins)
-    const circuit = circuitOf({ r: ['resistor', { resistance: 10000 }], relay: 'relay' }, [
+    const circuit = circuitOf({ r: ['resistor', { resistance: 10000 }], lost: 'lost' }, [
       `${io(7)} r:${one}`,
       `r:${two} ${V3}`,
     ])
     expect(circuit.pulls).toEqual({ 7: 3.3 })
-    expect(circuit.notSimulated).toEqual(['RELAY'])
+    expect(circuit.notSimulated).toEqual(['LOST'])
   })
   test('a motor hangs on the outputs of its driver', () => {
     const circuit = circuitOf({ d: 'drv8833', m: 'dc-motor', b: 'battery-4aa' }, [

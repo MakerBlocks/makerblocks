@@ -44,6 +44,9 @@ const viewAfter = (view, messages) => {
     return next;
 };
 
+/** What is over when the hand leaves it. */
+const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
+
 /**
  * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
@@ -139,7 +142,7 @@ const useSimulation = sound => {
 
     const set = useCallback((device, change) => {
         // a button and a touch screen are let go with the hand, a knob stays
-        if (!('pressed' in change || 'touch' in change)) {
+        if (!MOMENTARY.some(key => key in change)) {
             inputs.current[device] = Object.assign({}, inputs.current[device], change);
         }
         if (simulation.current) simulation.current.send({do: 'set', device, change});

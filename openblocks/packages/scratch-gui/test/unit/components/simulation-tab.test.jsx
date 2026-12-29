@@ -266,6 +266,37 @@ describe('the Simulation tab', () => {
         expect(dead.container.textContent).toContain('It 1 measures nothing: it has no power.');
     });
 
+    test('a basic part says what it does, and what is around a sensor is set with sliders', () => {
+        const shown = (is, state, settings = {}) => show({
+            circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {
+                devices: [{id: 'it-1', module: 'relay', name: 'It 1', is, settings, pins: {}}]
+            }),
+            view: Object.assign({}, view, {status: 'running', states: state ? {'it-1': state} : {}})
+        });
+        const said = (...what) => {
+            const one = shown(...what);
+            const text = one.container.textContent;
+            one.unmount();
+            return text;
+        };
+        expect(said('transistor', {isOn: true})).toContain('Conducts');
+        expect(said('diode', null)).toContain('Does not conduct');
+        expect(said('relay', {isOn: true})).toContain('COM is connected to NO');
+        expect(said('levers', {levers: {1: true}}, {isDouble: true})).toContain('COM is connected to L2');
+        expect(said('regulator', {volts: 3.3, isLow: false})).toContain('Gives 3.3 V');
+        expect(said('regulator', {volts: 2.1, isLow: true})).toContain('its input voltage is too low');
+        expect(said('load', {isOn: false, strength: 0, why: 'pin'})).toContain('a pin is too weak for it');
+        expect(said('load', {isOn: true, strength: 0.5, why: null}, {isShaking: true})).toContain('Vibrates at 50%');
+        expect(said('tilt-switch', {source: 'world', reading: true, why: null})).toContain('Tipped over');
+
+        const measures = ['temperature', 'pressure'];
+        expect(said('sensing-resistor', null, {measures})).toContain('22°C');
+        const sensor = shown('sensing-resistor', {readings: {temperature: 5, pressure: 990}}, {measures});
+        expect(sensor.container.textContent).toContain('990 hPa');
+        fireEvent.change(sensor.getByLabelText('Temperature at It 1'), {target: {value: '-10'}});
+        expect(sensor.handlers.onSet).toHaveBeenLastCalledWith('it-1', {readings: {temperature: -10}});
+    });
+
     test('a motor and its driver: how fast, blocked, and why it stands still', () => {
         const devices = [
             {id: 'motor-1', module: 'dc-motor', name: 'Motor 1', is: 'motor', settings: {}, pins: {}},

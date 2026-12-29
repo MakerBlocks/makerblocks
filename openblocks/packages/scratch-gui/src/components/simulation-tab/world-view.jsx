@@ -11,6 +11,7 @@ import {
     removeItem, roomOf, standItem, takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
+import {flip, press, turnKnob} from '../../lib/simulation/controls';
 import {driveOf, isTurning} from '../../lib/simulation/drives';
 import BuildPanel from './build-panel.jsx';
 import styles from './simulation-tab.css';
@@ -46,8 +47,8 @@ const LOOKS = {
 const nothing = {};
 
 /** The hand leaves a button or a touch screen. */
-const letGo = ({kind, hit}, onSet) => {
-    if (kind === 'button') onSet(hit.device, {pressed: false});
+const letGo = ({kind, hit}, states, onSet) => {
+    if (kind === 'button') onSet(hit.device, press(states[hit.device] || nothing, hit.place, false));
     if (kind === 'touch') onSet(hit.device, {touch: null});
 };
 
@@ -267,12 +268,11 @@ const WorldView = props => {
         // the camera stays while something is held
         scene.current.controls.enabled = false;
         event.currentTarget.setPointerCapture(event.pointerId);
-        if (kind === 'button') onSet(hit.device, {pressed: true});
+        const state = states[hit.device] || nothing;
+        if (kind === 'button') onSet(hit.device, press(state, hit.place, true));
+        if (kind === 'lever') onSet(hit.device, flip(state, hit.place));
         if (kind === 'touch') onSet(hit.device, {touch: scene.current.touchOn(hit.target, start.x, start.y)});
-        if (kind === 'knob') {
-            const {position} = states[hit.device] || nothing;
-            drag.current.position = typeof position === 'number' ? position : 0.5;
-        }
+        if (kind === 'knob') drag.current.state = state;
         if (kind === 'item') {
             setSelected(hit.item);
             const pose = posesNow().get(hit.item);
@@ -299,13 +299,11 @@ const WorldView = props => {
         if (!drag.current && isReady && event.target === canvas.current) pointAt(pointOf(event));
         // a piece from the panel is moved by its button (handleDragPiece)
         if (!drag.current || !drag.current.start) return;
-        const {kind, start, hit, position} = drag.current;
+        const {kind, start, hit, state} = drag.current;
         const point = pointOf(event);
         if (!drag.current.isMoved && Math.hypot(point.x - start.x, point.y - start.y) < CLICK) return;
         drag.current.isMoved = true;
-        if (kind === 'knob') {
-            onSet(hit.device, {position: Math.min(1, Math.max(0, position + ((point.x - start.x) / KNOB)))});
-        }
+        if (kind === 'knob') onSet(hit.device, turnKnob(state, hit.place, (point.x - start.x) / KNOB));
         if (kind === 'touch') {
             const touch = scene.current.touchOn(hit.target, point.x, point.y);
             if (touch) onSet(hit.device, {touch});
@@ -316,7 +314,7 @@ const WorldView = props => {
     const handlePointerUp = useCallback(() => {
         if (!drag.current) return;
         const {kind, hit, isMoved} = drag.current;
-        letGo(drag.current, onSet);
+        letGo(drag.current, latest.current.states, onSet);
         if (kind === 'open' && !isMoved) onOpen(hit.item);
         if (kind === 'view' && !isMoved) setSelected(null);
         endDrag(kind === 'item' && isMoved);
@@ -324,7 +322,7 @@ const WorldView = props => {
 
     const handlePointerCancel = useCallback(() => {
         if (!drag.current) return;
-        letGo(drag.current, onSet);
+        letGo(drag.current, latest.current.states, onSet);
         endDrag(false);
     }, [endDrag, onSet]);
 

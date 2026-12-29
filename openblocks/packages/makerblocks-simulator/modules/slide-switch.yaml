@@ -1,0 +1,24 @@
+# A small slide switch (SS12D00): body 8.6 x 4.4 x 3.7 mm, its slide moves 2 mm, legs 2.5 mm apart; the numbers are typical.
+module: 1
+size: [8.6, 11.7, 4.4]
+shape:
+  - { box: [8.6, 4.7, 4.4], at: [0, 6.2, 0], color: '#b9bcc0' }
+  - { box: [0.5, 4, 0.5], at: [-2.5, 2, 0], color: '#b9bcc0' }
+  - { box: [0.5, 4, 0.5], at: [0, 2, 0], color: '#b9bcc0' }
+  - { box: [0.5, 4, 0.5], at: [2.5, 2, 0], color: '#b9bcc0' }
+look:
+  - { box: [8.6, 1, 4.2], at: [0, 4.3, 0], color: '#17181b' }
+  - { box: [8.6, 3.8, 4.4], at: [0, 6.6, 0], round: 0.2, color: '#b9bcc0', finish: metal }
+  - { box: [4.6, 0.1, 1.7], at: [0, 8.52, 0], color: '#0e0f12' }
+  - { box: [0.5, 4.2, 0.3], at: [-2.5, 1.8, 0], color: '#b9bcc0', finish: metal, count: 3, step: [2.5, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  slide:
+    {
+      kind: lever,
+      at: [-1, 8.5, 0],
+      size: [2, 1.6],
+      slide: [2, 0, 0],
+      cap: [{ box: [2, 1.6, 3.4], at: [0, 0, 1.6], round: 0.15, color: '#1d1f24', finish: satin }],
+    }
+behaviour: { is: levers, isDouble: true }

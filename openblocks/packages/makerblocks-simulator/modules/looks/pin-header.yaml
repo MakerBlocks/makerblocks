@@ -1,0 +1,5 @@
+# One way of a pin header that stands on a board: 2.54 mm wide, its plastic 2.5 mm high, the pin 6 mm above that.
+look: 1
+parts:
+  - { box: [2.54, 2.5, 2.5], at: [0, 1.25, 0], round: 0.3, color: '#1c1d21', finish: satin }
+  - { box: [0.64, 6, 0.64], at: [0, 5.5, 0], round: 0.1, color: '#b0b3b7', finish: metal }

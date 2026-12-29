@@ -121,7 +121,7 @@ export function makeTouch(spec: DeviceSpec, wires: Wires): Device {
       } else return
       edge ??= { at: now, level: 0 }
     },
-    puts: (gpio) => (gpio === interrupt ? line * 3.3 : null),
+    volts: (pin) => (pin === 'INT' ? line * 3.3 : null),
     due: () => edge?.at ?? Infinity,
     takeEdge: () => {
       const { at, level } = edge ?? { at: wires.now(), level: line }

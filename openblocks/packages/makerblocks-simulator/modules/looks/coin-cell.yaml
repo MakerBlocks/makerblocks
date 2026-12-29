@@ -1,0 +1,7 @@
+# A CR2032 lying with its plus side up: 20 mm wide, 3.2 mm high.
+look: 1
+parts:
+  - { cylinder: [20, 3.2], at: [0, 1.6, 0], round: 0.4, color: '#a4a7ab', finish: metal }
+  - { cylinder: [17, 0.06], at: [0, 3.21, 0], color: '#b3b6ba', finish: metal }
+  - { print: '+', height: 3, at: [0, 3.26, -5], color: '#6b6e73' }
+  - { print: 'CR2032', height: 1.6, at: [0, 3.26, 1], color: '#6b6e73' }

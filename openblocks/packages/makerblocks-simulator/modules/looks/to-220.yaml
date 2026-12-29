@@ -1,0 +1,16 @@
+# A power part (TO-220) that stands on its three legs, its face to the front: body 10 x 9.2 x 4.5 mm, metal tab 1.3 mm thick with a
+# 3.8 mm hole, legs 2.54 mm apart (JEDEC). Its print belongs to the part.
+look: 1
+parts:
+  - { box: [10, 9.2, 4.5], at: [0, 12.6, 0], round: 0.2, color: '#17181b', finish: satin }
+  - {
+      plate: [10, 1.3, 15.4],
+      at: [0, 15.7, -1.6],
+      axis: [0, 0, 1],
+      corner: 0.5,
+      color: '#b9bcc0',
+      finish: metal,
+      holes: [[0, -4.7, 3.8]],
+    }
+  - { box: [1.2, 4, 0.5], at: [-2.54, 6.2, 0.4], color: '#b9bcc0', finish: metal, count: 3, step: [2.54, 0, 0] }
+  - { box: [0.8, 5, 0.5], at: [-2.54, 2.2, 0.4], color: '#b9bcc0', finish: metal, count: 3, step: [2.54, 0, 0] }

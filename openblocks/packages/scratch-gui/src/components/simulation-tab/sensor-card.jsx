@@ -64,6 +64,16 @@ const messages = defineMessages({
         id: 'gui.simulation.sensor.noMagnet',
         defaultMessage: 'No magnet near',
         description: 'What a simulated reed switch or Hall sensor feels'
+    },
+    tipped: {
+        id: 'gui.simulation.sensor.tipped',
+        defaultMessage: 'Tipped over',
+        description: 'A simulated tilt switch lies on its side'
+    },
+    upright: {
+        id: 'gui.simulation.sensor.upright',
+        defaultMessage: 'Upright',
+        description: 'A simulated tilt switch stands'
     }
 });
 
@@ -102,6 +112,10 @@ const KINDS = {
     'magnet-switch': {
         first: false,
         text: (intl, reading) => intl.formatMessage(reading ? messages.magnet : messages.noMagnet)
+    },
+    'tilt-switch': {
+        first: false,
+        text: (intl, reading) => intl.formatMessage(reading ? messages.tipped : messages.upright)
     }
 };
 

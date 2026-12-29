@@ -3,6 +3,8 @@ import type { DeviceSpec, DeviceState, Reach } from './types'
 
 /** The volts of a high pin. */
 const HIGH = 3.3
+/** The current of a motor that is held still, about. */
+const STALL_AMPS = 0.5
 
 const numberOf = (value: unknown, otherwise: number): number => (typeof value === 'number' ? value : otherwise)
 const isSame = (a: DeviceState, b: DeviceState): boolean =>
@@ -20,11 +22,11 @@ const isSame = (a: DeviceState, b: DeviceState): boolean =>
 export function makeBridge(spec: DeviceSpec, wires: Wires): Device {
   const drop = numberOf(spec.settings.drop, 0)
   const level = (pin: string, otherwise: number): number => {
-    const volts = wires.volts(spec.pins[pin] ?? null)
+    const volts = wires.at(pin)
     return volts === null ? otherwise : Math.min(1, Math.max(0, volts / HIGH))
   }
   const supply = (): number | null => {
-    const [plus, minus] = [wires.volts(spec.pins.VM ?? null), wires.volts(spec.pins.GND ?? null)]
+    const [plus, minus] = [wires.at('VM'), wires.at('GND')]
     return plus === null || minus === null ? null : Math.max(0, plus - minus - drop)
   }
   const unset = spec.settings.enabled === false ? 0 : 1
@@ -71,14 +73,17 @@ export function makeMotor(spec: DeviceSpec, wires: Wires): Device {
   let state: DeviceState = { volts: null, share: null, rpm: 0, why: null }
   return {
     get state() {
-      const [a, b] = [wires.volts(M1), wires.volts(M2)]
-      const isOpen = a === null || b === null || onPin
+      const [a, b] = [wires.at('M1'), wires.at('M2')]
+      // both ends at one voltage is a brake, unless one of them only has it through the motor
+      const isLoose = a === b && !(M1 && M2)
+      const isOpen = a === null || b === null || onPin || isLoose
       const volts = isOpen ? null : a - b
       const share = volts === null ? null : Math.min(1.5, Math.max(-1.5, volts / full))
-      const why = onPin ? 'pin' : M1 && M2 ? null : 'unwired'
+      const why = onPin ? 'pin' : wires.isWired('M1') && wires.isWired('M2') ? null : 'unwired'
       const now = { volts, share, rpm: Math.round(((share ?? 0) * speed) / 6), why }
       if (!isSame(state, now)) state = now
       return state
     },
+    links: () => [{ a: 'M1', b: 'M2', ohms: full / STALL_AMPS }],
   }
 }

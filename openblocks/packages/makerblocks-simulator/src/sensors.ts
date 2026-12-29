@@ -26,6 +26,7 @@ export class Reading<T> {
   readonly #wires: Wires
   readonly #look: () => Look<T>
   readonly #allowed: (value: unknown) => T | null
+  readonly #isBare: boolean
   #state: DeviceState
   #at = -Infinity
 
@@ -34,19 +35,20 @@ export class Reading<T> {
    * @param first - what it reads before the first look
    * @param look - what it reads in the world now
    * @param allowed - a reading by hand, null for one it does not take
-   * @param extra - more for the state
+   * @param extra - more for the state; in place of `why` it measures nothing: `power` without its supply
    */
   constructor(
     wires: Wires,
     first: T,
     look: () => Look<T>,
     allowed: (value: unknown) => T | null,
-    extra: DeviceState = {},
+    extra?: DeviceState,
   ) {
     this.#wires = wires
     this.#look = look
     this.#allowed = allowed
-    this.#state = { source: 'world', reading: first, beam: null, ...extra }
+    this.#isBare = extra !== undefined
+    this.#state = { source: 'world', reading: first, beam: null, ...(extra ?? { why: null }) }
   }
 
   /**
@@ -66,6 +68,7 @@ export class Reading<T> {
 
   get state(): DeviceState {
     if (this.#state.source === 'world' && this.#wires.now() - this.#at >= LOOK_EVERY) this.#see()
+    if (!this.#isBare) this.show({ why: this.#wires.isPowered() ? null : 'power' })
     return this.#state
   }
 
@@ -101,10 +104,9 @@ const SONAR = { wait: 0.45, perMm: 2 / 343, least: 20, most: 4000, none: 38, wid
  * throw the sound somewhere else give no echo.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is millimetres, null for nothing in reach
  */
-export function makeSonar(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeSonar(spec: DeviceSpec, wires: Wires): Device {
   const [trigger, echo] = [gpioOf(spec.pins.TRIG), gpioOf(spec.pins.ECHO)]
   const reading = new Reading<number | null>(
     wires,
@@ -120,7 +122,6 @@ export function makeSonar(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
         : { reading: null }
     },
     distance(SONAR.most),
-    { why: isPowered ? null : 'power' },
   )
   let isHigh = false
   let pulse: { from: number; until: number } | null = null
@@ -141,7 +142,7 @@ export function makeSonar(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
       isHigh = (drive?.duty ?? 0) > 0.5
       // it starts when the trigger ends, and does not listen to another one before the echo is over
       const now = wires.now()
-      if (!isPowered || isHigh || !wasHigh || (pulse && now < pulse.until)) return
+      if (!wires.isPowered() || isHigh || !wasHigh || (pulse && now < pulse.until)) return
       const away = reading.now()
       const from = now + SONAR.wait
       pulse = { from, until: from + (away === null ? SONAR.none : away * SONAR.perMm) }
@@ -153,10 +154,10 @@ export function makeSonar(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
       isTaken = true
       return pulse
     },
-    puts: (gpio) => {
-      if (gpio !== echo || !isPowered) return null
+    volts: (pin) => {
+      if (pin !== 'ECHO' || !wires.isPowered()) return null
       const now = wires.now()
-      return pulse && now >= pulse.from && now < pulse.until ? (wires.volts(spec.pins['V+'] ?? null) ?? 3.3) : 0
+      return pulse && now >= pulse.from && now < pulse.until ? (wires.at('V+') ?? 3.3) : 0
     },
     due: () => (pulse && edges < 2 ? [pulse.from, pulse.until][edges] : Infinity),
     takeEdge: () => {
@@ -177,10 +178,9 @@ const LASER = { width: 6, most: 2000, none: 8190, slant: 75 }
  * glass, and dark things only show when they are near.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is millimetres, null for nothing in reach
  */
-export function makeLaser(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeLaser(spec: DeviceSpec, wires: Wires): Device {
   const reading = new Reading<number | null>(
     wires,
     null,
@@ -194,7 +194,6 @@ export function makeLaser(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
       return hit && reach(hit) ? { reading: Math.round(hit.away), beam: [eye.at, hit.at] } : { reading: null }
     },
     distance(LASER.most),
-    { why: isPowered ? null : 'power' },
   )
   // registers in pages; 0xFF chooses the page
   const pages = new Map<number, Uint8Array>()
@@ -226,7 +225,7 @@ export function makeLaser(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
     return here()[register]
   }
   const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
-  const isThere = scl !== null && sda !== null && isPowered
+  const isThere = scl !== null && sda !== null
   return {
     get state() {
       return reading.state
@@ -239,6 +238,7 @@ export function makeLaser(spec: DeviceSpec, wires: Wires, isPowered: boolean): D
           i2c: {
             scl,
             sda,
+            isOn: () => wires.isPowered(),
             address: number(spec.settings.address) ? spec.settings.address : 0x29,
             write: (bytes: Uint8Array) => {
               if (bytes.length === 0) return
@@ -264,10 +264,9 @@ const LINE = { most: 25, best: [1, 6], switches: 0.35 }
  * floor.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is the share of the light that comes back
  */
-export function makeLineSensor(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeLineSensor(spec: DeviceSpec, wires: Wires): Device {
   const reading = new Reading<number>(
     wires,
     0,
@@ -281,7 +280,6 @@ export function makeLineSensor(spec: DeviceSpec, wires: Wires, isPowered: boolea
       return { reading: Math.round(infraredOf(hit.color) * share * 100) / 100, beam: [eye.at, hit.at] }
     },
     (value) => (number(value) ? between(value, 0, 1) : null),
-    { why: isPowered ? null : 'power' },
   )
   return {
     get state() {
@@ -290,11 +288,11 @@ export function makeLineSensor(spec: DeviceSpec, wires: Wires, isPowered: boolea
     set: (change) => {
       reading.set(change)
     },
-    puts: (gpio) => {
-      const supply = isPowered ? wires.volts(spec.pins['V+'] ?? null) : null
+    volts: (pin) => {
+      const supply = wires.isPowered() ? wires.at('V+') : null
       if (supply === null) return null
-      if (gpio === gpioOf(spec.pins.AO)) return supply * (0.95 - 0.9 * reading.now())
-      return gpio === gpioOf(spec.pins.DO) ? (reading.now() > LINE.switches ? 0 : supply) : null
+      if (pin === 'AO') return supply * (0.95 - 0.9 * reading.now())
+      return pin === 'DO' ? (reading.now() > LINE.switches ? 0 : supply) : null
     },
   }
 }
@@ -307,10 +305,9 @@ const LDR = { at10: 14000, gamma: 0.7, other: 10000, most: 1e6 }
  * when it gets lighter.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is lux
  */
-export function makeLightSensor(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeLightSensor(spec: DeviceSpec, wires: Wires): Device {
   const reading = new Reading<number>(
     wires,
     ROOM,
@@ -320,7 +317,6 @@ export function makeLightSensor(spec: DeviceSpec, wires: Wires, isPowered: boole
       return { reading: senses && eye ? Math.round(brightnessOf(senses.lightAt(eye.at, eye.way, eye.item))) : ROOM }
     },
     (value) => (number(value) ? between(value, 0, 10000) : null),
-    { why: isPowered ? null : 'power' },
   )
   return {
     get state() {
@@ -329,9 +325,9 @@ export function makeLightSensor(spec: DeviceSpec, wires: Wires, isPowered: boole
     set: (change) => {
       reading.set(change)
     },
-    puts: (gpio) => {
-      if (gpio !== gpioOf(spec.pins.S) || !isPowered) return null
-      const [plus, minus] = [wires.volts(spec.pins['V+'] ?? null), wires.volts(spec.pins.GND ?? null)]
+    volts: (pin) => {
+      if (pin !== 'S' || !wires.isPowered()) return null
+      const [plus, minus] = [wires.at('V+'), wires.at('GND')]
       if (plus === null || minus === null) return null
       const ohms = Math.min(LDR.most, LDR.at10 * (Math.max(0.01, reading.now()) / 10) ** -LDR.gamma)
       return minus + ((plus - minus) * ohms) / (ohms + LDR.other)
@@ -358,12 +354,11 @@ const SEES = [
  * A TCS34725 colour sensor with its white LED: what the surface in front of it throws back of the light that falls on it.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is the colour that is there, null when nothing is near
  */
-export function makeColourSensor(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeColourSensor(spec: DeviceSpec, wires: Wires): Device {
   // its LED is on unless the LED pin is held low
-  const isLit = () => (wires.volts(spec.pins.LED ?? null) ?? 3.3) > 1.6
+  const isLit = () => (wires.at('LED') ?? 3.3) > 1.6
   const lights = (color: string, light: number[], away: number): Colour['lux'] => {
     const own = isLit() ? COLOUR.led / (Math.max(COLOUR.nearest, away) / 1000) ** 2 : 0
     // the sensor itself keeps the light of the room off what is close to it
@@ -386,7 +381,6 @@ export function makeColourSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
       return { reading: hit.color, beam: [eye.at, hit.at] }
     },
     (value) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null),
-    { why: isPowered ? null : 'power' },
   )
   const memory = new Uint8Array(32)
   memory[0x01] = 0xff
@@ -408,7 +402,7 @@ export function makeColourSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
     memory[0x13] = isOn ? 1 : 0
   }
   const [scl, sda] = [gpioOf(spec.pins.SCL), gpioOf(spec.pins.SDA)]
-  const isThere = scl !== null && sda !== null && isPowered
+  const isThere = scl !== null && sda !== null
   return {
     get state() {
       return reading.state
@@ -421,6 +415,7 @@ export function makeColourSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
           i2c: {
             scl,
             sda,
+            isOn: () => wires.isPowered(),
             address: number(spec.settings.address) ? spec.settings.address : 0x29,
             write: (bytes: Uint8Array) => {
               // the command bit, then the register; 0x60 in it clears the interrupt
@@ -447,10 +442,9 @@ const MOTION = { most: 5000, width: 55, least: 30, held: 3000 }
  * A motion sensor: OUT is high for three seconds after something moved in front of it. Here everything that moves is warm.
  * @param spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; the reading is whether OUT is high
  */
-export function makeMotionSensor(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeMotionSensor(spec: DeviceSpec, wires: Wires): Device {
   let until = -Infinity
   const reading = new Reading<boolean>(
     wires,
@@ -461,7 +455,6 @@ export function makeMotionSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
       return { reading: now < until }
     },
     (value) => (typeof value === 'boolean' ? value : null),
-    { why: isPowered ? null : 'power' },
   )
   return {
     get state() {
@@ -470,7 +463,7 @@ export function makeMotionSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
     set: (change) => {
       reading.set(change)
     },
-    puts: (gpio) => (gpio === gpioOf(spec.pins.OUT) && isPowered ? (reading.now() ? 3.3 : 0) : null),
+    volts: (pin) => (pin === 'OUT' && wires.isPowered() ? (reading.now() ? 3.3 : 0) : null),
     due: () => (until > wires.now() ? until : Infinity),
     moved: () => {
       if (reading.state.source === 'world') reading.now()
@@ -482,17 +475,15 @@ export function makeMotionSensor(spec: DeviceSpec, wires: Wires, isPowered: bool
  * Something that joins two wires while a magnet is near: a reed switch, or a Hall sensor's output to ground.
  * @param spec - its settings and connections; `strength` is how strong the magnetism must be, as in `magnetismAt`
  * @param wires - the pins
- * @param isPowered - whether it gets its supply; a reed switch needs none
  * @returns the device; the reading is whether a magnet is near
  */
-export function makeMagnetSwitch(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+export function makeMagnetSwitch(spec: DeviceSpec, wires: Wires): Device {
   const least = number(spec.settings.strength) ? spec.settings.strength : 0.1
   const reading = new Reading<boolean>(
     wires,
     false,
     () => ({ reading: (wires.senses()?.magnetismAt(spec.id) ?? 0) >= least }),
     (value) => (typeof value === 'boolean' ? value : null),
-    { why: isPowered ? null : 'power' },
   )
   return {
     get state() {
@@ -501,9 +492,7 @@ export function makeMagnetSwitch(spec: DeviceSpec, wires: Wires, isPowered: bool
     set: (change) => {
       reading.set(change)
     },
-    puts: (gpio) => {
-      if (!isPowered || !reading.now()) return null
-      return wires.volts((gpioOf(spec.pins.A) === gpio ? spec.pins.B : spec.pins.A) ?? null)
-    },
+    isLive: true,
+    links: () => (wires.isPowered() && reading.now() ? [{ a: 'A', b: 'B', ohms: 0 }] : []),
   }
 }

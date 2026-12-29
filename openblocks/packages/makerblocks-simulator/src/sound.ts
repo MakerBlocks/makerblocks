@@ -52,7 +52,7 @@ interface Source {
 
 /** One end of a buzzer or loudspeaker on a pin: the sampled output, a pulse train that swells and fades, or a level. */
 class Line implements Source {
-  readonly gpio: number
+  readonly #gpioOf: () => number | null
   readonly sign: number
   readonly #port: PdmPort
   duty = 0
@@ -63,8 +63,8 @@ class Line implements Source {
   #level = 0
   #shown = 0
 
-  constructor(gpio: number, sign: number, port: PdmPort) {
-    this.gpio = gpio
+  constructor(gpioOf: () => number | null, sign: number, port: PdmPort) {
+    this.#gpioOf = gpioOf
     this.sign = sign
     this.#port = port
   }
@@ -76,17 +76,33 @@ class Line implements Source {
     else this.#level = duty
   }
 
+  /**
+   * The pin it hangs on.
+   * @returns its number, null for none
+   */
+  get gpio(): number | null {
+    return this.#gpioOf()
+  }
+
+  /**
+   * Whether the pin's sampled sound comes along here.
+   * @returns not while it plays nothing
+   */
+  get isSampled(): boolean {
+    return this.#port.isPlaying && this.gpio !== null && this.gpio === this.#port.gpio
+  }
+
   get tone(): number | null {
     return this.#isOn ? this.frequency : null
   }
 
   get isStill(): boolean {
-    if (this.gpio === this.#port.gpio && this.#port.isPlaying) return false
+    if (this.isSampled) return false
     return !this.#isOn && this.#strength === 0 && Math.abs(this.#level - this.#shown) < 1e-4
   }
 
   next(time: number): number {
-    return this.sign * (this.gpio === this.#port.gpio ? this.#port.valueAt(time) / 2 : this.#nextLevel())
+    return this.sign * (this.isSampled ? this.#port.valueAt(time) / 2 : this.#nextLevel())
   }
 
   #nextLevel(): number {
@@ -396,39 +412,66 @@ function littleEndian(hex: string, at: number, digits: number): number {
  * as it should `why`: `unwired` one end is on nothing, `current` the pin gives more than it can
  */
 export function makeSounder(spec: DeviceSpec, wires: Wires): Device {
+  const { port } = wires.sound
   const ends = [spec.pins.A ?? null, spec.pins.B ?? null]
-  const isWired = ends.every((end) => end !== null)
-  const lines = isWired
-    ? ends.flatMap((end, i) => {
-        const gpio = gpioOf(end)
-        return gpio === null ? [] : [new Line(gpio, i === 0 ? 1 : -1, wires.sound.port)]
-      })
-    : []
   const own = typeof spec.settings.ohms === 'number' ? spec.settings.ohms : 1000
+  // an end that is not at a pin or a supply is behind something: what comes through is seen at the ends
+  const isBehind = ends.some((end) => end === null || 'device' in end)
+  const lines = isBehind
+    ? [new Line(() => wires.around().find((gpio) => gpio === port.gpio) ?? null, 1, port)]
+    : ends.flatMap((end, i) => {
+        const gpio = gpioOf(end)
+        return gpio === null ? [] : [new Line(() => gpio, i === 0 ? 1 : -1, port)]
+      })
   const inLine = ends.reduce((sum, end) => sum + (end?.ohms ?? 0), 0)
-  const isTooMuch = lines.length > 0 && 3.3 / (own + inLine + lines.length * PIN_OHMS) > MOST_AMPS
+  const isTooMuch = !isBehind && lines.length > 0 && 3.3 / (own + inLine + lines.length * PIN_OHMS) > MOST_AMPS
   const work = (): DeviceState => {
-    const { port } = wires.sound
-    const isSampled = port.isPlaying && lines.some(({ gpio }) => gpio === port.gpio)
+    const isWired = wires.isWired('A') && wires.isWired('B')
+    const isSampled = lines.some((line) => line.isSampled)
     const tone = isSampled ? port.tone : (lines.find((line) => line.tone !== null)?.tone ?? null)
     const isSounding = isSampled || tone !== null
     return { frequency: tone, isSounding, why: isWired ? (isSounding && isTooMuch ? 'current' : null) : 'unwired' }
   }
-  const device: Device = {
-    state: { frequency: null, isSounding: false, why: isWired ? null : 'unwired' },
+  let state: DeviceState = { frequency: null, isSounding: false, why: null }
+  const update = () => {
+    const next = work()
+    if (Object.entries(next).some(([key, value]) => state[key] !== value)) state = next
+  }
+  const voice = wires.sound.voice(spec.id, lines, update)
+  return {
+    get state() {
+      update()
+      return state
+    },
     driven: (gpio, drive) => {
+      if (isBehind) return
       voice.before()
       for (const line of lines) if (line.gpio === gpio) line.drive(drive)
       update()
     },
+    links: () => [{ a: 'A', b: 'B', ohms: own }],
+    noticed: isBehind
+      ? () => {
+          const drive = swingOf(wires)
+          voice.before()
+          lines[0].drive(drive)
+          return null
+        }
+      : undefined,
   }
-  const update = () => {
-    const next = work()
-    if (Object.entries(next).some(([key, value]) => device.state[key] !== value))
-      Object.assign(device, { state: next })
-  }
-  const voice = wires.sound.voice(spec.id, lines, update)
-  return device
+}
+
+/** The least change of the voltage at its ends that a membrane is heard with. */
+const LEAST_SWING = 0.3
+
+// what is between the ends A and B, as if a pin gave it
+function swingOf(wires: Wires): { duty: number; frequency: number } {
+  const parts = wires.phases().map(({ share, at }) => ({ share, volts: (at('A') ?? 0) - (at('B') ?? 0) }))
+  const volts = parts.map((part) => part.volts)
+  const [least, most] = [Math.min(...volts), Math.max(...volts)]
+  if (most - least < LEAST_SWING) return { duty: most / 3.3, frequency: 0 }
+  const high = parts.filter((part) => part.volts > (least + most) / 2)
+  return { duty: high.reduce((sum, { share }) => sum + share, 0), frequency: wires.frequency() ?? 0 }
 }
 
 /** The registers of an ES8311 that decide how loud it is: mute, and the volume in half decibels from -95.5 on. */
@@ -451,7 +494,7 @@ export function makeAmplifier(spec: DeviceSpec, wires: Wires): Device {
   const registers = new Uint8Array(256)
   registers.set(CODEC.identity, 0xfd)
   let gain = spec.settings.chip === 'es8311' ? 0 : 1
-  const isOn = () => !spec.pins.EN || (wires.volts(spec.pins.EN) ?? 3.3) > 1.65
+  const isOn = () => !spec.pins.EN || (wires.at('EN') ?? 3.3) > 1.65
   let state: DeviceState = { frequency: null, isSounding: false, why: null }
   const voice = wires.sound.voice(
     spec.id,

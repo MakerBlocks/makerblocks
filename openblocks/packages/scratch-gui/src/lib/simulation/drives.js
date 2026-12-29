@@ -24,6 +24,9 @@ const angleOf = (state, turning, now) => (turning ? turning.angle : servoAngle(s
 const driveOf = (state, spot, now, turning = null) => {
     if (spot.kind === 'spindle') return (angleOf(state, turning, now) - 90) * (spot.endOf ? -1 : 1);
     if (spot.kind !== 'knob') return 0;
+    // one that turns on and on
+    if (spot.steps) return -(state.steps || 0) * 360 / spot.steps;
+    if (!spot.turn) return 0;
     const [from, to] = spot.turn;
     const position = typeof state.position === 'number' ? state.position : 0.5;
     return -(from + ((to - from) * position));

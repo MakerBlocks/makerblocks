@@ -1,0 +1,15 @@
+# A clear 5 mm LED with three colours in it, on four legs.
+module: 1
+size: [5.8, 13.7, 5.8]
+shape:
+  - { cylinder: [5, 6.1], at: [0, 8.1, 0], color: '#dfe5ea' }
+  - { sphere: 5, at: [0, 11.2, 0], color: '#dfe5ea' }
+  - { box: [4.4, 5, 0.5], at: [0, 2.5, 0], color: '#b9bcc0' }
+look:
+  - { use: led-5mm, at: [0, 0, 0] }
+  - { cylinder: [0.5, 5.4], at: [-1.9, 2.4, 0], color: '#b9bcc0', finish: metal, count: 4, step: [1.27, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  light: { kind: light, at: [0, 9.5, 0] }
+seen: front
+behaviour: { is: rgb-led }

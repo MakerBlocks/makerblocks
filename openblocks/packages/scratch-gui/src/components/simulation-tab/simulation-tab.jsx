@@ -14,6 +14,7 @@ import CircuitNotes from './circuit-notes.jsx';
 import ownDevices from './device-names';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
+import PartReadout, {DOING, QuantitySliders} from './part-card.jsx';
 import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
 import TiltCard from './tilt-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
@@ -215,6 +216,7 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
     const extent = extentOf(MODULES[module]);
     const scale = scaleOf(extent);
     const state = states[device.id] || {};
+    const isShaking = device.is === 'load' && device.settings.isShaking;
     return (
         <section
             aria-label={device.name}
@@ -267,8 +269,17 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
                     state={state}
                     turning={turnings[device.id]}
                 /> : null}
-                {device.is === 'led' ? <LedReadout state={state} /> : null}
-                {device.is === 'vibration' ? <VibrationReadout state={state} /> : null}
+                {['led', 'rgb-led'].includes(device.is) ? <LedReadout state={state} /> : null}
+                {device.is === 'vibration' || isShaking ? <VibrationReadout state={state} /> : null}
+                {DOING.includes(device.is) && !isShaking ? <PartReadout
+                    device={device}
+                    state={state}
+                /> : null}
+                {device.settings && device.settings.measures ? <QuantitySliders
+                    device={device}
+                    state={state}
+                    onSet={onSet}
+                /> : null}
                 {device.is === 'clock-chip' ? <ClockReadout state={state} /> : null}
                 {device.is === 'accelerometer' ? <TiltCard
                     device={device}
@@ -301,7 +312,12 @@ const DeviceCard = ({device, module, now, sound, states, turnings = nothing, onC
     );
 };
 DeviceCard.propTypes = {
-    device: PropTypes.shape({id: PropTypes.string, is: PropTypes.string, name: PropTypes.string}).isRequired,
+    device: PropTypes.shape({
+        id: PropTypes.string,
+        is: PropTypes.string,
+        name: PropTypes.string,
+        settings: PropTypes.objectOf(PropTypes.any)
+    }).isRequired,
     module: PropTypes.string.isRequired,
     now: PropTypes.func.isRequired,
     /** Closes the card, where it can be closed */

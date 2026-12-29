@@ -60,6 +60,7 @@ export {
 export { hullOf, type Hull } from './hull'
 export { outlineOf, type Drawn, type Lump } from './outline'
 export { drawPicture, PICTURES, type Picture } from './pictures'
+export { QUANTITIES, type Quantity } from './quantities'
 export { SENSOR_SOURCES } from './sensors'
 export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
 export { MODEL_FILES, PATH_RATE, readThingUse, THING_LIMITS, thingModule, thingUse, type Model } from './things'

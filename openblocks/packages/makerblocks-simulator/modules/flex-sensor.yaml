@@ -1,0 +1,14 @@
+# A flex sensor of 2.2 inches: 73 x 6.4 x 0.4 mm, 55 mm of it bend (data sheet).
+module: 1
+size: [73, 0.6, 6.4]
+shape:
+  - { box: [73, 0.5, 6.4], at: [0, 0.25, 0], color: '#3b2d22' }
+look:
+  - { plate: [66, 0.4, 6.4], at: [-3.5, 0.3, 0], corner: 0.6, color: '#c9893b', finish: gloss }
+  - { box: [55, 0.06, 4.8], at: [-7, 0.52, 0], color: '#1b1512', finish: satin }
+  - { box: [1.6, 0.08, 4.8], at: [-32, 0.54, 0], color: '#c4c7cc', finish: metal, count: 14, step: [3.9, 0, 0] }
+  - { box: [8, 0.5, 5.4], at: [26, 0.4, 0], color: '#17181b' }
+  - { box: [7, 0.4, 0.5], at: [33, 0.3, -1.27], color: '#b9bcc0', finish: metal, count: 2, step: [0, 0, 2.54] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sensing-resistor, measures: [bend] }

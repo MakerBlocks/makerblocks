@@ -1,0 +1,14 @@
+# A lithium cell in foil, 3.7 V, 1000 mAh: 50 x 34 x 6 mm, typical (type 603450).
+module: 1
+size: [52, 6, 34]
+shape:
+  - { box: [50, 6, 34], at: [0, 3, 0], color: '#b9bcc0' }
+look:
+  - { box: [50, 6, 34], at: [0, 3, 0], round: 1.6, color: '#aeb2b8', finish: metal }
+  - { box: [4.4, 4.6, 33], at: [24, 3, 0], round: 0.4, color: '#c9862a', finish: satin }
+  - { print: '3.7V 1000mAh', height: 2.6, at: [-4, 6.02, -4], color: '#3a3d43' }
+  - { cylinder: [1.5, 18], at: [34, 3, -3], axis: [1, 0, 0], color: '#b3261e', finish: satin }
+  - { cylinder: [1.5, 18], at: [34, 3, 3], axis: [1, 0, 0], color: '#17181b', finish: satin }
+  - { box: [7, 4.6, 8], at: [45, 3, 0], round: 0.3, color: '#eceef1', finish: satin }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

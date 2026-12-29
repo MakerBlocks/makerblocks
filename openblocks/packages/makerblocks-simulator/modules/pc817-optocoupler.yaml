@@ -1,0 +1,12 @@
+# An optocoupler PC817 (DIP-4): A and K to the left, C and E to the right as in its drawing; here it lies along x with pin 1 at the
+# front left.
+module: 1
+size: [4.6, 3.9, 7.9]
+shape:
+  - { box: [4.6, 3.3, 6.5], at: [0, 2.15, 0], color: '#17181b' }
+look:
+  - { use: dip-4, at: [0, 0, 0] }
+  - { print: 'PC817', height: 0.9, at: [0, 3.82, 0], color: '#c9ccd1' }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: optocoupler }

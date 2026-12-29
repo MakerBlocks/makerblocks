@@ -8,7 +8,8 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
-import {angleOf} from '../../lib/simulation/drives';
+import {flip, isOn, isPressed, press} from '../../lib/simulation/controls';
+import {angleOf, driveOf} from '../../lib/simulation/drives';
 import {paintColours} from '../../lib/simulation/colour-screen';
 import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 import ArmView from './arm-view.jsx';
@@ -119,8 +120,8 @@ Lights.propTypes = SPOT;
 
 const PushButton = ({name, onChange, side, spot, state}) => {
     const [width, height] = spot.size;
-    const pressed = state.pressed === true;
-    const press = useCallback(event => {
+    const pressed = isPressed(state, spot);
+    const handlePress = useCallback(event => {
         if (event.type === 'keydown') {
             if (event.key !== ' ' && event.key !== 'Enter') return;
             event.preventDefault();
@@ -128,24 +129,24 @@ const PushButton = ({name, onChange, side, spot, state}) => {
         } else if (event.currentTarget.setPointerCapture) {
             event.currentTarget.setPointerCapture(event.pointerId);
         }
-        onChange({pressed: true});
-    }, [onChange]);
+        onChange(press(state, spot, true));
+    }, [onChange, spot, state]);
     const release = useCallback(() => {
-        if (pressed) onChange({pressed: false});
-    }, [onChange, pressed]);
+        if (pressed) onChange(press(state, spot, false));
+    }, [onChange, pressed, spot, state]);
     return (
         <g
-            aria-label={name}
+            aria-label={spot.of ? `${name} ${spot.of}` : name}
             aria-pressed={pressed}
             className={styles.pushButton}
             role="button"
             tabIndex="0"
             transform={faceOf(side, spot).transform}
             onBlur={release}
-            onKeyDown={press}
+            onKeyDown={handlePress}
             onKeyUp={release}
             onLostPointerCapture={release}
-            onPointerDown={press}
+            onPointerDown={handlePress}
             onPointerUp={release}
         >
             {/* larger than the cap: a finger's target */}
@@ -243,12 +244,82 @@ TouchPanel.propTypes = {
     ...SPOT
 };
 
+/** A switch that stays where it is put: a click or a key flips it. */
+const Lever = ({name, onChange, side, spot, state}) => {
+    const on = isOn(state, spot);
+    const [width, height] = spot.size;
+    // one that leans has no way of its own to be seen: a few millimetres stand for it
+    const way = spot.slide || [Math.sin(spot.tilt * Math.PI / 180) * 12, 0, 0];
+    const [right, down] = seenFrom(side, way);
+    const [x, y] = seenFrom(side, spot.at);
+    const share = on ? 1 : 0;
+    const handleFlip = useCallback(event => {
+        if (event.type === 'keydown') {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            if (event.repeat) return;
+        }
+        onChange(flip(state, spot));
+    }, [onChange, spot, state]);
+    const middle = spot.slide ? [right / 2, down / 2] : [0, 0];
+    const from = spot.slide ? 0 : -0.5;
+    return (
+        <g
+            aria-checked={on}
+            aria-label={spot.of ? `${name} ${spot.of}` : name}
+            className={styles.pushButton}
+            role="switch"
+            tabIndex="0"
+            transform={`translate(${x} ${y})`}
+            onClick={handleFlip}
+            onKeyDown={handleFlip}
+        >
+            <rect
+                fill="transparent"
+                height={height + Math.abs(down) + 1.4}
+                width={width + Math.abs(right) + (spot.slide ? 0.6 : 2)}
+                x={middle[0] - ((width + Math.abs(right) + (spot.slide ? 0.6 : 2)) / 2)}
+                y={middle[1] - ((height + Math.abs(down) + 1.4) / 2)}
+            />
+            <rect
+                className={styles.cap}
+                fill={on ? '#855CD6' : '#f4f6f9'}
+                height={height}
+                rx="0.4"
+                width={width}
+                x={(right * (from + share)) - (width / 2)}
+                y={(down * (from + share)) - (height / 2)}
+            />
+        </g>
+    );
+};
+Lever.propTypes = {
+    name: PropTypes.string.isRequired,
+    onChange: PropTypes.func.isRequired,
+    ...SPOT
+};
+
 const Knob = ({side, spot, state}) => {
     const [x, y] = seenFrom(side, spot.at);
-    const [from, to] = spot.turn;
-    const position = typeof state.position === 'number' ? state.position : 0.5;
+    if (spot.slide) {
+        const position = typeof state.position === 'number' ? state.position : 0.5;
+        const [right, down] = seenFrom(side, spot.slide);
+        const [width, height] = spot.size;
+        return (
+            <rect
+                className={styles.outline}
+                fill="#575E75"
+                height={height}
+                rx="1"
+                width={width}
+                x={x + (right * position) - (width / 2)}
+                y={y + (down * position) - (height / 2)}
+            />
+        );
+    }
+    const share = spot.size ? spot.size[0] / 12 : 1;
     return (
-        <g transform={`translate(${x} ${y}) rotate(${from + ((to - from) * position)})`}>
+        <g transform={`translate(${x} ${y}) rotate(${-driveOf(state, spot, 0)}) scale(${share})`}>
             <circle
                 className={styles.outline}
                 fill="#575E75"
@@ -394,7 +465,7 @@ Screen.propTypes = {
 const nothing = {};
 
 /** What is only to be seen where it faces the person. */
-const FACES = ['button', 'knob', 'surface', 'touch'];
+const FACES = ['button', 'knob', 'lever', 'surface', 'touch'];
 
 /**
  * A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`, and are
@@ -475,6 +546,16 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
                 }
                 if (spot.kind === 'button') {
                     return (<PushButton
+                        key={key}
+                        name={name}
+                        side={side}
+                        spot={spot}
+                        state={state}
+                        onChange={handleChange}
+                    />);
+                }
+                if (spot.kind === 'lever') {
+                    return (<Lever
                         key={key}
                         name={name}
                         side={side}

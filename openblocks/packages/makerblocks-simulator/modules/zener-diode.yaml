@@ -1,0 +1,13 @@
+# A Zener diode in glass, its ring at K, to the right. Body 3.9 x 1.8 mm (DO-35).
+module: 1
+size: [10.8, 2.5, 1.8]
+shape:
+  - { cylinder: [1.8, 3.9], at: [0, 1.6, 0], axis: [1, 0, 0], color: '#c9612c' }
+  - { box: [10.6, 0.6, 0.6], at: [0, 1.6, 0], color: '#b9bcc0' }
+look:
+  - { use: wire-legs, at: [0, 0, 0] }
+  - { cylinder: [1.8, 3.9], at: [0, 1.6, 0], axis: [1, 0, 0], round: 0.32, color: '#c9612c', finish: gloss }
+  - { cylinder: [1.84, 0.6], at: [1.3, 1.6, 0], axis: [1, 0, 0], color: '#17181b', finish: gloss }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: diode }

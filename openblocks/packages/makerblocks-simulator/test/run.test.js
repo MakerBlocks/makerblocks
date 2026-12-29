@@ -134,11 +134,11 @@ describe('devices', () => {
   test('an LED’s brightness comes from its resistor and the PWM, on either side of the pin', async () => {
     const leds = [
       { id: 'dim', is: 'led', settings: { volts: 2, full: 20, most: 30 }, pins: { A: gpio(4, 220), K: volts(0) } },
-      { id: 'bare', is: 'led', settings: { volts: 2, full: 20, most: 30 }, pins: { A: gpio(4), K: volts(0) } },
+      { id: 'bare', is: 'led', settings: { volts: 2, full: 20, most: 30 }, pins: { A: gpio(6), K: volts(0) } },
       { id: 'low', is: 'led', settings: { volts: 2, full: 20, most: 30 }, pins: { A: volts(3.3, 220), K: gpio(5) } },
       { id: 'turned', is: 'led', settings: { volts: 2 }, pins: { A: volts(0), K: gpio(4, 220) } },
     ]
-    const on = await run(circuitWith(leds), `${board}set_pin(4, 1)\nset_pin(5, 0)`)
+    const on = await run(circuitWith(leds), `${board}set_pin(4, 1)\nset_pin(6, 1)\nset_pin(5, 0)`)
     expect(on.states.dim.milliamps).toBeCloseTo(5.2, 1)
     expect(on.states.bare.tooMuch).toBe(true)
     expect(on.states.low.brightness).toBeCloseTo(0.26, 2)

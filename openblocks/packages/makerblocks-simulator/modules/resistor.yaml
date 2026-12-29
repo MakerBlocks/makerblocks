@@ -1,0 +1,15 @@
+# A resistor of a quarter watt. Body 6.3 x 2.4 mm. Its rings are those of the usual 220 ohms: red, red, brown and gold.
+module: 1
+size: [10.8, 2.8, 2.4]
+shape:
+  - { cylinder: [2.4, 6.3], at: [0, 1.6, 0], axis: [1, 0, 0], color: '#d9bd8b' }
+  - { box: [10.6, 0.6, 0.6], at: [0, 1.6, 0], color: '#b9bcc0' }
+look:
+  - { use: wire-legs, at: [0, 0, 0] }
+  - { cylinder: [2.4, 6.3], at: [0, 1.6, 0], axis: [1, 0, 0], round: 0.43, color: '#d9bd8b', finish: satin }
+  - { cylinder: [2.46, 0.6], at: [-1.7, 1.6, 0], axis: [1, 0, 0], color: '#b3261e', finish: gloss }
+  - { cylinder: [2.46, 0.6], at: [-0.6, 1.6, 0], axis: [1, 0, 0], color: '#b3261e', finish: gloss }
+  - { cylinder: [2.46, 0.6], at: [0.5, 1.6, 0], axis: [1, 0, 0], color: '#5a3a22', finish: gloss }
+  - { cylinder: [2.46, 0.6], at: [2, 1.6, 0], axis: [1, 0, 0], color: '#c9a24a', finish: metal }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

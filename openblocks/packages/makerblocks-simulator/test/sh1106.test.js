@@ -62,9 +62,9 @@ describe('the battery', () => {
       { id: 'b', is: 'battery', module: '', name: '', settings, pins: { OUT: gpio(2) } },
       wires,
     )
-    expect(battery.puts(2)).toBe(1.95)
-    expect(battery.puts(3)).toBe(null)
+    expect(battery.volts('OUT')).toBe(1.95)
+    expect(battery.volts('STAT')).toBe(null)
     battery.set({ volts: 9 })
-    expect(battery.puts(2)).toBe(2.1)
+    expect(battery.volts('OUT')).toBe(2.1)
   })
 })

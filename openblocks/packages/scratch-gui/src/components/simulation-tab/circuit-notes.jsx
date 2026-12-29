@@ -142,6 +142,16 @@ const deviceMessages = defineMessages({
         defaultMessage: '{name} does not turn: connect both of its wires to a motor driver.',
         description: 'Note on the Simulation tab about a motor with a wire missing'
     },
+    loadPin: {
+        id: 'gui.simulation.load.pin',
+        defaultMessage: '{name} does nothing: a pin is too weak for it. Use a transistor and a supply of its own.',
+        description: 'Note on the Simulation tab about a solenoid or vibration motor wired straight to a pin'
+    },
+    loadUnwired: {
+        id: 'gui.simulation.load.unwired',
+        defaultMessage: '{name} does nothing: connect both of its wires.',
+        description: 'Note on the Simulation tab about a solenoid or vibration motor with a wire missing'
+    },
     driverPower: {
         id: 'gui.simulation.driver.power',
         defaultMessage: '{name} has no power for its motors. Connect a battery to its motor supply and to GND.',
@@ -159,6 +169,7 @@ const deviceReason = (is, why) => {
     if (!why) return null;
     if (SENSING.includes(is)) return deviceMessages.sensorPower;
     if (is === 'motor') return why === 'pin' ? deviceMessages.motorPin : deviceMessages.motorUnwired;
+    if (is === 'load') return why === 'pin' ? deviceMessages.loadPin : deviceMessages.loadUnwired;
     if (is === 'bridge') return why === 'power' ? deviceMessages.driverPower : deviceMessages.driverAsleep;
     return null;
 };

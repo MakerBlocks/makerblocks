@@ -1,4 +1,4 @@
-import { gpioOf, registerBus } from './chip'
+import { registerBus } from './chip'
 import type { Device, Wires } from './devices'
 import type { DeviceSpec, DeviceState } from './types'
 
@@ -67,7 +67,6 @@ const CHIPS: Record<string, Chip> = {
 export function makePowerChip(spec: DeviceSpec, _wires: Wires): Device {
   const chip = CHIPS[spec.settings.chip as string]
   const [least, most] = spec.settings.between as number[]
-  const interrupt = gpioOf(spec.pins.INT)
   const own: Partial<Record<number, number>> = {}
   let state: DeviceState = { volts: Number(spec.settings.volts), isCharging: false, pressed: false }
   const isAsking = () => ((own[chip.key.status] ?? 0) & (own[chip.key.enable] ?? 0)) !== 0
@@ -82,9 +81,11 @@ export function makePowerChip(spec: DeviceSpec, _wires: Wires): Device {
       state = { ...state, pressed }
       own[chip.key.status] = (own[chip.key.status] ?? 0) | (pressed ? chip.key.down : chip.key.up)
     },
-    puts: (gpio) => (gpio === interrupt ? (isAsking() ? 0 : 3.3) : null),
     volts: (pin) => {
-      const [register, bit] = chip.outputs[pin] ?? [0, 0]
+      if (pin === 'INT') return isAsking() ? 0 : 3.3
+      const output = chip.outputs[pin]
+      if (!output) return null
+      const [register, bit] = output
       // on until the program says otherwise
       return (own[register] ?? 255) & bit ? 3.3 : 0
     },

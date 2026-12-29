@@ -1,11 +1,26 @@
 import { makeApa102 } from './apa102'
+import {
+  makeAtRest,
+  makeDiode,
+  makeLevers,
+  makeLoad,
+  makeMosfet,
+  makeOptocoupler,
+  makeRegulator,
+  makeRelay,
+  makeRgbLed,
+  makeTransistor,
+} from './basics'
 import { makeBattery } from './battery'
 import { gpioOf } from './chip'
 import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
+import { makeDigits } from './digits'
+import type { Link, Phase, Pulse, VoltsAt } from './electric'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { makePowerChip } from './power-chip'
+import { makeSensingResistor, makeTiltSwitch } from './quantities'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
 import type { Senses } from './senses'
 import {
@@ -33,6 +48,18 @@ export interface Wires {
    * @param reach - the end of a wire
    */
   volts(reach: Reach): number | null
+  /** The voltage at one of the device's own pins, a pulse train as its average; null where nothing gives it one. */
+  at: VoltsAt
+  /** The voltages at its pins in each half of the pulse trains around it. */
+  phases(): Phase[]
+  /** How often these repeat, in Hz; null without any. */
+  frequency(): number | null
+  /** The pins of the board whose level has to do with it. */
+  around(): readonly number[]
+  /** Whether a wire is on one of its pins. */
+  isWired(pin: string): boolean
+  /** Whether there are at least 2.7 V between V+ and GND; always, for one without supply pins (on the board). */
+  isPowered(): boolean
   /** What the board plays. */
   readonly sound: Sounds
   /** Its microphones. */
@@ -55,9 +82,18 @@ export interface Device {
   set?(change: DeviceState): void
   /** A pin the device is wired to is driven differently. `duty` is the share of the time it is high. */
   driven?(gpio: number, drive: { duty: number; frequency: number } | null): void
-  /** The voltage the device puts on a GPIO, null where it leaves it alone. */
-  puts?(gpio: number): number | null
-  /** The voltage of one of its outputs, by the name its behaviour gives it; null while it lets go of it. */
+  /** What it is between its pins now, for one that lets a current through; `at` is what is known of their voltages. */
+  links?(at: VoltsAt, isHigh: boolean): Link[]
+  /** The pulse train it makes by itself now: `links` is asked for each half of it. */
+  pulse?(): Pulse | null
+  /**
+   * Something about any pin changed: for a chip that waits for an edge, or a display that is lit piece by piece.
+   * @returns what it does about it, once every device has seen the change
+   */
+  noticed?(): (() => void) | null
+  /** Its links change by themselves, with the time or what is around it. */
+  isLive?: boolean
+  /** The voltage it gives one of its pins, by the name its behaviour gives it; null where it leaves it alone. */
   volts?(pin: string): number | null
   /** When the level it puts on a pin changes next by itself, in simulated milliseconds; Infinity when it does not. */
   due?(): number
@@ -75,6 +111,8 @@ export interface Device {
     scl: number
     sda: number
     address: number
+    /** Whether it answers; always when not given. */
+    isOn?(): boolean
     write(bytes: Uint8Array): void
     read(count: number): Uint8Array
   }
@@ -90,18 +128,6 @@ export interface Device {
 }
 
 const numberOf = (value: unknown, otherwise: number): number => (typeof value === 'number' ? value : otherwise)
-
-/**
- * Whether a device gets its supply. One without supply pins (on the board) always does.
- * @param spec - its settings and connections
- * @param wires - the pins
- * @returns true when there are at least 2.7 V between V+ and GND
- */
-function isPowered(spec: DeviceSpec, wires: Wires): boolean {
-  if (!('V+' in spec.pins)) return true
-  const [plus, minus] = [wires.volts(spec.pins['V+']), wires.volts(spec.pins.GND ?? null)]
-  return plus !== null && minus !== null && plus - minus >= 2.7
-}
 
 /**
  * Joins its two ends while it is pressed, by the person or by something in the world.
@@ -122,81 +148,66 @@ function makeSwitch(spec: DeviceSpec, wires: Wires): Device {
     set: (change) => {
       isHeld = change.pressed === true
     },
-    puts: (gpio) => {
-      if (!isPressed()) return null
-      const other = gpioOf(spec.pins.A) === gpio ? spec.pins.B : spec.pins.A
-      return wires.volts(other ?? null)
-    },
+    links: () => (isPressed() ? [{ a: 'A', b: 'B', ohms: 0 }] : []),
   }
   return device
 }
 
+/** The resistance of a potentiometer that does not say. */
+const POT_OHMS = 10000
+
 /**
- * A voltage between its two ends: `position` 0 is A, 1 is B.
- * @param spec - its settings and connections
- * @param wires - the pins
+ * A potentiometer: `position` 0 is at A, 1 at B.
+ * @param spec - its settings (`resistance`) and connections
  * @returns the device
  */
-function makeDivider(spec: DeviceSpec, wires: Wires): Device {
+function makeDivider(spec: DeviceSpec): Device {
+  const ohms = numberOf(spec.settings.resistance, POT_OHMS)
   const device: Device = {
     state: { position: 0.5 },
     set: (change) => {
       Object.assign(device, { state: { position: Math.min(1, Math.max(0, numberOf(change.position, 0.5))) } })
     },
-    puts: (gpio) => {
-      if (gpioOf(spec.pins.W) !== gpio) return null
-      const [a, b] = [wires.volts(spec.pins.A), wires.volts(spec.pins.B)]
+    links: () => {
       const position = device.state.position as number
-      if (a === null || b === null) return a ?? b
-      return a + (b - a) * position
+      return [
+        { a: 'A', b: 'W', ohms: ohms * position },
+        { a: 'W', b: 'B', ohms: ohms * (1 - position) },
+      ]
     },
   }
   return device
 }
 
-/** The resistance of a GPIO that drives a load, about. */
-const PIN_OHMS = 30
+/** What an LED has of its own besides its voltage, in ohms. */
+const LED_OHMS = 1
 
 /**
- * A plain LED: its current through what is in its line, and how bright that makes it.
+ * A plain LED: its current through what is in its line, and how bright that makes it. A pulse train lights it for its share.
  * @param spec - its settings and connections
  * @param wires - the pins
  * @returns the device
  */
 function makeLed(spec: DeviceSpec, wires: Wires): Device {
-  const { A = null, K = null } = spec.pins
   const drop = numberOf(spec.settings.volts, 2)
   const full = numberOf(spec.settings.full, 20)
   const most = numberOf(spec.settings.most, 30)
-  const duties = new Map<number, number>()
-  const level = (reach: Reach): number | null => {
-    const gpio = gpioOf(reach)
-    // while it is high; how much of the time that is comes in with the brightness
-    if (gpio !== null && duties.has(gpio)) return (duties.get(gpio) ?? 0) > 0 ? 3.3 : 0
-    return wires.volts(reach)
-  }
-  const work = (): DeviceState => {
-    const [a, k] = [level(A), level(K)]
-    if (a === null || k === null || !A || !K) return { milliamps: 0, brightness: 0, tooMuch: false }
-    const ohms = A.ohms + K.ohms + numberOf(spec.settings.ohms, 0)
-    const pins = [A, K].filter((reach) => 'gpio' in reach).length
-    const milliamps = Math.max(0, ((a - k - drop) / Math.max(1, ohms + pins * PIN_OHMS)) * 1000)
-    // a pin at its cathode lights it while it is low
-    const high = duties.get(gpioOf(A) ?? -1) ?? 1
-    const low = 1 - (duties.get(gpioOf(K) ?? -1) ?? 0)
-    const share = gpioOf(K) !== null && low > 0 && low < 1 ? low : high
-    return { milliamps, brightness: Math.min(1, (milliamps * share) / full), tooMuch: milliamps > most }
-  }
-  const device: Device = {
-    state: { milliamps: 0, brightness: 0, tooMuch: false },
-    driven: (gpio, drive) => {
-      if (drive) duties.set(gpio, drive.duty)
-      else duties.delete(gpio)
-      Object.assign(device, { state: work() })
+  const ohms = numberOf(spec.settings.ohms, 0) + LED_OHMS
+  let state: DeviceState = { milliamps: 0, brightness: 0, tooMuch: false }
+  return {
+    get state() {
+      const phases = wires.phases().map(({ share, at }) => {
+        const [a, k] = [at('A'), at('K')]
+        return { share, milliamps: a === null || k === null ? 0 : Math.max(0, ((a - k - drop) / ohms) * 1000) }
+      })
+      const milliamps = Math.max(...phases.map((phase) => phase.milliamps))
+      const mean = phases.reduce((sum, phase) => sum + phase.share * phase.milliamps, 0)
+      if (milliamps !== state.milliamps || Math.min(1, mean / full) !== state.brightness)
+        state = { milliamps, brightness: Math.min(1, mean / full), tooMuch: milliamps > most }
+      return state
     },
+    links: () => [{ a: 'A', b: 'K', ohms, drop }],
   }
-  Object.assign(device, { state: work() })
-  return device
 }
 
 /**
@@ -210,7 +221,7 @@ function makePixels(spec: DeviceSpec, wires: Wires): Device {
   const device: Device = {
     state: { colours: Array.from({ length: count }, () => [0, 0, 0]) },
     pixels: (gpio, perLight, bytes) => {
-      if (gpioOf(spec.pins.DIN) !== gpio || !isPowered(spec, wires)) return
+      if (gpioOf(spec.pins.DIN) !== gpio || !wires.isPowered()) return
       const colours = (device.state.colours as number[][]).map((old, i) => {
         const at = i * perLight
         // the light takes green, red, blue
@@ -241,7 +252,7 @@ function makeServo(spec: DeviceSpec, wires: Wires): Device {
       const at = servoAngle(device.state, now)
       const pulse = drive && drive.frequency > 0 ? (drive.duty * 1e6) / drive.frequency : 0
       // no pulse, or none a servo knows: it stays where it is and can be turned by hand
-      const held = isPowered(spec, wires) && pulse >= shortest * 0.8 && pulse <= longest * 1.1
+      const held = wires.isPowered() && pulse >= shortest * 0.8 && pulse <= longest * 1.1
       const wanted = ((pulse - shortest) / (longest - shortest)) * range
       const to = held ? Math.round(Math.min(range, Math.max(0, wanted)) * 10) / 10 : at
       Object.assign(device, { state: { from: at, to, since: now, speed, held } })
@@ -277,7 +288,7 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
   let mode = 2 // page addressing, as after power-on
   let command: number[] = []
   const show = (change: DeviceState) => {
-    Object.assign(device, { state: { ...device.state, ...change } })
+    state = { ...device.state, ...change }
   }
   // how many bytes follow each command
   const FOLLOWS: Record<number, number> = {
@@ -303,14 +314,19 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
       if (++window.page > window.lastPage) window.page = window.firstPage
     }
   }
-  const powered = isPowered(spec, wires)
+  let state: DeviceState = {
+    on: false,
+    why: darkByWiring(spec, wires.isPowered()),
+    inverted: false,
+    contrast: 127,
+    pixels: memory.slice(),
+  }
   const device: Device = {
-    state: {
-      on: false,
-      why: darkByWiring(spec, powered),
-      inverted: false,
-      contrast: 127,
-      pixels: memory.slice(),
+    get state() {
+      // without its supply it forgets that it was on
+      if (wires.isPowered() !== (state.why !== 'power'))
+        state = { ...state, on: false, why: darkByWiring(spec, wires.isPowered()) }
+      return state
     },
     busUsed: (busScl, busSda, missed) => {
       if (device.state.on) return
@@ -318,8 +334,9 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
       if (why !== device.state.why) show({ why })
     },
   }
-  if (scl !== null && sda !== null && powered) {
+  if (scl !== null && sda !== null) {
     device.i2c = {
+      isOn: () => wires.isPowered(),
       scl,
       sda,
       address: numberOf(spec.settings.address, 0x3c),
@@ -352,6 +369,19 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
 /** The built-in behaviours a module can choose from. */
 export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires) => Device>> = {
   accelerometer: makeTilt,
+  'at-rest': makeAtRest,
+  transistor: makeTransistor,
+  mosfet: makeMosfet,
+  diode: makeDiode,
+  optocoupler: makeOptocoupler,
+  relay: makeRelay,
+  regulator: makeRegulator,
+  levers: makeLevers,
+  load: makeLoad,
+  digits: makeDigits,
+  'sensing-resistor': makeSensingResistor,
+  'tilt-switch': makeTiltSwitch,
+  'rgb-led': makeRgbLed,
   apa102: makeApa102,
   battery: makeBattery,
   'clock-chip': makeClockChip,
@@ -368,15 +398,15 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   sounder: makeSounder,
   touch: makeTouch,
   vibration: makeVibration,
-  microphone: (spec, wires) => wires.ears.microphone(spec, wires, isPowered(spec, wires)),
-  sonar: (spec, wires) => makeSonar(spec, wires, isPowered(spec, wires)),
-  laser: (spec, wires) => makeLaser(spec, wires, isPowered(spec, wires)),
-  'line-sensor': (spec, wires) => makeLineSensor(spec, wires, isPowered(spec, wires)),
-  'light-sensor': (spec, wires) => makeLightSensor(spec, wires, isPowered(spec, wires)),
-  'colour-sensor': (spec, wires) => makeColourSensor(spec, wires, isPowered(spec, wires)),
-  'motion-sensor': (spec, wires) => makeMotionSensor(spec, wires, isPowered(spec, wires)),
-  'magnet-switch': (spec, wires) => makeMagnetSwitch(spec, wires, isPowered(spec, wires)),
+  microphone: (spec, wires) => wires.ears.microphone(spec, wires),
+  sonar: (spec, wires) => makeSonar(spec, wires),
+  laser: (spec, wires) => makeLaser(spec, wires),
+  'line-sensor': (spec, wires) => makeLineSensor(spec, wires),
+  'light-sensor': (spec, wires) => makeLightSensor(spec, wires),
+  'colour-sensor': (spec, wires) => makeColourSensor(spec, wires),
+  'motion-sensor': (spec, wires) => makeMotionSensor(spec, wires),
+  'magnet-switch': (spec, wires) => makeMagnetSwitch(spec, wires),
   bridge: makeBridge,
   motor: makeMotor,
-  'sound-sensor': (spec, wires) => makeSoundSensor(spec, wires, isPowered(spec, wires)),
+  'sound-sensor': (spec, wires) => makeSoundSensor(spec, wires),
 }

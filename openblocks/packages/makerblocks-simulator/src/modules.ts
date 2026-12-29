@@ -41,6 +41,7 @@ export const SPOT_KINDS = [
   'light',
   'button',
   'knob',
+  'lever',
   'spindle',
   'swivel',
   'touch',
@@ -66,6 +67,12 @@ export interface Spot {
   count?: number
   /** How far a knob or a swivel turns, in degrees. */
   turn?: [number, number]
+  /** How far a lever or the knob of a slide potentiometer is pushed from its first place to its last, in millimetres. */
+  slide?: Vector
+  /** How far a lever leans to the left, and when it is on to the right, in degrees. */
+  tilt?: number
+  /** Which of several switches or buttons of its device this one is. */
+  of?: string
   /**
    * What turns with a spindle, in the spot's own frame: z along its axis, y up (to the back when the axis points up or down) at
    * a servo's 90 degrees, x to the right for someone the axis points at. Without it: a servo's horn.
@@ -75,7 +82,7 @@ export interface Spot {
   endOf?: string
   /**
    * What moves when a button is pressed, in the same frame as an `arm`, and how far. Without it: a round black cap as wide as
-   * `size` that moves 0.7 mm.
+   * `size` that moves 0.7 mm. The knob and the lever have one too.
    */
   cap?: LookPart[]
   travel?: number
@@ -131,7 +138,7 @@ export interface Module {
     pins: Record<string, string>
     /** The outputs that other parts run on: the behaviour's name -> the part's pin. */
     outs?: Record<string, string>
-    settings: Record<string, Setting | number[]>
+    settings: Record<string, Setting | number[] | string[]>
   }
   modules: Record<string, InnerModule>
   jaws?: Jaw[]

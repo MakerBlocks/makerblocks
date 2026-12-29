@@ -1,0 +1,7 @@
+# One way of a pin header at the edge of a board, its pin bent to the right: 2.54 mm wide, the pin 6 mm long.
+look: 1
+parts:
+  - { box: [2.5, 2.5, 2.54], at: [0, 1.25, 0], round: 0.3, color: '#1c1d21', finish: satin }
+  - { box: [6, 0.64, 0.64], at: [4.2, 1.25, 0], round: 0.1, color: '#b0b3b7', finish: metal }
+  - { box: [1, 0.64, 0.64], at: [-1.7, 1.25, 0], color: '#b0b3b7', finish: metal }
+  - { box: [0.64, 1.2, 0.64], at: [-2, 0.6, 0], color: '#b0b3b7', finish: metal }

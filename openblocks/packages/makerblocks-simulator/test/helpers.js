@@ -1,3 +1,5 @@
+import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress } from '@makerblocks/boards'
+import { buildCircuit } from '../src/index'
 import { serveSimulator } from '../src/worker'
 
 export const gpio = (n, ohms = 0) => ({ gpio: n, ohms })
@@ -69,3 +71,38 @@ export const run = (circuit, program, { speed = Infinity, files = {}, world, act
     serveSimulator(port)
     port.onmessage({ data: { do: 'run', circuit, program, files, speed, world } })
   })
+
+export const BOARD = 'esp32-s3-devkitc-1'
+export const catalogue = bundledPartsFor(getBundledBoard(BOARD).manifest)
+
+/**
+ * The circuit of a diagram with the DevKitC-1 on it.
+ * @param {object} parts - instance id -> its part, or `[part, settings]`
+ * @param {string[]} wires - each `from to`
+ * @returns {object} for the simulator to run on
+ */
+export const circuitOf = (parts, wires) => {
+  const diagram = {
+    version: 1,
+    parts: Object.entries({ board: BOARD, ...parts }).map(([id, of]) => {
+      const [part, config] = [of].flat()
+      return { id, part, config, name: id.toUpperCase(), x: 0, y: 0 }
+    }),
+    wires: wires.map((wire, i) => {
+      const [from, to] = wire.split(' ')
+      return { id: `w${i}`, from, to }
+    }),
+  }
+  return buildCircuit(BOARD, {
+    parts: diagram.parts,
+    nets: buildNets(diagram, catalogue),
+    addressOf: (part) => i2cAddress(catalogue[part.part], part.config),
+  })
+}
+
+export const pads = Object.entries(catalogue[BOARD].pins)
+export const padOf = (test) => `board:${pads.find(([, pin]) => test(pin))[0]}`
+export const io = (gpio) => padOf((pin) => pin.gpio === gpio)
+export const GND = padOf((pin) => pin.type === 'ground')
+export const V3 = padOf((pin) => pin.type === 'power-out' && pin.volts === 3.3)
+export const V5 = padOf((pin) => pin.type === 'power-out' && pin.volts === 5)

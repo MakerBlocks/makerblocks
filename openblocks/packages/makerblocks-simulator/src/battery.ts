@@ -1,4 +1,3 @@
-import { gpioOf } from './chip'
 import type { Device, Wires } from './devices'
 import type { DeviceSpec, DeviceState } from './types'
 
@@ -21,9 +20,9 @@ export function makeBattery(spec: DeviceSpec, _wires: Wires): Device {
       const isCharging = change.isCharging ?? device.state.isCharging
       Object.assign(device, { state: { volts, ...(spec.pins.STAT ? { isCharging } : {}) } })
     },
-    puts: (gpio) => {
-      if (gpio === gpioOf(spec.pins.STAT)) return device.state.isCharging === true ? 0 : null
-      return gpio === gpioOf(spec.pins.OUT) ? (device.state.volts as number) / divider : null
+    volts: (pin) => {
+      if (pin === 'STAT') return device.state.isCharging === true ? 0 : null
+      return pin === 'OUT' ? (device.state.volts as number) / divider : null
     },
   }
   return device

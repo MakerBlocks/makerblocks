@@ -1,5 +1,6 @@
 import { Clock } from './clock'
-import { BEHAVIOURS, type Device } from './devices'
+import { BEHAVIOURS, type Device, type Wires } from './devices'
+import { Electric, netlistOf, type VoltsAt } from './electric'
 import { Ears } from './microphone'
 import type { Physics } from './physics'
 import type { Senses } from './senses'
@@ -17,6 +18,11 @@ const LOOK = 12
 const LAST = 10000
 /** Real milliseconds over which it is measured whether the computer keeps up. */
 const MEASURED = 1000
+
+/** How many chips in a row pass a change on at once. */
+const CHAIN = 64
+/** The least voltage a part with supply pins works at. */
+const LEAST = 2.7
 
 interface PinState {
   output: boolean
@@ -52,7 +58,10 @@ export class Machine {
   readonly #devices = new Map<string, Device>()
   readonly #wiredTo = new Map<number, Device[]>()
   readonly #pins = new Map<number, PinState>()
-  readonly #pulls: Record<number, number>
+  /** The devices that act when something changes. */
+  readonly #noticing: Device[] = []
+  /** What is joined to what; not there while the devices are made. */
+  readonly #electric: Electric
   readonly #events: number[] = []
   readonly #timers = new Map<number, { at: number; every: number }>()
   /** Timers that only serve the screen: they do not keep a program going that is at its end. */
@@ -77,9 +86,9 @@ export class Machine {
   constructor(circuit: Circuit, speed = 1) {
     this.clock = new Clock(speed)
     this.#speed = speed
-    this.#pulls = circuit.pulls
     const { ears, sound } = this
-    const wires = {
+    let electric: Electric | null = null
+    const common = {
       now: () => this.clock.now(),
       volts: (reach: Reach) => this.#volts(reach),
       senses: () => this.#senses,
@@ -92,6 +101,20 @@ export class Machine {
       ears,
     }
     for (const spec of circuit.devices) {
+      const { id, pins } = spec
+      const wires: Wires = {
+        ...common,
+        at: (pin) => (electric ? electric.at(id, pin) : this.#volts(pins[pin] ?? null)),
+        phases: () => electric?.phases(id) ?? [],
+        frequency: () => electric?.frequency(id) ?? null,
+        around: () => electric?.gpiosAround(id) ?? [],
+        isWired: (pin) => (electric ? electric.isWired(id, pin) : Boolean(pins[pin])),
+        isPowered: () => {
+          if (!('V+' in pins)) return true
+          const [plus, minus] = [wires.at('V+'), wires.at('GND')]
+          return plus !== null && minus !== null && plus - minus >= LEAST
+        },
+      }
       const device = BEHAVIOURS[spec.is](spec, wires)
       this.#devices.set(spec.id, device)
       for (const reach of Object.values(spec.pins)) {
@@ -100,6 +123,28 @@ export class Machine {
         if (!others.includes(device)) this.#wiredTo.set(reach.gpio, [...others, device])
       }
     }
+    const nets = circuit.nets ?? netlistOf(circuit.devices, circuit.pulls)
+    const outs = []
+    const members = []
+    for (const [id, device] of this.#devices) {
+      for (const [pin, net] of Object.entries(nets.pins[id] ?? {}))
+        if (device.volts && net !== undefined) outs.push({ net, device: id, pin })
+      if (device.links) {
+        members.push({
+          id,
+          links: (at: VoltsAt, isHigh: boolean) => device.links?.(at, isHigh) ?? [],
+          pulse: () => device.pulse?.() ?? null,
+          isLive: device.isLive,
+        })
+      }
+      if (device.noticed) this.#noticing.push(device)
+    }
+    electric = new Electric({ ...nets, outs: [...nets.outs, ...outs] }, members, {
+      pinOf: (gpio) => this.#pins.get(gpio),
+      outOf: (device, pin) => this.#devices.get(device)?.volts?.(pin) ?? null,
+      now: () => this.clock.now(),
+    })
+    this.#electric = electric
   }
 
   /**
@@ -117,6 +162,7 @@ export class Machine {
    */
   set(id: string, change: DeviceState): void {
     this.#devices.get(id)?.set?.(change)
+    this.#electric.changed()
     this.#look()
   }
 
@@ -177,6 +223,7 @@ export class Machine {
     // what moved may be in front of a sensor on a pin the program watches
     if (physics.time !== before) {
       for (const device of this.#devices.values()) device.moved?.()
+      this.#electric.changed()
       this.#look()
     }
     this.clock.holdAt(
@@ -217,7 +264,7 @@ export class Machine {
   }
 
   /**
-   * The voltage a pin measures: what the devices put on it, then the pull resistors.
+   * The voltage a pin measures.
    * @param gpio - the pin
    * @returns volts, or null where nothing gives it a level
    */
@@ -225,13 +272,7 @@ export class Machine {
     const pin = this.#pin(gpio)
     if (pin.pwm) return pin.pwm.duty * 3.3
     if (pin.output) return pin.level * 3.3
-    for (const device of this.#wiredTo.get(gpio) ?? []) {
-      const volts = device.puts?.(gpio) ?? null
-      if (volts !== null) return volts
-    }
-    if (gpio in this.#pulls) return this.#pulls[gpio]
-    if (pin.pull === 2) return 3.3
-    return pin.pull === 1 ? 0 : null
+    return this.#electric.input(gpio)
   }
 
   // When a device next changes a pin by itself, if the program watches any.
@@ -240,9 +281,21 @@ export class Machine {
     return Math.min(...Array.from(this.#devices.values(), (device) => device.due?.() ?? Infinity))
   }
 
+  /** Let the devices act on what changed, and those that wait for them after them. */
+  #settle(): void {
+    if (this.#noticing.length === 0) return
+    for (let round = 0; round < CHAIN; round++) {
+      const actions = this.#noticing.map((device) => device.noticed?.()).filter((act) => typeof act === 'function')
+      if (actions.length === 0) return
+      for (const act of actions) act()
+      this.#electric.changed()
+    }
+  }
+
   /** Tell the program of watched pins that changed. */
   #look(): void {
     const now = this.clock.now()
+    this.#settle()
     for (const device of this.#devices.values()) {
       while (device.takeEdge && (device.due?.() ?? Infinity) <= now) {
         const { gpio, level } = device.takeEdge()
@@ -265,6 +318,7 @@ export class Machine {
 
   #drive(gpio: number): void {
     const pin = this.#pin(gpio)
+    this.#electric.pinChanged(gpio)
     const steady = pin.output ? { duty: pin.level, frequency: 0 } : null
     for (const device of this.#wiredTo.get(gpio) ?? []) device.driven?.(gpio, pin.pwm ?? steady)
     this.#look()
@@ -279,6 +333,7 @@ export class Machine {
     },
     pull: (gpio: number, pull: number) => {
       this.#pin(gpio).pull = pull
+      this.#electric.pinChanged(gpio)
       this.#look()
     },
     write: (gpio: number, level: number) => {
@@ -288,7 +343,8 @@ export class Machine {
       this.#drive(gpio)
     },
     read: (gpio: number): number => {
-      const volts = this.#input(gpio)
+      const pin = this.#pin(gpio)
+      const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
       if (volts !== null) return volts > 1.65 ? 1 : 0
       if (!this.#floating.has(gpio)) {
         this.#floating.add(gpio)
@@ -356,7 +412,7 @@ export class Machine {
     i2c_scan: (scl: number, sda: number): string => {
       for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
       return Array.from(this.#devices.values(), (device) => device.i2c)
-        .filter((i2c) => i2c?.scl === scl && i2c.sda === sda)
+        .filter((i2c) => i2c?.scl === scl && i2c.sda === sda && i2c.isOn?.() !== false)
         .map((i2c) => i2c?.address)
         .sort((a, b) => Number(a) - Number(b))
         .join(' ')
@@ -397,7 +453,9 @@ export class Machine {
 
   #onBus(scl: number, sda: number, address: number): Device['i2c'] {
     const devices = Array.from(this.#devices.values())
-    const found = devices.find(({ i2c }) => i2c?.scl === scl && i2c.sda === sda && i2c.address === address)
+    const found = devices.find(
+      ({ i2c }) => i2c?.scl === scl && i2c.sda === sda && i2c.address === address && i2c.isOn?.() !== false,
+    )
     for (const device of devices) device.busUsed?.(scl, sda, found ? null : address)
     return found?.i2c
   }

@@ -156,19 +156,18 @@ export class Ears {
    * A codec that is only for microphones, `chip: es7210`, has registers of its own (SCL, SDA), which change nothing here.
    * @param spec - its settings and connections
    * @param wires - the pins
-   * @param isPowered - whether it gets its supply
    * @returns the device; its state has `source`, `file`, `level` (0 to 100) and `why` it sends nothing, null when it does
    */
-  microphone(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
+  microphone(spec: DeviceSpec, wires: Wires): Device {
     const own = { sck: gpioOf(spec.pins.SCK), ws: gpioOf(spec.pins.WS), sd: gpioOf(spec.pins.SD) }
-    const select = (): number | null => wires.volts(spec.pins.LR ?? null)
+    const select = (): number | null => wires.at('LR')
     const isWired = Object.values(own).every((gpio) => gpio !== null)
     // nothing on L/R: which channel it is in is chance
     const slot = () => (select() === null ? null : Number(select()) > 1.65 ? 1 : 0)
     const isBoth = spec.settings.both === true
     const gain = 'gain' in spec.settings ? Number(spec.settings.gain) : 1
     const wrong = (): DeafReason => {
-      if (!isPowered) return 'power'
+      if (!wires.isPowered()) return 'power'
       if (!isWired) return 'unwired'
       return isBoth || slot() === 0 ? null : 'channel'
     }
@@ -176,7 +175,7 @@ export class Ears {
     this.#microphones.push({
       at: (t) => Math.min(1, Math.max(-1, hearing.around.at(t) * gain)),
       slots: () => {
-        if (!isPowered) return []
+        if (!wires.isPowered()) return []
         if (isBoth) return [0, 1]
         const one = slot()
         return one === null ? [] : [one]
@@ -265,27 +264,27 @@ const HELD = 10
 /**
  * A KY-037 or KY-038 sound sensor: the microphone's signal around half the supply on AO, and DO, which is low until a
  * sound is louder than the screw's level.
- * @param spec - its settings and connections
+ * @param _spec - its settings and connections
  * @param wires - the pins
- * @param isPowered - whether it gets its supply
  * @returns the device; its state has `source`, `file` and `level` as an I2S microphone's
  */
-export function makeSoundSensor(spec: DeviceSpec, wires: Wires, isPowered: boolean): Device {
-  const hearing = new Hearing(wires, { why: isPowered ? null : 'power' })
+export function makeSoundSensor(_spec: DeviceSpec, wires: Wires): Device {
+  const hearing = new Hearing(wires, { why: null })
   return {
     get state() {
+      const why = wires.isPowered() ? null : 'power'
+      if (hearing.state.why !== why) hearing.show({ why })
       return hearing.state
     },
     set: (change) => {
       hearing.set(change)
     },
-    puts: (gpio) => {
-      const supply = isPowered ? wires.volts(spec.pins['V+'] ?? null) : null
+    volts: (pin) => {
+      const supply = wires.isPowered() ? wires.at('V+') : null
       if (supply === null) return null
       const now = wires.now()
-      if (gpioOf(spec.pins.AO) === gpio)
-        return Math.min(supply, Math.max(0, supply / 2 + hearing.around.at(now) * GAIN))
-      if (gpioOf(spec.pins.DO) !== gpio) return null
+      if (pin === 'AO') return Math.min(supply, Math.max(0, supply / 2 + hearing.around.at(now) * GAIN))
+      if (pin !== 'DO') return null
       for (let t = now; t > now - HELD; t -= 0.25) if (Math.abs(hearing.around.at(t)) > THRESHOLD) return supply
       return 0
     },

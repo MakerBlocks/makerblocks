@@ -1,0 +1,15 @@
+# Four digits of 14.2 mm that share their segments (5461AS): 50.3 x 19 x 8 mm (data sheet).
+module: 1
+size: [50.3, 8, 19]
+shape:
+  - { box: [50.3, 7.9, 19], at: [0, 3.95, 0], color: '#e9ebee' }
+look:
+  - { box: [50.3, 7.9, 19], at: [0, 3.95, 0], round: 0.15, color: '#d5d7da', finish: satin }
+  - { box: [50.3, 0.2, 19], at: [0, 7.84, 0], color: '#18181b' }
+  - { use: digit-14mm, at: [-19.16, 7.94, 0], count: 4, step: [12.575, 0, 0] }
+  - { cylinder: [0.5, 5], at: [-6.35, -2.4, 7.62], color: '#b9bcc0', finish: metal, count: 6, step: [2.54, 0, 0] }
+  - { cylinder: [0.5, 5], at: [-6.35, -2.4, -7.62], color: '#b9bcc0', finish: metal, count: 6, step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  glass: { kind: surface, at: [0, 8, 0], size: [50.3, 19] }
+behaviour: { is: digits, count: 4, glass: [50.3, 19], digit: 14.2 }

@@ -18,7 +18,7 @@ const files = { 'lib/dcmotor.py': driver }
  */
 const bridge = (levels, settings = {}) => {
   const pins = Object.fromEntries(Object.entries(levels).map(([pin, v]) => [pin, v === null ? null : { volts: v }]))
-  return makeBridge({ id: 'b', settings, pins }, { volts: (reach) => reach?.volts ?? null }).state.volts
+  return makeBridge({ id: 'b', settings, pins }, { at: (pin) => levels[pin] ?? null }).state.volts
 }
 
 describe('a motor driver', () => {
@@ -42,7 +42,7 @@ describe('a motor', () => {
   const motor = (M1, M2) =>
     makeMotor(
       { id: 'm', settings: { volts: 6, speed: 1200 }, pins: { M1, M2 } },
-      { volts: (reach) => (reach ? (reach.volts ?? 3.3) : null) },
+      { at: (pin) => ({ M1, M2 })[pin]?.volts ?? null, isWired: (pin) => ({ M1, M2 })[pin] !== null },
     ).state
 
   it('turns with its voltage, and says why it does not', () => {

@@ -120,8 +120,7 @@ What the table gives and what the physics gives are compared; where they differ,
 3. **Time steps** for capacitors and coils.
 4. SPICE is not planned: it is slow beside PWM and can fail to find an answer without a reason a child can use.
 
-PWM counts as its average. Chips and modules are described by what they do. Only resistors, diodes, capacitors and switches have
-an `element` today; transistors and potentiometers need one.
+How far this is built: "Built: circuits and the parts of the catalogue". Time steps are not.
 
 ## MakeCode extensions
 
@@ -175,8 +174,7 @@ Asyncify works without a new browser feature, so it is the one to build on; JSPI
 - **Parts:** push button, button module, LED, LED module, NeoPixel strip, potentiometer, servo, SSD1306 screen, buzzer, loudspeaker,
   INMP441 microphone, sound sensor. The tab names the wired parts it does not simulate.
 - **Drawing:** each module from above, from its own shape and spots; the 3D view uses the same file.
-- **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. No solver yet: two
-  parts in one line, dividers of plain resistors and transistors are not worked out.
+- **Circuit:** wires and resistors in their line, pull resistors, floating pins, the current of an LED on one pin. The solver came later.
 - **Program:** that of the code panel, with the text drivers of its extensions. A driver compiled for the board's processor is
   named as missing. The program goes on answering buttons and timers after its last line, as on a board.
 - **Tested** with programs in the package's tests, and in the editor in a browser: typed code and blocks. Not compared with a real
@@ -203,8 +201,8 @@ A passive buzzer and a loudspeaker are heard (`src/sound.ts`, `src/pdm-port.ts`;
   begins anew with a short fade.
 - **Only in real time:** at another speed the tab says so. Pause and Stop are silent at once. Mute is remembered in the browser.
 - **The card** shows the wave and the pitch. A loudspeaker straight on a pin is heard, with a warning of the current.
-- **Left out:** the loudspeaker's own tone colour; transistors and amplifiers between pin and loudspeaker (then it is silent and the
-  tab says that its ends are not connected).
+- **Left out:** the loudspeaker's own tone colour; analog amplifiers between pin and loudspeaker. A transistor between them is
+  simulated.
 
 ### Microphone (2026-12-29)
 
@@ -308,8 +306,7 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
 - `machine.time_pulse_us` measures a simulated pulse exactly, also when the computer is busy.
 - **Tried:** with the real drivers of the VL53L0X, TCS34725 and HC-SR04; a car with two line sensors drives a lap of an oval mat of 120 by
   80 cm in about 20 s of simulated time.
-- **Not compared with real things:** ranges, cones, strengths and speeds are from data sheets, sellers' pages or estimates. A bare
-  photoresistor, thermistor or force sensor in a divider of the person's own has no behaviour yet; the modules with a comparator have.
+- **Not compared with real things:** ranges, cones, strengths and speeds are from data sheets, sellers' pages or estimates.
 
 ## Built: ready-made objects and own 3D models (2026-12-29)
 
@@ -439,6 +436,23 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **`start`** in `scripts/bundle-boards.mjs` is what a firmware's `_boot.py` does before the program and the simulation needs.
 - **Not simulated:** memory cards, the watches' microphone, infrared light and LoRa radio, the PWR button of the box and of the
   AMOLED.
+
+## Built: circuits and the parts of the catalogue (2026-12-29)
+
+- **The solver** (`src/electric.ts`) works out steady voltages: supplies, pins, and what each device says it is between its pins (`links`:
+  a resistance, a resistance with a voltage of its own such as an LED, or a voltage against ground). It solves again until every diode
+  and transistor has found its state. A circuit that remembers (two gates in a ring) keeps its state.
+- **Groups:** only what is joined is solved together, and only when something about it changed.
+- **PWM** is solved for each half of the pulse, so that an LED behind a transistor has the right current and brightness, and a measured
+  voltage is the average. Up to three pulse trains in one circuit.
+- **As switches:** transistors, MOSFETs, optocouplers and relays conduct or do not. Diodes and Zener diodes take a fixed voltage.
+- **At rest only:** a capacitor is a gap and a coil is a wire; the tab says so. Smoothing, filters, oscillators and amplifiers with
+  feedback are not simulated. That needs time steps.
+- **Bare sensors** (thermistor, flex sensor, force sensor) are resistors that change, for dividers of the person's own.
+- **What is around a sensor** (`src/quantities.ts`: temperature, humidity, pressure, water, gas, bend, force) is set with sliders on its
+  card. The 3D world has none of it.
+- **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
+- **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.
 
 ## Order of work
 

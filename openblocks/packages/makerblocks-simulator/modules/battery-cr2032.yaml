@@ -1,0 +1,24 @@
+# A CR2032 button cell (20 x 3.2 mm, IEC) in a holder.
+module: 1
+size: [24, 6, 22]
+shape:
+  - { box: [24, 2.2, 22], at: [0, 1.1, 0], color: '#20242c' }
+  - { cylinder: [20, 3.2], at: [0, 3.4, 0], color: '#b9bcc0' }
+look:
+  - { cylinder: [22.6, 4.4], at: [0, 2.2, 0], round: 0.3, color: '#141519', finish: satin }
+  - {
+      box: [5, 4.4, 9],
+      at: [-10.4, 2.2, 0],
+      round: 0.3,
+      color: '#141519',
+      finish: satin,
+      count: 2,
+      step: [20.8, 0, 0],
+    }
+  - { cylinder: [20, 3.2], at: [0, 3.5, 0], round: 0.4, color: '#c4c7cc', finish: metal }
+  - { print: '+', height: 2.4, at: [0, 5.12, -4], color: '#7d8187' }
+  - { print: 'CR2032', height: 1.8, at: [0, 5.12, 0], color: '#7d8187' }
+  - { print: '3V', height: 1.8, at: [0, 5.12, 3.6], color: '#7d8187' }
+  - { box: [4.6, 0.4, 5], at: [9.6, 5.3, 0], color: '#c9a24a', finish: metal }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }

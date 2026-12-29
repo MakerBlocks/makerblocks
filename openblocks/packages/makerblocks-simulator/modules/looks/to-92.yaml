@@ -1,0 +1,42 @@
+# A small transistor (TO-92) that stands on its three legs, its flat face to the front: 4.6 mm wide and high, 3.6 mm deep (JEDEC); the
+# legs bent to 2.54 mm, as for a breadboard. Its print belongs to the part.
+look: 1
+parts:
+  - outline:
+      [
+        -1.75,
+        1.6,
+        1.75,
+        1.6,
+        2.2,
+        0.75,
+        2.3,
+        0,
+        2.13,
+        -0.88,
+        1.63,
+        -1.63,
+        0.88,
+        -2.1,
+        0,
+        -2.2,
+        -0.88,
+        -2.1,
+        -1.63,
+        -1.63,
+        -2.13,
+        -0.88,
+        -2.3,
+        0,
+        -2.2,
+        0.75,
+      ]
+    height: 4.6
+    at: [0, 8.3, 0]
+    round: 0.1
+    color: '#17181b'
+    finish: satin
+  - { box: [0.45, 6.2, 0.45], at: [0, 3.1, 0], color: '#b9bcc0', finish: metal }
+  - { box: [0.45, 4, 0.45], at: [-2.54, 2, 0], color: '#b9bcc0', finish: metal, count: 2, step: [5.08, 0, 0] }
+  - { cylinder: [0.5, 2.6], at: [-1.9, 5, 0], axis: [0.5, 0.87, 0], color: '#b9bcc0', finish: metal }
+  - { cylinder: [0.5, 2.6], at: [1.9, 5, 0], axis: [-0.5, 0.87, 0], color: '#b9bcc0', finish: metal }

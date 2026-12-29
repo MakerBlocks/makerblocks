@@ -1,3 +1,4 @@
+import { netlistOf, type Netlist } from './electric'
 import { insideOf, MODULES, type Join } from './modules'
 import type { Circuit, DeviceSpec, Reach, Setting } from './types'
 
@@ -35,8 +36,19 @@ export const UNSEEN_PARTS: ReadonlySet<string> = new Set([
   'breadboard',
   'breadboard-half',
   'breadboard-rails',
-  'capacitor',
 ])
+
+// a resistor's value, in ohms
+const resistanceOf = ({ instance, part }: Pick<WiredPin, 'instance' | 'part'>): number =>
+  Number(instance.config?.resistance ?? part.params?.resistance?.default ?? 220)
+
+// the name a part's behaviour gives one of its outputs
+const outputOf = ({ instance, pin }: WiredPin): string | undefined =>
+  Object.entries(MODULES[instance.part]?.behaviour?.outs ?? {}).find(([, name]) => name === pin.id)?.[0]
+
+// a pin that always has its voltage: of the board or a battery, not what a part makes of another voltage
+const isSupply = (wired: WiredPin): boolean =>
+  wired.pin.type === 'power-out' && wired.pin.volts !== undefined && outputOf(wired) === undefined
 
 /**
  * Follow a wire, through resistors in its line, to a GPIO, a supply or the output of another part.
@@ -60,25 +72,88 @@ function reachOf({ nets }: Wiring, ref: string, isStartSkipped = false): Reach {
       const isSource = (pin: WiredPin) =>
         pin.part.kind === 'board' || Object.values(pin.part.pins).some(({ type }) => type === 'power-out')
       if (wired.some((pin) => pin.pin.type === 'ground' && isSource(pin))) return { volts: 0, ohms }
-      const supply = wired.find((pin) => pin.pin.type === 'power-out' && pin.pin.volts !== undefined)
+      const supply = wired.find(isSupply)
       if (supply?.pin.volts !== undefined) return { volts: supply.pin.volts, ohms }
       const board = wired.find((pin) => pin.part.kind === 'board' && pin.pin.gpio !== undefined)
       if (board?.pin.gpio !== undefined && !isStartSkipped) return { gpio: board.pin.gpio, ohms }
-      for (const { instance, pin } of wired) {
-        const outs = Object.entries(MODULES[instance.part]?.behaviour?.outs ?? {})
-        const out = outs.find(([, name]) => name === pin.id)
-        if (out && !isStartSkipped) return { device: instance.id, pin: out[0], ohms }
+      for (const end of wired) {
+        const out = outputOf(end)
+        if (out !== undefined && !isStartSkipped) return { device: end.instance.id, pin: out, ohms }
       }
     }
     for (const { instance, part, pin } of wired) {
       if (part.element !== 'resistor') continue
-      const own = Number(instance.config?.resistance ?? part.params?.resistance?.default ?? 220)
+      const own = resistanceOf({ instance, part })
       for (const other of Object.keys(part.pins)) {
         if (other !== pin.id) open.push({ ref: `${instance.id}:${other}`, ohms: ohms + Math.max(own, 0.001) })
       }
     }
   }
   return null
+}
+
+// what the settings of a part say, or its catalogue entry where they say nothing
+const chosenOf = ({ instance, part }: Pick<WiredPin, 'instance' | 'part'>): Record<string, Setting> =>
+  Object.fromEntries(
+    Object.entries(part.params ?? {}).flatMap(([name, param]) => {
+      const value = instance.config?.[name] ?? param?.default
+      return value === undefined ? [] : [[name, value] as const]
+    }),
+  )
+
+/**
+ * Add the parts and wires of a diagram to what is joined on the board.
+ * @param list - the net list of the board
+ * @param wiring - the diagram
+ * @param wiring.nets - what is joined to what
+ */
+function addWiring(list: Netlist, { nets }: Wiring): void {
+  const names = new Map<unknown, string>()
+  const nameOf = (ref: string): string => {
+    const net = nets.netOf.get(ref)
+    const known = names.get(net ?? ref)
+    if (known !== undefined) return known
+    const pins = net?.pins ?? [ref]
+    const wired = pins.map((pin) => nets.pins.get(pin)).filter((pin) => pin !== undefined)
+    const gpios = wired.flatMap(({ part, pin }) =>
+      part.kind === 'board' && pin.gpio !== undefined ? [pin.gpio] : [],
+    )
+    const isGround = wired.some(
+      ({ part, pin }) =>
+        pin.type === 'ground' &&
+        (part.kind === 'board' || Object.values(part.pins).some(({ type }) => type === 'power-out')),
+    )
+    const volts = isGround ? 0 : wired.find(isSupply)?.pin.volts
+    let name = `net:${pins[0]}`
+    if (volts !== undefined) {
+      name = `rail:${volts}`
+      list.rails[name] = volts
+    } else if (gpios.length > 0) name = list.gpios[gpios[0]] ?? `gpio:${gpios[0]}`
+    for (const gpio of gpios) list.gpios[gpio] = name
+    names.set(net ?? ref, name)
+    return name
+  }
+  const seen = new Set<string>()
+  for (const [ref, wired] of nets.pins) {
+    // also a pin of the board that has a wire only to another one
+    if (wired.part.kind === 'board') nameOf(ref)
+    if (wired.part.kind === 'board' || seen.has(wired.instance.id)) continue
+    seen.add(wired.instance.id)
+    const { id } = wired.instance
+    if (wired.part.element === 'resistor') {
+      const [a, b] = Object.keys(wired.part.pins).map((pin) => nameOf(`${id}:${pin}`))
+      list.resistors.push({ a, b, ohms: resistanceOf(wired) })
+      continue
+    }
+    const behaviour = MODULES[wired.instance.part]?.behaviour
+    if (!behaviour) continue
+    const pins = { ...behaviour.pins, ...behaviour.outs }
+    const all =
+      Object.keys(behaviour.pins).length > 0
+        ? pins
+        : Object.fromEntries(Object.keys(wired.part.pins).map((p) => [p, p]))
+    list.pins[id] = Object.fromEntries(Object.entries(all).map(([name, pin]) => [name, nameOf(`${id}:${pin}`)]))
+  }
 }
 
 /**
@@ -126,6 +201,8 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
   for (const [id, none] of Object.entries(own?.settings ?? {})) {
     if (id in settings && settings[id] !== none) used[id] = String(settings[id])
   }
+  const nets = netlistOf(devices)
+  if (wiring) addWiring(nets, wiring)
   for (const part of wiring?.parts ?? []) {
     if (!wiring || part.part === board) continue
     const behaviour = MODULES[part.part]?.behaviour
@@ -144,12 +221,13 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
       Object.entries(names).map(([name, pin]) => [name, reachOf(wiring, `${part.id}:${pin}`)]),
     )
     const address = wiring.addressOf(part)
+    const chosen = own.length > 0 ? chosenOf(own[0]) : {}
     devices.push({
       id: part.id,
       module: part.part,
       name: part.name,
       is: behaviour.is,
-      settings: { ...behaviour.settings, ...(address === null ? {} : { address }) },
+      settings: { ...behaviour.settings, ...chosen, ...(address === null ? {} : { address }) },
       pins,
     })
   }
@@ -158,5 +236,5 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
     const pull = reachOf(wiring, ref, true)
     if (pull && 'volts' in pull && pull.ohms >= PULL_OHMS) pulls[pin.gpio] = pull.volts
   }
-  return { board, devices, settings: used, pulls, notSimulated }
+  return { board, devices, settings: used, pulls, nets, notSimulated }
 }

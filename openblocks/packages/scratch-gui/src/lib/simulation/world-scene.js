@@ -4,7 +4,7 @@
  * One unit is a millimetre: x to the right, y up, z to the front. Loaded as a chunk of its own.
  */
 import {
-    AnimationMixer, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry,
+    AnimationMixer, Box3, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry,
     DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight,
     InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
     MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, Plane, PlaneGeometry,
@@ -21,6 +21,7 @@ import {
 
 import {faceGeometry, geometryOf} from './body-geometry';
 import {paintColours} from './colour-screen';
+import {isOn, isPressed} from './controls';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
 import {openModelUrl} from './model-file';
@@ -223,17 +224,38 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
         // larger than the cap: a finger's target
         const target = new Mesh(new BoxGeometry(spot.size[0] + 4, spot.size[1] + 4, 2), new MeshBasicMaterial());
         target.visible = false;
-        target.userData.spot = spot.kind;
+        Object.assign(target.userData, {spot: spot.kind, place: spot});
         place.add(cap, target);
         group.add(place);
         return [state => {
-            cap.position.z = state.pressed ? -travel : 0;
-            paints.forEach(({material, color}) => material.color.set(state.pressed ? CHOSEN_MARK : color));
+            const isHeld = isPressed(state, spot);
+            cap.position.z = isHeld ? -travel : 0;
+            paints.forEach(({material, color}) => material.color.set(isHeld ? CHOSEN_MARK : color));
+        }];
+    }
+    if (spot.kind === 'lever' || (spot.kind === 'knob' && spot.slide)) {
+        const place = spotGroup(spot);
+        const cap = draw(spot.cap);
+        const room = new Box3().setFromObject(cap);
+        // a little larger than what is seen
+        const [wide, high, deep] = room.getSize(new Vector3()).toArray();
+        const target = new Mesh(new BoxGeometry(wide + 0.8, high + 0.8, deep + 0.8), new MeshBasicMaterial());
+        target.position.copy(room.getCenter(new Vector3()));
+        target.visible = false;
+        Object.assign(target.userData, {spot: spot.kind, place: spot});
+        place.add(cap, target);
+        group.add(place);
+        const [from, way] = [spot.at, spot.slide || [0, 0, 0]].map(at => new Vector3(...at));
+        return [state => {
+            const share = spot.kind === 'lever' ? Number(isOn(state, spot)) : (state.position ?? 0.5);
+            place.position.copy(from).addScaledVector(way, share);
+            cap.rotation.y = (spot.tilt || 0) * ((share * 2) - 1) * Math.PI / 180;
         }];
     }
     if (spot.kind === 'surface') {
         if (!module.behaviour) return [];
-        const {width, height} = module.behaviour.settings;
+        // a display whose picture has a size of its own gets it with the picture
+        const {width = 1, height = 1} = module.behaviour.settings;
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -250,13 +272,18 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
             screen.visible = Boolean(state.on && (state.pixels || state.picture));
             if (!screen.visible || state === shown) return;
             shown = state;
-            const image = context.createImageData(width, height);
             if (state.picture) {
+                if (canvas.width !== state.width) {
+                    Object.assign(canvas, {width: state.width, height: state.height});
+                    texture.dispose();
+                }
+                const image = context.createImageData(state.width, state.height);
                 paintColours(image.data, state);
                 context.putImageData(image, 0, 0);
                 texture.needsUpdate = true;
                 return;
             }
+            const image = context.createImageData(width, height);
             const strength = 0.45 + (0.55 * ((state.contrast || 0) / 255));
             for (let i = 0; i < width * height; i++) {
                 const [x, y] = [i % width, Math.floor(i / width)];
@@ -283,13 +310,14 @@ const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(s
         place.add(turning);
         group.add(place);
         if (spot.kind === 'knob') {
-            const mark = solid(new BoxGeometry(1, 2.4, 0.6), '#575E75');
-            mark.position.set(0, 1.5, 0.1);
-            const target = new Mesh(new CylinderGeometry(5, 5, 17, 16), new MeshBasicMaterial());
+            const mark = spot.cap ? draw(spot.cap) : solid(new BoxGeometry(1, 2.4, 0.6), '#575E75');
+            if (!spot.cap) mark.position.set(0, 1.5, 0.1);
+            const wide = spot.size ? spot.size[0] / 2 : 5;
+            const target = new Mesh(new CylinderGeometry(wide, wide, 17, 16), new MeshBasicMaterial());
             target.rotation.x = Math.PI / 2;
             target.position.z = -7;
             target.visible = false;
-            target.userData.spot = spot.kind;
+            Object.assign(target.userData, {spot: spot.kind, place: spot});
             turning.add(mark);
             place.add(target);
         } else {
@@ -702,8 +730,8 @@ class WorldScene {
      * @param {number} y - pixels from its top edge
      * @param {Set<string>} [without] - items that are not looked at
      * @returns {?{item: string, use: string, device: string, spot: ?string, at: Array<number>}} the nearest thing: its
-     *   module, the device it belongs to, 'button', 'knob' or 'touch' when it is one and the `target` that was hit, and
-     *   the place on the item in the item's own millimetres, and in the world
+     *   module, the device it belongs to, 'button', 'knob', 'lever' or 'touch' when it is one, its spot (`place`) and
+     *   the `target` that was hit, and the place on the item in the item's own millimetres, and in the world
      */
     pick (x, y, without = new Set()) {
         const groups = this.groups(without);
@@ -726,6 +754,7 @@ class WorldScene {
             use: group.userData.use,
             device: device || group.userData.device,
             spot: object.userData.spot || null,
+            place: object.userData.place || null,
             target: object,
             at: group.worldToLocal(point.clone()).toArray(),
             world: point.toArray()
