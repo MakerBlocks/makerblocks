@@ -59,4 +59,11 @@ export {
   qstrsFromConfigHeader,
   type QstrUse,
 } from './qstr.ts'
+export {
+  buildSimulatorModule,
+  type ArgKind,
+  type SimulatorFunction,
+  type SimulatorInfo,
+  type SimulatorModule,
+} from './simulator.ts'
 export { gunzip, untar } from './tar.ts'

@@ -46,6 +46,9 @@
 #define SPNRF_GPIO_COUNT 40
 #define SPNRF_GPIO_BASE 0x3FF44000u
 #define SPNRF_GPIO_PIN0 0x88
+#elif defined(MAKERBLOCKS_SOC_SIMULATOR)
+// The editor's simulator: its makerblocks_soc.h gives SPNRF_GPIO_REG.
+#define SPNRF_GPIO_COUNT 49
 #else
 // Another chip: the layer compiles, and the first pin it is asked for raises.
 #define SPNRF_GPIO_COUNT 0
@@ -159,7 +162,7 @@ inline void writeCnf(unsigned k, uint32_t v) {
     uint32_t changed = old ^ v;
     if (changed & 0x700u) {
         uint32_t drive = (v >> 8) & 7u;
-        volatile uint32_t &pin = SPNRF_GPIO_REG(GPIO_PIN0 + 4u * g);
+        auto &&pin = SPNRF_GPIO_REG(GPIO_PIN0 + 4u * g);
         pin = drive == 6 || drive == 7 ? pin | GPIO_PIN_PAD_DRIVER : pin & ~GPIO_PIN_PAD_DRIVER;
     }
     if (changed & 0xCu) {
