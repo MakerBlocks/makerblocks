@@ -1,0 +1,7 @@
+# A cup: things fall into it.
+module: 1
+material: plastic
+size: [56, 64, 56]
+shape:
+  - { tube: [56, 50, 64], at: [0, 32, 0], color: '#2a6fdb' }
+  - { cylinder: [52, 3], at: [0, 1.5, 0], color: '#2a6fdb' }

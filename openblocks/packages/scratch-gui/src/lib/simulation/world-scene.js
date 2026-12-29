@@ -4,19 +4,23 @@
  * One unit is a millimetre: x to the right, y up, z to the front. Loaded as a chunk of its own.
  */
 import {
-    BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight,
-    DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight, InstancedMesh,
-    LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial,
-    NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Quaternion, Raycaster,
-    RingGeometry, Scene, SphereGeometry, SpotLight, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer
+    AnimationMixer, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry,
+    DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight,
+    InstancedMesh, LatheGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
+    MeshLambertMaterial, MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane,
+    PlaneGeometry, PointLight, Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, SpotLight,
+    TextureLoader, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, NO_TURN, ROOM_LIGHT, around, drawPicture, facing, jointsOf,
-    readShapeUse, standing
+    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, cornersOf, drawPicture, facing,
+    hullOf, jointsOf, placeOf, readShapeUse
 } from '@makerblocks/simulator';
 
 import {angleOf, driveOf} from './drives';
+import {openModelUrl} from './model-file';
 
 const BACKGROUND = '#e5ecf6';
 const FREE_MARK = '#0fa573';
@@ -59,34 +63,22 @@ const solid = (geometry, color) => {
     return mesh;
 };
 
-/** Of a pyramid's or a ramp's corners, those of each flat side. */
-const SIDES = {
-    pyramid: [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
-    ramp: [[0, 1, 2, 3], [0, 1, 5, 4], [2, 3, 4, 5], [0, 3, 4], [1, 2, 5]]
+/** A body with flat sides, every side with its own edges. */
+const flatSided = body => {
+    const {points, faces} = hullOf(cornersOf(body));
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(faces.flat().flatMap(i => points[i]), 3));
+    geometry.computeVertexNormals();
+    return geometry;
 };
 
-/**
- * A shape with flat sides, every side with its own edges.
- * @param {'pyramid'|'ramp'} kind - which one; a ramp rises to the back
- * @param {Array<number>} size - its width, height and depth
- * @returns {BufferGeometry} it, around its middle
- */
-const flatSided = (kind, size) => {
-    const [w, h, d] = size.map(n => n / 2);
-    const top = kind === 'pyramid' ? [[0, h, 0]] : [[-w, h, -d], [w, h, -d]];
-    const corners = [[-w, -h, -d], [w, -h, -d], [w, -h, d], [-w, -h, d], ...top].map(at => new Vector3(...at));
-    const middle = corners.reduce((sum, at) => sum.add(at), new Vector3()).divideScalar(corners.length);
-    const points = SIDES[kind].flatMap(side => {
-        const [a, b, c] = side.map(i => corners[i]);
-        const normal = b.clone().sub(a)
-            .cross(c.clone().sub(a));
-        // counter-clockwise from outside
-        const round = normal.dot(a.clone().sub(middle)) > 0 ? side : side.slice().reverse();
-        return round.slice(2).flatMap((_, i) => [round[0], round[i + 1], round[i + 2]]);
-    });
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(points.flatMap(i => corners[i].toArray()), 3));
-    geometry.computeVertexNormals();
+const pipe = ([outer, inner, height]) => {
+    const [r, hole, h] = [outer / 2, inner / 2, height / 2];
+    const corners = [[hole, -h], [r, -h], [r, h], [hole, h], [hole, -h]].map(at => new Vector2(...at));
+    // each side by itself, so that the edges between them are sharp
+    const sides = corners.slice(1).map((to, i) => new LatheGeometry([corners[i], to], 40));
+    const geometry = mergeGeometries(sides);
+    sides.forEach(side => side.dispose());
     return geometry;
 };
 
@@ -94,14 +86,14 @@ const geometryOf = body => {
     if (body.box) return new BoxGeometry(...body.box);
     if (body.sphere) return new SphereGeometry(body.sphere / 2, 32, 20);
     if (body.cone) return new CylinderGeometry(body.cone[1] / 2, body.cone[0] / 2, body.cone[2], 40);
-    if (body.pyramid) return flatSided('pyramid', body.pyramid);
-    if (body.ramp) return flatSided('ramp', body.ramp);
-    return new CylinderGeometry(body.cylinder[0] / 2, body.cylinder[0] / 2, body.cylinder[1], 40);
+    if (body.cylinder) return new CylinderGeometry(body.cylinder[0] / 2, body.cylinder[0] / 2, body.cylinder[1], 40);
+    if (body.tube) return pipe(body.tube);
+    return flatSided(body);
 };
 
 const meshOf = (body, color = body.color) => {
     const mesh = solid(geometryOf(body), color);
-    placeAt(mesh, {at: body.at, turn: body.axis ? standing(body.axis) : NO_TURN});
+    placeAt(mesh, placeOf(body));
     return mesh;
 };
 
@@ -318,6 +310,13 @@ const dispose = object => object.traverse(node => {
     if (node.isInstancedMesh || node.isLight) node.dispose();
 });
 
+/** What belongs to one drawing of an own model; its shapes and pictures are those of the file, for all of them. */
+const paintsOf = object => {
+    const paints = new Set();
+    object.traverse(({material}) => [material || []].flat().forEach(paint => paints.add(paint)));
+    return paints;
+};
+
 class WorldScene {
     /**
      * @param {HTMLCanvasElement} canvas - what to draw on
@@ -360,8 +359,10 @@ class WorldScene {
         this.grids = [fine, coarse];
         this.scene.add(this.sky, this.sun, this.sun.target, table, fine, coarse);
         this.onLook = onLook;
-        /** item id -> `{key, group, shown: [{device, show}]}` */
+        /** item id -> `{key, module, group, shown: [{device, show}], drawing}`, the drawing of an own model */
         this.items = new Map();
+        /** the file of an own model -> it, opened */
+        this.models = new Map();
         this.marks = new Group();
         this.scene.add(this.marks);
         /** What sensors look along, and the lines of the pens. */
@@ -375,15 +376,16 @@ class WorldScene {
     /**
      * Which things there are. One that was there and looks the same is kept.
      * @param {Array<{id: string, use: string, color: ?string, material: ?string, module: object, isPiece: boolean,
-     *   drivenBy: ?string, brightness: ?number, picture: ?string, ownPicture: ?string}>} items - the things;
-     *   `drivenBy` is the servo that works the jaws of one, `ownPicture` the data URL of a mat's own picture
+     *   drivenBy: ?string, brightness: ?number, picture: ?string, ownPicture: ?string, model: ?object}>} items - the
+     *   things; `drivenBy` is the servo that works the jaws of one, `ownPicture` the data URL of a mat's own picture,
+     *   `model` the own 3D model that it is
      */
     setItems (items) {
         const left = new Set(this.items.keys());
         items.forEach(item => {
             const {id, use, color, material, module, isPiece, drivenBy, brightness = LAMP_LIGHT} = item;
             left.delete(id);
-            const {picture = MAT_PICTURE, ownPicture} = item;
+            const {picture = MAT_PICTURE, ownPicture, model} = item;
             const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture]);
             const old = this.items.get(id);
             if (old && old.key === key && old.module === module) return;
@@ -408,8 +410,10 @@ class WorldScene {
                 group.add(...lampOf(kind, module.spots.light, glass.material.color, brightness / 100));
             }
             if (material && MATERIALS[material].isClear) {
-                Object.assign(group.children[0].material, {transparent: true, opacity: 0.4});
-                group.children[0].castShadow = false;
+                group.children.filter(child => child.isMesh).forEach(mesh => {
+                    Object.assign(mesh.material, {transparent: true, opacity: 0.4});
+                    mesh.castShadow = false;
+                });
             }
             (module.jaws || []).forEach(({axis, travel, shape}) => {
                 const jaw = new Group();
@@ -423,13 +427,79 @@ class WorldScene {
                 });
             });
             this.scene.add(group);
-            this.items.set(id, {key, module, group, shown});
+            this.items.set(id, {key, module, group, shown, drawing: null});
+            if (model) this.drawModel(id, model, model.isPlain ? group.children[0].material.color : null);
         });
         left.forEach(id => this.remove(id));
+        const files = new Set(items.map(({model}) => model && model.file));
+        this.models.forEach((opened, file) => {
+            if (files.has(file)) return;
+            this.models.delete(file);
+            opened.then(({object}) => dispose(object), () => {});
+        });
         [...this.items.values()].flatMap(({group}) => group.children.filter(child => child.isLight))
             .forEach((light, i) => {
                 light.castShadow = i < MOST_SHADOWS;
             });
+    }
+
+    /**
+     * Draw an own model as its file has it, in the place of the simple bodies that stand for it until then.
+     * @param {string} id - the item
+     * @param {object} model - `Model` of @makerblocks/simulator
+     * @param {?Color} color - for a model without colours
+     */
+    drawModel (id, model, color) {
+        const {file, movers, scale, shift, size} = model;
+        const item = this.items.get(id);
+        const {group, module} = item;
+        if (!this.models.has(file)) this.models.set(file, openModelUrl(file));
+        this.models.get(file).then(({object, clips}) => {
+            if (this.items.get(id) !== item) return;
+            const by = Math.max(...module.size) / Math.max(...size);
+            const drawing = new Group();
+            const own = cloneModel(object);
+            const isClear = group.children.some(({material}) => material && material.transparent);
+            drawing.add(own);
+            drawing.scale.setScalar(scale * by);
+            drawing.position.fromArray(shift).multiplyScalar(by);
+            own.traverse(node => {
+                // lamps and cameras of the file are not ours
+                if (node.isLight) node.visible = false;
+                if (!node.isMesh) return;
+                const paints = [node.material].flat().map(material => {
+                    const paint = material.clone();
+                    if (color) paint.color.copy(color);
+                    if (isClear) Object.assign(paint, {transparent: true, opacity: 0.4});
+                    return paint;
+                });
+                node.material = Array.isArray(node.material) ? paints : paints[0];
+                node.castShadow = !isClear;
+                node.receiveShadow = true;
+                // what an animation moves is not where three.js thinks it is
+                node.frustumCulled = false;
+            });
+            group.children.filter(child => child.isMesh).forEach(mesh => {
+                mesh.removeFromParent();
+                dispose(mesh);
+            });
+            group.add(drawing);
+            item.drawing = drawing;
+            if (movers && clips.length) {
+                const [clip] = clips;
+                const seconds = movers[0].path.length / 7 / PATH_RATE;
+                const mixer = new AnimationMixer(own);
+                mixer.clipAction(clip).play();
+                item.animate = now => mixer.setTime((now / 1000 / seconds % 1) * clip.duration);
+            }
+            this.onLook();
+            // the simple bodies stay where the browser cannot open it
+        }, () => {});
+    }
+
+    /** Whether something moves by itself, as long as the time goes on. */
+    get isAnimated () {
+        return [...this.items.values()].some(({animate}) => animate);
     }
 
     /**
@@ -488,8 +558,9 @@ class WorldScene {
 
     build (group, module, device, color, shown) {
         const own = module.shape.length ? module.shape[0].color : null;
-        module.shape.forEach(body => {
-            group.add(meshOf(body, color && body.color === own ? color : body.color));
+        const bodies = module.shape.concat((module.movers || []).flatMap(({shape}) => shape));
+        bodies.forEach(body => {
+            group.add(meshOf(body, color && !module.isPainted && body.color === own ? color : body.color));
         });
         drawSpots(module, group).forEach(show => shown.push({device, show}));
         group.userData.device = device;
@@ -502,7 +573,11 @@ class WorldScene {
     }
 
     remove (id) {
-        const {group} = this.items.get(id);
+        const {drawing, group} = this.items.get(id);
+        if (drawing) {
+            drawing.removeFromParent();
+            paintsOf(drawing).forEach(paint => paint.dispose());
+        }
         this.scene.remove(group);
         dispose(group);
         this.items.delete(id);
@@ -516,8 +591,9 @@ class WorldScene {
      * @param {?object} [world] - how far the spindles got and what is in the goals, while things move by weight
      */
     show (poses, states, now, world = null) {
-        this.items.forEach(({group, shown}, id) => {
+        this.items.forEach(({animate, group, shown}, id) => {
             const pose = poses.get(id);
+            if (animate) animate(world ? now : 0);
             group.visible = Boolean(pose);
             if (pose) placeAt(group, pose);
             shown.forEach(({device, show}) => show(states[device] || {}, now, world ? world.turnings[device] : null));
@@ -724,6 +800,7 @@ class WorldScene {
     }
 
     dispose () {
+        this.setItems([]);
         this.controls.dispose();
         dispose(this.scene);
         this.renderer.dispose();

@@ -67,7 +67,7 @@ export class Senses {
   ) {
     this.#physics = physics
     this.#room = ((world.assembly.light ?? ROOM_LIGHT) / 100) * ROOM_LUX
-    const moduleOf = modulesWith(world.modules)
+    const moduleOf = modulesWith(world.modules, world.assembly.models)
     const uses = new Map(world.assembly.items.map((item) => [item.id, item.use]))
     for (const { id, module: use, is } of circuit.devices) {
       const inner = id.startsWith('board/') ? moduleOf(circuit.board)?.modules[id.slice(6)] : undefined

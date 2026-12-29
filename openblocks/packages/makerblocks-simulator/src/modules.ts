@@ -1,5 +1,6 @@
 import { parseYaml } from '@makerblocks/boards'
 import { BEHAVIOURS } from './devices'
+import { MATERIALS } from './materials'
 import type { Setting } from './types'
 import type { Vector } from './vectors'
 
@@ -11,6 +12,8 @@ export type Body = {
   at: Vector
   color: string
   axis?: Vector
+  /** Without an axis: how far it is turned around y, in degrees. */
+  yaw?: number
   /** Its own friction, whatever it touches: a tyre, the ball of a castor. */
   grip?: number
 } & (
@@ -20,11 +23,17 @@ export type Body = {
   /** its width below, its width above and its height */
   | { cone: Vector }
   | { sphere: number }
+  /** a pipe: its width outside, its width inside and its height */
+  | { tube: Vector }
   /** width, height and depth; the point is above the middle */
   | { pyramid: Vector }
   /** width, height and depth; it rises to the back */
   | { ramp: Vector }
+  /** what bulges around these points: x, y and z of one after the other */
+  | { hull: number[] }
 )
+
+const BODIES = ['box', 'cylinder', 'cone', 'sphere', 'tube', 'pyramid', 'ramp']
 
 export const SPOT_KINDS = [
   'surface',
@@ -71,6 +80,13 @@ export interface Jaw {
   travel: number
 }
 
+/** A part of a module that moves by itself, over and over: an own model with an animation. */
+export interface Mover {
+  shape: Body[]
+  /** Where it is, `PATH_RATE` times a second: x, y, z and a quaternion, one place after the other; it starts at none. */
+  path: number[]
+}
+
 /** What an inner module's pin is joined to: a GPIO, a supply, or the GPIO a board setting names. */
 export type Join = number | 'gnd' | '3v3' | { setting: string; default: number }
 
@@ -96,6 +112,13 @@ export interface Module {
   }
   modules: Record<string, InnerModule>
   jaws?: Jaw[]
+  movers?: Mover[]
+  /** Only an object of the world: what it is made of when the item does not say, one of `MATERIALS`. */
+  material?: string
+  /** Stands still when the item does not say. */
+  isFixed?: boolean
+  /** Its colours are those of its picture: an item's own does not change them. */
+  isPainted?: boolean
   /** Lies loose, never snaps to anything. */
   isLoose?: boolean
   /** Only marks a place: nothing touches it. */
@@ -120,7 +143,7 @@ export const HORN: readonly Body[] = [
  * @returns its colour
  */
 export const colorOf = (module: Module, body: Body, color?: string): string =>
-  color !== undefined && body.color === module.shape[0].color ? color : body.color
+  color !== undefined && !module.isPainted && body.color === module.shape[0].color ? color : body.color
 
 export const SIDES = ['above', 'front', 'left', 'right'] as const
 export type Side = (typeof SIDES)[number]
@@ -143,15 +166,27 @@ export function parseModule(id: string, text: string): Module {
   }
   const raw: unknown = parseYaml(text, `module ${id}`)
   if (!isRecord(raw)) return fail('is not a list of keys')
-  const known = new Set(['module', 'size', 'shape', 'spots', 'behaviour', 'modules', 'seen', 'settings', 'jaws'])
+  const known = new Set([
+    'module',
+    'size',
+    'shape',
+    'spots',
+    'behaviour',
+    'modules',
+    'seen',
+    'settings',
+    'jaws',
+    'material',
+    'fixed',
+  ])
   for (const key of Object.keys(raw)) if (!known.has(key)) fail(`unknown key "${key}"`)
   if (raw.module !== 1) fail('"module: 1" is missing')
   if (!isVector(raw.size)) fail('"size" must be three numbers')
   const shape = (raw.shape ?? []) as Body[]
   const spots = (raw.spots ?? {}) as Record<string, Spot>
   for (const body of [shape, ...Object.values(spots).map(({ arm }) => arm ?? [])].flat()) {
-    if (!isVector(body.at) || !['box', 'cylinder', 'cone', 'sphere'].some((kind) => kind in body))
-      fail('a body needs "at" and "box", "cylinder", "cone" or "sphere"')
+    if (!isVector(body.at) || !BODIES.some((kind) => kind in body))
+      fail(`a body needs "at" and one of ${BODIES.join(', ')}`)
   }
   if (raw.seen !== undefined && !SIDES.includes(raw.seen as Side)) fail(`cannot be seen from "${raw.seen as string}"`)
   for (const [name, spot] of Object.entries(spots)) {
@@ -180,7 +215,19 @@ export function parseModule(id: string, text: string): Module {
   }
   const settings = (raw.settings ?? {}) as Module['settings']
   const seen = raw.seen as Side | undefined
-  return { size: raw.size as Vector, shape, spots, behaviour, modules, seen, settings, ...(jaws ? { jaws } : {}) }
+  const module = {
+    size: raw.size as Vector,
+    shape,
+    spots,
+    behaviour,
+    modules,
+    seen,
+    settings,
+    ...(jaws ? { jaws } : {}),
+  }
+  if (raw.material === undefined) return module
+  if (typeof raw.material !== 'string' || !Object.hasOwn(MATERIALS, raw.material)) return fail('unknown "material"')
+  return { ...module, material: raw.material, isFixed: raw.fixed === true, isLoose: true }
 }
 
 const parseAll = (files: Record<string, string>): Record<string, Module> =>
@@ -200,6 +247,11 @@ export const MODULES: Readonly<Partial<Record<string, Module>>> = {
   ...parseAll(import.meta.glob<string>('../modules/*.yaml', { query: '?raw', import: 'default', eager: true })),
   ...pieces,
 }
+
+/** The ready-made objects of the world in their own size, by their id. */
+export const OBJECTS: Readonly<Partial<Record<string, Module>>> = parseAll(
+  import.meta.glob<string>('../modules/objects/*.yaml', { query: '?raw', import: 'default', eager: true }),
+)
 
 /** The constructor's building pieces: the ids of modules, in the order they are offered. */
 export const PIECES: readonly string[] = [

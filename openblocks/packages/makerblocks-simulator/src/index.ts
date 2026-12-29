@@ -1,5 +1,6 @@
 /** Runs a board's program in the browser (docs/design-simulation.md). The part that runs in a worker is `./worker`. */
 export {
+  addModel,
   addPiece,
   allowedRoll,
   bestJoin,
@@ -31,23 +32,29 @@ export {
   type ModuleOf,
   type Place,
 } from './assembly'
+export { cornersOf, inThrees, pictureOf, placeOf } from './bodies'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
 export { MATERIALS, type Material } from './materials'
 export {
   HORN,
   MODULES,
+  OBJECTS,
   parseModule,
   PIECES,
   type Body,
   type InnerModule,
   type Module,
+  type Mover,
   type Side,
   type Spot,
 } from './modules'
+export { hullOf, type Hull } from './hull'
+export { outlineOf, type Drawn, type Lump } from './outline'
 export { drawPicture, PICTURES, type Picture } from './pictures'
 export { SENSOR_SOURCES } from './sensors'
 export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
+export { MODEL_FILES, PATH_RATE, readThingUse, THING_LIMITS, thingModule, thingUse, type Model } from './things'
 export type { Turning } from './physics'
 export { SOUND_SOURCES } from './microphone'
 export { SOUND_RATE } from './sound'
@@ -68,4 +75,4 @@ export {
 
 /** The boards that can be simulated. */
 export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1', 'spotpear-s3-ai-dog']
-export { modulesWith, type World } from './world'
+export { forRun, modulesWith, type World } from './world'

@@ -517,6 +517,11 @@ const SimulationTab = props => {
         if (!isBuilding) onBack();
         setIsBuilding(!isBuilding);
     }, [isBuilding, onBack]);
+    const handleRun = useCallback(() => {
+        // the panel shows the start: what moves is seen without it
+        setIsBuilding(false);
+        onRun();
+    }, [onRun]);
     const handleUnavailable = useCallback(() => setHas3d(false), []);
     const handleToggleCard = useCallback(id => {
         setOpen(before => (before.includes(id) ? before.filter(other => other !== id) : before.concat(id)));
@@ -568,7 +573,7 @@ const SimulationTab = props => {
                         className={styles.runButton}
                         data-testid="simulation-run"
                         type="button"
-                        onClick={onRun}
+                        onClick={handleRun}
                     >
                         <FormattedMessage
                             defaultMessage="Run"

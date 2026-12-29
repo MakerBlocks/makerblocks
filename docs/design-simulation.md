@@ -311,6 +311,30 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
 - **Not compared with real things:** ranges, cones, strengths and speeds are from data sheets, sellers' pages or estimates. A bare
   photoresistor, thermistor or force sensor in a divider of the person's own has no behaviour yet; the modules with a comparator have.
 
+## Built: ready-made objects and own 3D models (2026-12-29)
+
+- **Ready-made objects** are module files (`modules/objects`), drawn for this project, so nobody else's licence applies: traffic cone, cup,
+  drinks can, bottle, book, crate, gate, bridge, stairs, table, tree and house. A cup and a crate are hollow: things fall into them.
+  An item's `use` has the longest side (`cup.64`), and the whole object grows with it. A module file with a `material` is such an object;
+  `fixed: true` makes it stay where it is.
+- **Own models:** "My own 3D model…" in the World list reads a `.glb`, a `.gltf` in one file, or an `.stl` of up to 6 MB and 200,000
+  triangles, with its colours and textures. A glTF file counts in metres, an `.stl` in millimetres with z up; a model whose longest
+  side is under 5 mm or over 500 mm comes in with 100 mm. Nothing is fetched and nothing leaves the browser: a model that needs other
+  files is refused, as are those compressed with Draco, Meshopt or KTX2.
+- **The file goes with the project**, in `models` of the assembly, as long as something in the world is made of it. Whoever gives a project
+  away gives the model away too.
+- **What a model is for the physics and the sensors** (`src/outline.ts`): up to 24 convex bodies, each with the average colour of its
+  surface. MuJoCo takes a mesh as its convex hull, in which a cup has no inside. So each connected piece is cut into cells at its own flat
+  sides, and the cells are joined again as long as that fills in hardly anything. Small dents and holes are lost. The weight is that
+  of the bodies in the chosen material.
+- **Animation:** the first one in the file plays over and over with the simulated time, pauses with it, and pushes what is in
+  its way. Its moving parts are bodies that nothing can stop (MuJoCo's `mocap`), up to 60 s at 20 places a second. An animated model
+  stays where it was put. The shape of a figure with a skeleton is that of its first moment; only its picture moves.
+- **Run leaves the building panel**, which shows everything at the start.
+- **Left out:** places in a model to snap things to, joints in a model, saving a construction as a module, and robot
+  descriptions (URDF, MJCF).
+- **Tried:** with a mug, an arch, a mill and simple shapes made for the tests, not with models from shops or exchanges.
+
 ## Built: boards with LVGL, the AI Dog (2026-12-29)
 
 A board whose firmware draws with LVGL runs with LVGL itself: `makerblocks.py`, `makerblocks_draw.py` and the board's screen driver are

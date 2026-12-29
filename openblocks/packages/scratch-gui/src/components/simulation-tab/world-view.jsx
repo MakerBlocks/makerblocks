@@ -7,8 +7,8 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    MATERIALS, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, posesOf, removeItem, roomOf,
-    standItem, takenJoints, turned
+    MATERIALS, addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, posesOf, readThingUse,
+    removeItem, roomOf, standItem, takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
 import {driveOf, isTurning} from '../../lib/simulation/drives';
@@ -89,7 +89,9 @@ const WorldView = props => {
             // while the time stands still nothing turns
             const goesOn = time !== drawnAt.current;
             drawnAt.current = time;
-            if (goesOn && Object.values(latest.current.states).some(state => isTurning(state, time))) draw();
+            const isMoving = Object.values(latest.current.states).some(state => isTurning(state, time)) ||
+                (latest.current.world && scene.current.isAnimated);
+            if (goesOn && isMoving) draw();
         });
     }, [posesNow]);
 
@@ -139,6 +141,7 @@ const WorldView = props => {
             const {id, use, material, brightness, picture} = item;
             const module = moduleOf(use);
             const color = item.color || (MATERIALS[material] || nothing).color;
+            const {model} = readThingUse(use) || nothing;
             return module ?
                 [{
                     id,
@@ -151,7 +154,8 @@ const WorldView = props => {
                     ownPicture: picture && picture.startsWith('own.') ? (shown.pictures || nothing)[picture.slice(4)] :
                         null,
                     isPiece: id.includes('+'),
-                    drivenBy: driverOf(item, module)
+                    drivenBy: driverOf(item, module),
+                    model: model ? shown.models[model] : null
                 }] : [];
         }));
         scene.current.setRoom(shown.light);
@@ -344,6 +348,12 @@ const WorldView = props => {
         setSelected(added.id);
         edit(added.assembly, added.id);
     }, [assembly, edit, moduleOf]);
+    const handleModel = useCallback(model => {
+        const {assembly: brought, use} = addModel(assembly, model);
+        const added = addPiece(brought, use, freePlace(assembly, moduleOf, thingModule(use, brought.models)));
+        setSelected(added.id);
+        onChange(added.assembly);
+    }, [assembly, moduleOf, onChange]);
     const handleDragPiece = useCallback((use, event) => {
         if (!isReady) return;
         const point = pointOf(event);
@@ -393,6 +403,7 @@ const WorldView = props => {
                     onDragPiece={handleDragPiece}
                     onDropPiece={handleDropPiece}
                     onEdit={edit}
+                    onModel={handleModel}
                     onRedo={onRedo}
                     onSelect={setSelected}
                     onUndo={onUndo}

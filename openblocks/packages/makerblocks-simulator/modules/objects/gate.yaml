@@ -1,0 +1,11 @@
+# A gate that a robot drives through.
+module: 1
+material: wood
+fixed: true
+size: [240, 170, 30]
+shape:
+  - { box: [14, 150, 14], at: [-108, 75, 0], color: '#e0443a' }
+  - { box: [14, 150, 14], at: [108, 75, 0], color: '#e0443a' }
+  - { box: [240, 20, 14], at: [0, 160, 0], color: '#e0443a' }
+  - { box: [24, 6, 30], at: [-108, 3, 0], color: '#5b6b80' }
+  - { box: [24, 6, 30], at: [108, 3, 0], color: '#5b6b80' }

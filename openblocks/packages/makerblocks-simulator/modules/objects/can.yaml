@@ -1,0 +1,8 @@
+# A drinks can, half full.
+module: 1
+material: plastic
+size: [40, 72, 40]
+shape:
+  - { cylinder: [40, 64], at: [0, 36, 0], color: '#e0443a' }
+  - { cylinder: [35, 4], at: [0, 2, 0], color: '#aeb7c2' }
+  - { cylinder: [35, 4], at: [0, 70, 0], color: '#aeb7c2' }

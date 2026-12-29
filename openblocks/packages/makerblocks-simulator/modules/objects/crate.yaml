@@ -1,0 +1,18 @@
+# An open wooden crate, to drop things into.
+module: 1
+material: wood
+size: [100, 40, 70]
+shape:
+  - { box: [100, 4, 70], at: [0, 2, 0], color: '#d9a066' }
+  - { box: [100, 14, 4], at: [0, 13, -33], color: '#d9a066' }
+  - { box: [100, 14, 4], at: [0, 33, -33], color: '#d9a066' }
+  - { box: [100, 14, 4], at: [0, 13, 33], color: '#d9a066' }
+  - { box: [100, 14, 4], at: [0, 33, 33], color: '#d9a066' }
+  - { box: [4, 14, 62], at: [-48, 13, 0], color: '#d9a066' }
+  - { box: [4, 14, 62], at: [-48, 33, 0], color: '#d9a066' }
+  - { box: [4, 14, 62], at: [48, 13, 0], color: '#d9a066' }
+  - { box: [4, 14, 62], at: [48, 33, 0], color: '#d9a066' }
+  - { box: [6, 36, 6], at: [-43, 22, -28], color: '#a9743d' }
+  - { box: [6, 36, 6], at: [43, 22, -28], color: '#a9743d' }
+  - { box: [6, 36, 6], at: [-43, 22, 28], color: '#a9743d' }
+  - { box: [6, 36, 6], at: [43, 22, 28], color: '#a9743d' }

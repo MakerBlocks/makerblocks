@@ -18,7 +18,7 @@ import {
     loadBundledIndex
 } from '@makerblocks/boards';
 import {
-    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, modulesWith, scattered
+    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, forRun, modulesWith, scattered
 } from '@makerblocks/simulator';
 
 import pieceName from '../components/simulation-tab/piece-names';
@@ -83,6 +83,7 @@ const SimulationTab = props => {
             addressOf: part => (catalogue[part.part] ? i2cAddress(catalogue[part.part], part.config) : null)
         }, settings);
     }, [manifest, vm, wiring]);
+    const {models} = assembly;
     const things = useMemo(() => {
         if (!wiring) return {boxes: {}, wired: NONE, moduleOf: null, nameOf: null};
         const {catalogue} = wiring;
@@ -95,10 +96,10 @@ const SimulationTab = props => {
         return {
             boxes,
             wired: parts.map(({id, part}) => ({id, use: part})),
-            moduleOf: modulesWith(boxes),
-            nameOf: (id, use) => names[id] || pieceName(intl, use, id.slice(id.indexOf('+') + 1))
+            moduleOf: modulesWith(boxes, models),
+            nameOf: (id, use) => names[id] || pieceName(intl, use, id.slice(id.indexOf('+') + 1), models)
         };
-    }, [intl, manifest, wiring]);
+    }, [intl, manifest, models, wiring]);
     const world = useMemo(() => ({
         assembly: things.moduleOf ? fitAssembly(assembly, things.wired, things.moduleOf) : assembly,
         canRedo,
@@ -130,7 +131,7 @@ const SimulationTab = props => {
             circuit,
             program: code,
             files: Object.assign({}, drivers.files, files),
-            world: {assembly: scattered(world.assembly), modules: things.boxes, pictures: pictures || {}}
+            world: {assembly: forRun(scattered(world.assembly)), modules: things.boxes, pictures: pictures || {}}
         });
         const loading = [projectSoundFiles(vm, deviceId, code), decodePictures(world.assembly)];
         const asked = ++runAsked.current;
@@ -180,7 +181,11 @@ const SimulationTab = props => {
 };
 
 SimulationTab.propTypes = {
-    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), version: PropTypes.number}).isRequired,
+    assembly: PropTypes.shape({
+        items: PropTypes.arrayOf(PropTypes.object),
+        models: PropTypes.objectOf(PropTypes.object),
+        version: PropTypes.number
+    }).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
     code: PropTypes.string.isRequired,

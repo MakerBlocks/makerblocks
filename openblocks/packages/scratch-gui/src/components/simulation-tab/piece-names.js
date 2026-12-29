@@ -2,7 +2,7 @@
  * OpenBlock / MakerBlocks: the names of the constructor's building pieces.
  */
 import {defineMessages} from 'react-intl';
-import {readShapeUse} from '@makerblocks/simulator';
+import {readShapeUse, readThingUse} from '@makerblocks/simulator';
 
 const messages = defineMessages({
     'beam': {
@@ -140,18 +140,86 @@ const shapes = defineMessages({
     }
 });
 
+const things = defineMessages({
+    'traffic-cone': {
+        id: 'gui.simulation.thing.trafficCone',
+        defaultMessage: 'Traffic cone',
+        description: 'An object of the 3D world'
+    },
+    'cup': {
+        id: 'gui.simulation.thing.cup',
+        defaultMessage: 'Cup',
+        description: 'An object of the 3D world: things can fall into it'
+    },
+    'can': {
+        id: 'gui.simulation.thing.can',
+        defaultMessage: 'Drinks can',
+        description: 'An object of the 3D world'
+    },
+    'bottle': {
+        id: 'gui.simulation.thing.bottle',
+        defaultMessage: 'Bottle',
+        description: 'An object of the 3D world'
+    },
+    'book': {
+        id: 'gui.simulation.thing.book',
+        defaultMessage: 'Book',
+        description: 'An object of the 3D world'
+    },
+    'crate': {
+        id: 'gui.simulation.thing.crate',
+        defaultMessage: 'Crate',
+        description: 'An object of the 3D world: an open wooden box'
+    },
+    'gate': {
+        id: 'gui.simulation.thing.gate',
+        defaultMessage: 'Gate',
+        description: 'An object of the 3D world: two posts with a bar over them; a robot drives through'
+    },
+    'bridge': {
+        id: 'gui.simulation.thing.bridge',
+        defaultMessage: 'Bridge',
+        description: 'An object of the 3D world: a robot drives over it'
+    },
+    'stairs': {
+        id: 'gui.simulation.thing.stairs',
+        defaultMessage: 'Stairs',
+        description: 'An object of the 3D world: four steps'
+    },
+    'tree': {
+        id: 'gui.simulation.thing.tree',
+        defaultMessage: 'Tree',
+        description: 'An object of the 3D world: a small fir'
+    },
+    'house': {
+        id: 'gui.simulation.thing.house',
+        defaultMessage: 'House',
+        description: 'An object of the 3D world'
+    },
+    'table': {
+        id: 'gui.simulation.thing.table',
+        defaultMessage: 'Table',
+        description: 'An object of the 3D world: a piece of furniture; a small robot drives under it'
+    }
+});
+
 /**
  * The name of a building piece or of an object of the world.
  * @param {object} intl - react-intl's
  * @param {string} use - its module, such as `beam-5` or `block.30x30x30`
  * @param {?string} [number] - which one of several
+ * @param {object} [models] - the person's own 3D models, by their key
  * @returns {string} the name
  */
-const pieceName = (intl, use, number = null) => {
+const pieceName = (intl, use, number = null, models = {}) => {
     const shape = readShapeUse(use);
+    const thing = readThingUse(use);
     const [kind, size = ''] = use.split('-');
-    const name = shape ? intl.formatMessage(shapes[shape.kind]) :
-        intl.formatMessage(messages[use] || messages[kind], {size: size.replace('x', ' × ')});
+    let name;
+    if (shape) name = intl.formatMessage(shapes[shape.kind]);
+    else if (thing && thing.model) name = models[thing.model] ? models[thing.model].name : '';
+    else if (thing) name = intl.formatMessage(things[thing.kind]);
+    else name = intl.formatMessage(messages[use] || messages[kind], {size: size.replace('x', ' × ')});
     return number === null ? name : `${name} (${number})`;
 };
 

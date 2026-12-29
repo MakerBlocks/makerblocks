@@ -1,8 +1,10 @@
 import type { DoubleBuffer, IntBuffer, MainModule, MjData, MjModel } from '@mujoco/mujoco'
 import { jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf } from './assembly'
+import { cornersOf, placeOf, plainOf } from './bodies'
 import { MATERIALS, PADS_GRIP, PART, PIECE, TABLE_GRIP, type Material } from './materials'
 import { colorOf, HORN, MODULES, type Body, type Module, type Spot } from './modules'
-import { readShapeUse, SHAPES } from './shapes'
+import { readShapeUse } from './shapes'
+import { PATH_RATE } from './things'
 import type { DeviceState } from './types'
 import {
   add,
@@ -11,7 +13,6 @@ import {
   NO_TURN,
   scale,
   seenFrom,
-  standing,
   turned,
   undo,
   unit,
@@ -75,26 +76,21 @@ const NOTHING: Module = { size: [0, 0, 0], shape: [], spots: {}, modules: {}, se
 const clamp = (n: number, most: number): number => Math.min(most, Math.max(-most, n))
 
 /**
- * The corners of a body that is no box, cylinder or ball, around its middle.
- * @param body - a pyramid, a ramp or a cone
- * @returns the points it is stretched over
+ * Where something is on a way that starts again at its end.
+ * @param path - `PATH_RATE` places a second: see `Mover`
+ * @param time - milliseconds
+ * @returns the place
  */
-function cornersOf(body: Body): Vector[] {
-  if ('pyramid' in body) {
-    const [w, h, d] = body.pyramid.map((n) => n / 2)
-    return [[-w, -h, -d], [w, -h, -d], [w, -h, d], [-w, -h, d], [0, h, 0]] // prettier-ignore
-  }
-  if ('ramp' in body) {
-    const [w, h, d] = body.ramp.map((n) => n / 2)
-    return [[-w, -h, -d], [w, -h, -d], [w, -h, d], [-w, -h, d], [-w, h, -d], [w, h, -d]] // prettier-ignore
-  }
-  if ('cone' in body) {
-    const [below, above, height] = body.cone
-    return Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).flatMap((a): Vector[] =>
-      [below, above].map((width, i) => [(Math.cos(a) * width) / 2, (i - 0.5) * height, (Math.sin(a) * width) / 2]),
-    )
-  }
-  return []
+function alongPath(path: readonly number[], time: number): Pose {
+  const count = path.length / 7
+  const at = ((time / 1000) * PATH_RATE) % count
+  const [from, to] = [Math.floor(at), (Math.floor(at) + 1) % count].map((n) => path.slice(n * 7, n * 7 + 7))
+  const share = at - Math.floor(at)
+  // a quaternion and its opposite are the same turn
+  const sign = from[3] * to[3] + from[4] * to[4] + from[5] * to[5] + from[6] * to[6] < 0 ? -1 : 1
+  const now = from.map((n, i) => n + ((i < 3 ? to[i] : to[i] * sign) - n) * share)
+  const length = Math.hypot(...now.slice(3)) || 1
+  return { at: now.slice(0, 3) as Vector, turn: now.slice(3).map((n) => n / length) as Turn }
 }
 
 /** A place on something a ray met. */
@@ -149,6 +145,9 @@ class Writer {
   readonly hinges: Hinge[] = []
   /** What each shape is: `g<n>` -> it. */
   readonly surfaces: Surface[] = []
+  /** What moves by itself: its body, where its item stands, and its way. */
+  readonly movers: { name: string; pose: Pose; path: number[] }[] = []
+  readonly #alone: string[] = []
   readonly #assets: string[] = []
   readonly #tied: string[] = []
   readonly #apart: string[] = []
@@ -157,7 +156,7 @@ class Writer {
   readonly #poses: Map<string, Pose>
 
   constructor(world: World) {
-    this.#moduleOf = modulesWith(world.modules)
+    this.#moduleOf = modulesWith(world.modules, world.assembly.models)
     this.#items = world.assembly.items.filter(({ use }) => this.#moduleOf(use) && !this.#moduleOf(use)?.isZone)
     this.#poses = posesOf(world.assembly, this.#moduleOf)
   }
@@ -185,7 +184,7 @@ class Writer {
 <asset>${this.#assets.join('')}</asset>
 <worldbody>
 <geom name="table" type="plane" size="0 0 10" quat="${quat(Y_TO_Z)}" friction="${TABLE_GRIP} 0.02 0.001"/>
-${bodies.join('\n')}
+${[...bodies, ...this.#alone].join('\n')}
 </worldbody>
 <contact>${[...this.#apart, ...apart].join('')}</contact>
 <equality>${this.#tied.join('')}</equality>
@@ -195,9 +194,10 @@ ${bodies.join('\n')}
 
   // Whether something that is rigidly joined to an item, the item too, is fixed to the table.
   #isFixed(root: AssemblyItem): boolean {
-    const fixed = (item: AssemblyItem) =>
-      item.fixed ?? (readShapeUse(item.use) ? SHAPES[readShapeUse(item.use)?.kind ?? ''].isFixed : false)
-    if (fixed(root)) return true
+    const module = this.#moduleOf(root.use)
+    // an animation goes its own way, whatever is in it
+    if (root.fixed ?? module?.isFixed ?? false) return true
+    if (module?.movers) return true
     return this.#on(root).some(
       ({ item, spot, isDrive }) => (!TURNING.has(spot.kind) || isDrive) && this.#isFixed(item),
     )
@@ -234,8 +234,14 @@ ${bodies.join('\n')}
       inside.push(this.#item(other, at, spot.kind === 'swivel' ? this.#swivel(other, spot, at) : ''))
       if (isDrive) inside.push(...this.#jaws(other, at, item.id, module))
     }
-    const { material, thing } = this.#materialOf(item)
-    const paint = { item: item.id, color: item.color ?? (thing ? material.color : undefined), material }
+    const { material, thing } = this.#materialOf(item, module)
+    // the colour it is drawn in: that of the material only where someone chose one
+    const paint = {
+      item: item.id,
+      color: item.color ?? (item.material ? MATERIALS[item.material].color : undefined),
+      material,
+    }
+    this.#movers(item, module, pose, paint)
     const shape = this.#module(module, item.id, { at: [0, 0, 0], turn: NO_TURN }, paint, name, on, thing)
     return `<body name="${name}" ${place(pose)}>${joint}${shape}${inside.join('')}</body>`
   }
@@ -250,9 +256,18 @@ ${bodies.join('\n')}
     return `<joint type="hinge" pos="${list(place)}" axis="${way.join(' ')}" ${limits} armature="1" damping="500" frictionloss="${HINGE_FRICTION}"/>`
   }
 
-  #materialOf(item: AssemblyItem): { material: Material; thing: boolean } {
-    const shape = readShapeUse(item.use)
-    if (shape) return { material: MATERIALS[item.material ?? SHAPES[shape.kind].material], thing: true }
+  // What moves by itself stands in the world, not on the item: the item says where, and stays.
+  #movers(item: AssemblyItem, module: Module, pose: Pose, paint: Paint): void {
+    for (const [n, { shape, path }] of (module.movers ?? []).entries()) {
+      const name = `mover:${item.id}:${n}`
+      this.movers.push({ name, pose, path })
+      const bodies = shape.map((body) => this.#geom(body, { at: [0, 0, 0], turn: NO_TURN }, paint, false))
+      this.#alone.push(`<body name="${name}" mocap="true" ${place(pose)}>${bodies.join('')}</body>`)
+    }
+  }
+
+  #materialOf(item: AssemblyItem, module: Module): { material: Material; thing: boolean } {
+    if (module.material) return { material: MATERIALS[item.material ?? module.material], thing: true }
     return { material: item.id.includes('+') ? PIECE : PART, thing: false }
   }
 
@@ -345,12 +360,18 @@ ${bodies.join('\n')}
     })
   }
 
-  #geom(body: Body, pose: Pose, { item, color, material }: Paint, isRolling: boolean): string {
+  #geom(body: Body, pose: Pose, paint: Paint, isRolling: boolean): string {
+    return plainOf(body)
+      .map((plain) => this.#shape(plain, pose, paint, isRolling))
+      .join('')
+  }
+
+  #shape(body: Body, pose: Pose, { item, color, material }: Paint, isRolling: boolean): string {
     const { density, bounce } = material
     const grip = body.grip ?? material.grip
     const isDeciding = body.grip !== undefined || material.isDeciding
     const name = `g${this.surfaces.push({ item, color: color ?? body.color, material }) - 1}`
-    const at = within(pose, { at: body.at, turn: body.axis ? standing(body.axis) : NO_TURN })
+    const at = within(pose, placeOf(body))
     const isRound = isRolling && ('sphere' in body || 'cylinder' in body)
     const feel =
       `name="${name}" density="${density}" friction="${grip} 0.05 ${isRound ? 0.01 : 0.001}"` +
@@ -405,6 +426,8 @@ export class Physics {
   /** Of each of MuJoCo's shapes: what it is. */
   readonly #surfaces: Surface[]
   readonly #magnets: { geoms: number[]; others: { geoms: number[]; size: number }[]; size: number }[]
+  /** What moves by itself, by its number among such bodies. */
+  readonly #animated: { index: number; pose: Pose; path: number[] }[]
   readonly #pens: { id: string; body: number; tip: Vector; last: Vector | null }[]
   /** What the pens drew since the last look. */
   #drawn: Record<string, (Vector | null)[]> = {}
@@ -442,7 +465,7 @@ export class Physics {
       const body = engine.mj_name2id(model, engine.mjtObj.mjOBJ_BODY.value, `item:${id}`)
       return body < 0 ? [] : [{ id, body }]
     })
-    const moduleOf = modulesWith(world.modules)
+    const moduleOf = modulesWith(world.modules, world.assembly.models)
     const poses = posesOf(world.assembly, moduleOf)
     this.#goals = world.assembly.items.flatMap(({ id, use }) => {
       const [module, pose] = [moduleOf(use), poses.get(id)]
@@ -451,6 +474,10 @@ export class Physics {
     this.#surfaces = Array.from({ length: model.ngeom }, (_, geom) => {
       const name = engine.mj_id2name(model, engine.mjtObj.mjOBJ_GEOM.value, geom)
       return writer.surfaces[Number(name.slice(1))] ?? { item: null, color: TABLE_COLOR, material: WHITE_TABLE }
+    })
+    this.#animated = writer.movers.map(({ name, pose, path }) => {
+      const body = engine.mj_name2id(model, engine.mjtObj.mjOBJ_BODY.value, name)
+      return { index: (model.body_mocapid as Int32Array)[body], pose, path }
     })
     this.#magnets = this.#findMagnets()
     this.#pens = world.assembly.items.flatMap(({ id, use }) => {
@@ -541,7 +568,7 @@ export class Physics {
    * @returns true until the next change
    */
   get isAtRest(): boolean {
-    return this.#still >= STILL_STEPS
+    return this.#still >= STILL_STEPS && this.#animated.length === 0
   }
 
   /** Something was changed from outside: look again. */
@@ -591,6 +618,7 @@ export class Physics {
       drive.vain = isStuck ? drive.vain + 1 : 0
     }
     this.#pull()
+    this.#animate()
     this.#engine.mj_step(this.#model, this.#data)
     this.#write()
     const speeds = this.#data.qvel as Float64Array
@@ -642,6 +670,20 @@ export class Physics {
           forces[b * 2 + i] -= n * force
         })
       }
+    }
+  }
+
+  // Animations go on with the simulated time, over and over.
+  #animate(): void {
+    if (this.#animated.length === 0) return
+    const { mocap_pos: places, mocap_quat: turns } = this.#data as {
+      mocap_pos: Float64Array
+      mocap_quat: Float64Array
+    }
+    for (const { index, pose, path } of this.#animated) {
+      const { at, turn } = within(pose, alongPath(path, this.time))
+      places.set(scale(at, 0.1), index * 3)
+      turns.set([turn[3], turn[0], turn[1], turn[2]], index * 4)
     }
   }
 

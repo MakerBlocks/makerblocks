@@ -1,0 +1,10 @@
+# A fir.
+module: 1
+material: wood
+fixed: true
+size: [100, 170, 100]
+shape:
+  - { cone: [100, 40, 50], at: [0, 55, 0], color: '#2f8f4e' }
+  - { cone: [80, 28, 50], at: [0, 90, 0], color: '#2f8f4e' }
+  - { cone: [58, 2, 60], at: [0, 140, 0], color: '#2f8f4e' }
+  - { cylinder: [18, 32], at: [0, 16, 0], color: '#8a5a2b' }

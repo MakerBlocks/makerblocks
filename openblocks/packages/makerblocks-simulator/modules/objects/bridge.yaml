@@ -1,0 +1,12 @@
+# A bridge with a way up at both ends, from the front to the back.
+module: 1
+material: wood
+fixed: true
+seen: right
+size: [200, 40, 560]
+shape:
+  - { box: [200, 6, 200], at: [0, 27, 0], color: '#c98b4e' }
+  - { ramp: [200, 30, 180], at: [0, 15, 190], color: '#c98b4e' }
+  - { ramp: [200, 30, 180], at: [0, 15, -190], yaw: 180, color: '#c98b4e' }
+  - { box: [6, 10, 200], at: [-97, 35, 0], color: '#8a5a2b' }
+  - { box: [6, 10, 200], at: [97, 35, 0], color: '#8a5a2b' }

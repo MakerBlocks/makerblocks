@@ -1,0 +1,11 @@
+# Four steps up to the back, to test a sensor or to fall down.
+module: 1
+material: wood
+fixed: true
+seen: right
+size: [160, 48, 160]
+shape:
+  - { box: [160, 12, 160], at: [0, 6, 0], color: '#9aa9bd' }
+  - { box: [160, 12, 120], at: [0, 18, -20], color: '#9aa9bd' }
+  - { box: [160, 12, 80], at: [0, 30, -40], color: '#9aa9bd' }
+  - { box: [160, 12, 40], at: [0, 42, -60], color: '#9aa9bd' }

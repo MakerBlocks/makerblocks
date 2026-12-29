@@ -54,10 +54,11 @@ describe('objects of the world', () => {
   })
 
   test('its weight comes from its size and material', () => {
-    expect(weightOf('block.100x100x100')).toBeCloseTo(600)
-    expect(weightOf('block.100x100x100', 'steel')).toBeCloseTo(7800)
-    expect(weightOf('sphere.20x20x20', 'rubber')).toBeCloseTo(4.6, 1)
-    expect(weightOf('goal.80x40x80')).toBe(0)
+    expect(weightOf(moduleOf('block.100x100x100'))).toBeCloseTo(600)
+    expect(weightOf(moduleOf('block.100x100x100'), 'steel')).toBeCloseTo(7800)
+    expect(weightOf(moduleOf('sphere.20x20x20'), 'rubber')).toBeCloseTo(4.6, 1)
+    expect(weightOf(moduleOf('goal.80x40x80'))).toBe(0)
+    expect(weightOf(moduleOf('cup.64'))).toBeCloseTo(28.8 + 5.7, 0)
   })
 
   test('it keeps its id when it changes, and stays with the project', () => {

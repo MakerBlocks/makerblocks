@@ -1,6 +1,7 @@
 import { MATERIALS } from './materials'
 import { PIECES, type Module, type Spot } from './modules'
 import { readShapeUse } from './shapes'
+import { MODEL_FILES, PATH_RATE, readThingUse, thingUse, type Model } from './things'
 import {
   add,
   after,
@@ -56,6 +57,8 @@ export interface Assembly {
   light?: number
   /** The person's own pictures for mats: key -> a data URL. */
   pictures?: Record<string, string>
+  /** The person's own 3D models, by the key their items name: `model-<key>.<size>`. */
+  models?: Record<string, Model>
 }
 
 export const ROOM_LIGHT = 50
@@ -312,12 +315,29 @@ export function takenJoints(assembly: Assembly): Set<string> {
   )
 }
 
-// Pictures that no mat shows any more leave with the change.
+// Pictures that no mat shows any more leave with the change, and models that are nowhere.
 function withItems(assembly: Assembly, items: AssemblyItem[]): Assembly {
-  const { pictures, ...rest } = assembly
-  if (!pictures) return { ...rest, items }
-  const used = Object.entries(pictures).filter(([key]) => items.some(({ picture }) => picture === `own.${key}`))
-  return { ...rest, items, ...(used.length > 0 ? { pictures: Object.fromEntries(used) } : {}) }
+  const { pictures, models, ...rest } = assembly
+  const shown = new Set(items.map(({ picture }) => picture))
+  const used = new Set(items.map(({ use }) => readThingUse(use)?.model))
+  return {
+    ...rest,
+    items,
+    ...only('pictures', pictures, (key) => shown.has(`own.${key}`)),
+    ...only('models', models, (key) => used.has(key)),
+  }
+}
+function only<Name extends string, Value>(
+  name: Name,
+  all: Record<string, Value> | undefined,
+  isUsed: (key: string) => boolean,
+): Partial<Record<Name, Record<string, Value>>> {
+  const keys = Object.keys(all ?? {})
+  const left = keys.filter(isUsed)
+  if (!all || left.length === 0) return {}
+  // the same ones where all stay: whoever looks at them sees that nothing changed
+  const kept = left.length === keys.length ? all : Object.fromEntries(left.map((key) => [key, all[key]]))
+  return { [name]: kept } as Record<Name, Record<string, Value>>
 }
 
 /**
@@ -375,6 +395,21 @@ export function addPiece(assembly: Assembly, use: string, place: Place): { assem
   while (ids.has(`${kind}+${n}`)) n++
   const id = `${kind}+${n}`
   return { assembly: withItems(assembly, [...assembly.items, { id, use, place }]), id }
+}
+
+/**
+ * Take an own 3D model into an assembly. It stays as long as something is made of it.
+ * @param assembly - what is joined to what
+ * @param model - what was read from the person's file
+ * @returns the assembly with it, and the `use` of an item that is the model in its own size
+ */
+export function addModel(assembly: Assembly, model: Model): { assembly: Assembly; use: string } {
+  const { models = {} } = assembly
+  let key = Object.keys(models).find((one) => models[one].file === model.file)
+  if (key !== undefined) return { assembly, use: thingUse(`model-${key}`, undefined, models) }
+  for (let n = 1; key === undefined; n++) if (!(`own${n}` in models)) key = `own${n}`
+  const all = { ...models, [key]: model }
+  return { assembly: { ...assembly, models: all }, use: thingUse(`model-${key}`, undefined, all) }
 }
 
 /**
@@ -482,7 +517,10 @@ export function fitAssembly(assembly: Assembly, wired: { id: string; use: string
   const uses = new Map(wired.map(({ id, use }) => [id, use]))
   const poses = posesOf(assembly, moduleOf)
   const isPiece = ({ id, use }: AssemblyItem) =>
-    id.includes('+') && (PIECES.includes(use) || readShapeUse(use) !== null)
+    id.includes('+') &&
+    (PIECES.includes(use) ||
+      readShapeUse(use) !== null ||
+      (readThingUse(use) !== null && moduleOf(use) !== undefined))
   let fitted = assembly
   if (assembly.items.some(({ id, use }) => uses.has(id) && uses.get(id) !== use)) {
     fitted = withItems(
@@ -501,15 +539,73 @@ export function fitAssembly(assembly: Assembly, wired: { id: string; use: string
 
 /** More than this is no construction of a person but a broken or hostile file. */
 const MOST_ITEMS = 1000
-const isNumbers = (value: unknown, count: number): boolean =>
+const isNumbers = (value: unknown, count: number): value is number[] =>
   Array.isArray(value) &&
   value.length === count &&
   value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e5)
+const isVector = (value: unknown): value is Vector => isNumbers(value, 3)
 const isWithin = (value: unknown, most: number): value is number =>
   typeof value === 'number' && value >= 0 && value <= most
 /** A picture is made small before it goes in: more than this is not ours. */
 const MOST_PICTURE = 1e6
 const isName = (value: unknown): value is string => typeof value === 'string' && /^[\w.+-]{1,80}$/.test(value)
+
+/** The file of a model, as text: about 6 MB of it. */
+const MOST_FILE = 8.5e6
+const MOST_MODELS = 20
+const MOST_LUMPS = 64
+const MOST_CORNERS = 200
+const MOST_MOVERS = 32
+const MOST_SECONDS = 60
+
+const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+const isManyNumbers = (value: unknown, by: number, most: number): value is number[] =>
+  Array.isArray(value) &&
+  value.length % by === 0 &&
+  value.length > 0 &&
+  value.length <= most * by &&
+  isNumbers(value, value.length)
+
+// The lumps of a model's file part, null when they are none.
+function readLumps(raw: unknown): Model['lumps'] | null {
+  if (!Array.isArray(raw) || raw.length > MOST_LUMPS) return null
+  const lumps = (raw as (Partial<Model['lumps'][number]> | null)[]).map((lump) => {
+    const { points, color } = lump ?? {}
+    return isManyNumbers(points, 3, MOST_CORNERS) && points.length >= 12 && isColor(color) ? { points, color } : null
+  })
+  return lumps.includes(null) ? null : (lumps as Model['lumps'])
+}
+
+// A model of a project's file, null when it is none.
+function readModel(raw: unknown): Model | null {
+  const { name, file, size, scale: by, shift, lumps: list, movers: moving, isPlain } = (raw ?? {}) as Partial<Model>
+  const lumps = readLumps(list)
+  const kinds = Object.keys(MODEL_FILES).map((kind) => kind.replace(/[+/]/g, '\\$&'))
+  const isFile =
+    typeof file === 'string' &&
+    file.length <= MOST_FILE &&
+    new RegExp(`^data:(${kinds.join('|')});base64,[\\w+/=]+$`).test(file)
+  if (typeof name !== 'string' || !isFile || !lumps || !isVector(size) || !isVector(shift)) return null
+  if (typeof by !== 'number' || !(by > 0 && by < 1e9) || !size.every((n) => n >= 0) || Math.max(...size) <= 0)
+    return null
+  const movers = (Array.isArray(moving) ? moving.slice(0, MOST_MOVERS) : []).map(
+    (mover: Partial<NonNullable<Model['movers']>[number]> | null) => {
+      const own = readLumps(mover?.lumps)
+      return own && isManyNumbers(mover?.path, 7, MOST_SECONDS * PATH_RATE) ? { lumps: own, path: mover.path } : null
+    },
+  )
+  if (movers.includes(null) || lumps.length + movers.length === 0) return null
+  return {
+    name: name.slice(0, 80),
+    file,
+    size,
+    scale: by,
+    shift,
+    lumps,
+    ...(movers.length > 0 ? { movers: movers as NonNullable<Model['movers']> } : {}),
+    ...(isPlain === true ? { isPlain } : {}),
+  }
+}
 
 /**
  * Read the assembly of a project.
@@ -517,7 +613,7 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
  * @returns the assembly, or null when it is not one
  */
 export function readAssembly(raw: unknown): Assembly | null {
-  const { version, items: list, light, pictures: shown } = (raw ?? {}) as Partial<Assembly>
+  const { version, items: list, light, pictures: shown, models: brought } = (raw ?? {}) as Partial<Assembly>
   if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
@@ -526,7 +622,7 @@ export function readAssembly(raw: unknown): Assembly | null {
     const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
     const own = {
-      ...(typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? { color } : {}),
+      ...(isColor(color) ? { color } : {}),
       ...(typeof material === 'string' && Object.hasOwn(MATERIALS, material) ? { material } : {}),
       ...(typeof fixed === 'boolean' ? { fixed } : {}),
       ...(isWithin(brightness, 100) ? { brightness } : {}),
@@ -559,10 +655,17 @@ export function readAssembly(raw: unknown): Assembly | null {
     )
   }
   const pictures = Object.entries((shown ?? {}) as Record<string, unknown>).filter(isPicture)
+  const models = Object.entries((brought ?? {}) as Record<string, unknown>)
+    .slice(0, MOST_MODELS)
+    .flatMap(([key, value]) => {
+      const model = /^\w{1,30}$/.test(key) ? readModel(value) : null
+      return model ? [[key, model] as const] : []
+    })
   return {
     version: 1,
     items,
     ...(isWithin(light, 100) ? { light } : {}),
     ...(pictures.length > 0 ? { pictures: Object.fromEntries(pictures) } : {}),
+    ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
   }
 }

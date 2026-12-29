@@ -6,14 +6,15 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    LAMP_LIGHT, MATERIALS, MAT_PICTURE, MODULES, MOST_SCATTER, PICTURES, PIECES, ROOM_LIGHT, SHAPES, after, allowedRoll,
-    around, changeItem, freePlace, jointsOf, measuresOf, moveItem, posesOf, readShapeUse, removeItem, shapeUse,
-    showPicture, takenJoints, weightOf
+    LAMP_LIGHT, MATERIALS, MAT_PICTURE, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT,
+    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, jointsOf, measuresOf, moveItem, posesOf,
+    readShapeUse, readThingUse, removeItem, shapeUse, showPicture, takenJoints, thingModule, thingUse, weightOf
 } from '@makerblocks/simulator';
 
 import {readPicture} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
 import pieceName from './piece-names';
+import ThingIcon from './thing-icon.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -67,10 +68,48 @@ const messages = defineMessages({
         defaultMessage: 'This picture cannot be read.',
         description: 'Shown when the file chosen for a mat of the 3D world is no picture'
     },
+    ownModel: {
+        id: 'gui.simulation.ownModel',
+        defaultMessage: 'My own 3D model…',
+        description: 'Button that opens a 3D model (.glb or .stl) from the computer and puts it into the 3D world'
+    },
+    readingModel: {
+        id: 'gui.simulation.readingModel',
+        defaultMessage: 'Reading the model…',
+        description: 'Shown on the button for an own 3D model while its file is read'
+    },
     color: {
         id: 'gui.simulation.pieceColor',
         defaultMessage: 'Color {color}',
         description: 'Accessibility label of a button that gives a building piece this color; {color} is its code'
+    }
+});
+
+const modelErrors = defineMessages({
+    unreadable: {
+        id: 'gui.simulation.model.unreadable',
+        defaultMessage: 'This file cannot be read as a 3D model. Choose a .glb or .stl file.',
+        description: 'Shown when a file chosen as a 3D model is none'
+    },
+    outside: {
+        id: 'gui.simulation.model.outside',
+        defaultMessage: 'This model needs other files. Save it as one .glb file.',
+        description: 'Shown when a 3D model has its pictures or shapes in files of their own'
+    },
+    packed: {
+        id: 'gui.simulation.model.packed',
+        defaultMessage: 'This model is compressed (Draco, Meshopt or KTX2). Save it without compression.',
+        description: 'Shown when a 3D model is compressed in a way that cannot be read; the names are those of formats'
+    },
+    large: {
+        id: 'gui.simulation.model.large',
+        defaultMessage: 'This model is too large. It can have up to 6 MB and 200,000 triangles.',
+        description: 'Shown when a 3D model has too large a file or too many triangles'
+    },
+    empty: {
+        id: 'gui.simulation.model.empty',
+        defaultMessage: 'There is no shape in this model.',
+        description: 'Shown when a file chosen as a 3D model has nothing to draw in it'
     }
 });
 
@@ -180,9 +219,15 @@ const measures = defineMessages({
         id: 'gui.simulation.depth',
         defaultMessage: 'Depth (mm)',
         description: 'Label of the field for the depth of an object of the 3D world'
+    },
+    longest: {
+        id: 'gui.simulation.longest',
+        defaultMessage: 'Longest side (mm)',
+        description: 'Label of the field for the size of an object of the 3D world: all of it grows with this side'
     }
 });
-const MEASURES = [measures.width, measures.height, measures.depth];
+const MEASURES = [measures.width, measures.height, measures.depth, measures.longest];
+const LONGEST = 3;
 
 /** What a button shows of an object of the world: it from the front, in a drawing of 56 by 26. */
 const ICONS = {
@@ -256,10 +301,14 @@ const ShapeIcon = ({kind}) => (
 );
 ShapeIcon.propTypes = {kind: PropTypes.string.isRequired};
 
-const Piece = ({use, onAdd, onDrag, onDrop}) => {
+const Piece = ({models, use, onAdd, onDrag, onDrop}) => {
     const intl = useIntl();
     const isDragged = useRef(false);
     const shape = readShapeUse(use);
+    const thing = thingModule(use, models);
+    let icon = <PieceIcon use={use} />;
+    if (shape) icon = <ShapeIcon kind={shape.kind} />;
+    else if (thing) icon = <ThingIcon module={thing} />;
     const handlePointerDown = useCallback(event => {
         isDragged.current = false;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -298,12 +347,13 @@ const Piece = ({use, onAdd, onDrag, onDrop}) => {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
         >
-            {shape ? <ShapeIcon kind={shape.kind} /> : <PieceIcon use={use} />}
-            <span>{pieceName(intl, use)}</span>
+            {icon}
+            <span>{pieceName(intl, use, null, models)}</span>
         </button>
     );
 };
 Piece.propTypes = {
+    models: PropTypes.objectOf(PropTypes.object),
     onAdd: PropTypes.func.isRequired,
     onDrag: PropTypes.func.isRequired,
     onDrop: PropTypes.func.isRequired,
@@ -450,18 +500,86 @@ MatPicture.propTypes = {
     picture: PropTypes.string
 };
 
-/** The size of an object of the world, what it is made of, and whether it stays where it is. */
-const ShapeSettings = ({item, onChangeItem, onPicture}) => {
+/** What an object of the world is made of, whether it stays where it is, and what it weighs. */
+const Substance = ({item, module, onChangeItem}) => {
+    const intl = useIntl();
+    const {kind} = readShapeUse(item.use) || nothing;
+    const handleMaterial = useCallback(event => onChangeItem({material: event.target.value}), [onChangeItem]);
+    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
+    return (
+        <>
+            {LAMPS.has(kind) ? null : <label className={styles.selected}>
+                <FormattedMessage
+                    defaultMessage="Made of"
+                    description="Label of the menu for the material of an object of the 3D world"
+                    id="gui.simulation.material"
+                />
+                <select
+                    data-testid="simulation-material"
+                    value={item.material || module.material}
+                    onChange={handleMaterial}
+                >
+                    {Object.keys(MATERIALS).map(name => (
+                        <option
+                            key={name}
+                            value={name}
+                        >
+                            {intl.formatMessage(materials[name])}
+                        </option>
+                    ))}
+                </select>
+            </label>}
+            {module.movers ? null : <label className={styles.fixed}>
+                <input
+                    checked={typeof item.fixed === 'boolean' ? item.fixed : module.isFixed}
+                    type="checkbox"
+                    onChange={handleFixed}
+                />
+                <FormattedMessage
+                    defaultMessage="Fixed to the table"
+                    description="Checkbox: an object of the 3D world cannot be pushed away"
+                    id="gui.simulation.fixed"
+                />
+            </label>}
+            <span data-testid="simulation-weight">
+                <FormattedMessage
+                    defaultMessage="Weighs {weight} g"
+                    description="The weight of an object of the 3D world in grams"
+                    id="gui.simulation.weight"
+                    values={{weight: intl.formatNumber(weightOf(module, item.material),
+                        {maximumSignificantDigits: 2})}}
+                />
+            </span>
+        </>
+    );
+};
+const itemType = PropTypes.shape({
+    brightness: PropTypes.number,
+    fixed: PropTypes.bool,
+    material: PropTypes.string,
+    picture: PropTypes.string,
+    use: PropTypes.string
+});
+Substance.propTypes = {
+    item: itemType.isRequired,
+    module: PropTypes.shape({
+        isFixed: PropTypes.bool,
+        material: PropTypes.string,
+        movers: PropTypes.arrayOf(PropTypes.object)
+    }).isRequired,
+    onChangeItem: PropTypes.func.isRequired
+};
+
+/** What can be chosen about a shape of the world: its measures and what goes with its kind. */
+const ShapeSettings = ({item, module, onChangeItem, onPicture}) => {
     const intl = useIntl();
     const {kind, size} = readShapeUse(item.use);
-    const {isFixed, limits, material} = SHAPES[kind];
+    const {limits} = SHAPES[kind];
     const handleMeasure = useCallback((index, number) => {
         const next = size.slice();
         next[index] = number;
         onChangeItem({use: shapeUse(kind, next)});
     }, [kind, onChangeItem, size]);
-    const handleMaterial = useCallback(event => onChangeItem({material: event.target.value}), [onChangeItem]);
-    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
     const handleBrightness = useCallback(brightness => onChangeItem({brightness}), [onChangeItem]);
     const {brightness = LAMP_LIGHT} = item;
     return (
@@ -490,65 +608,46 @@ const ShapeSettings = ({item, onChangeItem, onPicture}) => {
                 value={brightness}
                 onValue={handleBrightness}
             /> : null}
-            {FLAT.has(kind) ? null : (
-                <>
-                    {LAMPS.has(kind) ? null : <label className={styles.selected}>
-                        <FormattedMessage
-                            defaultMessage="Made of"
-                            description="Label of the menu for the material of an object of the 3D world"
-                            id="gui.simulation.material"
-                        />
-                        <select
-                            data-testid="simulation-material"
-                            value={item.material || material}
-                            onChange={handleMaterial}
-                        >
-                            {Object.keys(MATERIALS).map(name => (
-                                <option
-                                    key={name}
-                                    value={name}
-                                >
-                                    {intl.formatMessage(materials[name])}
-                                </option>
-                            ))}
-                        </select>
-                    </label>}
-                    <label className={styles.fixed}>
-                        <input
-                            checked={typeof item.fixed === 'boolean' ? item.fixed : isFixed}
-                            type="checkbox"
-                            onChange={handleFixed}
-                        />
-                        <FormattedMessage
-                            defaultMessage="Fixed to the table"
-                            description="Checkbox: an object of the 3D world cannot be pushed away"
-                            id="gui.simulation.fixed"
-                        />
-                    </label>
-                    <span data-testid="simulation-weight">
-                        <FormattedMessage
-                            defaultMessage="Weighs {weight} g"
-                            description="The weight of an object of the 3D world in grams"
-                            id="gui.simulation.weight"
-                            values={{weight: intl.formatNumber(weightOf(item.use, item.material),
-                                {maximumSignificantDigits: 2})}}
-                        />
-                    </span>
-                </>
-            )}
+            {FLAT.has(kind) ? null : <Substance
+                item={item}
+                module={module}
+                onChangeItem={onChangeItem}
+            />}
         </>
     );
 };
 ShapeSettings.propTypes = {
-    item: PropTypes.shape({
-        brightness: PropTypes.number,
-        fixed: PropTypes.bool,
-        material: PropTypes.string,
-        picture: PropTypes.string,
-        use: PropTypes.string
-    }).isRequired,
+    item: itemType.isRequired,
+    module: PropTypes.shape({}).isRequired,
     onChangeItem: PropTypes.func.isRequired,
     onPicture: PropTypes.func.isRequired
+};
+
+/** What can be chosen about a ready-made object or an own model: it grows as a whole. */
+const ThingSettings = ({item, module, onChangeItem}) => {
+    const {kind, longest} = readThingUse(item.use);
+    const handleMeasure = useCallback((_, number) => onChangeItem({use: thingUse(kind, number)}),
+        [kind, onChangeItem]);
+    return (
+        <>
+            <Measure
+                index={LONGEST}
+                limits={THING_LIMITS}
+                value={longest}
+                onMeasure={handleMeasure}
+            />
+            <Substance
+                item={item}
+                module={module}
+                onChangeItem={onChangeItem}
+            />
+        </>
+    );
+};
+ThingSettings.propTypes = {
+    item: itemType.isRequired,
+    module: PropTypes.shape({}).isRequired,
+    onChangeItem: PropTypes.func.isRequired
 };
 
 /** What can be done with the selected thing. */
@@ -589,9 +688,10 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
         [assembly, id, onChange]);
     const {scatter = 0} = item;
     const shape = readShapeUse(use);
+    const module = moduleOf(use);
     const canTip = !isJoined || jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1;
     const own = item.color || (shape ? (MATERIALS[item.material] || nothing).color || SHAPES[shape.kind].color :
-        (moduleOf(use).shape[0] || nothing).color);
+        (module.shape[0] || nothing).color);
     return (
         <>
             <div className={styles.actions}>
@@ -669,8 +769,14 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
             ) : null}
             {shape ? <ShapeSettings
                 item={item}
+                module={module}
                 onChangeItem={handleChangeItem}
                 onPicture={handlePicture}
+            /> : null}
+            {readThingUse(use) ? <ThingSettings
+                item={item}
+                module={module}
+                onChangeItem={handleChangeItem}
             /> : null}
             {isJoined ? null : <Slider
                 label={intl.formatMessage(messages.scatter)}
@@ -681,7 +787,7 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 value={scatter}
                 onValue={handleScatter}
             />}
-            {id.includes('+') ? (
+            {id.includes('+') && !module.isPainted ? (
                 <div className={styles.swatches}>
                     {COLORS.map(color => (
                         <Swatch
@@ -711,18 +817,83 @@ Selected.propTypes = {
     onEdit: PropTypes.func.isRequired
 };
 
-const OBJECTS = Object.keys(SHAPES).map(kind => shapeUse(kind));
+/** The ready-made objects, in the order they are offered. */
+const THINGS = ['traffic-cone', 'cup', 'can', 'bottle', 'book', 'crate', 'gate', 'bridge', 'stairs', 'table', 'tree',
+    'house'].filter(kind => OBJECTS[kind]);
+const WORLD = [...Object.keys(SHAPES).map(kind => shapeUse(kind)), ...THINGS.map(kind => thingUse(kind))];
+
+/** Puts a 3D model from the computer into the world. What reads it is a chunk of its own. */
+const OwnModel = ({onModel}) => {
+    const intl = useIntl();
+    const file = useRef(null);
+    const [isReading, setIsReading] = useState(false);
+    const [reason, setReason] = useState(null);
+    // a file that is read slowly goes where the world is by then
+    const latest = useRef(onModel);
+    latest.current = onModel;
+    const isGone = useRef(false);
+    useEffect(() => {
+        isGone.current = false;
+        return () => {
+            isGone.current = true;
+        };
+    }, []);
+    const handleOpen = useCallback(() => file.current.click(), []);
+    const handleFile = useCallback(event => {
+        const [chosen] = event.target.files;
+        event.target.value = '';
+        if (!chosen) return;
+        setIsReading(true);
+        setReason(null);
+        import(/* webpackChunkName: "simulation-3d" */ '../../lib/simulation/read-model')
+            .then(({default: readModel}) => readModel(chosen))
+            .then(model => {
+                if (!isGone.current) latest.current(model);
+            }, error => {
+                if (!isGone.current) setReason(error.reason || 'unreadable');
+            })
+            .finally(() => {
+                if (!isGone.current) setIsReading(false);
+            });
+    }, []);
+    return (
+        <>
+            <button
+                className={styles.action}
+                disabled={isReading}
+                type="button"
+                onClick={handleOpen}
+            >
+                {intl.formatMessage(isReading ? messages.readingModel : messages.ownModel)}
+            </button>
+            <input
+                accept={Object.values(MODEL_FILES).join()}
+                data-testid="simulation-model-file"
+                hidden
+                ref={file}
+                type="file"
+                onChange={handleFile}
+            />
+            {reason ? <span
+                className={styles.tooMuch}
+                role="alert"
+            >{intl.formatMessage(modelErrors[reason])}</span> : null}
+        </>
+    );
+};
+OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
 const BuildPanel = props => {
-    const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit, onRedo,
-        onSelect, onUndo, selected} = props;
+    const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
+        onModel, onRedo, onSelect, onUndo, selected} = props;
     const intl = useIntl();
     const handleSelect = useCallback(event => onSelect(event.target.value || null), [onSelect]);
     const item = assembly.items.find(({id}) => id === selected);
     const [isWorld, setIsWorld] = useState(false);
     const handlePieces = useCallback(() => setIsWorld(false), []);
     const handleWorld = useCallback(() => setIsWorld(true), []);
-    const {light = ROOM_LIGHT} = assembly;
+    const {light = ROOM_LIGHT, models} = assembly;
+    const own = Object.keys(models || nothing).map(key => thingUse(`model-${key}`, null, models));
     const handleLight = useCallback(next => onChange(Object.assign({}, assembly, {light: next})), [assembly, onChange]);
     return (
         <div
@@ -820,9 +991,10 @@ const BuildPanel = props => {
                 className={styles.pieces}
                 role="group"
             >
-                {(isWorld ? OBJECTS : PIECES).map(use => (
+                {(isWorld ? [...WORLD, ...own] : PIECES).map(use => (
                     <Piece
                         key={use}
+                        models={models}
                         use={use}
                         onAdd={onAdd}
                         onDrag={onDragPiece}
@@ -830,12 +1002,17 @@ const BuildPanel = props => {
                     />
                 ))}
             </div>
+            {isWorld ? <OwnModel onModel={onModel} /> : null}
         </div>
     );
 };
 
 BuildPanel.propTypes = {
-    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), light: PropTypes.number}).isRequired,
+    assembly: PropTypes.shape({
+        items: PropTypes.arrayOf(PropTypes.object),
+        light: PropTypes.number,
+        models: PropTypes.objectOf(PropTypes.object)
+    }).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
     items: PropTypes.arrayOf(PropTypes.shape({id: PropTypes.string, name: PropTypes.string})).isRequired,
@@ -846,6 +1023,8 @@ BuildPanel.propTypes = {
     onDropPiece: PropTypes.func.isRequired,
     /** Like onChange, for a change after which the item stands on the floor: the assembly and the item's id */
     onEdit: PropTypes.func.isRequired,
+    /** A `Model` of @makerblocks/simulator was read from a file */
+    onModel: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,

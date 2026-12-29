@@ -1,3 +1,4 @@
+import { volumeOf } from './bodies'
 import { MATERIALS } from './materials'
 import type { Body, Module, Spot } from './modules'
 import type { Vector } from './vectors'
@@ -131,19 +132,14 @@ export const measuresOf = (kind: string): number[] =>
 
 /**
  * What a world object weighs.
- * @param use - of the item
- * @param material - one of `MATERIALS`, its kind's own when not given
+ * @param module - what it is
+ * @param material - one of `MATERIALS`, its own when not given
  * @returns grams
  */
-export function weightOf(use: string, material?: string): number {
-  const { kind, size } = readShapeUse(use) ?? { kind: 'goal', size: [0, 0, 0] }
-  const [w, h, d] = size.map((n) => n / 10)
-  const share: Record<string, number> = {
-    sphere: Math.PI / 6, cylinder: Math.PI / 4, pole: Math.PI / 4, pyramid: 1 / 3, ramp: 1 / 2, goal: 0, mat: 0,
-    bulb: 0.45, spotlight: 0.12,
-  } // prettier-ignore
-  return w * h * d * (share[kind] ?? 1) * MATERIALS[material ?? SHAPES[kind].material].density
-}
+export const weightOf = (module: Module, material = module.material): number =>
+  material === undefined || module.isZone
+    ? 0
+    : (module.shape.reduce((sum, body) => sum + volumeOf(body), 0) / 1000) * MATERIALS[material].density
 
 /**
  * The size of a world object that is allowed for its kind.
@@ -208,13 +204,15 @@ export function shapeModule(use: string): Module | undefined {
   const shape = readShapeUse(use)
   if (!shape) return undefined
   const { kind, size } = shape
-  const { bodies, color, isLoose } = SHAPES[kind]
+  const { bodies, color, isFixed, isLoose, material } = SHAPES[kind]
   const module: Module = {
     size,
     shape: bodies(size, color),
     spots: kind === 'base' ? plateSpots(size) : (LAMPS[kind] ?? {}),
     modules: {},
     settings: {},
+    material,
+    isFixed,
     isLoose,
     ...(kind === 'goal' || kind === 'mat' ? { isZone: true } : {}),
   }

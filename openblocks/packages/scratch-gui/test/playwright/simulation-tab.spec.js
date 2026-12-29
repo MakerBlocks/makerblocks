@@ -388,7 +388,7 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         });
         const goals = page.getByTestId('simulation-goals');
         await page.getByTestId('simulation-run').click();
-        await expect(goals).toHaveText('In Goal (1): Box (1)', {timeout: 20000});
+        await expect(goals).toHaveText(/^In Goal \(1\): Box \(1\) after [\d.]+ sec$/, {timeout: 20000});
         await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 20000});
         await page.getByTestId('simulation-back').click();
         await expect(goals).toHaveCount(0);
@@ -418,7 +418,7 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         await page.locator('[data-testid=simulation-world][data-ready=true]').waitFor();
         await page.getByTestId('simulation-run').click();
         await expect(page.getByTestId('simulation-status')).toHaveText('The program is at its end', {timeout: 60000});
-        await expect(page.getByTestId('simulation-goals')).toHaveText('In Goal (1): Ball (1)');
+        await expect(page.getByTestId('simulation-goals')).toHaveText(/^In Goal \(1\): Ball \(1\) after [\d.]+ sec$/);
         expect(errors).toEqual([]);
     });
 });
