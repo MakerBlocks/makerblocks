@@ -3,6 +3,7 @@ module: 1
 size: [6, 4, 6]
 shape:
   - { box: [6, 3.5, 6], at: [0, 1.75, 0], color: '#c4ccd6' }
+look: [{ use: button-6mm, at: [0, 0, 0] }]
 spots:
   cap: { kind: button, at: [0, 3.5, 0], size: [3.5, 3.5] }
 behaviour: { is: switch }

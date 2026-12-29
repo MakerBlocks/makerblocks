@@ -1,0 +1,10 @@
+# A 6 mm push button without its cap, which moves and is drawn at the module's button spot: a black body, a metal plate held by
+# four rivets, and bent legs that reach below 0, into the board. Sizes: the usual 6x6 part; the shape of the legs from photos.
+look: 1
+parts:
+  - { box: [6, 3.2, 6], at: [0, 1.6, 0], round: 0.25, color: '#0e0f12', finish: satin }
+  - { plate: [5.7, 0.3, 5.7], at: [0, 3.35, 0], corner: 0.5, round: 0.08, color: '#8d9095', finish: metal }
+  - { cylinder: [1.05, 0.4], at: [-2.2, 3.6, -2.2], round: 0.15, color: '#121316', count: 2, step: [4.4, 0, 0] }
+  - { cylinder: [1.05, 0.4], at: [-2.2, 3.6, 2.2], round: 0.15, color: '#121316', count: 2, step: [4.4, 0, 0] }
+  - { use: button-leg, at: [3, 0, -2.25], count: 2, step: [0, 0, 4.5] }
+  - { use: button-leg, at: [-3, 0, -2.25], yaw: 180, count: 2, step: [0, 0, 4.5] }

@@ -10,6 +10,7 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/machine.ts`            | the pins, what drives them, I2C, timers, and the clock the interpreter waits by                         |
 | `src/circuit.ts`            | the devices and connections of a wiring diagram                                                         |
 | `modules/pieces/*.yaml`     | the constructor's building pieces                                                                       |
+| `modules/looks/*.yaml`      | what boards and parts have in common, as it is drawn: a push button, a socket, a chip                   |
 | `src/assembly.ts`           | where the parts and pieces sit: joints, poses, edits, reading a project's                               |
 | `src/shapes.ts`             | the objects of the world, by kind and size                                                              |
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |

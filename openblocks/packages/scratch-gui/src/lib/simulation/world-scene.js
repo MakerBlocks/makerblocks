@@ -6,20 +6,22 @@
 import {
     AnimationMixer, BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry,
     DirectionalLight, DoubleSide, EdgesGeometry, Float32BufferAttribute, GridHelper, Group, HemisphereLight,
-    InstancedMesh, LatheGeometry, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial,
-    MeshLambertMaterial, MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PerspectiveCamera, Plane,
-    PlaneGeometry, PointLight, Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, SpotLight,
-    TextureLoader, Vector2, Vector3, WebGLRenderer
+    InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
+    MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, Plane, PlaneGeometry,
+    PointLight, Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, SpotLight, TextureLoader,
+    Vector2, Vector3, WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, cornersOf, drawPicture, facing,
-    hullOf, jointsOf, placeOf, readShapeUse
+    HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
+    jointsOf, placeOf, readShapeUse
 } from '@makerblocks/simulator';
 
+import {geometryOf} from './body-geometry';
 import {angleOf, driveOf} from './drives';
+import {lookOf} from './look-mesh';
 import {openModelUrl} from './model-file';
 
 const BACKGROUND = '#e5ecf6';
@@ -61,34 +63,6 @@ const solid = (geometry, color) => {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
-};
-
-/** A body with flat sides, every side with its own edges. */
-const flatSided = body => {
-    const {points, faces} = hullOf(cornersOf(body));
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(faces.flat().flatMap(i => points[i]), 3));
-    geometry.computeVertexNormals();
-    return geometry;
-};
-
-const pipe = ([outer, inner, height]) => {
-    const [r, hole, h] = [outer / 2, inner / 2, height / 2];
-    const corners = [[hole, -h], [r, -h], [r, h], [hole, h], [hole, -h]].map(at => new Vector2(...at));
-    // each side by itself, so that the edges between them are sharp
-    const sides = corners.slice(1).map((to, i) => new LatheGeometry([corners[i], to], 40));
-    const geometry = mergeGeometries(sides);
-    sides.forEach(side => side.dispose());
-    return geometry;
-};
-
-const geometryOf = body => {
-    if (body.box) return new BoxGeometry(...body.box);
-    if (body.sphere) return new SphereGeometry(body.sphere / 2, 32, 20);
-    if (body.cone) return new CylinderGeometry(body.cone[1] / 2, body.cone[0] / 2, body.cone[2], 40);
-    if (body.cylinder) return new CylinderGeometry(body.cylinder[0] / 2, body.cylinder[0] / 2, body.cylinder[1], 40);
-    if (body.tube) return pipe(body.tube);
-    return flatSided(body);
 };
 
 const meshOf = (body, color = body.color) => {
@@ -233,7 +207,7 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
     }
     if (spot.kind === 'button') {
         const place = spotGroup(spot);
-        const cap = solid(new CylinderGeometry(spot.size[0] / 2, spot.size[0] / 2, 1.4, 24), '#2b2f3a');
+        const cap = solid(geometryOf({cylinder: [spot.size[0], 1.4], round: 0.2}), '#1d1e22');
         cap.rotation.x = Math.PI / 2;
         // larger than the cap: a finger's target
         const target = new Mesh(new BoxGeometry(spot.size[0] + 4, spot.size[1] + 4, 2), new MeshBasicMaterial());
@@ -243,7 +217,7 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
         group.add(place);
         return [state => {
             cap.position.z = state.pressed ? 0 : 0.7;
-            cap.material.color.set(state.pressed ? '#855CD6' : '#2b2f3a');
+            cap.material.color.set(state.pressed ? '#855CD6' : '#1d1e22');
         }];
     }
     if (spot.kind === 'surface') {
@@ -371,6 +345,9 @@ class WorldScene {
         this.lines = new Map();
         this.raycaster = new Raycaster();
         this.frame = null;
+        /** How light the room is, 1 at first. */
+        this.share = 1;
+        this.room = null;
     }
 
     /**
@@ -507,11 +484,34 @@ class WorldScene {
      */
     setRoom (light = ROOM_LIGHT) {
         const share = light / ROOM_LIGHT;
+        this.share = share;
+        this.setShine(this.scene);
         this.sun.intensity = SUN * share;
         this.sky.intensity = (SKY * share * 0.92) + (SKY * 0.08);
         const seen = ((this.sun.intensity * SUNWARD.y / SUNWARD.length()) + this.sky.intensity) / ON_TABLE;
         this.scene.background.set(BACKGROUND).multiplyScalar(seen);
         this.grids.forEach(({material}) => material.color.setScalar(Math.min(1, seen)));
+    }
+
+    /** What shiny surfaces mirror: a plain room, drawn once. */
+    get mirrored () {
+        if (!this.room) {
+            const maker = new PMREMGenerator(this.renderer);
+            const room = new RoomEnvironment();
+            this.room = maker.fromScene(room, 0.04);
+            room.dispose();
+            maker.dispose();
+        }
+        return this.room.texture;
+    }
+
+    // What mirrors the room is as light as the room is.
+    setShine (object) {
+        object.traverse(({material}) => {
+            if (material && material.userData && material.userData.shine) {
+                material.envMapIntensity = material.userData.shine * ((this.share * 0.92) + 0.08);
+            }
+        });
     }
 
     /**
@@ -558,10 +558,16 @@ class WorldScene {
 
     build (group, module, device, color, shown) {
         const own = module.shape.length ? module.shape[0].color : null;
-        const bodies = module.shape.concat((module.movers || []).flatMap(({shape}) => shape));
-        bodies.forEach(body => {
-            group.add(meshOf(body, color && !module.isPainted && body.color === own ? color : body.color));
-        });
+        if (module.look) {
+            const look = lookOf(module.look, this.mirrored);
+            group.add(look);
+            this.setShine(look);
+        } else {
+            const bodies = module.shape.concat((module.movers || []).flatMap(({shape}) => shape));
+            bodies.forEach(body => {
+                group.add(meshOf(body, color && !module.isPainted && body.color === own ? color : body.color));
+            });
+        }
         drawSpots(module, group).forEach(show => shown.push({device, show}));
         group.userData.device = device;
         Object.entries(module.modules).forEach(([name, inner]) => {
@@ -803,6 +809,7 @@ class WorldScene {
         this.setItems([]);
         this.controls.dispose();
         dispose(this.scene);
+        if (this.room) this.room.dispose();
         this.renderer.dispose();
         this.renderer.forceContextLoss();
     }

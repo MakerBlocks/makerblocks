@@ -1,5 +1,6 @@
 import { parseYaml } from '@makerblocks/boards'
 import { BEHAVIOURS } from './devices'
+import { readLook, type LookPart } from './looks'
 import { MATERIALS } from './materials'
 import type { Setting } from './types'
 import type { Vector } from './vectors'
@@ -100,7 +101,10 @@ export interface InnerModule {
 /** A module: a part, a board, or something made of them (docs/design-simulation.md). */
 export interface Module {
   size: Vector
+  /** What it is for everything that touches or measures it, and how it is drawn when it has no `look`. */
   shape: Body[]
+  /** How it is drawn in the 3D view in place of its `shape`: only seen, never touched. */
+  look?: LookPart[]
   spots: Record<string, Spot>
   /** The behaviour, its settings, and which of the part's pins are the behaviour's (the same names when not given). */
   behaviour?: {
@@ -153,6 +157,23 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isVector = (value: unknown): value is Vector =>
   Array.isArray(value) && value.length === 3 && value.every((n) => typeof n === 'number' && Number.isFinite(n))
 
+/** The looks that modules share, as their files have them. */
+const LOOKS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../modules/looks/*.yaml', { query: '?raw', import: 'default', eager: true }),
+  ).map(([file, text]): [string, unknown] => {
+    const id = file.replace(/^.*\/(.*)\.yaml$/, '$1')
+    const raw: unknown = parseYaml(text, `look ${id}`)
+    if (!isRecord(raw) || raw.look !== 1) throw new Error(`look ${id}: "look: 1" is missing`)
+    return [id, raw.parts]
+  }),
+)
+
+const lookWith = (id: string): unknown => (Object.hasOwn(LOOKS, id) ? LOOKS[id] : undefined)
+
+/** The ids of the looks that modules share. */
+export const LOOK_IDS: readonly string[] = Object.keys(LOOKS).sort()
+
 /**
  * Read a module file.
  * @param id - whose file it is: the part or board
@@ -170,6 +191,7 @@ export function parseModule(id: string, text: string): Module {
     'module',
     'size',
     'shape',
+    'look',
     'spots',
     'behaviour',
     'modules',
@@ -213,6 +235,16 @@ export function parseModule(id: string, text: string): Module {
     if (!isVector(jaw.axis) || typeof jaw.travel !== 'number' || !Array.isArray(jaw.shape))
       fail('a jaw needs "shape", "axis" and "travel"')
   }
+  let look: LookPart[] | undefined
+  if (raw.look !== undefined) {
+    // an object of the world changes its size, and a look does not
+    if (raw.material !== undefined) fail('an object of the world has no "look"')
+    try {
+      look = readLook(raw.look, lookWith)
+    } catch (error) {
+      fail((error as Error).message)
+    }
+  }
   const settings = (raw.settings ?? {}) as Module['settings']
   const seen = raw.seen as Side | undefined
   const module = {
@@ -224,6 +256,7 @@ export function parseModule(id: string, text: string): Module {
     seen,
     settings,
     ...(jaws ? { jaws } : {}),
+    ...(look ? { look } : {}),
   }
   if (raw.material === undefined) return module
   if (typeof raw.material !== 'string' || !Object.hasOwn(MATERIALS, raw.material)) return fail('unknown "material"')

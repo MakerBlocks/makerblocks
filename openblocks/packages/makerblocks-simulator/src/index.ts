@@ -35,9 +35,11 @@ export {
 export { cornersOf, inThrees, pictureOf, placeOf } from './bodies'
 export { buildCircuit, UNSEEN_PARTS, type WiredPart, type Wiring } from './circuit'
 export { servoAngle } from './devices'
+export { FINISHES, type Finish, type Hole, type LookPart } from './looks'
 export { MATERIALS, type Material } from './materials'
 export {
   HORN,
+  LOOK_IDS,
   MODULES,
   OBJECTS,
   parseModule,

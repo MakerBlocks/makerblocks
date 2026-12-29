@@ -1,0 +1,13 @@
+# A small resistor (0603), along x.
+look: 1
+parts:
+  - { box: [0.95, 0.45, 0.8], at: [0, 0.23, 0], color: '#17181b', finish: satin }
+  - {
+      box: [0.34, 0.48, 0.82],
+      at: [-0.63, 0.24, 0],
+      round: 0.06,
+      color: '#b6b9bc',
+      finish: metal,
+      count: 2,
+      step: [1.26, 0, 0],
+    }

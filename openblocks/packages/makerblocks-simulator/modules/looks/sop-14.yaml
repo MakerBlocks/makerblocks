@@ -1,0 +1,9 @@
+# A chip with 14 legs in two rows (SO-14), lying along x.
+look: 1
+parts:
+  - { box: [8.7, 1.4, 3.9], at: [0, 0.9, 0], round: 0.15, color: '#131417', finish: satin }
+  - { box: [0.42, 0.2, 1.1], at: [-3.81, 0.1, 2.5], color: '#b0b3b7', finish: metal, count: 7, step: [1.27, 0, 0] }
+  - { box: [0.42, 0.2, 1.1], at: [-3.81, 0.1, -2.5], color: '#b0b3b7', finish: metal, count: 7, step: [1.27, 0, 0] }
+  - { box: [0.42, 0.7, 0.2], at: [-3.81, 0.45, 2.05], color: '#b0b3b7', finish: metal, count: 7, step: [1.27, 0, 0] }
+  - { box: [0.42, 0.7, 0.2], at: [-3.81, 0.45, -2.05], color: '#b0b3b7', finish: metal, count: 7, step: [1.27, 0, 0] }
+  - { cylinder: [0.6, 0.02], at: [-3.6, 1.6, 1.2], color: '#3a3c42' }

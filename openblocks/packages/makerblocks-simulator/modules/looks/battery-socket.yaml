@@ -1,0 +1,7 @@
+# The two-pin socket for a battery (1.25 mm), lying on the board and opening to the back.
+look: 1
+parts:
+  - { box: [4.6, 3, 4], at: [0, 1.5, 0], round: 0.15, color: '#d6c4a6', finish: satin }
+  - { box: [6.8, 1.6, 2.6], at: [0, 0.8, 0.5], round: 0.12, color: '#d6c4a6', finish: satin }
+  - { box: [0.8, 0.7, 2.4], at: [-2.9, 1.7, 0.2], color: '#b0b3b7', finish: metal, count: 2, step: [5.8, 0, 0] }
+  - { box: [3.2, 1.9, 0.1], at: [0, 1.6, -2], color: '#3b3730' }

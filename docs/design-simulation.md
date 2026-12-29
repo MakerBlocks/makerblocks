@@ -357,6 +357,14 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **LVGL's event loop** is a timer that never ends. It does not keep a finished program running; an animation does, until it is over.
 - **A module file** can also say: `seen`, the side of its flat drawing (`above`, `front`, `left`, `right`); `arm`, what turns with a
   spindle; `settings`, the board settings its firmware reads, each with the value that stands for "nothing chosen".
+- **A look** (`look` in a module file, `src/looks.ts`) is drawn in the 3D view in place of the module's `shape`. The `shape` stays what
+  the physics, the sensors and the flat drawing use, so a detailed look costs them nothing. A look is a list of parts: the bodies of a
+  shape, a `plate` (round corners, holes) or an `outline`, printed text (`print`), a wire mesh (`grille`), and `use`, which stands for
+  all parts of a file in `modules/looks`. `round` rounds edges, `finish` is `matt`, `satin`, `gloss`, `metal` or `glass`, `count` and
+  `step` make a row. What is below 0 (legs, pins) goes into the board or table that the module sits on. In the frame of a part y is up
+  out of its face; `axis` turns it, `[0, -1, 0]` onto an underside, where x is then to the left.
+- **Looks are drawn for this project.** Photos serve only as a reference and are not in the project. The head of each file says where
+  its sizes are from: a data sheet, a measurement, or a photo with something of known size in it.
 - **The AI Dog:** the SH1106 screen (132 columns of memory, the glass the other way up), four leg servos (`board/leg-front-left` and so
   on), the status light, the two lights of the lamp, the speaker, the microphone, and the battery, whose voltage is set with a slider. What its front view does not
   show has a control of its own. Its board settings for the screen are used.

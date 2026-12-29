@@ -101,6 +101,20 @@
       "src/test.js"
     ],
     "transform": {
+      "/node_modules/three/.+\\.js$": [
+        "babel-jest",
+        {
+          "configFile": false,
+          "presets": [
+            [
+              "@babel/preset-env",
+              {
+                "modules": "commonjs"
+              }
+            ]
+          ]
+        }
+      ],
       "^.+[\\\\/]makerblocks-makecode-import[\\\\/]dist[\\\\/].+\\.cjs$": [
         "babel-jest",
         {
@@ -167,7 +181,7 @@
       ]
     },
     "transformIgnorePatterns": [
-      "/node_modules/(?!intl-messageformat|intl-messageformat-parser).+\\.js$"
+      "/node_modules/(?!intl-messageformat|intl-messageformat-parser|three/).+\\.js$"
     ]
   },
   "dependencies": {
