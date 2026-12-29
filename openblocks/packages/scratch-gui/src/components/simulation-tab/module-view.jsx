@@ -4,11 +4,12 @@
  * millimetre.
  */
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {MODULES} from '@makerblocks/simulator';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {MODULES, innerDevice} from '@makerblocks/simulator';
 
 import {angleOf} from '../../lib/simulation/drives';
-import {drawingOf, nearest, roomOf, seenFrom, sideOf} from '../../lib/simulation/sides';
+import {paintColours} from '../../lib/simulation/colour-screen';
+import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 import ArmView from './arm-view.jsx';
 import styles from './simulation-tab.css';
 
@@ -106,7 +107,6 @@ const Lights = ({side, spot, state}) => {
 Lights.propTypes = SPOT;
 
 const PushButton = ({name, onChange, side, spot, state}) => {
-    const [x, y] = seenFrom(side, spot.at);
     const [width, height] = spot.size;
     const pressed = state.pressed === true;
     const press = useCallback(event => {
@@ -129,6 +129,7 @@ const PushButton = ({name, onChange, side, spot, state}) => {
             className={styles.pushButton}
             role="button"
             tabIndex="0"
+            transform={faceOf(side, spot).transform}
             onBlur={release}
             onKeyDown={press}
             onKeyUp={release}
@@ -141,8 +142,8 @@ const PushButton = ({name, onChange, side, spot, state}) => {
                 fill="transparent"
                 height={height + 4}
                 width={width + 4}
-                x={x - (width / 2) - 2}
-                y={y - (height / 2) - 2}
+                x={(-width / 2) - 2}
+                y={(-height / 2) - 2}
             />
             <rect
                 className={styles.cap}
@@ -150,8 +151,8 @@ const PushButton = ({name, onChange, side, spot, state}) => {
                 height={height}
                 rx={height / 2}
                 width={width}
-                x={x - (width / 2)}
-                y={y - (height / 2)}
+                x={-width / 2}
+                y={-height / 2}
             />
         </g>
     );
@@ -237,13 +238,59 @@ Spindle.propTypes = {
     ...SPOT
 };
 
+/** The picture of a colour screen. */
+const ColourScreen = ({size: [wide, high], state, transform}) => {
+    const canvas = useRef(null);
+    const {height, light, picture, width} = state;
+    useEffect(() => {
+        const context = canvas.current.getContext('2d');
+        const image = context.createImageData(width, height);
+        paintColours(image.data, state);
+        context.putImageData(image, 0, 0);
+    }, [height, light, picture, width]);
+    return (
+        <foreignObject
+            height={height}
+            transform={`${transform} translate(${-wide / 2} ${-high / 2}) scale(${wide / width} ${high / height})`}
+            width={width}
+        >
+            <canvas
+                className={styles.colourScreen}
+                data-testid="simulated-screen"
+                height={height}
+                ref={canvas}
+                width={width}
+            />
+        </foreignObject>
+    );
+};
+ColourScreen.propTypes = {
+    size: PropTypes.arrayOf(PropTypes.number).isRequired,
+    state: PropTypes.shape({
+        height: PropTypes.number.isRequired,
+        light: PropTypes.number.isRequired,
+        /** RGB565, from the top left, row by row */
+        picture: PropTypes.instanceOf(Uint16Array).isRequired,
+        width: PropTypes.number.isRequired
+    }).isRequired,
+    transform: PropTypes.string.isRequired
+};
+
 const Screen = ({side, spot, state, width}) => {
-    const [x, y] = seenFrom(side, spot.at);
     const [wide, high] = spot.size;
-    if (!state.on || !state.pixels) return null;
+    if (!state.on) return null;
+    const {transform} = faceOf(side, spot);
+    if (state.picture) {
+        return (<ColourScreen
+            size={spot.size}
+            state={state}
+            transform={transform}
+        />);
+    }
+    if (!state.pixels) return null;
     const rows = (state.pixels.length / width) * 8;
     return (
-        <g transform={`translate(${x - (wide / 2)} ${y - (high / 2)}) scale(${wide / width} ${high / rows})`}>
+        <g transform={`${transform} translate(${-wide / 2} ${-high / 2}) scale(${wide / width} ${high / rows})`}>
             <path
                 d={litPath(state.pixels, width, state.inverted === true)}
                 data-testid="simulated-screen"
@@ -262,12 +309,15 @@ Screen.propTypes = {
 
 const nothing = {};
 
+/** What is only to be seen where it faces the person. */
+const FACES = ['button', 'knob', 'surface'];
+
 /**
  * A module's drawing. `device` is the id of its device; the modules on a board are the devices `board/<name>`, and are
  * seen from the same side as the board.
  */
-const ModuleView = ({device, module: id, name, now, side: outerSide, states, turnings = nothing, onSet}) => {
-    const module = MODULES[id];
+const ModuleView = ({device, module: id, name, now, side: outerSide, states, turn, turnings = nothing, onSet}) => {
+    const module = useMemo(() => turnedModule(MODULES[id], turn), [id, turn]);
     const side = outerSide || sideOf(module);
     const state = states[device] || nothing;
     const handleChange = useCallback(change => onSet(device, change), [device, onSet]);
@@ -304,19 +354,20 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
     const inside = Object.entries(module.modules).map(([key, inner]) => {
         const [x, y, near] = seenFrom(side, inner.at);
         return {
-            near: near + nearest(MODULES[inner.use], side),
+            near: near + nearest(turnedModule(MODULES[inner.use], inner.turn), side),
             drawing: (
                 <g
                     key={key}
                     transform={`translate(${x} ${y})`}
                 >
                     <ModuleView
-                        device={`board/${key}`}
+                        device={innerDevice(device, key)}
                         module={inner.use}
                         name={inner.name}
                         now={now}
                         side={side}
                         states={states}
+                        turn={inner.turn}
                         turnings={turnings}
                         onSet={onSet}
                     />
@@ -329,6 +380,7 @@ const ModuleView = ({device, module: id, name, now, side: outerSide, states, tur
             {bodies.concat(inside).sort((a, b) => a.near - b.near)
                 .map(({drawing}) => drawing)}
             {Object.entries(module.spots).map(([key, spot]) => {
+                if (FACES.includes(spot.kind) && !faceOf(side, spot).isSeen) return null;
                 if (spot.kind === 'light') {
                     return (<Lights
                         key={key}
@@ -388,6 +440,8 @@ ModuleView.propTypes = {
     /** The side to look at; the module's own without it */
     side: PropTypes.string,
     states: PropTypes.objectOf(PropTypes.object).isRequired,
+    /** How it sits in the module around it, a quaternion */
+    turn: PropTypes.arrayOf(PropTypes.number),
     /** How far each servo got, where the world moves by weight and force */
     turnings: PropTypes.objectOf(PropTypes.object)
 };

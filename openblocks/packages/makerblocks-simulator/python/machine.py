@@ -1,4 +1,4 @@
-# The simulator's `machine`: pins, PWM, analog inputs, I2C and timers of the pretend hardware (src/machine.ts, the module
+# The simulator's `machine`: pins, PWM, analog inputs, I2C, SPI and timers of the pretend hardware (src/machine.ts, the module
 # `_sim`), and I2S (src/microphone.ts, the module `_mic`). What it does not simulate comes from the pretend module of the
 # firmware's tests (_machine_base.py).
 import _machine_base as _base
@@ -232,6 +232,46 @@ class I2C:
 class SoftI2C(I2C):
     def __init__(self, scl, sda, freq=400000, timeout=50000):
         I2C.__init__(self, -1, scl, sda, freq)
+
+
+class SPI:
+    """What is written arrives; nothing answers, so that a read gives zeros."""
+
+    MSB = 0
+    LSB = 1
+
+    def __init__(self, id, baudrate=1000000, polarity=0, phase=0, bits=8, firstbit=MSB, sck=None, mosi=None, miso=None):
+        self._pins = [-1, -1]
+        self.init(sck=sck, mosi=mosi)
+
+    def init(self, baudrate=None, sck=None, mosi=None, **kwargs):
+        if sck is not None:
+            self._pins[0] = _gpio(sck)
+        if mosi is not None:
+            self._pins[1] = _gpio(mosi)
+
+    def deinit(self):
+        pass
+
+    def write(self, buf):
+        _sim.spi_write(*self._pins, hexlify(buf).decode())
+
+    def read(self, nbytes, write=0):
+        return bytes(nbytes)
+
+    def readinto(self, buf, write=0):
+        buf[:] = bytes(len(buf))
+
+    def write_readinto(self, write_buf, read_buf):
+        self.write(write_buf)
+        self.readinto(read_buf)
+
+
+class SoftSPI(SPI):
+    def __init__(self, baudrate=500000, *, polarity=0, phase=0, bits=8, firstbit=SPI.MSB, sck=None, mosi=None, miso=None):
+        if not all(isinstance(pin, Pin) for pin in (sck, mosi, miso)):
+            raise ValueError("invalid pin")
+        SPI.__init__(self, -1, sck=sck, mosi=mosi)
 
 
 class Timer:

@@ -7,9 +7,17 @@ const here = import.meta.dirname
 const firmware = path.join(here, '../../../../board-firmware')
 const out = path.join(here, '../src/generated/boards')
 
-/** Editor board -> board folder of the firmware, and whether it runs in the build that has LVGL. */
+/**
+ * Editor board -> board folder of the firmware, whether it runs in the build that has LVGL, and `changes`: file -> texts to replace.
+ */
 const BOARDS = {
   'esp32-s3-devkitc-1': { folder: 'ESP32S3DEVKIT' },
+  'spotpear-c3-minitv-144': {
+    folder: 'SPOTPEARC3',
+    hasLvgl: true,
+    // its LVGL is built to swap the bytes of each colour itself (LV_COLOR_16_SWAP), ours is not
+    changes: { 'st77xx.py': [['None if self.bgr else lv.draw_sw_rgb565_swap', 'lv.draw_sw_rgb565_swap']] },
+  },
   'spotpear-s3-ai-dog': { folder: 'SPOTPEARS3AIDOG', hasLvgl: true },
 }
 /** The stand-ins for what that build has itself. */
@@ -28,7 +36,7 @@ async function pythonFiles(folder) {
 }
 
 await mkdir(out, { recursive: true })
-for (const [board, { folder, hasLvgl = false }] of Object.entries(BOARDS)) {
+for (const [board, { folder, hasLvgl = false, changes = {} }] of Object.entries(BOARDS)) {
   const files = Object.fromEntries(await pythonFiles(path.join(firmware, 'tests/fakes')))
   if (hasLvgl) for (const name of LVGL_FAKES) delete files[name]
   files['_machine_base.py'] = files['machine.py']
@@ -36,5 +44,11 @@ for (const [board, { folder, hasLvgl = false }] of Object.entries(BOARDS)) {
     Object.assign(files, Object.fromEntries(await pythonFiles(from)))
   }
   Object.assign(files, Object.fromEntries(await pythonFiles(path.join(here, '../python'))))
+  for (const [name, pairs] of Object.entries(changes)) {
+    for (const [from, to] of pairs) {
+      if (!files[name]?.includes(from)) throw new Error(`${board}: no "${from}" in ${name}`)
+      files[name] = files[name].replace(from, to)
+    }
+  }
   await writeFile(path.join(out, `${board}.json`), JSON.stringify({ hasLvgl, files }))
 }

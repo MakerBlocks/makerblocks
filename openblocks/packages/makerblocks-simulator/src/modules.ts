@@ -3,7 +3,7 @@ import { BEHAVIOURS } from './devices'
 import { readLook, type LookPart } from './looks'
 import { MATERIALS } from './materials'
 import type { Setting } from './types'
-import type { Vector } from './vectors'
+import { after, NO_TURN, standing, around, within, type Pose, type Turn, type Vector } from './vectors'
 
 /**
  * A simple body of a module's shape, in millimetres: x to the right, y up, z to the front; `at` is its middle, `axis`
@@ -68,6 +68,12 @@ export interface Spot {
   arm?: Body[]
   /** A spindle that is the other end of another one's shaft. */
   endOf?: string
+  /**
+   * What moves when a button is pressed, in the same frame as an `arm`, and how far. Without it: a round black cap as wide as
+   * `size` that moves 0.7 mm.
+   */
+  cap?: LookPart[]
+  travel?: number
   /** An anchor that takes the turn of the spindle it sits on: it moves the module's jaws, the module itself stays. */
   isDrive?: boolean
 }
@@ -88,13 +94,20 @@ export interface Mover {
   path: number[]
 }
 
-/** What an inner module's pin is joined to: a GPIO, a supply, or the GPIO a board setting names. */
-export type Join = number | 'gnd' | '3v3' | { setting: string; default: number }
+/**
+ * What an inner module's pin is joined to: a GPIO, a supply, the GPIO a board setting names, or `{ pin }`: whatever that pin of the
+ * module around it is joined to.
+ */
+export type Join = number | 'gnd' | '3v3' | { setting: string; default: number } | { pin: string }
 
 export interface InnerModule {
   use: string
   name: string
   at: Vector
+  /** The way its own up points, and how far it is turned around that, in degrees; `turn` is both. */
+  axis?: Vector
+  yaw?: number
+  turn: Turn
   connect: Record<string, Join>
 }
 
@@ -211,6 +224,14 @@ export function parseModule(id: string, text: string): Module {
       fail(`a body needs "at" and one of ${BODIES.join(', ')}`)
   }
   if (raw.seen !== undefined && !SIDES.includes(raw.seen as Side)) fail(`cannot be seen from "${raw.seen as string}"`)
+  const drawn = (list: unknown): LookPart[] => {
+    try {
+      return readLook(list, lookWith)
+    } catch (error) {
+      return fail((error as Error).message)
+    }
+  }
+  for (const spot of Object.values(spots)) if (spot.cap) spot.cap = drawn(spot.cap)
   for (const [name, spot] of Object.entries(spots)) {
     if (!SPOT_KINDS.includes(spot.kind) || !isVector(spot.at)) fail(`spot "${name}" needs a known "kind", and "at"`)
   }
@@ -228,7 +249,13 @@ export function parseModule(id: string, text: string): Module {
   const modules: Record<string, InnerModule> = {}
   for (const [name, inner] of Object.entries((raw.modules ?? {}) as Record<string, Partial<InnerModule>>)) {
     if (typeof inner.use !== 'string' || !isVector(inner.at)) return fail(`module "${name}" needs "use" and "at"`)
-    modules[name] = { use: inner.use, at: inner.at, name: inner.name ?? name, connect: inner.connect ?? {} }
+    const { axis, yaw } = inner
+    if (axis !== undefined && !isVector(axis)) return fail(`module "${name}" has no "axis" of three numbers`)
+    const spin = yaw ? around([0, 1, 0], yaw) : NO_TURN
+    modules[name] = {
+      ...{ use: inner.use, at: inner.at, name: inner.name ?? name, connect: inner.connect ?? {} },
+      ...{ axis, yaw, turn: axis ? after(standing(axis), spin) : spin },
+    }
   }
   const jaws = raw.jaws as Jaw[] | undefined
   for (const jaw of jaws ?? []) {
@@ -239,11 +266,7 @@ export function parseModule(id: string, text: string): Module {
   if (raw.look !== undefined) {
     // an object of the world changes its size, and a look does not
     if (raw.material !== undefined) fail('an object of the world has no "look"')
-    try {
-      look = readLook(raw.look, lookWith)
-    } catch (error) {
-      fail((error as Error).message)
-    }
+    look = drawn(raw.look)
   }
   const settings = (raw.settings ?? {}) as Module['settings']
   const seen = raw.seen as Side | undefined
@@ -279,6 +302,54 @@ const pieces = parseAll(
 export const MODULES: Readonly<Partial<Record<string, Module>>> = {
   ...parseAll(import.meta.glob<string>('../modules/*.yaml', { query: '?raw', import: 'default', eager: true })),
   ...pieces,
+}
+
+/**
+ * The id of the device of a module inside another one.
+ * @param outer - the device of the module it is in; the board's own is its item
+ * @param name - its name there
+ * @returns `board/leg`, or `board/panel/left`
+ */
+export const innerDevice = (outer: string, name: string): string =>
+  outer.startsWith('board/') ? `${outer}/${name}` : `board/${name}`
+
+/** A module inside another one, however deep. */
+export interface Inside {
+  /** The names on the way to it: `screen`, or `panel/left`. */
+  path: string
+  use: string
+  name: string
+  module: Module
+  /** Where it is in the outermost module. */
+  pose: Pose
+  /** What its pins are joined to there; `{ pin }` is a pin of the outermost module. */
+  connect: Record<string, Join>
+}
+
+/**
+ * All modules in a module, and those in them.
+ * @param module - the outermost one
+ * @returns them, each after the one it is in
+ */
+export function insideOf(module: Module): Inside[] {
+  return Object.entries(module.modules).flatMap(([path, { use, name, at, turn, connect }]) => {
+    const own = MODULES[use]
+    if (!own) return []
+    const pose = { at, turn }
+    const deeper = insideOf(own).map((inner): Inside => {
+      const joined = Object.entries(inner.connect).flatMap(([pin, join]): [string, Join][] => {
+        if (typeof join !== 'object' || !('pin' in join)) return [[pin, join]]
+        return Object.hasOwn(connect, join.pin) ? [[pin, connect[join.pin]]] : []
+      })
+      return {
+        ...inner,
+        path: `${path}/${inner.path}`,
+        pose: within(pose, inner.pose),
+        connect: Object.fromEntries(joined),
+      }
+    })
+    return [{ path, use, name, module: own, pose, connect }, ...deeper]
+  })
 }
 
 /** The ready-made objects of the world in their own size, by their id. */

@@ -7,6 +7,7 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | --------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `modules/*.yaml`            | modules, by the id of the part or board: size and shape in millimetres, spots, behaviour, inner modules |
 | `src/devices.ts`            | the built-in behaviours a module chooses from; `src/sh1106.ts` and `src/battery.ts` hold two of them    |
+| `src/colour-screen.ts`      | a colour screen on SPI: the commands the ST7735, ST7789 and GC9A01 share                                |
 | `src/machine.ts`            | the pins, what drives them, I2C, timers, and the clock the interpreter waits by                         |
 | `src/circuit.ts`            | the devices and connections of a wiring diagram                                                         |
 | `modules/pieces/*.yaml`     | the constructor's building pieces                                                                       |
@@ -25,5 +26,6 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 what is in them are in `wasm/LICENSES.txt`.
 
 A board is added in `scripts/bundle-boards.mjs` (with `hasLvgl` when it draws with LVGL), `SIMULATED_BOARDS` and
-`modules/<board id>.yaml`. Its screen needs a behaviour for its controller. Wi-Fi and Bluetooth do nothing: their modules are the
+`modules/<board id>.yaml`, which puts components (`side-button`, `lcd-1.44`, `led-0603`) in their places; `spotpear-c3-minitv-144` is an
+example. Wi-Fi and Bluetooth do nothing: their modules are the
 stand-ins of the firmware's tests.

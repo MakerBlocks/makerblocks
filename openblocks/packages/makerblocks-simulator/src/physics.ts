@@ -2,7 +2,7 @@ import type { DoubleBuffer, IntBuffer, MainModule, MjData, MjModel } from '@mujo
 import { jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf } from './assembly'
 import { cornersOf, placeOf, plainOf } from './bodies'
 import { MATERIALS, PADS_GRIP, PART, PIECE, TABLE_GRIP, type Material } from './materials'
-import { colorOf, HORN, MODULES, type Body, type Module, type Spot } from './modules'
+import { colorOf, HORN, innerDevice, MODULES, type Body, type Module, type Spot } from './modules'
 import { readShapeUse } from './shapes'
 import { PATH_RATE } from './things'
 import type { DeviceState } from './types'
@@ -318,9 +318,8 @@ ${[...bodies, ...this.#alone].join('\n')}
     }
     for (const [name, inner] of Object.entries(module.modules)) {
       const used = MODULES[inner.use]
-      const at = within(pose, { at: inner.at, turn: NO_TURN })
-      if (used)
-        parts.push(this.#module(used, `board/${name}`, at, { item: paint.item, material: PART }, body, [], false))
+      const own = { item: paint.item, material: PART }
+      if (used) parts.push(this.#module(used, innerDevice(device, name), within(pose, inner), own, body, [], false))
     }
     return parts.join('')
   }

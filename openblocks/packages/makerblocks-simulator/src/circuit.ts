@@ -1,4 +1,4 @@
-import { MODULES, type Join } from './modules'
+import { insideOf, MODULES, type Join } from './modules'
 import type { Circuit, DeviceSpec, Reach, Setting } from './types'
 
 /** What is read of the wiring diagram: the shapes of `@makerblocks/boards`' `Diagram`, `Nets` and `PartDefinition`. */
@@ -97,24 +97,27 @@ export function buildCircuit(board: string, wiring: Wiring | null, settings: Rec
     if (join === 'gnd') return { volts: 0, ohms: 0 }
     if (join === '3v3') return { volts: 3.3, ohms: 0 }
     if (typeof join === 'number') return { gpio: join, ohms: 0 }
+    // a board is in nothing that could join its pins
+    if ('pin' in join) return null
     const gpio = Number(settings[join.setting] ?? join.default)
     used[join.setting] = String(gpio)
     return { gpio, ohms: 0 }
   }
-  for (const [id, inner] of Object.entries(MODULES[board]?.modules ?? {})) {
-    const behaviour = MODULES[inner.use]?.behaviour
+  const own = MODULES[board]
+  for (const { path, use, name, module, connect } of own ? insideOf(own) : []) {
+    const { behaviour } = module
     if (!behaviour) continue
-    const pins = Object.fromEntries(Object.entries(inner.connect).map(([pin, join]) => [pin, joinOf(join)]))
+    const pins = Object.fromEntries(Object.entries(connect).map(([pin, join]) => [pin, joinOf(join)]))
     devices.push({
-      id: `board/${id}`,
-      module: inner.use,
-      name: inner.name,
+      id: `board/${path}`,
+      module: use,
+      name,
       is: behaviour.is,
       settings: behaviour.settings,
       pins,
     })
   }
-  for (const [id, none] of Object.entries(MODULES[board]?.settings ?? {})) {
+  for (const [id, none] of Object.entries(own?.settings ?? {})) {
     if (id in settings && settings[id] !== none) used[id] = String(settings[id])
   }
   for (const part of wiring?.parts ?? []) {

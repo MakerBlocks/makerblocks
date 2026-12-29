@@ -382,6 +382,24 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Not simulated:** Wi-Fi, Bluetooth and the radio, which answer as in the firmware's tests; the touch
   button, tail and fan that some versions of the dog have; the choice of an SSD1306 screen, which shows a shifted picture here.
 
+## Built: boards made of shared components (2026-12-29)
+
+- **Three layers:** looks (`modules/looks`: only how something is drawn), components (a module with a behaviour: a side button, a
+  screen, an LED) and boards or parts, which are components in their places with their connections. Whatever has the same button has the
+  same press.
+- **A module in a module** has `at`, `axis` (where its own up points) and `yaw`, and can have modules itself. Its device is
+  `board/<name>/<name>`. In `connect`, `{ pin: DIN }` stands for whatever that pin of the module around it is joined to.
+- **A button's `cap`** is a look of its own that goes in by `travel` while it is pressed. Without it the cap is round and black.
+- **The flat drawing** shows a button, a knob or a screen only where it faces the person. What faces another side (`seen`) has a control
+  of its own there.
+- **A colour screen** (`src/colour-screen.ts`) answers the commands the ST7735, ST7789 and GC9A01 families share: area, pixels, order of
+  the memory, inverted colours, sleep, on and off, reset, backlight. The board's own driver fills it over `machine.SPI`. Its module file
+  says how large the controller's memory is, which part of it the glass shows, and the order of its colours. Not simulated: colours of
+  other than 16 bits, reading back, scrolling, voltages and frame rates, the time the bus takes.
+- **The C3 MiniTV** is the first board like that: a 1.44" screen, K1, K2 and BOOT as three side buttons, and the LED on IO11. RESET is only
+  drawn. Its firmware's LVGL swaps the two bytes of each colour itself (`LV_COLOR_16_SWAP`), the simulator's does not, so
+  `scripts/bundle-boards.mjs` changes that one line of its driver.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
@@ -403,5 +421,4 @@ Not compared with a curriculum yet.
 
 - After step 2: the turned board or Pybit first?
 - Worlds: ready-made ones with objects to move, or worlds users build?
-- Colour screens over SPI: LVGL runs, their controllers have no behaviour yet.
 - The AI assistant's trial run is a block interpreter of its own. Both should give the same result for the same test programs.

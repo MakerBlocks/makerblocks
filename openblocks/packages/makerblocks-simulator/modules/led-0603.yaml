@@ -1,0 +1,10 @@
+# A tiny LED (1.6 x 0.8 mm) with its own resistor on a board. Most light well with 2 mA.
+module: 1
+size: [0.8, 0.6, 1.6]
+shape:
+  - { box: [0.8, 0.6, 1.6], at: [0, 0.3, 0], color: '#f5e6c8' }
+look:
+  - { box: [0.8, 0.6, 1.6], at: [0, 0.3, 0], round: 0.1, color: '#f5e6c8', finish: gloss }
+spots:
+  light: { kind: light, at: [0, 0.5, 0], size: [1.2, 1.2] }
+behaviour: { is: led, volts: 2, full: 2, most: 30, ohms: 470 }

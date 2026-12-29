@@ -16,10 +16,11 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
     HORN, LAMP_LIGHT, MAT_PICTURE, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
-    jointsOf, placeOf, readShapeUse
+    innerDevice, jointsOf, placeOf, readShapeUse, standing
 } from '@makerblocks/simulator';
 
 import {geometryOf} from './body-geometry';
+import {paintColours} from './colour-screen';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
 import {openModelUrl} from './model-file';
@@ -181,20 +182,28 @@ class Light {
     }
 }
 
+/** The round cap of a button that says nothing of its own, not pressed: 0.7 mm more of it are to be seen. */
+const capOf = width => [{
+    cylinder: [width, 1.4], at: [0, 0, 0.7], turn: standing([0, 0, 1]), round: 0.2, color: '#1d1e22', finish: 'matt'
+}];
+
 /**
  * The spots of a module that show what its device does.
  * @param {object} module - the module
  * @param {Group} group - the module's group, which gets what is drawn
+ * @param {function(Array<object>): Group} draw - draws a look
  * @returns {Array<function(object, number, ?object): void>} what to call with the device's state, the time, and how far
  *   its spindle got
  */
-const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot => {
+const drawSpots = (module, group, draw) => Object.values(module.spots).flatMap(spot => {
     if (spot.kind === 'light') {
         const count = (module.behaviour && module.behaviour.settings.count) || 1;
         const step = new Vector3(...(spot.step || [0, 0, 0]));
         const lights = Array.from({length: count}, (_, i) => {
             const place = new Group();
             place.position.fromArray(spot.at).addScaledVector(step, i);
+            // the ball of a usual one is 3.4 mm wide
+            if (spot.size) place.scale.setScalar(spot.size[0] / 3.4);
             group.add(place);
             return new Light(place);
         });
@@ -207,8 +216,9 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
     }
     if (spot.kind === 'button') {
         const place = spotGroup(spot);
-        const cap = solid(geometryOf({cylinder: [spot.size[0], 1.4], round: 0.2}), '#1d1e22');
-        cap.rotation.x = Math.PI / 2;
+        const cap = draw(spot.cap || capOf(spot.size[0]));
+        const paints = cap.children.map(({material}) => ({material, color: material.color.clone()}));
+        const {travel = 0.7} = spot;
         // larger than the cap: a finger's target
         const target = new Mesh(new BoxGeometry(spot.size[0] + 4, spot.size[1] + 4, 2), new MeshBasicMaterial());
         target.visible = false;
@@ -216,11 +226,12 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
         place.add(cap, target);
         group.add(place);
         return [state => {
-            cap.position.z = state.pressed ? 0 : 0.7;
-            cap.material.color.set(state.pressed ? '#855CD6' : '#1d1e22');
+            cap.position.z = state.pressed ? -travel : 0;
+            paints.forEach(({material, color}) => material.color.set(state.pressed ? CHOSEN_MARK : color));
         }];
     }
     if (spot.kind === 'surface') {
+        if (!module.behaviour) return [];
         const {width, height} = module.behaviour.settings;
         const canvas = document.createElement('canvas');
         canvas.width = width;
@@ -235,10 +246,16 @@ const drawSpots = (module, group) => Object.values(module.spots).flatMap(spot =>
         group.add(place);
         let shown = null;
         return [state => {
-            screen.visible = Boolean(state.on && state.pixels);
+            screen.visible = Boolean(state.on && (state.pixels || state.picture));
             if (!screen.visible || state === shown) return;
             shown = state;
             const image = context.createImageData(width, height);
+            if (state.picture) {
+                paintColours(image.data, state);
+                context.putImageData(image, 0, 0);
+                texture.needsUpdate = true;
+                return;
+            }
             const strength = 0.45 + (0.55 * ((state.contrast || 0) / 255));
             for (let i = 0; i < width * height; i++) {
                 const [x, y] = [i % width, Math.floor(i / width)];
@@ -558,22 +575,25 @@ class WorldScene {
 
     build (group, module, device, color, shown) {
         const own = module.shape.length ? module.shape[0].color : null;
-        if (module.look) {
-            const look = lookOf(module.look, this.mirrored);
-            group.add(look);
+        const draw = parts => {
+            const look = lookOf(parts, this.mirrored);
             this.setShine(look);
+            return look;
+        };
+        if (module.look) {
+            group.add(draw(module.look));
         } else {
             const bodies = module.shape.concat((module.movers || []).flatMap(({shape}) => shape));
             bodies.forEach(body => {
                 group.add(meshOf(body, color && !module.isPainted && body.color === own ? color : body.color));
             });
         }
-        drawSpots(module, group).forEach(show => shown.push({device, show}));
+        drawSpots(module, group, draw).forEach(show => shown.push({device, show}));
         group.userData.device = device;
         Object.entries(module.modules).forEach(([name, inner]) => {
             const child = new Group();
-            child.position.fromArray(inner.at);
-            this.build(child, MODULES[inner.use], `board/${name}`, null, shown);
+            placeAt(child, inner);
+            this.build(child, MODULES[inner.use], innerDevice(device, name), null, shown);
             group.add(child);
         });
     }

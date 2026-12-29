@@ -39,6 +39,8 @@ export { FINISHES, type Finish, type Hole, type LookPart } from './looks'
 export { MATERIALS, type Material } from './materials'
 export {
   HORN,
+  innerDevice,
+  insideOf,
   LOOK_IDS,
   MODULES,
   OBJECTS,
@@ -46,6 +48,7 @@ export {
   PIECES,
   type Body,
   type InnerModule,
+  type Inside,
   type Module,
   type Mover,
   type Side,
@@ -76,5 +79,9 @@ export {
 } from './vectors'
 
 /** The boards that can be simulated. */
-export const SIMULATED_BOARDS: readonly string[] = ['esp32-s3-devkitc-1', 'spotpear-s3-ai-dog']
+export const SIMULATED_BOARDS: readonly string[] = [
+  'esp32-s3-devkitc-1',
+  'spotpear-c3-minitv-144',
+  'spotpear-s3-ai-dog',
+]
 export { forRun, modulesWith, type World } from './world'

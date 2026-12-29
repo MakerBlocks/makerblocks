@@ -408,6 +408,11 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     opacity: 0.35;
 }
 
+.colour-screen {
+    display: block;
+    image-rendering: pixelated;
+}
+
 .push-button {
     outline: none;
     cursor: pointer;

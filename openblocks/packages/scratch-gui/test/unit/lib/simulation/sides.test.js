@@ -1,5 +1,5 @@
-import {MODULES} from '@makerblocks/simulator';
-import {armOutlines, drawingOf, roomOf, seenFrom} from '../../../../src/lib/simulation/sides';
+import {MODULES, around, standing} from '@makerblocks/simulator';
+import {armOutlines, drawingOf, faceOf, roomOf, seenFrom, turnedModule} from '../../../../src/lib/simulation/sides';
 
 const bounds = points => [0, 1].flatMap(i => {
     const all = points.map(point => point[i]);
@@ -19,6 +19,28 @@ describe('a module seen from a side', () => {
         const body = {cylinder: [4, 10], at: [1, 5, 2]};
         expect(drawingOf(body, 'above')).toEqual({x: 1, y: 2, width: 4, height: 4, isRound: true, near: 10});
         expect(drawingOf(body, 'front')).toEqual({x: 1, y: -5, width: 4, height: 10, isRound: false, near: 4});
+    });
+
+    test('a round body that lies is seen from its side', () => {
+        const body = {cylinder: [4, 10], at: [0, 2, 0], axis: [1, 0, 0]};
+        expect(drawingOf(body, 'above')).toMatchObject({width: 10, height: 4, isRound: false, near: 4});
+        expect(drawingOf(body, 'left')).toMatchObject({width: 4, height: 4, isRound: true, near: 5});
+    });
+
+    test('a module that sits turned in another one', () => {
+        const button = MODULES['side-button'];
+        // on an underside, pressed from the back
+        const below = turnedModule(button, standing([0, -1, 0]));
+        const [body] = below.shape;
+        const {y, width, height} = drawingOf(body, 'front');
+        expect([y, width, height].map(n => Math.round(n * 100) / 100)).toEqual([0.95, 4.4, 1.7]);
+        expect(faceOf('front', below.spots.cap).isSeen).toBe(true);
+        expect(faceOf('above', below.spots.cap).isSeen).toBe(false);
+        expect(faceOf('front', turnedModule(button, around([0, 1, 0], 180)).spots.cap).isSeen).toBe(false);
+        // what is drawn there is turned with it
+        expect(faceOf('front', button.spots.cap).transform).toBe('matrix(1 0 0 1 0 -1)');
+        expect(faceOf('front', below.spots.cap).transform).toMatch(/^matrix\(-1 -?0 -?0 -1 /);
+        expect(turnedModule(button)).toBe(button);
     });
 
     test('an arm turns against the clock for someone the spindle points at', () => {

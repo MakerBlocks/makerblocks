@@ -1,4 +1,5 @@
 import { makeBattery } from './battery'
+import { makeColourScreen } from './colour-screen'
 import { makeSoundSensor, type Ears } from './microphone'
 import { makeBridge, makeMotor } from './motors'
 import { type DarkReason, darkByCall, darkByWiring } from './screen-hint'
@@ -63,6 +64,8 @@ export interface Device {
     write(bytes: Uint8Array): void
     read(count: number): Uint8Array
   }
+  /** What it gets on an SPI bus it is on; whether it is selected, it sees for itself. */
+  spi?: { sck: number; mosi: number; write(bytes: Uint8Array): void }
   /**
    * The program used an I2C bus, this device's or another.
    * @param scl - the bus's clock pin
@@ -336,6 +339,7 @@ function makeScreen(spec: DeviceSpec, wires: Wires): Device {
 /** The built-in behaviours a module can choose from. */
 export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires) => Device>> = {
   battery: makeBattery,
+  'colour-screen': makeColourScreen,
   sh1106: makeSh1106,
   switch: makeSwitch,
   divider: makeDivider,

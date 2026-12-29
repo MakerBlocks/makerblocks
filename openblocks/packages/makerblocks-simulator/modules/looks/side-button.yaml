@@ -1,6 +1,6 @@
-# A small button at the edge of a board, pressed from the front (z).
+# A small button at the edge of a board, pressed from the front (z), without what is pressed (side-button-cap). Sizes to about a
+# quarter of a millimetre, from a photo of the C3 MiniTV with its pads' pitch of 2.54 mm.
 look: 1
 parts:
   - { box: [4.4, 1.7, 2.2], at: [0, 0.95, 0], round: 0.12, color: '#c9b99f', finish: satin }
-  - { box: [1.9, 0.9, 1.3], at: [0, 1, 1.6], round: 0.12, color: '#55565b', finish: satin }
   - { box: [0.55, 0.2, 1], at: [-1.7, 0.12, -1.5], color: '#b6b9bc', finish: metal, count: 2, step: [3.4, 0, 0] }

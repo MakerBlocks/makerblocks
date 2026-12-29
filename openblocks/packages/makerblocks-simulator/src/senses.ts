@@ -1,5 +1,6 @@
 import { LAMP_LIGHT, MAT_PICTURE, ROOM_LIGHT } from './assembly'
 import { mix, type Light } from './light'
+import { insideOf } from './modules'
 import type { Hit, Physics } from './physics'
 import { drawPicture, type Picture } from './pictures'
 import { readShapeUse } from './shapes'
@@ -69,21 +70,23 @@ export class Senses {
     this.#room = ((world.assembly.light ?? ROOM_LIGHT) / 100) * ROOM_LUX
     const moduleOf = modulesWith(world.modules, world.assembly.models)
     const uses = new Map(world.assembly.items.map((item) => [item.id, item.use]))
+    const board = moduleOf(circuit.board)
+    const onBoard = new Map((board ? insideOf(board) : []).map(({ path, pose }) => [`board/${path}`, pose]))
     for (const { id, module: use, is } of circuit.devices) {
-      const inner = id.startsWith('board/') ? moduleOf(circuit.board)?.modules[id.slice(6)] : undefined
+      const inner = onBoard.get(id)
       const item = inner ? 'board' : id
-      const at: Vector = inner?.at ?? [0, 0, 0]
+      const base: Pose = inner ?? { at: [0, 0, 0], turn: NO_TURN }
       if (!uses.has(item)) continue
       const module = moduleOf(use)
       for (const spot of Object.values(module?.spots ?? {})) {
-        const pose = { at: add(at, spot.at), turn: facing(unit(spot.axis ?? [0, 1, 0])) }
+        const pose = within(base, { at: spot.at, turn: facing(unit(spot.axis ?? [0, 1, 0])) })
         if (spot.kind === 'eye' || spot.kind === 'button') this.#eyes.set(id, { item, pose })
         if (spot.kind !== 'light' || !['led', 'pixels'].includes(is)) continue
         const count = is === 'pixels' ? Number(module?.behaviour?.settings.count ?? 1) : 1
         for (let i = 0; i < count; i++) {
           this.#lamps.push({
             item,
-            pose: { ...pose, at: add(pose.at, scale(spot.step ?? [0, 0, 0], i)) },
+            pose: { ...pose, at: add(pose.at, turned(base.turn, scale(spot.step ?? [0, 0, 0], i))) },
             isSpot: false,
             candelas: CANDELAS.led,
             shine: () => shineOf(stateOf(id), i),

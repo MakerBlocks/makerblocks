@@ -315,6 +315,12 @@ export class Machine {
       const bytes = fromHex(hex)
       for (const device of this.#wiredTo.get(gpio) ?? []) device.pixels?.(gpio, perLight, bytes)
     },
+    spi_write: (sck: number, mosi: number, hex: string) => {
+      const on = (this.#wiredTo.get(mosi) ?? []).filter(({ spi }) => spi?.sck === sck && spi.mosi === mosi)
+      if (on.length === 0) return
+      const bytes = fromHex(hex)
+      for (const { spi } of on) spi?.write(bytes)
+    },
     i2c_scan: (scl: number, sda: number): string => {
       for (const device of this.#devices.values()) device.busUsed?.(scl, sda, null)
       return Array.from(this.#devices.values(), (device) => device.i2c)

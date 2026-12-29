@@ -2,7 +2,7 @@
  * OpenBlock / MakerBlocks: a module of the simulator seen from one of its sides (docs/design-simulation.md): where its
  * points come to lie in a flat drawing. x goes to the right and y down, in millimetres.
  */
-import {MODULES, around, facing, turned, within} from '@makerblocks/simulator';
+import {MODULES, around, facing, placeOf, turned, within} from '@makerblocks/simulator';
 
 /** For each side: what is to the right, what is down, and what comes towards the person. */
 const LOOKS = {
@@ -29,15 +29,60 @@ const sideOf = module => module.seen || 'above';
 const seenFrom = (side, point) => LOOKS[side].map(axis => axis.reduce((sum, n, i) => sum + (n * point[i]), 0));
 
 /** The size of a box around a body. */
-const boxSize = ({box, cone, cylinder, sphere}) => {
-    if (box) return box;
+const boxSize = ({box, cone, cylinder, pyramid, ramp, sphere, tube}) => {
+    const straight = box || pyramid || ramp;
+    if (straight) return straight;
     if (sphere) return [sphere, sphere, sphere];
+    if (tube) return [tube[0], tube[2], tube[0]];
     const [width, height] = cylinder || [Math.max(cone[0], cone[1]), cone[2]];
     return [width, height, width];
 };
 
 /**
- * A body that sits straight in its module.
+ * A module as it is when it sits turned in another one: everything in it is given in the directions of that one.
+ * @param {object} module - a module of @makerblocks/simulator
+ * @param {?Array<number>} turn - how it is turned, a quaternion; without it the module itself is returned
+ * @returns {object} what of a module is seen in a flat drawing
+ */
+const turnedModule = (module, turn) => {
+    if (!turn || turn[3] === 1) return module;
+    const outer = {at: [0, 0, 0], turn};
+    const poseOf = (at, own) => within(outer, {at, turn: own});
+    const ownTurn = spot => spot.turned || facing(spot.axis || [0, 1, 0]);
+    return Object.assign({}, module, {
+        shape: module.shape.map(body => {
+            const {at, turn: own} = body.turned ? {at: body.at, turn: body.turned} : placeOf(body);
+            const pose = poseOf(at, own);
+            return Object.assign({}, body, {at: pose.at, turned: pose.turn});
+        }),
+        spots: Object.fromEntries(Object.entries(module.spots).map(([key, spot]) => {
+            const pose = poseOf(spot.at, ownTurn(spot));
+            const step = spot.step && turned(turn, spot.step);
+            return [key, Object.assign({}, spot, {at: pose.at, turned: pose.turn, step})];
+        })),
+        modules: Object.fromEntries(Object.entries(module.modules).map(([key, inner]) => (
+            [key, Object.assign({}, inner, poseOf(inner.at, inner.turn))])))
+    });
+};
+
+/**
+ * How the face of a spot (a button's cap, a screen) is seen.
+ * @param {string} side - the side the person looks at
+ * @param {object} spot - the spot
+ * @returns {{isSeen: boolean, transform: string}} whether it faces the person, and the SVG transform that puts what is
+ * drawn with x to the right and y down around 0 in its place
+ */
+const faceOf = (side, spot) => {
+    const turn = spot.turned || facing(spot.axis || [0, 1, 0]);
+    const [x, y] = seenFrom(side, spot.at);
+    const [right, down] = [[1, 0, 0], [0, -1, 0]]
+        .map(way => seenFrom(side, turned(turn, way)).map(n => Math.round(n * 1e4) / 1e4));
+    const isSeen = seenFrom(side, turned(turn, [0, 0, 1]))[2] > 0.5;
+    return {isSeen, transform: `matrix(${right[0]} ${right[1]} ${down[0]} ${down[1]} ${x} ${y})`};
+};
+
+/**
+ * A body of a module, which stands along one of the module's axes.
  * @param {object} body - the body
  * @param {string} side - the side the person looks at
  * @returns {{x: number, y: number, width: number, height: number, isRound: boolean, near: number}} the middle and the
@@ -45,8 +90,15 @@ const boxSize = ({box, cone, cylinder, sphere}) => {
  */
 const drawingOf = (body, side) => {
     const [x, y, middle] = seenFrom(side, body.at);
-    const [width, height, depth] = seenFrom(side, boxSize(body)).map(Math.abs);
-    const isRound = Boolean(body.sphere) || (!body.box && side === 'above');
+    const turn = body.turned || placeOf(body).turn;
+    const size = boxSize(body);
+    // how far its own three directions reach to the right, down and to the person
+    const reach = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        .map((way, i) => seenFrom(side, turned(turn, way)).map(n => Math.abs(n) * size[i]));
+    const [width, height, depth] = [0, 1, 2]
+        .map(i => Math.round((reach[0][i] + reach[1][i] + reach[2][i]) * 1e6) / 1e6);
+    const isLying = reach[1][2] < size[1] * 0.7;
+    const isRound = Boolean(body.sphere) || (!(body.box || body.pyramid || body.ramp) && !isLying);
     return {x, y, width, height, isRound, near: middle + (depth / 2)};
 };
 
@@ -77,7 +129,7 @@ const RIMS = Array.from({length: 48}, (_, i) => {
  * @returns {Array<{color: string, points: Array<Array<number>>, near: number}>} the outline of each body
  */
 const armOutlines = (spot, turn, side) => {
-    const spindle = {at: spot.at, turn: facing(spot.axis || [0, 1, 0])};
+    const spindle = {at: spot.at, turn: spot.turned || facing(spot.axis || [0, 1, 0])};
     const pose = within(spindle, {at: [0, 0, 0], turn: around([0, 0, 1], turn)});
     return spot.arm.map(body => {
         const middle = within(pose, {at: body.at, turn: [0, 0, 0, 1]});
@@ -104,7 +156,8 @@ const armOutlines = (spot, turn, side) => {
 const nearest = (module, side) => Math.max(
     ...module.shape.map(body => drawingOf(body, side).near),
     ...Object.values(module.spots).map(spot => seenFrom(side, spot.at)[2]),
-    ...Object.values(module.modules).map(({at, use}) => seenFrom(side, at)[2] + nearest(MODULES[use], side))
+    ...Object.values(module.modules)
+        .map(({at, turn, use}) => seenFrom(side, at)[2] + nearest(turnedModule(MODULES[use], turn), side))
 );
 
 /** Every point a module's drawing has to have room for. */
@@ -114,9 +167,9 @@ const pointsOf = (module, side) => module.shape.flatMap(body => {
 }).concat(
     Object.values(module.spots).filter(({arm}) => arm)
         .flatMap(spot => SWEEP.flatMap(turn => armOutlines(spot, turn, side).flatMap(({points}) => points))),
-    Object.values(module.modules).flatMap(({at, use}) => {
+    Object.values(module.modules).flatMap(({at, turn, use}) => {
         const [x, y] = seenFrom(side, at);
-        return pointsOf(MODULES[use], side).map(([right, down]) => [x + right, y + down]);
+        return pointsOf(turnedModule(MODULES[use], turn), side).map(([right, down]) => [x + right, y + down]);
     })
 );
 
@@ -132,4 +185,4 @@ const roomOf = (module, side) => {
     return {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)};
 };
 
-export {armOutlines, drawingOf, nearest, roomOf, seenFrom, sideOf};
+export {armOutlines, drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule};
