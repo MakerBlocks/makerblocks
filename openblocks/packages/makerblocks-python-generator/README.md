@@ -220,12 +220,15 @@ None intended in the generated text. Structural differences of the port:
   `ReferenceError`. The old `makerblocks_display_show` depends on this (below).
 - The two undefined order names the old code passed to `valueToCode`
   (`ORDER_UNARY_PREFIX` in `operator_join`, `ORDER_UNARY_POSTFIX` in
-  `operator_round`, `control_wait_until`, `control_repeat_until`) are mapped to
+  `operator_round`) are mapped to
   `PyOrder.LEGACY_UNDEFINED` (= 99). The old build was compiled with
   `goog.DEBUG=false`, so its `goog.asserts.fail` was stripped and
   `Math.floor(undefined)` = NaN meant "never parenthesise"; 99 is provably
   equivalent (parentheses are only considered for inner class 99, which is
   exempt). Blockly 12 throws on NaN orders, hence the mapping.
+- `control_wait_until` and `control_repeat_until` used that undefined name too,
+  so "until A and B" became `while not A and B`. They now pass `LOGICAL_NOT`:
+  `while not (A and B)`.
 - `math_n100to100_number` was accidentally aliased to the _Arduino_
   generator's `math_number`, whose negative-number order is Arduino's
   `ORDER_UNARY_PREFIX` (2) rather than Python's `ORDER_UNARY_SIGN` (4). Ported

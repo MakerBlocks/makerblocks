@@ -30,9 +30,8 @@ export const PyOrder = Object.freeze({
 
   /**
    * LEGACY: the old generator referenced `Blockly.Python.ORDER_UNARY_PREFIX` and
-   * `Blockly.Python.ORDER_UNARY_POSTFIX` (control_wait_until, control_repeat_until, operator_join, operator_round)
-   * but python.js never defined them, so `valueToCode` received `undefined`. The old build was compiled with
-   * `goog.DEBUG=false`, which strips the `goog.asserts.fail` guard, so the call silently continued with
+   * `Blockly.Python.ORDER_UNARY_POSTFIX` (operator_join, operator_round) but python.js never defined them, so
+   * `valueToCode` received `undefined`. The old build was compiled with `goog.DEBUG=false`, which strips the `goog.asserts.fail` guard, so the call silently continued with
    * `Math.floor(undefined) = NaN` and `NaN <= innerOrder` is always false: the operand was never wrapped in
    * parentheses. Blockly 12 throws on a NaN order, so we pass 99 (NONE) instead, which is provably equivalent: with
    * outer class 99 parentheses are only considered when the inner class is also 99, and that case is explicitly

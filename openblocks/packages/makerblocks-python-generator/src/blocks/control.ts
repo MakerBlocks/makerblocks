@@ -75,8 +75,7 @@ export default function registerControl(generator: PythonGenerator): void {
   }
 
   forBlock.control_wait_until = function (block, gen) {
-    // Old code: Blockly.Python.ORDER_UNARY_POSTFIX (undefined) -> see PyOrder.LEGACY_UNDEFINED
-    const argument = gen.valueToCode(block, 'CONDITION', PyOrder.LEGACY_UNDEFINED) || 'False'
+    const argument = gen.valueToCode(block, 'CONDITION', PyOrder.LOGICAL_NOT) || 'False'
     let code = `while not ${argument}:\n`
     if (gen.isBeginHat(block.getRootBlock().type)) {
       code += `${gen.INDENT}repeat()\n`
@@ -85,8 +84,7 @@ export default function registerControl(generator: PythonGenerator): void {
   }
 
   forBlock.control_repeat_until = function (block, gen) {
-    // Old code: Blockly.Python.ORDER_UNARY_POSTFIX (undefined) -> see PyOrder.LEGACY_UNDEFINED
-    const argument = gen.valueToCode(block, 'CONDITION', PyOrder.LEGACY_UNDEFINED) || 'False'
+    const argument = gen.valueToCode(block, 'CONDITION', PyOrder.LOGICAL_NOT) || 'False'
     let branch = gen.statementToCode(block, 'SUBSTACK')
     branch = gen.addLoopTrap(branch, block)
     let code = `while not ${argument}:\n`
