@@ -1,0 +1,22 @@
+a board that is no XIAO: {} False
+RuntimeError: use_board: this firmware does not know 'esp32-s3-devkitc-1'
+still 29 pins, None
+pins [(1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (43, 43), (44, 44)]
+names ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D8', 'D9', 'D10', 'D6', 'D7']
+console ['0x0', '0xb8'] remembered xiao-esp32s3
+set_pin 43 levels 1 0
+set_pin 44 levels 1 0
+RuntimeError: pin 0: this board has pins [1, 2, 3, 4, 5, 6, 7, 8, 9, 43, 44]
+RuntimeError: pin 10: this board has pins [1, 2, 3, 4, 5, 6, 7, 8, 9, 43, 44]
+RuntimeError: pin 21: this board has pins [1, 2, 3, 4, 5, 6, 7, 8, 9, 43, 44]
+RuntimeError: pin 48: this board has pins [1, 2, 3, 4, 5, 6, 7, 8, 9, 43, 44]
+i2c(1) Pin(5) Pin(6)
+uart(1) 1
+LED off 1 False
+LED on 0 True
+LED black 1 False
+LED a colour 0 True
+LED off 1 False
+no RGB LED was touched: True False
+pin 44 at 1 at the start: console on
+pin 44 at 0 at the start: console off

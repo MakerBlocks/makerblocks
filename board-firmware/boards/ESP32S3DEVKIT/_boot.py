@@ -1,3 +1,8 @@
+# First, because every moment counts: a XIAO ESP32S3 has two of its pins on the console (xiao.py).
+import xiao
+
+xiao.boot()
+
 import gc
 import vfs
 from flashbdev import bdev

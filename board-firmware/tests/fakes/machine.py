@@ -319,6 +319,9 @@ class ADC:
         return self.read_u16() >> 4
 
 
+mem32 = {}  # address -> what was last written there
+
+
 class TouchPad:
     """ESP32-S3 style touch pad: read() grows when the pad is touched."""
 

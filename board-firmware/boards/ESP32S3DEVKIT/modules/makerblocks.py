@@ -1,7 +1,8 @@
 name = "makerblocks"
 
 # The block API of the ESP32-S3-DevKitC-1 and the Freenove ESP32-S3 WROOM Lite (WS2812 LED on GPIO48 or GPIO38, BOOT button on
-# GPIO0, 29 header pins, no display), and of the boards with an N8R2 module (boards/ESP32S3DEVKITR2, 32 pins). The ESP32-C6
+# GPIO0, 29 header pins, no display), of the boards with an N8R2 module (boards/ESP32S3DEVKITR2, 32 pins), and of the XIAO ESP32S3,
+# whose programs begin with use_board("xiao-esp32s3"): its pins and its LED are others. The ESP32-C6
 # boards' module (boards/ESP32C6DEVKIT/modules/makerblocks.py) with this chip's pins and touch sensors, which come from
 # Espressif's schematics and Freenove's pinout.
 
@@ -33,7 +34,7 @@ import s3_module
 # in normal operation (the API is append-only). tools/gen_api.py copies the value into api.json
 # and makerblocks_api.py; generated programs start with require_api("<major>.<minor>").
 
-API_VERSION = "1.12.0"
+API_VERSION = "1.13.0"
 
 
 def _version_parts(text, what):
@@ -160,6 +161,25 @@ _pwm = {}  # gpio -> machine.PWM while a pin is under PWM
 makerblocks_engines.configure(pin_names=PIN_NAMES, pin_map=PIN_MAP, hw={"i2c": (0, 1), "uart": (1, 2), "spi": (1, 2), "pdm": (0,)},
                            defaults={"i2c": {1: {"sda": "IO8", "scl": "IO9", "freq": 100000}}},
                            builtin_outputs={}, pwm_channels=8)
+
+
+def use_board(board):
+    """Which board this is, for a board that shares its firmware with others: "xiao-esp32s3" has its own pins and LED."""
+    import xiao
+
+    if board != xiao.BOARD:
+        raise RuntimeError("use_board: this firmware does not know %r" % (board,))
+    import led
+
+    PIN_MAP.clear()
+    PIN_MAP.update({g: g for g in xiao.PINS})
+    PIN_NAMES.clear()
+    PIN_NAMES.update(xiao.PINS)
+    makerblocks_engines.configure(pin_names=PIN_NAMES, pin_map=PIN_MAP,
+                                  defaults={"i2c": {1: {"sda": "D4", "scl": "D5", "freq": 100000}}})
+    led.use_plain(xiao.LED, 0)
+    xiao.console_off()
+    xiao.remember()
 
 
 def _gpio(pin_number):
