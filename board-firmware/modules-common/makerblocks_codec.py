@@ -9,6 +9,8 @@ import makerblocks_i2s
 
 
 class CodecOutput(makerblocks_i2s.I2sOutput):
+    own_volume = True  # the chip turns the sound down, so makerblocks_sound leaves the samples as they are
+
     def __init__(self, sck, ws, sd, mck, i2s_id, codec, set_volume, microphone_off):
         """codec(rate) sets the chip up for a sample rate, set_volume(percent) is its volume, microphone_off() frees the I2S."""
         super().__init__(sck, ws, sd, i2s_id, loudest=30000)

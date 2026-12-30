@@ -38,7 +38,7 @@ NOTES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#"
 _engines = {}  # (kind, n) -> object
 _claims = {}  # gpio -> (kind, n, role)
 _output = None  # (kind, n) of the current sound output
-_volume = 100
+_volume = 100  # the editor's blocks "volume" and "change volume by" read it
 _muted = False  # set_mute(): the output's volume is held at 0 while muted, the set volume is kept
 OWN_I2C = None  # (sda, scl, factory): the board's own I2C bus when its wires are on header pads too (a screen's)
 MUTE_HOOK = None  # board hook called with the mute state (the S3 boards switch their amplifier)
@@ -625,7 +625,7 @@ def set_volume(percent):
 
 
 def volume():
-    """The volume in effect: the set volume, or 0 while muted (the sampled outputs use it as their gain)."""
+    """The volume in effect: the set volume, or 0 while muted (makerblocks_sound's gain, except for an output with own_volume)."""
     return 0 if _muted else _volume
 
 
