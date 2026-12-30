@@ -24,7 +24,10 @@ describe('objects of the world', () => {
     for (const kind of Object.keys(SHAPES)) {
       const use = shapeUse(kind)
       expect(readShapeUse(use)).toEqual({ kind, size: SHAPES[kind].size })
-      expect(shapeModule(use).size).toEqual(SHAPES[kind].size)
+      // but for a ramp and a bridge, which rise
+      const [wide, high, deep] = SHAPES[kind].size
+      const isHigh = kind === 'tile-ramp' || kind === 'tile-bridge'
+      expect(shapeModule(use).size).toEqual([wide, isHigh ? 75 : high, deep])
       expect(shapeModule(use)).toBe(shapeModule(use))
     }
     for (const use of ['beam-5', 'block', 'block.1x2', 'toString.1x2x3', 'block.99999x1x1']) {

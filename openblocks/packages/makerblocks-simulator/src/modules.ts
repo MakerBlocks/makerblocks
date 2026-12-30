@@ -29,6 +29,8 @@ export type Body = {
   yaw?: number
   /** Its own friction, whatever it touches: a tyre, the ball of a castor. */
   grip?: number
+  /** Its upper side shows the picture of its item: a ramp or a bridge with a line. */
+  isPrinted?: true
 } & (
   | { box: Vector }
   /** its width and height; it stands along y */

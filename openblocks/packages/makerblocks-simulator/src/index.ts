@@ -68,9 +68,17 @@ export {
 export { hullOf, type Hull } from './hull'
 export { BUILT_IN_MODULES, doubtsOf, NATIVE_ABI, type Doubts } from './native-names'
 export { outlineOf, type Drawn, type Lump } from './outline'
-export { drawPicture, PICTURES, type Picture } from './pictures'
+export { COURSES, layCourse, makeCourse, type CourseName, type CourseOptions } from './course'
+export { drawPicture, drawTile, PICTURES, type Picture, type TilePaint } from './pictures'
+export { printsOf, type Print } from './prints'
+export type { RaceState } from './race'
+export { putRobot, robotOf, type Robot } from './robot'
 export { QUANTITIES, type Quantity } from './quantities'
 export {
+  addTile,
+  changeTile,
+  dressTiles,
+  layTile,
   linkedTiles,
   moveRoute,
   nextTile,
@@ -79,12 +87,32 @@ export {
   removeRoute,
   resizeRoute,
   snapTile,
+  styleOf,
+  tilesOf,
+  tileUse,
   type TileEnd,
+  type TileStyle,
 } from './route'
 export { SENSOR_SOURCES } from './sensors'
-export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
+export { allowedSize, deckUnder, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
 export { MODEL_FILES, PATH_RATE, readThingUse, THING_LIMITS, thingModule, thingUse, type Model } from './things'
-export { isTile, TILE_SIZE, TILES } from './tiles'
+export {
+  cellsOf,
+  FLAT,
+  isTile,
+  LOOK_COLORS,
+  TILE_LIMITS,
+  TILE_LOOKS,
+  TILE_MARKERS,
+  TILE_SIZE,
+  TILES,
+  WALL,
+  WALL_HEIGHT,
+  WALL_LIMITS,
+  type TileColors,
+  type TileLook,
+  type TileMarker,
+} from './tiles'
 export type { Turning } from './physics'
 export { SOUND_SOURCES } from './microphone'
 export { SOUND_RATE } from './sound'

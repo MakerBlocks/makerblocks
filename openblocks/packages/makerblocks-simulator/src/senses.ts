@@ -1,10 +1,10 @@
-import { LAMP_LIGHT, shownOn, ROOM_LIGHT } from './assembly'
+import { LAMP_LIGHT, ROOM_LIGHT } from './assembly'
 import { mix, type Light } from './light'
 import { innerDevice, insideOf, itemOf } from './modules'
 import type { Hit, Physics } from './physics'
-import { drawPicture, type Picture } from './pictures'
-import { readShapeUse, SHAPES } from './shapes'
-import { isTile } from './tiles'
+import type { Picture } from './pictures'
+import { printsOf } from './prints'
+import { readShapeUse } from './shapes'
 import type { Circuit, DeviceState } from './types'
 import { add, dot, facing, NO_TURN, scale, seenFrom, turned, unit, within, type Pose, type Vector } from './vectors'
 import { modulesWith, type World } from './world'
@@ -19,6 +19,8 @@ const SPOT = [15, 22]
 const PRESSED = 2
 /** Nearer than this a lamp counts as this near, in metres. */
 const NEAREST = 0.01
+/** Lower than this, in millimetres, something lies on the floor. */
+const ON_FLOOR = 1
 
 /** Where a sensor looks from. */
 export interface Eye {
@@ -53,6 +55,8 @@ export class Senses {
   readonly #eyes = new Map<string, { item: string; pose: Pose }>()
   readonly #lamps: Lamp[] = []
   readonly #mats: Mat[]
+  /** The pictures on what stands above the floor: a ramp, a bridge. */
+  readonly #tops = new Map<string, Mat>()
   readonly #room: number
 
   /**
@@ -115,15 +119,16 @@ export class Senses {
     }
     // the last one lies on top
     const mats = world.assembly.items.flatMap((item) => {
-      const { use, place, color } = item
+      const { id, use, place, color } = item
       const shape = readShapeUse(use)
-      if (!shape || (shape.kind !== 'mat' && !isTile(shape.kind)) || 'to' in place) return []
-      const picture = shownOn(item)
+      if (!shape || 'to' in place) return []
       const [width, , depth] = shape.size
-      const own = picture.startsWith('own.')
-        ? world.pictures?.[picture.slice(4)]
-        : drawPicture(picture, width, depth, color ?? SHAPES[shape.kind].color)
-      return [{ seen: place, width, depth, picture: own, color }]
+      return printsOf(item, world.pictures).flatMap(({ picture, above, rise }) => {
+        const mat = { seen: place, width, depth, picture, color }
+        if (place.at[1] + above + rise < ON_FLOOR) return [mat]
+        this.#tops.set(id, mat)
+        return []
+      })
     })
     this.#mats = mats.reverse()
   }
@@ -169,7 +174,10 @@ export class Senses {
         if (counts(hit, slant)) nearest = hit
       }
     }
-    return nearest?.item === null ? { ...nearest, color: this.colorOf(nearest.at) ?? nearest.color } : nearest
+    if (!nearest) return null
+    const top = nearest.isPrinted && nearest.item !== null ? this.#tops.get(nearest.item) : undefined
+    const shown = nearest.item === null ? this.colorOf(nearest.at) : top ? colorOn(top, nearest.at) : null
+    return shown === null ? nearest : { ...nearest, color: shown }
   }
 
   /**
@@ -178,13 +186,9 @@ export class Senses {
    * @returns that of the mat there, null beside every mat
    */
   colorOf(at: Vector): string | null {
-    for (const { seen, width, depth, picture, color } of this.#mats) {
-      const [x, , z] = seenFrom(seen, { at, turn: NO_TURN }).at
-      const [across, deep] = [x / width + 0.5, z / depth + 0.5]
-      if (across < 0 || across >= 1 || deep < 0 || deep >= 1) continue
-      if (!picture) return color ?? '#ffffff'
-      const i = (Math.floor(deep * picture.height) * picture.width + Math.floor(across * picture.width)) * 4
-      return `#${Array.from(picture.data.subarray(i, i + 3), (n) => n.toString(16).padStart(2, '0')).join('')}`
+    for (const mat of this.#mats) {
+      const shown = colorOn(mat, at)
+      if (shown !== null) return shown
     }
     return null
   }
@@ -270,6 +274,16 @@ export class Senses {
       return this.#physics.look(eye.at, way, eye.item)?.item === id
     })
   }
+}
+
+// The colour of a picture at a place over or on it, null beside it.
+function colorOn({ seen, width, depth, picture, color }: Mat, at: Vector): string | null {
+  const [x, , z] = seenFrom(seen, { at, turn: NO_TURN }).at
+  const [across, deep] = [x / width + 0.5, z / depth + 0.5]
+  if (across < 0 || across >= 1 || deep < 0 || deep >= 1) return null
+  if (!picture) return color ?? '#ffffff'
+  const i = (Math.floor(deep * picture.height) * picture.width + Math.floor(across * picture.width)) * 4
+  return `#${Array.from(picture.data.subarray(i, i + 3), (n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
 // What an LED or a colour light gives, as shares of an LED at its full current.
