@@ -7,14 +7,16 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, removeItem, roomOf, standItem,
-    takenJoints, thingModule, turned
+    addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, raiseItem, removeItem, roomOf,
+    standItem, takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, lean, press, turnKnob} from '../../lib/simulation/controls';
 import {isTurning} from '../../lib/simulation/drives';
+import {handlesOf, holdHandle} from '../../lib/simulation/handles';
 import {posesAt, sceneItems} from '../../lib/simulation/scene-items';
 import BuildPanel from './build-panel.jsx';
+import WorldHandles from './world-handles.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -49,6 +51,14 @@ const LOOKS = {
 
 const nothing = {};
 
+/** How far a thing was moved over the table, as lines beside it: along x, then along z. */
+const waysOf = (from, to) => {
+    const corner = [to[0], from[1], from[2]];
+    return [[from, corner, to[0] - from[0]], [corner, [to[0], from[1], to[2]], to[2] - from[2]]]
+        .filter(([, , far]) => Math.abs(far) >= 0.5)
+        .map(([a, b, far]) => ({from: a, to: b, shown: Math.abs(far)}));
+};
+
 /** The hand leaves a button, a touch screen or a stick. */
 const letGo = ({kind, hit, isMoved}, states, onSet) => {
     if (kind === 'button') onSet(hit.device, press(states[hit.device] || nothing, hit.place, false));
@@ -66,7 +76,7 @@ const WorldView = props => {
     const jointInWorld = useRef(null);
     const [isReady, setIsReady] = useState(false);
     const [selected, setSelected] = useState(null);
-    /** What is being dragged, before it is let go: `{assembly, id, joined, marks}`. */
+    /** What is being dragged, before it is let go: `{assembly, id, joined, marks, guide}`. */
     const [draft, setDraft] = useState(null);
     const drag = useRef(null);
     const shown = draft ? draft.assembly : assembly;
@@ -74,7 +84,9 @@ const WorldView = props => {
 
     const latest = useRef(nothing);
     // building is done where everything was at the start
-    latest.current = {assembly: shown, states, now, moduleOf, world: isBuilding ? null : world};
+    latest.current = {assembly: shown, states, now, moduleOf, world: isBuilding ? null : world, chosen, draft};
+    const handles = useRef(null);
+    const panel = useRef(null);
     const posesNow = useCallback((of = latest.current.assembly) => {
         const {moduleOf: modules, now: clock, states: shows, world: moved} = latest.current;
         return posesAt(of, modules, {states: shows, now: clock(), world: moved});
@@ -89,6 +101,7 @@ const WorldView = props => {
             const time = latest.current.now();
             scene.current.show(posesNow(), latest.current.states, time, latest.current.world);
             scene.current.render();
+            if (handles.current) handles.current.update();
             // while the time stands still nothing turns
             const goesOn = time !== drawnAt.current;
             drawnAt.current = time;
@@ -97,6 +110,20 @@ const WorldView = props => {
             if (goesOn && isMoving) draw();
         });
     }, [posesNow]);
+
+    /** The handles of the selected thing, while nothing but one of them is dragged. */
+    const layHandles = useCallback(() => {
+        const {assembly: seen, chosen: id, draft: dragged, moduleOf: modules} = latest.current;
+        const isOther = drag.current && drag.current.isMoved && !drag.current.hold;
+        const guide = dragged && dragged.guide;
+        if (!scene.current || id === null || (isOther && !guide)) return null;
+        const {view} = scene.current;
+        const left = panel.current ? panel.current.offsetLeft + panel.current.offsetWidth : 0;
+        const list = isOther ? [] : handlesOf(seen, id, modules, view, {left});
+        const places = list.map(({name, x, y}) => [name, Math.round(x * 10), Math.round(y * 10)]);
+        const key = JSON.stringify([places, guide, guide ? [view.eye, view.size] : null]);
+        return {key, guide, handles: list, view};
+    }, []);
 
     const showAll = useCallback(() => {
         if (!scene.current) return;
@@ -154,11 +181,13 @@ const WorldView = props => {
     // whatever changed
     useEffect(draw);
 
-    /** What lies loose lies on what is under it; everything else stands on the floor. */
+    /** What lies loose lies on what is under it; everything else stands on the floor, unless it was lifted. */
     const settle = useCallback((next, id) => {
         const item = next.items.find(other => other.id === id);
         const module = item && moduleOf(item.use);
-        if (!module || !module.isLoose || !scene.current) return standItem(next, id, moduleOf);
+        if (!module || !module.isLoose || item.raised || 'to' in item.place || !scene.current) {
+            return standItem(next, id, moduleOf);
+        }
         const {at, turn} = item.place;
         const {least, most} = roomOf(module, item.place);
         const height = module.isZone ? 0 : scene.current.topUnder(least, most, new Set([id]));
@@ -173,14 +202,16 @@ const WorldView = props => {
     };
 
     /** The dragged item under the pointer: joined to the nearest free joint, or standing on the floor. */
-    const dragTo = useCallback(({x, y}) => {
-        const {id, base, turn, grab} = drag.current;
-        const use = base.items.find(item => item.id === id).use;
+    const dragTo = useCallback(({x, y}, isStraight = false) => {
+        const {id, base, from, turn, grab} = drag.current;
+        const {raised, use} = base.items.find(item => item.id === id);
         const module = moduleOf(use);
         const group = new Set(groupOf(base, id));
         const poses = posesNow(base);
         const taken = takenJoints(Object.assign({}, base, {items: base.items.filter(item => item.id !== id)}));
-        const near = base.items.filter(item => !group.has(item.id) && moduleOf(item.use)).flatMap(item => (
+        // along one side it only moves
+        const others = isStraight ? [] : base.items.filter(item => !group.has(item.id) && moduleOf(item.use));
+        const near = others.flatMap(item => (
             jointsOf(moduleOf(item.use)).filter(({name}) => !taken.has(`${item.id}:${name}`))
                 .map(joint => {
                     const place = jointInWorld.current(poses.get(item.id), joint);
@@ -196,26 +227,47 @@ const WorldView = props => {
         const join = target && bestJoin(module, turn, grab, poses.get(target.item), target.joint,
             anchor => !taken.has(`${id}:${anchor}`));
         let next;
+        let guide = null;
         if (join) {
             next = moveItem(base, id, Object.assign({to: target.item, spot: target.joint.name}, join));
         } else {
             const held = turned(turn, grab);
-            next = standItem(moveItem(base, id, {at: [0, 0, 0], turn}), id, moduleOf);
+            next = raised ? base : standItem(moveItem(base, id, {at: [0, 0, 0], turn}), id, moduleOf);
             const height = next.items.find(item => item.id === id).place.at[1];
             // over something else, a loose thing is held as high as that
-            const hit = module.isLoose && !module.isZone ? scene.current.pick(x, y, group) : null;
+            const hit = module.isLoose && !module.isZone && !raised ? scene.current.pick(x, y, group) : null;
             const under = scene.current.placeUnder(x, y, (hit ? hit.world[1] : 0) + height + held[1]);
             if (!under) return;
-            next = moveItem(next, id, {at: [under[0] - held[0], height, under[2] - held[2]], turn});
+            const at = [under[0] - held[0], height, under[2] - held[2]];
+            if (from) {
+                // whole millimetres from where it was
+                [0, 2].forEach(i => {
+                    at[i] = from[i] + Math.round(at[i] - from[i]);
+                });
+                if (isStraight) {
+                    const still = Math.abs(at[0] - from[0]) < Math.abs(at[2] - from[2]) ? 0 : 2;
+                    at[still] = from[still];
+                }
+                guide = {kind: 'move', lines: waysOf(from, at)};
+            }
+            next = moveItem(next, id, {at, turn});
             if (module.isLoose) next = settle(next, id);
         }
         setDraft({
             assembly: next,
             id,
+            guide,
             joined: join ? `${target.item}:${target.joint.name}` : null,
             marks: near.map(place => ({at: place.at, axis: place.axis, isChosen: Boolean(join) && place === target}))
         });
     }, [moduleOf, posesNow, settle]);
+
+    /** A handle of the selected thing goes with the pointer. */
+    const pull = useCallback((point, isShift) => {
+        const {hold, id} = drag.current;
+        const pulled = hold(point, isShift);
+        if (pulled) setDraft({assembly: pulled.assembly, guide: pulled.guide, id, joined: null, marks: []});
+    }, []);
 
     const endDrag = useCallback(isKept => {
         if (scene.current) scene.current.controls.enabled = true;
@@ -229,8 +281,21 @@ const WorldView = props => {
     }, [draft, edit]);
 
     const handlePointerDown = useCallback(event => {
-        if (event.button !== 0 || !isReady || event.target !== canvas.current) return;
+        if (event.button !== 0 || !isReady) return;
         const start = pointOf(event);
+        const handle = event.target.closest('[data-handle]');
+        if (handle) {
+            const {handle: name} = handle.dataset;
+            const context = {assembly, id: chosen, moduleOf, settle, view: scene.current.view};
+            drag.current = {start, kind: 'handle', id: chosen, name, hold: holdHandle(name, context, start)};
+            scene.current.controls.enabled = false;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            // the keys, Escape too, are those of the canvas
+            canvas.current.focus({preventScroll: true});
+            event.preventDefault();
+            return;
+        }
+        if (event.target !== canvas.current) return;
         const hit = scene.current.pick(start.x, start.y);
         if (!hit) {
             drag.current = {start, kind: 'view'};
@@ -253,9 +318,10 @@ const WorldView = props => {
         if (kind === 'item') {
             setSelected(hit.item);
             const pose = posesNow().get(hit.item);
-            Object.assign(drag.current, {id: hit.item, base: assembly, turn: pose.turn, grab: hit.at});
+            Object.assign(drag.current,
+                {id: hit.item, base: assembly, from: pose.at, turn: pose.turn, grab: hit.at});
         }
-    }, [assembly, isBuilding, isReady, moduleOf, onSet, posesNow, states]);
+    }, [assembly, chosen, isBuilding, isReady, moduleOf, onSet, posesNow, settle, states]);
 
     /** What the pointer is over, as a hand and a name. */
     const hover = useRef(null);
@@ -291,8 +357,9 @@ const WorldView = props => {
             // a whole way of the hand is twice that from the middle to an end
             if (hand && grip) onSet(hit.device, lean((hand[0] - grip[0]) * 2, (hand[1] - grip[1]) * 2));
         }
-        if (kind === 'item') dragTo(point);
-    }, [dragTo, isReady, onSet, pointAt]);
+        if (kind === 'item') dragTo(point, event.shiftKey);
+        if (kind === 'handle') pull(point, event.shiftKey);
+    }, [dragTo, isReady, onSet, pointAt, pull]);
 
     const handlePointerUp = useCallback(() => {
         if (!drag.current) return;
@@ -304,7 +371,7 @@ const WorldView = props => {
             setTimeout(() => onSet(hit.device, {pressed: false}), PRESS);
         }
         if (kind === 'view' && !isMoved) setSelected(null);
-        endDrag(kind === 'item' && isMoved);
+        endDrag((kind === 'item' || kind === 'handle') && isMoved);
     }, [endDrag, onOpen, onSet]);
 
     const handlePointerCancel = useCallback(() => {
@@ -330,12 +397,18 @@ const WorldView = props => {
             onChange(removeItem(assembly, chosen, moduleOf, posesNow()));
             event.preventDefault();
         }
+        if (event.key.toLowerCase() === 'd' && !event.ctrlKey && !event.metaKey && !event.altKey && chosen !== null &&
+            !drag.current && event.target === canvas.current) {
+            // down onto what is under it
+            const down = raiseItem(assembly, chosen, 0, moduleOf);
+            if (down !== assembly) edit(down, chosen);
+        }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
             if (event.shiftKey) onRedo();
             else onUndo();
             event.preventDefault();
         }
-    }, [assembly, chosen, endDrag, isBuilding, isReady, moduleOf, onChange, onRedo, onUndo, posesNow]);
+    }, [assembly, chosen, edit, endDrag, isBuilding, isReady, moduleOf, onChange, onRedo, onUndo, posesNow]);
 
     // a piece from the panel: dragged into the world, or put beside what is there by a click
     const handleAdd = useCallback(use => {
@@ -387,8 +460,17 @@ const WorldView = props => {
                 tabIndex="0"
             />
             {isBuilding ? (
+                <WorldHandles
+                    held={drag.current && drag.current.hold && draft ? drag.current.name : null}
+                    ref={handles}
+                    onLayout={layHandles}
+                />
+            ) : null}
+            {isBuilding ? (
                 <BuildPanel
-                    assembly={assembly}
+                    ref={panel}
+                    // its numbers go along with a drag
+                    assembly={shown}
                     canRedo={canRedo}
                     canUndo={canUndo}
                     items={items}

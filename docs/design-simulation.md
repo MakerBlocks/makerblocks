@@ -258,6 +258,24 @@ and the keys, `build-panel.jsx` the pieces.
 - **Left out so far:** wires in 3D; saving a construction as a module; joining without a pointer (moving,
   turning and removing work with the keyboard); parts lie beside the board, also those plugged into a breadboard.
 
+### Handles (2026-12-31)
+
+Around the selected thing, as in other 3D programs. `lib/simulation/handles.js` says where they are and what a drag does (no drawing,
+tested without a browser), `components/simulation-tab/world-handles.jsx` draws them over the canvas.
+
+- **Turn:** three round arrows, below for around the upright axis, left and right for the two level ones. A drag shows two rings: over the
+  inner one it turns in steps of 45°, over the outer one of 15°, outside them of 1°; with Shift always 45°. A ring seen from its edge is
+  no ring: there the thing follows the pointer. What is joined has one arrow, around its joint; a plug has none.
+- **Lift:** the cone above. What was lifted has `raised` in the assembly and keeps its height when it is moved or turned, until it is let
+  down to what is under it, joined, or put down with D. A loose object of the world falls when the program runs; all else stays in the
+  air (`isFixed`), unless "Stays where it is" is switched off.
+- **Size:** squares on the corners, the edges and the top, for shapes of the world only (a ready-made object or an own model grows as a
+  whole). The side opposite to the hand stays.
+- **Move:** the thing itself is dragged as before, in whole millimetres, and says how far it went. With Shift it goes along one side only
+  and snaps to nothing.
+- Escape ends a drag and leaves everything as it was; each drag is one step to undo. Everything but the free angle can be done in the
+  panel too, with numbers and by keyboard.
+
 ## Built: the world moves (2026-12-29)
 
 Physics is MuJoCo 4.2.0 (`@mujoco/mujoco`, Apache-2.0), a WebAssembly file of 6 MB (1.8 MB compressed) that is loaded at the first

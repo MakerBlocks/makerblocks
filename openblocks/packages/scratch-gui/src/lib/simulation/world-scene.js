@@ -837,16 +837,17 @@ class WorldScene {
      * @param {Array<number>} least - the room's least x, y and z
      * @param {Array<number>} most - its most
      * @param {Set<string>} without - items that are not looked at
+     * @param {number} [from] - nothing above this height counts
      * @returns {number} millimetres above the floor, 0 on the floor itself
      */
-    topUnder (least, most, without) {
+    topUnder (least, most, without, from = 5000) {
         const groups = this.groups(without).filter(({userData}) => !this.items.get(userData.item).module.isZone);
         const middle = least.map((n, i) => (n + most[i]) / 2);
         const reach = [0, 2].map(i => (most[i] - least[i]) * 0.45);
         this.scene.updateMatrixWorld();
         const heights = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => {
-            const from = new Vector3(middle[0] + (x * reach[0]), 5000, middle[2] + (z * reach[1]));
-            this.raycaster.set(from, new Vector3(0, -1, 0));
+            const start = new Vector3(middle[0] + (x * reach[0]), from, middle[2] + (z * reach[1]));
+            this.raycaster.set(start, new Vector3(0, -1, 0));
             const hit = this.raycaster.intersectObjects(groups, true).find(({object}) => object.visible);
             return hit ? hit.point.y : 0;
         });
@@ -881,6 +882,20 @@ class WorldScene {
         this.camera.updateMatrixWorld();
         place.project(this.camera);
         return {x: (place.x + 1) * width / 2, y: (1 - place.y) * height / 2, away, isSeen: isTurned && place.z < 1};
+    }
+
+    /** The camera as lib/simulation/handles.js needs it. */
+    get view () {
+        const {width, height} = this.canvas.getBoundingClientRect();
+        return {
+            eye: this.camera.position.toArray(),
+            size: {width, height},
+            project: at => this.onCanvas(at, [0, 1, 0]),
+            ray: (x, y) => {
+                const {direction, origin} = this.aim(x, y).ray;
+                return {from: origin.toArray(), way: direction.toArray()};
+            }
+        };
     }
 
     /**

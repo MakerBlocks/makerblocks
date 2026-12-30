@@ -8,6 +8,7 @@ import {
   EMPTY_ASSEMBLY,
   fitAssembly,
   groupOf,
+  isFixed,
   joinedPose,
   jointsOf,
   moveItem,
@@ -15,9 +16,11 @@ import {
   NO_TURN,
   PIECES,
   posesOf,
+  raiseItem,
   readAssembly,
   removeItem,
   roomOf,
+  roomOfGroup,
   scattered,
   showPicture,
   standItem,
@@ -180,6 +183,41 @@ describe('an assembly', () => {
     const stood = standItem(legged, 'ball+1', moduleOf)
     expect(stood.items[0].place.at[1]).toBeCloseTo(16)
     expect(standItem(stood, 'beam-5+1', moduleOf)).toBe(stood)
+  })
+
+  test('what was lifted keeps its height until it is put down or joined', () => {
+    const on = { to: 'beam-5+1', spot: 'top.5', by: 'bottom', roll: 0 }
+    const built = build(['beam-5', FREE], ['ball', on])
+    const least = (assembly, id = 'beam-5+1') => roomOfGroup(assembly, id, moduleOf).least[1]
+    const up = raiseItem(built, 'beam-5+1', 40, moduleOf)
+    expect(least(up)).toBeCloseTo(40)
+    expect(standItem(up, 'ball+1', moduleOf)).toBe(up)
+    // moved, turned and saved it is still up
+    const moved = moveItem(up, 'beam-5+1', { at: [9, up.items[0].place.at[1], 9], turn: around([0, 1, 0], 45) })
+    expect(standItem(moved, 'beam-5+1', moduleOf)).toBe(moved)
+    expect(readAssembly(JSON.parse(JSON.stringify(moved)))).toEqual(moved)
+    // but nothing goes through the table
+    const under = moveItem(up, 'beam-5+1', { at: [0, -30, 0], turn: NO_TURN })
+    expect(least(standItem(under, 'beam-5+1', moduleOf))).toBeCloseTo(0)
+    expect(raiseItem(moved, 'beam-5+1', 0, moduleOf).items[0]).toEqual({
+      id: 'beam-5+1',
+      use: 'beam-5',
+      place: { at: close([9, 0, 9]), turn: around([0, 1, 0], 45) },
+    })
+    // what is joined has no height of its own
+    expect(raiseItem(built, 'ball+1', 40, moduleOf)).toBe(built)
+    const freed = raiseItem(moveItem(built, 'ball+1', FREE), 'ball+1', 40, moduleOf)
+    expect(freed.items[1].raised).toBe(true)
+    expect(moveItem(freed, 'ball+1', on).items[1]).not.toHaveProperty('raised')
+  })
+
+  test('what was lifted stays there, but a loose thing falls', () => {
+    const box = { isLoose: true }
+    expect(isFixed({ raised: true }, MODULES['beam-5'])).toBe(true)
+    expect(isFixed({ raised: true, fixed: false }, MODULES['beam-5'])).toBe(false)
+    expect(isFixed({}, MODULES['beam-5'])).toBe(false)
+    expect(isFixed({ raised: true }, box)).toBe(false)
+    expect(isFixed({ raised: true, fixed: true }, box)).toBe(true)
   })
 
   test('read from a project: what is not one is refused', () => {

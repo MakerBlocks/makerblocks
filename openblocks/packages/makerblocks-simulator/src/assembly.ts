@@ -38,7 +38,7 @@ export interface AssemblyItem {
   color?: string
   /** What a world object is made of, one of `MATERIALS`; its kind says it when not given. */
   material?: string
-  /** Whether it is fixed to the table; its kind says it when not given. */
+  /** Whether it stays where it is, whatever pushes it; `isFixed` says it when not given. */
   fixed?: boolean
   /** How bright a lamp is, 0 to 100; `LAMP_LIGHT` when not given. */
   brightness?: number
@@ -46,6 +46,8 @@ export interface AssemblyItem {
   picture?: string
   /** It starts somewhere else at each run: up to so many millimetres to each side, turned to any side. */
   scatter?: number
+  /** It was lifted off what it stood on, and keeps that height when it is moved or turned. Only of what stands free. */
+  raised?: boolean
   place: Place
 }
 
@@ -128,6 +130,18 @@ export function jointsOf(module: Module): Joint[] {
  */
 export const jointOf = (module: Module | undefined, name: string): Joint | undefined =>
   module && jointsOf(module).find((joint) => joint.name === name)
+
+/**
+ * Whether an item stays where it is, whatever pushes it: as chosen, or as its kind does. What was lifted would fall:
+ * only what lies loose in the world does.
+ * @param item - which one
+ * @param module - what it is
+ * @returns whether it does
+ */
+export function isFixed(item: AssemblyItem, module: Module | undefined): boolean {
+  if (item.fixed !== undefined) return item.fixed
+  return module?.isFixed === true || (item.raised === true && module?.isLoose !== true)
+}
 
 /**
  * Keep an angle in what a joint allows.
@@ -355,12 +369,43 @@ export function moveItem(assembly: Assembly, id: string, place: Place): Assembly
   if ('to' in place && groupOf(assembly, id).includes(place.to)) return assembly
   return withItems(
     assembly,
-    assembly.items.map((item) => (item.id === id ? { ...item, place } : item)),
+    assembly.items.map((item) => {
+      if (item.id !== id) return item
+      const { raised, ...rest } = item
+      // what is joined is as high as the other one
+      return { ...rest, ...(raised && !('to' in place) ? { raised } : {}), place }
+    }),
   )
 }
 
 /**
- * Put what an item belongs to on the floor: up when a part of it is below, down when all of it is above.
+ * The room that an item takes together with everything that is joined to it.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param moduleOf - what each item is
+ * @returns the least and the most x, y and z; null when nothing of it has a module
+ */
+export function roomOfGroup(
+  assembly: Assembly,
+  id: string,
+  moduleOf: ModuleOf,
+): { least: Vector; most: Vector } | null {
+  const uses = new Map(assembly.items.map((item) => [item.id, item.use]))
+  const poses = posesOf(assembly, moduleOf)
+  const rooms = groupOf(assembly, id).flatMap((member) => {
+    const module = moduleOf(uses.get(member) ?? '')
+    const pose = poses.get(member)
+    return module && pose ? [roomOf(module, pose)] : []
+  })
+  if (rooms.length === 0) return null
+  const least = rooms[0].least.map((_, i) => Math.min(...rooms.map((room) => room.least[i]))) as Vector
+  const most = rooms[0].most.map((_, i) => Math.max(...rooms.map((room) => room.most[i]))) as Vector
+  return { least, most }
+}
+
+/**
+ * Put what an item belongs to on the floor: up when a part of it is below, down when all of it is above and nobody
+ * lifted it.
  * @param assembly - what is joined to what
  * @param id - which one
  * @param moduleOf - what each item is
@@ -371,16 +416,32 @@ export function standItem(assembly: Assembly, id: string, moduleOf: ModuleOf): A
   let root = items.get(id)
   while (root && 'to' in root.place && items.has(root.place.to)) root = items.get(root.place.to)
   if (!root || 'to' in root.place) return assembly
-  const poses = posesOf(assembly, moduleOf)
-  const lowest = groupOf(assembly, root.id).map((member) => {
-    const module = moduleOf(items.get(member)?.use ?? '')
-    const pose = poses.get(member)
-    return module && pose ? roomOf(module, pose).least[1] : Infinity
-  })
-  const above = Math.min(...lowest)
-  if (!Number.isFinite(above) || Math.abs(above) < 1e-6) return assembly
+  const above = roomOfGroup(assembly, root.id, moduleOf)?.least[1]
+  if (above === undefined || Math.abs(above) < 1e-6 || (root.raised && above > 0)) return assembly
   const { at, turn } = root.place
   return moveItem(assembly, root.id, { at: [at[0], at[1] - above, at[2]], turn })
+}
+
+/**
+ * Lift an item with everything that is joined to it, or put it down.
+ * @param assembly - what is joined to what
+ * @param id - an item that stands free
+ * @param height - of its lowest point above the table, in millimetres; 0 or less puts it on the floor
+ * @param moduleOf - what each item is
+ * @returns the new assembly; the same one when the item is joined to another
+ */
+export function raiseItem(assembly: Assembly, id: string, height: number, moduleOf: ModuleOf): Assembly {
+  const item = assembly.items.find((other) => other.id === id)
+  const room = item && roomOfGroup(assembly, id, moduleOf)
+  if (!item || !room || 'to' in item.place) return assembly
+  const { raised: _, ...rest } = item
+  const { at, turn } = item.place
+  const place: Pose = { at: [at[0], at[1] + Math.max(0, height) - room.least[1], at[2]], turn }
+  const next: AssemblyItem = { ...rest, ...(height > 0 ? { raised: true } : {}), place }
+  return withItems(
+    assembly,
+    assembly.items.map((other) => (other === item ? next : other)),
+  )
 }
 
 /**
@@ -642,7 +703,7 @@ export function readAssembly(raw: unknown): Assembly | null {
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
   for (const item of list as (Partial<Record<keyof AssemblyItem, unknown>> | null)[]) {
-    const { id, use, color, material, fixed, brightness, picture, scatter } = item ?? {}
+    const { id, use, color, material, fixed, brightness, picture, scatter, raised } = item ?? {}
     const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
     const own = {
@@ -662,7 +723,7 @@ export function readAssembly(raw: unknown): Assembly | null {
       const { at, turn } = place
       if (!isNumbers(at, 3) || !isNumbers(turn, 4) || Math.abs(Math.hypot(...turn) - 1) > 0.01) return null
       hosts.set(id, '')
-      items.push({ id, use, ...own, place: { at, turn } })
+      items.push({ id, use, ...own, ...(raised === true ? { raised } : {}), place: { at, turn } })
     }
   }
   for (const id of hosts.keys()) {

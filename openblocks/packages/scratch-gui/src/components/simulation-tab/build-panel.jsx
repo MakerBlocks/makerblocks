@@ -3,12 +3,13 @@
  * building pieces, and what can be done with the selected thing.
  */
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {forwardRef, useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
     LAMP_LIGHT, MATERIALS, MAT_PICTURE, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT,
-    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, jointsOf, measuresOf, moveItem, posesOf,
-    readShapeUse, readThingUse, removeItem, shapeUse, showPicture, takenJoints, thingModule, thingUse, weightOf
+    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, isFixed, jointsOf, measuresOf, moveItem,
+    posesOf, raiseItem, readShapeUse, readThingUse, removeItem, roomOfGroup, shapeUse, showPicture, takenJoints,
+    thingModule, thingUse, weightOf
 } from '@makerblocks/simulator';
 
 import {readPicture} from '../../lib/simulation/pictures';
@@ -224,10 +225,18 @@ const measures = defineMessages({
         id: 'gui.simulation.longest',
         defaultMessage: 'Longest side (mm)',
         description: 'Label of the field for the size of an object of the 3D world: all of it grows with this side'
+    },
+    above: {
+        id: 'gui.simulation.above',
+        defaultMessage: 'Above the table (mm)',
+        description: 'Label of the field for how high the selected thing of the 3D world is above the table'
     }
 });
-const MEASURES = [measures.width, measures.height, measures.depth, measures.longest];
+const MEASURES = [measures.width, measures.height, measures.depth, measures.longest, measures.above];
 const LONGEST = 3;
+const ABOVE = 4;
+/** As high as a thing can be lifted by its number, in millimetres. */
+const HEIGHTS = [0, 2000];
 
 /** What a button shows of an object of the world: it from the front, in a drawing of 56 by 26. */
 const ICONS = {
@@ -500,12 +509,45 @@ MatPicture.propTypes = {
     picture: PropTypes.string
 };
 
-/** What an object of the world is made of, whether it stays where it is, and what it weighs. */
+const itemType = PropTypes.shape({
+    brightness: PropTypes.number,
+    fixed: PropTypes.bool,
+    material: PropTypes.string,
+    picture: PropTypes.string,
+    raised: PropTypes.bool,
+    use: PropTypes.string
+});
+
+/** Whether a thing stays where it is, whatever pushes it, and does not fall. */
+const Stays = ({item, module, onChangeItem}) => {
+    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
+    return (
+        <label className={styles.fixed}>
+            <input
+                checked={isFixed(item, module)}
+                type="checkbox"
+                onChange={handleFixed}
+            />
+            <FormattedMessage
+                defaultMessage="Stays where it is"
+                description="Checkbox: a thing of the 3D world cannot be pushed away, and does not fall"
+                id="gui.simulation.stays"
+            />
+        </label>
+    );
+};
+
+Stays.propTypes = {
+    item: itemType.isRequired,
+    module: PropTypes.shape({isFixed: PropTypes.bool, isLoose: PropTypes.bool}).isRequired,
+    onChangeItem: PropTypes.func.isRequired
+};
+
+/** What an object of the world is made of, and what it weighs. */
 const Substance = ({item, module, onChangeItem}) => {
     const intl = useIntl();
     const {kind} = readShapeUse(item.use) || nothing;
     const handleMaterial = useCallback(event => onChangeItem({material: event.target.value}), [onChangeItem]);
-    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
     return (
         <>
             {LAMPS.has(kind) ? null : <label className={styles.selected}>
@@ -529,18 +571,6 @@ const Substance = ({item, module, onChangeItem}) => {
                     ))}
                 </select>
             </label>}
-            {module.movers ? null : <label className={styles.fixed}>
-                <input
-                    checked={typeof item.fixed === 'boolean' ? item.fixed : module.isFixed}
-                    type="checkbox"
-                    onChange={handleFixed}
-                />
-                <FormattedMessage
-                    defaultMessage="Fixed to the table"
-                    description="Checkbox: an object of the 3D world cannot be pushed away"
-                    id="gui.simulation.fixed"
-                />
-            </label>}
             <span data-testid="simulation-weight">
                 <FormattedMessage
                     defaultMessage="Weighs {weight} g"
@@ -553,20 +583,9 @@ const Substance = ({item, module, onChangeItem}) => {
         </>
     );
 };
-const itemType = PropTypes.shape({
-    brightness: PropTypes.number,
-    fixed: PropTypes.bool,
-    material: PropTypes.string,
-    picture: PropTypes.string,
-    use: PropTypes.string
-});
 Substance.propTypes = {
     item: itemType.isRequired,
-    module: PropTypes.shape({
-        isFixed: PropTypes.bool,
-        material: PropTypes.string,
-        movers: PropTypes.arrayOf(PropTypes.object)
-    }).isRequired,
+    module: PropTypes.shape({material: PropTypes.string}).isRequired,
     onChangeItem: PropTypes.func.isRequired
 };
 
@@ -686,6 +705,8 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     const handlePicture = useCallback(url => onEdit(showPicture(assembly, id, url), id), [assembly, id, onEdit]);
     const handleScatter = useCallback(scatter => onChange(changeItem(assembly, id, {scatter})),
         [assembly, id, onChange]);
+    const handleHeight = useCallback((_, height) => onEdit(raiseItem(assembly, id, height, moduleOf), id),
+        [assembly, id, moduleOf, onEdit]);
     const {scatter = 0} = item;
     const shape = readShapeUse(use);
     const module = moduleOf(use);
@@ -778,6 +799,19 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
+            {isJoined || module.isZone ? null : <div className={styles.measures}>
+                <Measure
+                    index={ABOVE}
+                    limits={HEIGHTS}
+                    value={Math.round(roomOfGroup(assembly, id, moduleOf).least[1])}
+                    onMeasure={handleHeight}
+                />
+            </div>}
+            {!module.movers && !module.isZone && (shape || readThingUse(use) || item.raised) ? <Stays
+                item={item}
+                module={module}
+                onChangeItem={handleChangeItem}
+            /> : null}
             {isJoined ? null : <Slider
                 label={intl.formatMessage(messages.scatter)}
                 max={MOST_SCATTER}
@@ -809,6 +843,7 @@ Selected.propTypes = {
         id: PropTypes.string,
         material: PropTypes.string,
         place: PropTypes.objectOf(PropTypes.any),
+        raised: PropTypes.bool,
         scatter: PropTypes.number,
         use: PropTypes.string
     }).isRequired,
@@ -883,7 +918,7 @@ const OwnModel = ({onModel}) => {
 };
 OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
-const BuildPanel = props => {
+const BuildPanel = forwardRef((props, ref) => {
     const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
         onModel, onRedo, onSelect, onUndo, selected} = props;
     const intl = useIntl();
@@ -899,6 +934,7 @@ const BuildPanel = props => {
         <div
             className={styles.buildPanel}
             data-testid="simulation-build"
+            ref={ref}
         >
             <div className={styles.actions}>
                 <button
@@ -954,7 +990,8 @@ const BuildPanel = props => {
             ) : null}
             <p className={styles.buildHint}>
                 <FormattedMessage
-                    defaultMessage="Drag pieces and parts. They snap together where a green ring shows."
+                    defaultMessage={'Drag pieces and parts. They snap together where a green ring shows. ' +
+                        'With Shift they move in a straight line.'}
                     description="How to build in the 3D view of the Simulation tab"
                     id="gui.simulation.buildHint"
                 />
@@ -1005,8 +1042,9 @@ const BuildPanel = props => {
             {isWorld ? <OwnModel onModel={onModel} /> : null}
         </div>
     );
-};
+});
 
+BuildPanel.displayName = 'BuildPanel';
 BuildPanel.propTypes = {
     assembly: PropTypes.shape({
         items: PropTypes.arrayOf(PropTypes.object),

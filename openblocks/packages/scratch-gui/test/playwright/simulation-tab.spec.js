@@ -359,6 +359,90 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         expect(errors).toEqual([]);
     });
 
+    test('in 3D: the handles of a box turn it, lift it and make it larger; Shift moves it along one side', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, 'print("ready")');
+        await page.evaluate(assembly => {
+            const {vm} = window.__makerblocksTestHooks;
+            vm.setAssembly(assembly);
+            vm.emit('ASSEMBLY_LOADED', assembly);
+        }, {
+            version: 1,
+            items: [
+                {id: 'board', use: 'esp32-s3-devkitc-1', place: {at: [-90, 0, 0], turn: [0, 0, 0, 1]}},
+                {id: 'block+1', use: 'block.40x40x40', place: {at: [20, 0, 0], turn: [0, 0, 0, 1]}}
+            ]
+        });
+        await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        await page.getByTestId('simulation-build-button').click();
+        const panel = page.getByTestId('simulation-build');
+        await panel.getByRole('combobox').selectOption('block+1');
+        await page.getByRole('button', {name: 'Show everything'}).click();
+        const block = () => page.evaluate(() => (
+            window.__makerblocksTestHooks.vm.runtime.assembly.items.find(({id}) => id === 'block+1')));
+        const handle = name => page.locator(`[data-handle="${name}"]`);
+        const guide = page.getByTestId('simulation-guide');
+        /**
+         * Drag from the middle of a handle.
+         * @param {string} name - the handle
+         * @param {number} right - pixels
+         * @param {number} down - pixels
+         * @returns {Promise<string>} what is said about it before it is let go
+         */
+        const drag = async (name, right, down) => {
+            const {x, y, width, height} = await handle(name).locator('circle')
+                .boundingBox();
+            await page.mouse.move(x + (width / 2), y + (height / 2));
+            await page.mouse.down();
+            await page.mouse.move(x + (width / 2) + right, y + (height / 2) + down, {steps: 8});
+            const said = await guide.textContent();
+            await expect(page.locator('[data-handle]')).toHaveCount(1);
+            await page.mouse.up();
+            await expect(guide).toHaveCount(0);
+            return said;
+        };
+        // up: it keeps its height, and the panel says it
+        expect(await drag('lift', 0, -60)).toMatch(/^\d+ mm$/);
+        const {place: {at: [, height]}, raised} = await block();
+        expect(raised).toBe(true);
+        expect(height).toBeGreaterThan(8);
+        await expect(page.getByLabel('Above the table (mm)')).toHaveValue(String(Math.round(height)));
+        // D puts it down
+        await page.keyboard.press('d');
+        expect(await block()).toEqual({
+            id: 'block+1', use: 'block.40x40x40', place: {at: [20, expect.closeTo(0, 5), 0], turn: [0, 0, 0, 1]}
+        });
+        // around: whole degrees, and Escape leaves it as it was
+        expect(await drag('turn:y', 70, -20)).toMatch(/^-?\d+°$/);
+        const {place: {turn}} = await block();
+        expect(Math.abs(turn[1])).toBeGreaterThan(0.1);
+        const {x, y} = await handle('turn:y').boundingBox();
+        await page.mouse.move(x + 16, y + 16);
+        await page.mouse.down();
+        await page.mouse.move(x + 90, y, {steps: 5});
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        expect((await block()).place.turn).toEqual(turn);
+        await page.getByRole('button', {name: 'Undo', exact: true}).click();
+        expect((await block()).place.turn).toEqual([0, 0, 0, 1]);
+        // larger by its top
+        expect(await drag('size:0,1,0', 0, -50)).toMatch(/^40 mm × \d+ mm × 40 mm$/);
+        expect(Number((await block()).use.split('x')[1])).toBeGreaterThan(45);
+        // over the table along one side only
+        const box = await handle('size:0,1,0').boundingBox();
+        await page.keyboard.down('Shift');
+        await page.mouse.move(box.x + 5, box.y + 30);
+        await page.mouse.down();
+        await page.mouse.move(box.x + 95, box.y + 45, {steps: 8});
+        await expect(guide).toHaveText(/^\d+ mm$/);
+        await page.mouse.up();
+        await page.keyboard.up('Shift');
+        const {place: {at}} = await block();
+        expect([at[0] === 20, at[2] === 0].filter(Boolean)).toHaveLength(1);
+        expect(errors).toEqual([]);
+    });
+
     test('in 3D: an arm pushes a box into the goal, and everything goes back', async ({page}) => {
         test.setTimeout(90000);
         await page.addInitScript(useThe3dView);

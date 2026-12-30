@@ -1,5 +1,5 @@
 import type { DoubleBuffer, IntBuffer, MainModule, MjData, MjModel } from '@mujoco/mujoco'
-import { jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf } from './assembly'
+import { isFixed, jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf } from './assembly'
 import { cornersOf, placeOf, plainOf } from './bodies'
 import { MATERIALS, PADS_GRIP, PART, PIECE, TABLE_GRIP, type Material } from './materials'
 import { colorOf, HORN, innerDevice, MODULES, ridersOf, type Body, type Module, type Spot } from './modules'
@@ -196,7 +196,7 @@ ${[...bodies, ...this.#alone].join('\n')}
   #isFixed(root: AssemblyItem): boolean {
     const module = this.#moduleOf(root.use)
     // an animation goes its own way, whatever is in it
-    if (root.fixed ?? module?.isFixed ?? false) return true
+    if (isFixed(root, module)) return true
     if (module?.movers) return true
     return this.#on(root).some(
       ({ item, spot, isDrive }) => (!TURNING.has(spot.kind) || isDrive) && this.#isFixed(item),
