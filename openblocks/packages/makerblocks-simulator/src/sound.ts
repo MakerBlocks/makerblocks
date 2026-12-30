@@ -519,7 +519,7 @@ const CODEC_ROOM = 6
 
 /**
  * An I2S amplifier with its loudspeaker. With `chip: es8311` there is a codec before it that is told the volume over I2C (SCL, SDA).
- * With a pin EN it is silent while that is low.
+ * With a pin EN it is silent while that is low, and one with supply pins needs them.
  * @param spec - its settings and connections
  * @param wires - the pins
  * @returns the device; its state is a sounder's, with `frequency` always null
@@ -532,7 +532,7 @@ export function makeAmplifier(spec: DeviceSpec, wires: Wires): Device {
   const registers = new Uint8Array(256)
   registers.set(CODEC.identity, 0xfd)
   let gain = spec.settings.chip === 'es8311' ? 0 : 1
-  const isOn = () => !spec.pins.EN || (wires.at('EN') ?? 3.3) > 1.65
+  const isOn = () => wires.isPowered() && (!spec.pins.EN || (wires.at('EN') ?? 3.3) > 1.65)
   let state: DeviceState = { frequency: null, isSounding: false, why: null }
   const voice = wires.sound.voice(
     spec.id,
