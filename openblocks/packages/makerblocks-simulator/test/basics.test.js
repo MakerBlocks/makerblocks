@@ -17,7 +17,7 @@ const after = (parts, wires, program = '', set = {}) => {
     if (message.is !== 'running') return
     for (const [device, change] of Object.entries(set)) send({ do: 'set', device, change })
   }
-  return run(circuitOf(parts, wires), `${board}${program}\ntime.sleep_ms(50)`, { act, speed: 20 })
+  return run(circuitOf(parts, wires), `${board}${program}\ntime.sleep_ms(50)`, { act })
 }
 const pin = (gpio, level) => `Pin(${gpio}, Pin.OUT).value(${level})\n`
 
