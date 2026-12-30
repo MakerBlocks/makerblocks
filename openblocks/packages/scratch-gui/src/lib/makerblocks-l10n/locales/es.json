@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "tocar melodía [MELODY]",
         "stop tone": "detener tono",
         "set volume to [VOLUME] %": "fijar volumen a [VOLUME] %",
+        "change volume by [DELTA]": "cambiar volumen por [DELTA]",
+        "volume": "volumen",
         "birthday": "cumpleaños",
         "ode to joy": "himno a la alegría",
         "nyan cat": "Nyan Cat",

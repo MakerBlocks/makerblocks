@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "メロディー [MELODY] を鳴らす",
         "stop tone": "トーンを止める",
         "set volume to [VOLUME] %": "音量を [VOLUME] %にする",
+        "change volume by [DELTA]": "音量を [DELTA] ずつ変える",
+        "volume": "音量",
         "birthday": "バースデー",
         "ode to joy": "歓喜の歌",
         "nyan cat": "ニャンキャット",

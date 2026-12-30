@@ -555,7 +555,40 @@
             }
           },
           "python": {
-            "code": "set_volume(int(${VOLUME=60} * 255 / 100))\n"
+            "code": "set_volume_percent(${VOLUME=60})\n",
+            "definitions": {
+              "set_volume_percent": "_volume = 100\n\ndef get_volume():\n  return _volume\n\ndef set_volume_percent(percent):\n  global _volume\n  _volume = max(0, min(100, percent))\n  set_volume(int(_volume * 255 / 100))\n"
+            }
+          }
+        },
+        {
+          "opcode": "changeVolume",
+          "blockType": "command",
+          "text": "change volume by [DELTA]",
+          "arguments": {
+            "DELTA": {
+              "type": "number",
+              "default": "-10"
+            }
+          },
+          "python": {
+            "code": "set_volume_percent(get_volume() + ${DELTA=-10})\n",
+            "definitions": {
+              "set_volume_percent": "_volume = 100\n\ndef get_volume():\n  return _volume\n\ndef set_volume_percent(percent):\n  global _volume\n  _volume = max(0, min(100, percent))\n  set_volume(int(_volume * 255 / 100))\n"
+            }
+          }
+        },
+        {
+          "opcode": "volume",
+          "blockType": "reporter",
+          "text": "volume",
+          "disableMonitor": true,
+          "python": {
+            "code": "get_volume()",
+            "order": "ATOMIC",
+            "definitions": {
+              "set_volume_percent": "_volume = 100\n\ndef get_volume():\n  return _volume\n\ndef set_volume_percent(percent):\n  global _volume\n  _volume = max(0, min(100, percent))\n  set_volume(int(_volume * 255 / 100))\n"
+            }
           }
         }
       ],

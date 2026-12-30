@@ -175,7 +175,9 @@ describe('board variants', () => {
     expect(missing('v1')).toEqual([
       'bbcmicrobit_sensor_logoTouched: missing',
       'bbcmicrobit_sensor_soundLevel: missing',
+      'bbcmicrobit_sound_changeVolume: missing',
       'bbcmicrobit_sound_setVolume: missing',
+      'bbcmicrobit_sound_volume: missing',
       'event_whenbbcmicrobitlogotouched: missing',
       'event_whenbbcmicrobitloudsound: missing',
     ])

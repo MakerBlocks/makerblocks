@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "播放旋律 [MELODY]",
         "stop tone": "停止播放音调",
         "set volume to [VOLUME] %": "将音量设为 [VOLUME] %",
+        "change volume by [DELTA]": "将音量增加 [DELTA]",
+        "volume": "音量",
         "birthday": "生日快乐",
         "ode to joy": "欢乐颂",
         "nyan cat": "彩虹猫",

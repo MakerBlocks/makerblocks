@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "spiele Melodie [MELODY]",
         "stop tone": "stoppe Ton",
         "set volume to [VOLUME] %": "setze Lautstärke auf [VOLUME] %",
+        "change volume by [DELTA]": "ändere Lautstärke um [DELTA]",
+        "volume": "Lautstärke",
         "birthday": "Geburtstag",
         "ode to joy": "Ode an die Freude",
         "nyan cat": "Nyan Cat",

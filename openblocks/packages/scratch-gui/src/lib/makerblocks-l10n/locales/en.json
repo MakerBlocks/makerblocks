@@ -2716,6 +2716,8 @@
         "play melody [MELODY]": "play melody [MELODY]",
         "stop tone": "stop tone",
         "set volume to [VOLUME] %": "set volume to [VOLUME] %",
+        "change volume by [DELTA]": "change volume by [DELTA]",
+        "volume": "volume",
         "birthday": "birthday",
         "ode to joy": "ode to joy",
         "nyan cat": "nyan cat",

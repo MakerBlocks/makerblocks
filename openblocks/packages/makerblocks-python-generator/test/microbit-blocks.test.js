@@ -30,8 +30,27 @@ const hatOf = (opcode) =>
       '<shadow type="text"><field name="TEXT">hat</field></shadow></value></block></next></block>',
   )
 
+/** The volume in percent, which the micro:bit itself does not tell. */
+const VOLUME = `_volume = 100
+
+def get_volume():
+  return _volume
+
+def set_volume_percent(percent):
+  global _volume
+  _volume = max(0, min(100, percent))
+  set_volume(int(_volume * 255 / 100))
+
+`
+
 /** What a block needs before the program's own lines: `pins` the pad table, or a module to import. */
-const NEEDS = { pins: `\n${PIN_TABLE}`, music: 'import music\n\n', radio: 'import radio\n\n', none: '\n' }
+const NEEDS = {
+  pins: `\n${PIN_TABLE}`,
+  music: 'import music\n\n',
+  radio: 'import radio\n\n',
+  volume: `\n${VOLUME}`,
+  none: '\n',
+}
 
 /** A command's line; a reporter's expression (printed); a boolean's condition (of an `if`). */
 const BLOCKS = {
@@ -59,7 +78,9 @@ const BLOCKS = {
   sound_playTone: ['music', 'music.pitch(440, 200)'],
   sound_playMelody: ['music', 'music.play(music.BIRTHDAY)'],
   sound_toneStop: ['music', 'music.stop()'],
-  sound_setVolume: ['none', 'set_volume(int(60 * 255 / 100))'],
+  sound_setVolume: ['volume', 'set_volume_percent(60)'],
+  sound_changeVolume: ['volume', 'set_volume_percent(get_volume() + (-10))'],
+  sound_volume: ['volume', 'get_volume()'],
   wireless_openWirelessCommunication: ['radio', 'radio.on()'],
   wireless_closeWirelessCommunication: ['radio', 'radio.off()'],
   wireless_sendWirelessMessage: ['radio', "radio.send(str('Hello OpenBlock'))"],
