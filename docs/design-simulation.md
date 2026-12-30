@@ -407,6 +407,8 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 
 - **Seven more boards:** ESP32-S3 N8R2, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3, ESP32-C6-DevKitC-1, nanoESP32-C6, MakerGO
   ESP32-C3 SuperMini and the ESP32-C3 with a 0.42" OLED. The ESP32-S3-DevKitC-1 is made of the same components now.
+- **Later (2026-12-31):** the XIAO ESP32-S3, with a smaller push button and an orange LED, and the ESP32 DevKit (ESP32-WROOM-32E),
+  drawn as Espressif's DevKitC V4 with the two LEDs that boards like it have; the board setting says which of them lights.
 - **Shared components:** the small push button, colour LEDs in three sizes, a blue LED, the 0.42" OLED; and only as looks: the ESP32
   module, the USB-C socket, voltage regulators, chips, diodes, capacitors, soldered pins, empty holes.
 - **Firmware:** `src/boards.json` says which firmware a board runs. Boards that share one in life share it here.

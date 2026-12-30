@@ -1,0 +1,4 @@
+# What is pressed of a tact-button-small: its face is at 0, it goes in to the back.
+look: 1
+parts:
+  - { cylinder: [0.95, 0.5], at: [0, 0, -0.25], axis: [0, 0, 1], round: 0.08, color: '#33353b', finish: satin }

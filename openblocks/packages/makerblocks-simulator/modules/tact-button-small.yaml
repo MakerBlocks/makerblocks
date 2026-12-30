@@ -1,0 +1,16 @@
+# A push button for tiny boards (2.6 x 1.6 mm, along x) that joins its two ends while it is pressed.
+module: 1
+size: [2.6, 1.1, 1.6]
+shape:
+  - { box: [2.6, 0.9, 1.6], at: [0, 0.45, 0], color: '#a9acb0' }
+look: [{ use: tact-button-small, at: [0, 0, 0] }]
+spots:
+  cap:
+    {
+      kind: button,
+      at: [0, 1.1, 0],
+      size: [1.6, 1.6],
+      cap: [{ use: tact-button-small-cap, at: [0, 0, 0] }],
+      travel: 0.2,
+    }
+behaviour: { is: switch }

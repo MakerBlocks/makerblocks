@@ -1,0 +1,44 @@
+# Seeed Studio's XIAO ESP32-S3, its USB-C socket to the back, as its print is read: an orange LED on GPIO21 that is lit while the
+# pin is low, and the BOOT button (B) on the board. RESET (R), the light for the battery, the antenna's socket and the one for a
+# Sense's second board are only drawn.
+# Sizes: the board and the pads' rows from Seeed's data, what is on it from Seeed's picture of the pins, to about a quarter of a
+# millimetre; heights estimated.
+module: 1
+size: [17.8, 4.4, 22.6]
+shape:
+  - { box: [17.8, 1.2, 21], at: [0, 0.6, 0.8], color: '#15161a' }
+  - { box: [8.94, 3.2, 7.35], at: [0, 2.8, -7.62], color: '#aeb1b5' }
+  - { box: [12.5, 1.9, 10.9], at: [0, 2.15, 2.4], color: '#a9a8a4' }
+look:
+  - { plate: [17.8, 1.2, 21], at: [0, 0.6, 0.8], corner: 1.9, color: '#15161a', finish: satin }
+  - { use: usb-c, at: [0, 1.2, -11.3], yaw: 180 }
+  - { use: pin-pad, at: [-7.62, 1.2, -6.8], count: 7, step: [0, 0, 2.54] }
+  - { use: pin-pad, at: [7.62, 1.2, -6.8], yaw: 180, count: 7, step: [0, 0, 2.54] }
+  # the metal cover over the chip, its memory and its flash
+  - { box: [12.9, 0.05, 11.3], at: [0, 1.22, 2.4], color: '#c9a24a', finish: metal }
+  - { box: [12.5, 1.9, 10.9], at: [0, 2.15, 2.4], round: 0.3, color: '#b1b0ab', finish: metal }
+  - { print: 'XIAO', height: 1.7, at: [0, 3.12, 0.9], color: '#3a3a3c' }
+  - { print: 'ESP32-S3', height: 1.05, at: [0, 3.12, 3.5], color: '#3a3a3c' }
+  # the antenna's socket and the one between boards
+  - { box: [2.9, 0.35, 2.6], at: [-4.7, 1.37, 9.65], round: 0.1, color: '#d9d5c8', finish: satin }
+  - { cylinder: [2, 0.95], at: [-4.7, 1.85, 9.65], round: 0.1, color: '#c9a24a', finish: metal }
+  - { cylinder: [1.5, 0.02], at: [-4.7, 2.33, 9.65], color: '#2a2418' }
+  - { cylinder: [0.45, 0.05], at: [-4.7, 2.35, 9.65], color: '#c9a24a', finish: metal }
+  - { box: [7.2, 0.9, 2], at: [2.2, 1.65, 9.65], round: 0.1, color: '#1f2024', finish: satin }
+  - {
+      box: [0.22, 0.05, 2.4],
+      at: [-0.95, 1.23, 9.65],
+      color: '#c9a24a',
+      finish: metal,
+      count: 15,
+      step: [0.45, 0, 0],
+    }
+  - { print: 'R', height: 0.95, at: [-7.75, 1.22, -8.6], color: '#e8e8e8' }
+  - { print: 'B', height: 0.95, at: [7.65, 1.22, -8.6], color: '#e8e8e8' }
+  # RESET and the battery's light, which are not simulated: only drawn
+  - { use: tact-button-small, at: [-5.85, 1.2, -8.2], yaw: 90 }
+  - { use: tact-button-small-cap, at: [-5.85, 2.3, -8.2], axis: [0, 0, 1], yaw: 180 }
+  - { use: led-0603, at: [-5.85, 1.2, -5.95], yaw: 90 }
+modules:
+  led: { use: led-0603-orange, name: LED, at: [5.85, 1.2, -5.95], yaw: 90, connect: { A: 3v3, K: 21 } }
+  boot: { use: tact-button-small, name: BOOT, at: [5.85, 1.2, -8.2], yaw: 90, connect: { A: 0, B: gnd } }
