@@ -7,7 +7,8 @@
 # most TRIES times, and taken once: the radio of a board on a Wi-Fi network sleeps between the network's beacons and misses a lot. A link says hello every second, so that connected() knows whether somebody is there.
 #
 # Boards hear each other by radio on the same Wi-Fi channel only, and one that has joined a network has to use the network's. So a
-# board that has not, and hears nobody, asks on one channel after the other; who is there answers at once.
+# board that has not, and hears nobody, asks on one channel after the other; who is there answers at once. Neighbouring channels
+# overlap: an answer is heard on the wrong one too, but then much is lost. So every hello says which channel it is sent on.
 #
 # What arrived is kept, the last KEPT of it, and each asker has its own place in it: several "when" blocks see the same messages.
 import binascii
@@ -42,7 +43,6 @@ ID = machine.unique_id()[-3:]
 CHANNELS = 13
 HOP_MS = 90  # on a channel, before the search goes on to the next
 REST_MS = 2500  # on channel 1 between two searches
-ASK = b"?"
 
 _links = {}
 _readers = {}
@@ -137,6 +137,7 @@ class _Link:
         self.damaged = 0
         self.seen = []  # the last messages by radio, to take each once
         self.others = {}  # the boards heard: id -> when
+        self.reading = False  # the sound of a stream is asked for by a timer, in the middle of anything
 
     def send(self, kind, body, number=None):
         body = ID + body
@@ -175,8 +176,7 @@ class _Link:
                         if not copy[3]:
                             copy[0] = 0
         elif kind == HELLO:
-            if body == ASK:
-                self.send(HELLO, b"")
+            self.greeted_by(who, body)
         elif kind == SOUND:
             if self.sounds is not None:
                 self.sounds(number, body)
@@ -201,7 +201,13 @@ class _Link:
         now = time.ticks_ms()
         if self.greeted is None or time.ticks_diff(now, self.greeted) >= HELLO_MS:
             self.greeted = now
-            self.send(HELLO, b"")
+            self.send(HELLO, self.hello())
+
+    def hello(self):
+        return b""
+
+    def greeted_by(self, who, body):
+        pass
 
 
 class _Wire(_Link):
@@ -275,6 +281,19 @@ class _Radio(_Link):
             self.timer.deinit()
             self.timer = None
 
+    def hello(self, ask=False):
+        """What a hello says: whether it is a question, the channel, and whether this board has to stay there."""
+        return bytes((ask, makerblocks._radio_sta.config("channel"), makerblocks._radio_sta.isconnected()))
+
+    def greeted_by(self, who, body):
+        """Go to the other board's channel. When both are free to move, only the one with the higher number does."""
+        if len(body) < 3:
+            return
+        if not makerblocks._radio_sta.isconnected() and (body[2] or who < ID) and body[1] != makerblocks._radio_sta.config("channel"):
+            makerblocks.radio_set_channel(body[1])
+        if body[0]:
+            self.send(HELLO, self.hello())
+
     def greet(self):
         """Say hello, or look for the others on the next channel."""
         now = time.ticks_ms()
@@ -287,7 +306,7 @@ class _Radio(_Link):
         self.hop = (self.hop + 1) % (CHANNELS + 1)
         makerblocks.radio_set_channel(self.hop or 1)
         if self.hop:
-            self.send(HELLO, ASK)
+            self.send(HELLO, self.hello(True))
 
     def put(self, frame):
         makerblocks.radio_config(self.group)
@@ -385,8 +404,13 @@ def _me():
 def _ask(n):
     """The link, with what has arrived until now."""
     one = link(n)
-    one.greet()
-    one.read()
+    if not one.reading:
+        one.reading = True
+        try:
+            one.greet()
+            one.read()
+        finally:
+            one.reading = False
     return one
 
 

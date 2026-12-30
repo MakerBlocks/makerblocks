@@ -128,8 +128,10 @@ makerblocks.radio_on = lambda channel=None: print("radio on")
 makerblocks.radio_send = lambda data: air.append(bytes(data)) or True
 makerblocks._radio_drain = lambda e: None
 joined = [True]
-makerblocks._radio_sta = type("Sta", (), {"isconnected": staticmethod(lambda: joined[0])})
 channels = []
+makerblocks._radio_sta = type(
+    "Sta", (), {"isconnected": staticmethod(lambda: joined[0]), "config": staticmethod(lambda _: channels[-1] if channels else 11)}
+)
 makerblocks.radio_set_channel = channels.append
 bl.setup_radio(3, 7)
 print("group", makerblocks._radio_group, makerblocks._radio_hook is bl._from_radio)
@@ -195,12 +197,24 @@ for _ in range(9):
     bl.connected(3)
     now[0] += 100
     if channels[-1] == 7:  # there somebody answers
-        hear(bl._frame(bl.HELLO, 1, b"abc"))
+        hear(bl._frame(bl.HELLO, 1, b"abc\x00\x07\x00"))
 print(channels, bl.connected(3))
-del air[:]
-hear(bl._frame(bl.HELLO, 2, b"abc?"))
-bl.link(3).read()
-print("asked", len(air), air[0][6:-2] == bl.ID)
+print("-- the other board's channel")
+print(bl.ID)
+for text, who, ask, channel, stays, here in (
+    ("asks", b"abc", 1, channels[-1], 0, False),
+    ("a higher number", b"\xff\xff\xff", 0, 8, 0, False),
+    ("a lower number", b"\x00\x00\x00", 0, 8, 0, False),
+    ("has to stay", b"\xff\xff\xff", 0, 9, 1, False),
+    ("this one has to stay", b"\x00\x00\x00", 1, 4, 1, True),
+    ("an older hello", b"\x00\x00\x00", None, 0, 0, False),
+):
+    del air[:]
+    joined[0] = here
+    hear(bl._frame(bl.HELLO, 2, who + (b"" if ask is None else bytes((ask, channel, stays)))))
+    bl.link(3).read()
+    print(text, channels[-1], [tuple(f[9:-2]) for f in air])
+joined[0] = False
 
 print("-- lines")
 uarts[1].box, uarts[2].box = bytearray(), bytearray()

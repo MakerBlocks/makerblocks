@@ -52,7 +52,14 @@ link #9 is not set up: put a "set up link #9" block first
 -- the search for a channel
 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 [1, 2, 3, 4, 5, 6, 7, 8] True
-asked 1 True
+-- the other board's channel
+b'\x04\x05\x06'
+asks 8 [(0, 8, 0)]
+a higher number 8 []
+a lower number 8 []
+has to stay 9 []
+this one has to stay 9 [(0, 9, 1)]
+an older hello 9 []
 -- lines
 True ['on', 'aa:bb', 'Speaker', '']
 True VOL+ False
