@@ -3,8 +3,8 @@
 #
 # The editor's release workflow (release.yml in makerblocks) sends a repository_dispatch with the
 # release tag; this workflow downloads that release's site.tar.gz, adds the firmware images of every board (the
-# current one and the 5 before it, from the firmware releases) and the C/C++ compilers the editor's toolchain/clang-wasm.json
-# toolchain/clang-wasm-xtensa.json, clang-wasm-riscv.json and clang-wasm-wasm.json there pin (from their toolchain-clang-wasm-* releases),
+# current one and the 5 before it, from the firmware releases) and the C/C++ compilers the released
+# editor's toolchain/clang-wasm*.json pin (from their toolchain-clang-wasm-* releases),
 # and publishes the whole site at the root URL.
 name: deploy
 
@@ -57,10 +57,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm.json site/static "$EDITOR_REPO"
-          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm-xtensa.json site/static "$EDITOR_REPO"
-          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm-riscv.json site/static "$EDITOR_REPO"
-          sh editor/toolchain/site-toolchain.sh editor/toolchain/clang-wasm-wasm.json site/static "$EDITOR_REPO"
+          for pin in editor/toolchain/clang-wasm*.json; do
+            sh editor/toolchain/site-toolchain.sh "$pin" site/static "$EDITOR_REPO" || exit 1
+          done
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
 
