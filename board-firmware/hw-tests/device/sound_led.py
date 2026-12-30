@@ -75,8 +75,8 @@ try:
     t = time.ticks_ms()
     n = mb.play_wav(REC)
     ms = time.ticks_diff(time.ticks_ms(), t)
-    # 32 x 505 samples at 16 kHz = 1010 ms, less what the output's buffers still hold at the return
-    result("play_project_sound", n == blocks * 256 and 500 < ms < 1200, "%d bytes in %d ms" % (n, ms))
+    # 32 x 505 samples at 16 kHz = 1010 ms, after the quarter of a second of silence the output starts with
+    result("play_project_sound", n == blocks * 256 and 1000 < ms < 1700, "%d bytes in %d ms" % (n, ms))
 finally:
     os.remove(REC)
 mb.audio_off()

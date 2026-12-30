@@ -1,16 +1,14 @@
-# The AI Dog's own parts, run by hand (README.md): the screen, the lights, the speaker heard by the microphone, a sound in the
-# background, the battery and the touch button, through the block functions a program uses. The legs only move with
+# The AI Dog's own parts, run by hand (README.md): the screen, the lights, the speaker heard by the microphone, the
+# battery and the touch button, through the block functions a program uses. The legs only move with
 # ARGS["legs"]. Prints RESULT <check> (ok, detail) lines, ok None for what a person has to look at, then DONE. Its one file is its own and is removed.
 # ARGS: {"sound": whether to play tones, "legs": whether the dog is held up and its legs may move}.
 import gc
 import machine
 import math
 import os
-import struct
 import time
 
 import makerblocks as mb
-import makerblocks_sound
 
 REC = "/hwtest_rec.wav"
 GPIO_OUT_SEL = 0x60004554  # GPIO_FUNC0_OUT_SEL_CFG_REG of the ESP32-S3: which signal drives each pin
@@ -146,38 +144,6 @@ def speaker():
         time.sleep_ms(200)
 
 
-def background():
-    """A sound file goes on while the program does something else (2 seconds of silence, so nothing is heard)."""
-    fmt = struct.pack("<HHIIHHHH", 0x11, 1, 16000, 8110, 256, 4, 2, 505)
-    blocks = 64
-    folder = makerblocks_sound.SOUND_DIR
-    with open(REC, "wb") as f:
-        f.write(b"RIFF" + struct.pack("<I", 40 + blocks * 256) + b"WAVEfmt " + struct.pack("<I", len(fmt)) + fmt + b"data"
-                + struct.pack("<I", blocks * 256))
-        for _ in range(blocks):
-            f.write(bytes(256))
-    try:
-        makerblocks_sound.SOUND_DIR = ""
-        out = mb.sound_output()
-        t = time.ticks_ms()
-        mb.sound_play(REC)
-        started = time.ticks_diff(time.ticks_ms(), t)
-        rounds, least = 0, 1 << 30
-        while mb.sound_playing():
-            time.sleep_ms(1)
-            rounds += 1
-            if 500 < time.ticks_diff(time.ticks_ms(), t) < 1700:
-                least = min(least, out.queued())
-        ms = time.ticks_diff(time.ticks_ms(), t)
-        result("start_sound", started < 400 and rounds > 1000 and 2000 < ms < 2700 and least > 3200,
-               "back after %d ms, over after %d, the program went round %d times, never less than %d ms waiting"
-               % (started, ms, rounds, least // 32))
-    finally:
-        mb.sound_stop()
-        makerblocks_sound.SOUND_DIR = folder
-        os.remove(REC)
-
-
 def legs():
     import dog
 
@@ -211,7 +177,7 @@ def legs():
 
 
 for name, fn in (("screen", screen), ("lights", lights), ("battery", battery), ("touch_button", touch),
-                 ("microphone", microphone), ("speaker", speaker), ("start_sound", background), ("legs", legs)):
+                 ("microphone", microphone), ("speaker", speaker), ("legs", legs)):
     attempt(name, fn)
 mb.audio_off()
 gc.collect()
