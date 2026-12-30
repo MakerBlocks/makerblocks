@@ -271,6 +271,11 @@ Moved on 2026-12-17 (TODO 112). For the boards and the editor:
 - App-only updates boot under the ESP-IDF 5.2.2 bootloader already on a board (checked on the C3 MiniTV and the
   S3 LCD BOX); a full flash from the editor writes the 5.5.1 bootloader with the image.
 
+**The network on boards with PSRAM.** Their `sdkconfig.board` has a TCP window of 17280 bytes instead of 5760, SACK, and Wi-Fi and
+lwIP buffers in PSRAM (the P4's settings from upstream already have larger ones). Measured on the S3 LCD BOX, the two images flashed in turn, twice
+each (2026-12-31): from a server near by 2.5 instead of 1.0 Mbit/s, from one 250 ms away 330 to 440 instead of 140 to 150 kbit/s; a
+128 kbit/s radio station played 25 s without a break, before with two. 11 KB more internal RAM is free.
+
 **C3: `-O2`, not `-Os`.** Upstream builds RISC-V boards with `-Os` (`boards/sdkconfig.riscv`); our C3 board does not
 include it. Measured on the C3 MiniTV with the same bench (`full redraw` = 20 frames of `lv.refr_now()` after
 `invalidate()`, Python = `for i in range(100000): s += i*i`; 1.24.1 + 0008 is the dev image `6b74dcd4b1`, 1.29

@@ -74,6 +74,28 @@ print(seen, "| connecting again", streams.playing(1), len(Socket.asked))
 got, gaps = heard()
 print("the same sound but for what still waits", got == whole[:len(got)], "%.1f s" % (len(got) / 22050), "gaps", gaps)
 streams.stop(1)
+# it comes slower than it is played: after each break there is twice as much in hand, if the board has memory for it
+streams._large = lambda: True
+Socket.answers = [(2.5, b"HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n" + MP3 * 14)]
+streams.open_web(1, "test/slow.mp3")
+play(1)
+stream = streams._get(1)
+waits = []
+begin = None
+I2S.last.heard.clear()
+for i in range(12000):
+    pass_time(5000)
+    I2S.last.heard.clear()
+    if stream.buffering and begin is None:
+        begin = i
+    elif not stream.buffering and begin is not None:
+        waits.append((i - begin) / 200)
+        begin = None
+    if streams.position(1) > 19:
+        break
+print("waits of", " ".join("%.1f" % w for w in waits), "s")
+streams._large = lambda: False
+streams.stop(1)
 Socket.answers = [(50, b"HTTP/1.0 404 Not Found\r\n\r\n")]
 streams.open_web(1, "test/none.mp3")
 play(1)
@@ -93,6 +115,19 @@ print("rate", I2S.last.rate, streams.playing(1))
 pass_time(800000)
 print("rate", I2S.last.rate, streams.playing(1))
 until_over(1)
+
+print("== another at the same rate, after one that stopped with nothing left to play")
+streams.open_file(1, "tone.mp3")
+play(1)
+pass_time(500000)
+streams.pause(1)
+pass_time(1000000)
+streams.stop(1)
+streams.open_file(1, "tone.mp3")
+play(1)
+pass_time(2000000)
+print("%.1f s played in 2" % streams.position(1))
+streams.stop(1)
 
 print("== recording")
 import os

@@ -14,6 +14,11 @@ import machine
 import makerblocks_dsp as dsp
 import makerblocks_engines as engines
 
+try:
+    import makerblocks_mp3  # now: later there may be no room for its code among the network's buffers
+except ImportError:
+    makerblocks_mp3 = None
+
 TICK_MS = 20
 MOST = 1152  # samples of each channel in a piece
 FULL = 4096  # a volume of 1
@@ -135,7 +140,7 @@ class _Web(_Bytes):
     size = 0
 
     def __init__(self, address):
-        super().__init__(65536 if _large() else 14336)
+        super().__init__(131072 if _large() else 14336)
         self.address = address
         self.socket = None
         self.tries = 0
@@ -509,9 +514,7 @@ class _Decoder:
             self.state = makerblocks_aac.start()
             self.kind = "aac"
         else:
-            try:
-                import makerblocks_mp3
-            except ImportError:
+            if makerblocks_mp3 is None:
                 data.failed = "this board cannot play MP3 sound, only WAV"
                 self._end()
                 return False
@@ -627,6 +630,7 @@ class _Decoder:
                     data.failed = "this kind of WAV file cannot be played: save it with 16 bits"
                     return self._end()
                 self.per_second = per_second
+                self.kbits = int(per_second) // 125
                 self.started = True
                 if self.left:
                     self.length = self.left / per_second
@@ -1158,6 +1162,7 @@ class _Stream:
         self.told = True  # that it ended
         self.seconds = 0.0
         self.buffering = False
+        self.in_hand = 1  # seconds of sound a stream from the network waits for
 
     def begin(self, source):
         self.close()
@@ -1174,10 +1179,13 @@ class _Stream:
         self.raw = self.piece = None
 
     def _buffered(self):
-        """A stream from the network starts, and goes on after a break, with a second of sound in hand, or half a buffer."""
+        """A stream from the network starts with a second of sound in hand, or half a buffer; after a break, with twice as much each
+        time, so that a slow connection gives few long breaks instead of many short ones."""
         data = self.source.data
         data.fill()
-        enough = min(len(data.buffer) // 2, 32768 if not self.source.kbits else 125 * self.source.kbits)
+        if not self.source.kbits and data.end - data.first > 4096:
+            self.next()  # its first piece, which is kept, says how much a second is
+        enough = min(len(data.buffer) // 2, 125 * (self.source.kbits or 256) * self.in_hand)
         if data.over or data.end - data.first >= enough:
             self.buffering = False
         return not self.buffering
@@ -1198,6 +1206,7 @@ class _Stream:
                 return self._over(source.why())
             if isinstance(source, _Decoder) and isinstance(source.data, _Web) and source.started:
                 self.buffering = True
+                self.in_hand = min(2 * self.in_hand, 16)
         return pcm
 
     def look(self):
@@ -1368,7 +1377,7 @@ class _Speaker:
             dsp.gain(part, level, level)
         elif not volume:
             dsp.gain(part, 0, 0)
-        if self._now() != (rate, channels):
+        if self.form != (rate, channels) or self._now() != self.form:  # it may run at this rate already, for the sound before
             self._open((rate, channels))
         n = self.out.write(part) or 0
         self.rest = part[n // 2:] if n < 2 * len(part) else None

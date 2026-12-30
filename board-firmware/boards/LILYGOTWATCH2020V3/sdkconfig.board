@@ -24,3 +24,11 @@ CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
 # headers (the header bundle); picolibc's stdio.h also defines putc() as a macro, which breaks the runtime's
 # MicroBit.h. MicroPython's sdkconfig.base adds the nano printf format, as on IDF 5.5. A no-op on IDF 5.5.
 CONFIG_LIBC_NEWLIB=y
+
+# Sound from a server far away. At most one window of bytes is under way in each round trip (0.2 s to the other side of the
+# world): with the default of 5760 bytes a 128 kbit/s radio station broke off every few seconds, with 17280 it plays. After a lost
+# packet, SACK asks for that one only. The network's buffers go to the PSRAM: internal RAM is short while the radio runs.
+CONFIG_LWIP_TCP_WND_DEFAULT=17280
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=16
+CONFIG_LWIP_TCP_SACK_OUT=y
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y

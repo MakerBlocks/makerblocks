@@ -19,11 +19,14 @@ the same sound True gaps 0
    GET /b.mp3 HTTP/1.0|Host: test|User-Agent: MakerBlocks|Icy-MetaData: 1|Range: bytes=7000-|Connection: close||
 ['', 'Radio Test', 'Song 0', 'Song 1', 'Song 2'] | connecting again True 3
 the same sound but for what still waits True 2.7 s gaps 0
+waits of 2.9 5.0 10.6 s
 stream #1: the server of test answered 404
 == a sound of the project comes first
 rate 8000
 rate 8000 True
 rate 16000 True
+== another at the same rate, after one that stopped with nothing left to play
+2.1 s played in 2
 == recording
 3.1 s
 nearly the same sound 171 True
