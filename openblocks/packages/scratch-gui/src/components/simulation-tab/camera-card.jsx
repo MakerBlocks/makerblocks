@@ -250,9 +250,12 @@ const CameraCard = ({device, eyes, isRunning, seen, state: known, onSet}) => {
         const [file] = event.target.files;
         event.target.value = '';
         if (!file) return;
-        eyes.setFile(device.id, source, file).then(() => {
+        // The file tells what it is: a message of the program from before the choice may show the old source once more.
+        const [, isVideo] = /^(?:(video)|image)\//.exec(file.type) || [null, source === 'video'];
+        const kind = isVideo ? 'video' : 'picture';
+        eyes.setFile(device.id, kind, file).then(() => {
             setIsNoFile(false);
-            onSet(device.id, {source, file: file.name});
+            onSet(device.id, {source: kind, file: file.name});
         }, () => setIsNoFile(true));
     }, [device.id, eyes, onSet, source]);
     const add = useCallback(is => {
