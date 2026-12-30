@@ -458,6 +458,9 @@ class PdmOutput:
             raise RuntimeError("the PDM output plays mono sound")
         rate = int(rate)
         if self.rate != rate or not self._pdm.active():
+            for other in _engines.values():
+                if hasattr(other, "release"):  # an I2S loudspeaker keeps the controller while it is silent
+                    other.release()
             self._pdm.stop()
             self._pdm.start(self.gpio, rate, clk=-1 if self.clk is None else self.clk)
             self._pdm.set_volume(self.volume)

@@ -176,7 +176,7 @@ output. Discussed with the user on 2026-09-10.
   off`); its `playNote` now emits `play_note` (a frequency or a note name both work).
 * **Firmware**: `modules-common/makerblocks_engines.py` (see `board-firmware/README.md`, "Engines and
   sound outputs"); the C3's `PIN_MAP` gained `5: 7` and `PIN_NAMES`; the S3's `i2c(n=1)`,
-  `play_tone` and `set_volume` route through the engines module, its codec is `_CodecOutput`.
+  `play_tone` and `set_volume` route through the engines module, its codec is `makerblocks_codec.CodecOutput`.
   `makerblocks_draw.ctrl_c_pending()` stops at EOF (the host test runner has no stdin). API 1.5.0.
 * **Pin plan**: `@makerblocks/boards` `planMeta` / `computePinPlan` (pure), `scratch-gui`
   `makerblocks-pin-plan.js` walks the workspace (fields, shadow fields, reporters as unknown),

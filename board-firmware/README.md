@@ -697,7 +697,7 @@ blocks' logical ids as well; the generator emits the ids. Sound outputs share on
 interface: `tone(freq, ms)` and `set_volume(percent)`, optional `tone_start(freq)`/`tone_stop()`
 for held tones, and `start(rate, channels)` / `write(buf)` → bytes taken / `stop()` for sampled
 sound (not streamed by the firmware yet, TODO 63). The buzzer (`Buzzer`, PWM square wave at 50 %
-duty scaled by the volume) and the AMOLED codec (`_CodecOutput` in its `makerblocks.py`) are the
+duty scaled by the volume) and the codec of the boards with an ES8311 (`makerblocks_codec.CodecOutput`) are the
 built-in backends; a pack registers its own with `register_sound_output(kind, n, backend)`, which
 becomes the output when none was selected. The board module configures the module once at import
 (`makerblocks_engines.configure(pin_names, pin_map, hw, defaults, builtin_outputs, pwm_channels)`).
@@ -736,8 +736,11 @@ the file (a test of `makerblocks-boards` compares the two). `write()` takes what
 quarter of a second at 16 kHz) and never waits, so that "start sound" plays while the program goes on; how much fits and
 `queued()` are worked out from the time the samples take, as `machine.I2S` does not say. After it was off, the first sound
 comes a quarter of a second late, as the buffers start full of silence. The original ESP32 sends the samples of one channel
-in pairs the wrong way round; they are swapped before (`_SWAP`; not tried on such a board yet). The outputs of the LCD BOX,
-the AMOLED board and the ESP32-P4 board, behind an ES8311, still wait in `write()`: there "start sound" holds the program up.
+in pairs the wrong way round; they are swapped before (`_SWAP`; not tried on such a board yet).
+
+`modules-common/makerblocks_codec.py` (`CodecOutput`) is the same output for the boards with an ES8311 (the LCD BOX, the AMOLED
+board, the ESP32-P4 board): with the master clock, the volume in the chip, and the I2S shared with the microphones. A block that
+listens waits until a sound that was started is over; a held tone ends. The PDM output frees the I2S controller of a silent speaker.
 `cmodules/makerblocks_adpcm`: `decode_block(src, dst, gain=100)`, `samples_per_block(block_align)`,
 `scale(buf, gain)`; `tests/fakes/makerblocks_adpcm.py` is the same decoder in Python plus the
 reference encoder (`encode_block`, `encode_wav`) the tests and the editor's golden fixtures use.
@@ -863,6 +866,7 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `s3r2_board` | the ESP32-S3 boards with an N8R2 module (`# board: ESP32S3DEVKITR2`): the board's name, the 32 pins with GPIO35 to 37 among them |
 | `s3_xiao` | the XIAO ESP32S3 on the ESP32-S3 boards' firmware: what `use_board()` changes (pins, names, LED, I2C pins, GPIO43 and 44 off the console), and the record that names the board: read at the start, written by a program when it is missing, not written while a serial chip holds GPIO44 |
 | `i2s_output` | the I2S loudspeaker driver (`makerblocks_i2s.py`) against an output that plays in real time: nothing waits, no gap, notes and held tones, volume, the original ESP32's order of samples |
+| `box_codec` | the same driver behind the ES8311 (`makerblocks_codec.py`): a sound in the background, the microphone waits for its end, a held tone, the volume in the chip, `play_wav`, `audio_off` |
 | `i2s_setup` | the setup block of the pack `drv-i2s-speaker`: its pins, its place as sound output, and that it and the PDM output refuse each other |
 | `wroom_board` | the boards with an ESP32-WROOM-32E module (`# board: ESP32WROOM32E`): `info()`, the 24 pins with the four that can only be read, ADC1, touch (this chip's readings fall), the LED by the board setting, BOOT as button 1, the engines |
 | `ws169_board` | the Waveshare ESP32-S3-Touch-LCD-1.69 (`# board: WAVESHARES3LCD169`): `info()`, the screen's wiring and its 20-row gap, the grid blocks on 240×280, the pins, the own I2C bus as I2C #1, the two buttons and the power button, the buzzer as the built-in sound output, the battery, the motion sensor's axes and states, the clock chip and the system clock |

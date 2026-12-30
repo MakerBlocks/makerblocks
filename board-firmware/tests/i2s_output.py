@@ -3,109 +3,17 @@
 # silence when it starts, and a write() that waits for room. The program must never wait there, "until done" must mean
 # heard, and a program that is late for a moment must not be heard as a gap.
 import struct
-import sys
 from array import array
 
-import machine
-import time
+import i2s_in_time
+from i2s_in_time import Clock, I2S, ms, pass_time, wav
 
-
-class Clock:
-    us = 0.0
-    timers = []
-
-
-def pass_time(us):
-    """The clock goes on; the timers run when they are due."""
-    end = Clock.us + us
-    while True:
-        due = [t for t in Clock.timers if t.next <= end]
-        if not due:
-            break
-        t = min(due, key=lambda t: t.next)
-        Clock.us = max(Clock.us, t.next)
-        t.next += t.period * 1000
-        t.callback(t)
-    Clock.us = max(Clock.us, end)
-
-
-class Timer:
-    PERIODIC = 1
-
-    def __init__(self, id):
-        pass
-
-    def init(self, mode, period, callback):
-        self.period, self.callback, self.next = period, callback, Clock.us + period * 1000
-        Clock.timers.append(self)
-
-    def deinit(self):
-        if self in Clock.timers:
-            Clock.timers.remove(self)
-
-
-class I2S:
-    TX, MONO, STEREO = 1, 0, 1
-    last = None
-
-    def __init__(self, id, sck, ws, sd, mode, bits, format, rate, ibuf):
-        self.frame = 4 if format == I2S.STEREO else 2
-        self.rate = rate
-        self.pieces = ibuf // (256 * self.frame)
-        self.start = Clock.us
-        self.free_at = 256 * self.pieces  # the sample (since the start) the next one written is heard as
-        self.heard = {}  # sample -> value of the first channel
-        self.waited = 0
-        self.alive = True
-        I2S.last = self
-
-    def sent(self):
-        return int((Clock.us - self.start) * self.rate / 1000000) // 256 * 256
-
-    def write(self, buf):
-        n = len(bytes(buf)) // self.frame
-        values = struct.unpack("<%dh" % (n * self.frame // 2), bytes(buf))
-        # dried out: the next free buffer is the one after the one that plays
-        self.free_at = max(self.free_at, self.sent() + 256)
-        for i in range(n):
-            while self.free_at >= self.sent() + 256 * self.pieces:  # its buffer has not been sent yet
-                Clock.us += 100
-                self.waited += 100
-            self.heard[self.free_at] = values[i * self.frame // 2]
-            self.free_at += 1
-        return len(bytes(buf))
-
-    def deinit(self):
-        self.alive = False
-
-
-def ms():
-    return Clock.us / 1000
-
-
-time_module = type("time", (), {
-    "ticks_us": staticmethod(lambda: int(Clock.us) & 0x3FFFFFFF),
-    "ticks_ms": staticmethod(lambda: int(Clock.us / 1000)),
-    "ticks_add": staticmethod(time.ticks_add if hasattr(time, "ticks_add") else None),
-    "ticks_diff": staticmethod(lambda a, b: ((a - b + 0x20000000) & 0x3FFFFFFF) - 0x20000000),
-    "sleep_ms": staticmethod(lambda v: pass_time(v * 1000)),
-})
-time_module.ticks_add = staticmethod(lambda a, b: (a + b) & 0x3FFFFFFF)
-machine.I2S, machine.Timer = I2S, Timer
-real, sys.modules["time"] = time, time_module
 import makerblocks_engines as engines
 import makerblocks_i2s
 import makerblocks_sound as sound
 
-sys.modules["time"] = real
+i2s_in_time.done()
 sound.SOUND_DIR = "."
-
-
-def wav(name, values, rate):
-    pcm = bytes(array("h", values))
-    with open(name, "wb") as f:
-        f.write(b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt "
-                + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16) + b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
 def report(what, values, took):

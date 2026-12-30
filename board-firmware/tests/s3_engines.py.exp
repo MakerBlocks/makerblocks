@@ -9,7 +9,7 @@ enable_buzzer RuntimeError: pin 1: this board's header pins are (none)
 i2c(2) RuntimeError: I2C #2 is not enabled
 uart(1) RuntimeError: UART #1 is not enabled
 i2c(1) internal True 0 48 47 400000
-sound output codec #1 _CodecOutput sampled True
+sound output codec #1 CodecOutput sampled True
 engines [('codec', 1, {})]
 i2s tx 0 True 16000 bytes >= True
 codec volume 80 70 70

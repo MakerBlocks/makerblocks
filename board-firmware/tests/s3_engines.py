@@ -24,7 +24,7 @@ print("engines", sp.engines())
 sp.set_volume(80)
 sp.play_tone(1000, 50)
 tx = machine.I2S.instances[-1]
-print("i2s tx", tx.id, tx.mode == machine.I2S.TX, tx.rate, "bytes >=", tx.bytes_written() >= 16000 * 4 * 50 // 1000)
+print("i2s tx", tx.id, tx.mode == machine.I2S.TX, tx.rate, "bytes >=", tx.bytes_written() >= 16000 * 2 * 50 // 1000)
 print("codec volume", sp._volume, sp.codec_volume(70), sp._volume)
 n0 = len(machine.I2S.instances)
 sp.play_note("A4", 5)
@@ -33,7 +33,7 @@ print("play_note reused i2s", len(machine.I2S.instances) == n0, "note_frequency"
 sp.tone_start(440)
 sp.tone_stop()
 sp.stop_all_sounds()
-print("stopped: i2s released", sp._i2s_tx is None, "engines", sp.engines())
+print("stopped: i2s released", not machine.I2S.instances[-1].alive, "engines", sp.engines())
 
 # ---- a pack's output takes over, disable gives the codec back ----------------------------------------
 class Amp:

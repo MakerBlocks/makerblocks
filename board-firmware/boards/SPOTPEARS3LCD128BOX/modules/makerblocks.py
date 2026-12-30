@@ -31,7 +31,9 @@ import makerblocks_draw
 # backdrops converted by the editor need no exchange either.
 makerblocks_draw.SWAP_GB = False
 import makerblocks_sprites
+import makerblocks_codec
 import makerblocks_engines
+import makerblocks_i2s
 import makerblocks_sd
 import makerblocks_sound
 
@@ -74,10 +76,8 @@ _touch = None
 _button = None
 _codec = None
 _mic = None
-_i2s_tx = None
+_speaker_output = None
 _i2s_rx = None
-_i2s_tx_rate = 0
-_i2s_tx_channels = 0
 _i2s_rx_rate = 0
 _volume = 60
 MIC_GAIN_DB = 30  # ES8311 analog microphone gain (0..42 dB in 6 dB steps)
@@ -643,29 +643,20 @@ def _mic_get(rate):
     return _mic
 
 
-def _i2s_release():
-    global _i2s_tx, _i2s_rx
-    if _i2s_tx is not None:
-        _i2s_tx.deinit()
-        _i2s_tx = None
+def _mic_release():
+    global _i2s_rx
     if _i2s_rx is not None:
         _i2s_rx.deinit()
         _i2s_rx = None
 
 
-def _i2s_out(rate=16000, channels=2):
-    global _i2s_tx, _i2s_tx_rate, _i2s_tx_channels
-    if _i2s_rx is not None or (_i2s_tx is not None and (rate != _i2s_tx_rate or channels != _i2s_tx_channels)):
-        _i2s_release()
-    if _i2s_tx is None:
-        I2S = machine.I2S
-        _i2s_tx = I2S(I2S_ID, sck=machine.Pin(I2S_SCK), ws=machine.Pin(I2S_WS), sd=machine.Pin(I2S_SDOUT),
-                      mck=machine.Pin(I2S_MCK), mode=I2S.TX, bits=16,
-                      format=I2S.STEREO if channels == 2 else I2S.MONO, rate=rate, ibuf=8192)
-        _i2s_tx_rate = rate
-        _i2s_tx_channels = channels
-    _codec_get(rate)
-    return _i2s_tx
+def _speaker():
+    """The ES8311 and its amplifier as a sound output, one for the whole program."""
+    global _speaker_output
+    if _speaker_output is None:
+        _speaker_output = makerblocks_codec.CodecOutput(I2S_SCK, I2S_WS, I2S_SDOUT, I2S_MCK, I2S_ID, _codec_get, codec_volume,
+                                                        _mic_release)
+    return _speaker_output
 
 
 # After the microphone is switched on its level swings: up to 12000 of 32767 in the first 40 ms, a quiet room's 200 to 300
@@ -675,9 +666,10 @@ _MIC_SETTLE_MS = 200
 
 def _i2s_in(rate=16000):
     global _i2s_rx, _i2s_rx_rate
-    if _i2s_tx is not None or (_i2s_rx is not None and rate != _i2s_rx_rate):
-        _i2s_release()
+    if _i2s_rx is not None and rate != _i2s_rx_rate:
+        _mic_release()
     if _i2s_rx is None:
+        _speaker().make_way()
         I2S = machine.I2S
         _i2s_rx = I2S(I2S_ID, sck=machine.Pin(I2S_SCK), ws=machine.Pin(I2S_WS), sd=machine.Pin(I2S_SDIN),
                       mck=machine.Pin(I2S_MCK), mode=I2S.RX, bits=16, format=I2S.STEREO, rate=rate, ibuf=16384)
@@ -697,103 +689,37 @@ def _i2s_in(rate=16000):
 
 
 def tone_samples(freq_hz, rate=16000, amplitude=30000, min_samples=1024):
-    """Whole periods of a 16-bit stereo tone, at least min_samples frames long: a softened square wave near full
-    scale (bench 2026-12-13, the user chose it: a pure sine at 12000 was barely audible below ~500 Hz on the small
-    speaker, a square's harmonics land where it plays). Each edge ramps over a sixteenth of the period, which takes
-    off the click; the volume block still sets the loudness (the codec's DAC volume)."""
-    from array import array
-
-    period = max(2, rate // max(1, freq_hz))
-    periods = max(1, (min_samples + period - 1) // period)
-    n = period * periods
-    half = period // 2
-    ramp = max(1, period // 16)
-    buf = array("h", bytearray(n * 4))
-    for i in range(n):
-        k = i % period
-        if k < ramp:
-            v = -amplitude + 2 * amplitude * k // ramp
-        elif k < half:
-            v = amplitude
-        elif k < half + ramp:
-            v = amplitude - 2 * amplitude * (k - half) // ramp
-        else:
-            v = -amplitude
-        buf[2 * i] = v
-        buf[2 * i + 1] = v
-    return buf
+    """Whole periods of a 16-bit tone, at least min_samples long (makerblocks_i2s.tone_samples)."""
+    return makerblocks_i2s.tone_samples(freq_hz, rate, amplitude, min_samples)
 
 
 def play_tone(freq_hz=440, ms=200, rate=16000):
     """A tone for ms milliseconds (blocking) on the sound output: the codec unless a program routed
     the Sound blocks elsewhere (set_sound_output)."""
-    out = makerblocks_engines.sound_output()
-    if isinstance(out, _CodecOutput):
+    if makerblocks_engines.sound_output() is _speaker():
         codec_play_tone(freq_hz, ms, rate)
     else:
         makerblocks_engines.play_tone(freq_hz, ms)
 
 
 def codec_play_tone(freq_hz=440, ms=200, rate=16000):
-    """A sine tone through the ES8311 codec for ms milliseconds (blocking)."""
-    i2s = _i2s_out(rate, 2)
-    buf = tone_samples(freq_hz, rate)
-    frames = len(buf) // 2
-    total = rate * ms // 1000
-    done = 0
-    while done < total:
-        i2s.write(buf)
-        done += frames
+    """A tone through the ES8311 codec for ms milliseconds (blocking)."""
+    makerblocks_engines.stop_all_sounds()
+    _speaker().tone(freq_hz, ms, rate)
 
 
 def wav_info(f):
     """(channels, rate, bits, data_offset, data_size) from an open RIFF/WAVE file."""
-    import struct
-
-    riff = f.read(12)
-    if len(riff) < 12 or riff[0:4] != b"RIFF" or riff[8:12] != b"WAVE":
-        raise ValueError("not a WAV file")
-    channels = rate = bits = None
-    while True:
-        hdr = f.read(8)
-        if len(hdr) < 8:
-            raise ValueError("WAV without data chunk")
-        cid, size = struct.unpack("<4sI", hdr)
-        if cid == b"fmt ":
-            fmt = f.read(size)
-            _, channels, rate, _, _, bits = struct.unpack("<HHIIHH", fmt[:16])
-        elif cid == b"data":
-            if channels is None:
-                raise ValueError("WAV data before fmt")
-            return channels, rate, bits, f.tell(), size
-        else:
-            f.seek(size + (size & 1), 1)
+    return makerblocks_i2s.wav_info(f)
 
 
 def play_wav(path):
     """Play a WAV file until it ends: 16-bit PCM (mono or stereo, any rate the codec table supports), or the mono
-    IMA ADPCM the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124)."""
+    IMA ADPCM the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124). On the codec, whatever the
+    Sound blocks use."""
     path = makerblocks_sd.file(path)
-    with open(path, "rb") as f:
-        channels, rate, bits, offset, size = wav_info(f)
-        if bits == 4:
-            import makerblocks_sound
-
-            return makerblocks_sound.play_adpcm(path, _i2s_out)
-        if bits != 16 or channels not in (1, 2):
-            raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
-        i2s = _i2s_out(rate, channels)
-        f.seek(offset)
-        buf = bytearray(4096)
-        mv = memoryview(buf)
-        left = size
-        while left > 0:
-            n = f.readinto(buf) if left >= len(buf) else f.readinto(mv[:left])
-            if not n:
-                break
-            i2s.write(mv[:n])
-            left -= n
-    return size
+    makerblocks_engines.stop_all_sounds()
+    return _speaker().play_wav(path)
 
 
 def set_volume(percent):
@@ -880,7 +806,9 @@ def record_wav(path, ms=2000, rate=16000):
 def audio_off():
     """Stop I2S, mute the amplifier and suspend the codec."""
     global _codec, _mic
-    _i2s_release()
+    makerblocks_engines.stop_all_sounds()
+    _speaker().deinit()
+    _mic_release()
     import power
 
     if _codec is not None:
@@ -1406,76 +1334,6 @@ def shape_fade(name, opacity, ms):
 # raise until PIN_MAP / PIN_NAMES map a pad; the codec is the built-in sound output "codec #1".
 #
 
-class _CodecOutput:
-    """The ES8311 + NS4150 as a sound output: tones, volume and sampled PCM over I2S."""
-
-    sampled = True
-    TONE_RATE = 16000
-    TONE_TICK_MS = 20
-    TONE_SLICE_BYTES = 1600  # 25 ms of 16 kHz stereo 16-bit: a little more than a tick, so the DMA never runs dry
-
-    def __init__(self):
-        self._tone = None  # the running tone_start()'s samples (bytes), fed by the timer
-        self._tone_pos = 0
-        self._tone_timer = None
-
-    def tone(self, freq, ms):
-        self.tone_stop()
-        codec_play_tone(int(freq), int(ms))
-
-    def tone_start(self, freq):
-        """Start a tone and return (\"start tone\"; tone_stop() ends it): a 20 ms soft timer writes the next slice
-        each tick, as sampled sound is fed (the output had no tone_start before and the engines fell back to a
-        blocking 10 s tone). Not I2S's irq mode: in MicroPython 1.24 irq(None) deletes its background task even
-        inside i2s_channel_write, the lock stays taken and the next deinit hangs the board (bench 2026-12-13)."""
-        freq = int(freq)
-        self.tone_stop()
-        if freq <= 0:
-            return
-        _i2s_out(self.TONE_RATE, 2)
-        self._tone = memoryview(bytes(tone_samples(freq, self.TONE_RATE)))
-        self._tone_pos = 0
-        self._tone_feed(None)
-        self._tone_feed(None)  # two slices queued before the first tick
-        t = machine.Timer(-1)
-        t.init(mode=machine.Timer.PERIODIC, period=self.TONE_TICK_MS, callback=self._tone_feed)
-        self._tone_timer = t
-
-    def _tone_feed(self, _):
-        tone = self._tone
-        if tone is None or _i2s_tx is None:
-            return
-        left = self.TONE_SLICE_BYTES
-        while left > 0:
-            n = min(left, len(tone) - self._tone_pos)
-            _i2s_tx.write(tone[self._tone_pos:self._tone_pos + n])
-            self._tone_pos = (self._tone_pos + n) % len(tone)
-            left -= n
-
-    def tone_stop(self):
-        if self._tone_timer is not None:
-            self._tone_timer.deinit()
-            self._tone_timer = None
-        if self._tone is None:
-            return
-        self._tone = None
-        _i2s_release()
-
-    def set_volume(self, percent):
-        codec_volume(percent)
-
-    def start(self, rate, channels=1):
-        self.tone_stop()
-        return _i2s_out(int(rate), int(channels))
-
-    def write(self, buf):
-        return _i2s_tx.write(buf) if _i2s_tx is not None else 0
-
-    def stop(self):
-        self.tone_stop()
-        _i2s_release()
-
-
 def _mute_hook(on):
     """set_speaker_mute(): the amplifier follows the mute state (power.amplifier, GPIO46)."""
     import power
@@ -1488,7 +1346,7 @@ PIN_NAMES = {41: "P14", 3: "P9", 40: "TX", 39: "RX", 0: "P13", 43: "P11", 44: "P
 # SPI engine (one free pad, P14, and the UART pads only).
 makerblocks_engines.configure(pin_names=PIN_NAMES, pin_map=PIN_MAP, hw={"i2c": (), "uart": (1,), "spi": (), "pdm": ()},
                            defaults={"uart": {1: {"tx": "TX", "rx": "RX"}}},
-                           builtin_outputs={"codec": _CodecOutput}, pwm_channels=8, mute_hook=_mute_hook)
+                           builtin_outputs={"codec": _speaker}, pwm_channels=8, mute_hook=_mute_hook)
 
 
 def pin_gpio(pin):

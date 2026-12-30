@@ -14,6 +14,7 @@ import makerblocks_adpcm
 TONE_RATE = 16000
 TICK_MS = 20
 BUFFER = 8192  # bytes, a quarter of a second at 16 kHz
+TONE_BUFFER = 4096  # for a held tone: what is first heard comes after a buffer of silence
 PIECE = 256  # samples in one buffer of machine.I2S
 
 
@@ -81,20 +82,20 @@ class I2sOutput:
         self._tone_pos = 0
         self._tone_timer = None
 
-    def _make(self, rate, channels):
+    def _make(self, rate, channels, buffer):
         """The machine.I2S to write to; a board whose amplifier needs more than that has its own."""
         I2S = machine.I2S
         sck, ws, sd = self._pins
         return I2S(self._id, sck=machine.Pin(sck), ws=machine.Pin(ws), sd=machine.Pin(sd), mode=I2S.TX, bits=16,
-                   format=I2S.STEREO if channels == 2 else I2S.MONO, rate=rate, ibuf=BUFFER)
+                   format=I2S.STEREO if channels == 2 else I2S.MONO, rate=rate, ibuf=buffer)
 
-    def _open(self, rate, channels):
+    def _open(self, rate, channels, buffer=BUFFER):
         if self._i2s is not None and self._format != (rate, channels):
             self.release()
         if self._i2s is None:
-            self._i2s = self._make(rate, channels)
+            self._i2s = self._make(rate, channels, buffer)
             self._format = (rate, channels)
-            self._holds = max(2, BUFFER // (PIECE * 2 * channels)) * PIECE
+            self._holds = max(2, buffer // (PIECE * 2 * channels)) * PIECE
             # it starts with its buffers full of silence
             self._over = time.ticks_add(time.ticks_us(), self._holds * 1000000 // rate)
         return self
@@ -177,15 +178,15 @@ class I2sOutput:
         if self._tone is not None:  # a tone that goes on changes with it
             self._tone = memoryview(bytes(self._samples(self._freq)))
 
-    def _samples(self, freq):
-        return tone_samples(freq, TONE_RATE, self._loudest * self.volume // 100)
+    def _samples(self, freq, rate=TONE_RATE):
+        return tone_samples(freq, rate, self._loudest * self.volume // 100)
 
-    def tone(self, freq, ms):
+    def tone(self, freq, ms, rate=TONE_RATE):
         """A tone for ms milliseconds; returns just before its end, so that the next one follows without a gap."""
         self.tone_stop()
-        self._open(TONE_RATE, 1)
-        buf = memoryview(bytes(self._samples(int(freq))))
-        left = TONE_RATE * int(ms) // 1000 * 2
+        self._open(rate, 1)
+        buf = memoryview(bytes(self._samples(int(freq), rate)))
+        left = rate * int(ms) // 1000 * 2
         while left > 0:
             part = buf[: min(left, len(buf))]
             self._write_all(part)
@@ -199,7 +200,7 @@ class I2sOutput:
         if freq <= 0:
             return
         self._freq = freq
-        self._open(TONE_RATE, 1)
+        self._open(TONE_RATE, 1, TONE_BUFFER)
         self._tone = memoryview(bytes(self._samples(freq)))
         self._tone_pos = 0
         self._feed(None)
