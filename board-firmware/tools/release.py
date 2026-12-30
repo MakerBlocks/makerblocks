@@ -75,6 +75,11 @@ def main(argv=None) -> int:
     if not files:
         print("the manifest names no images", file=sys.stderr)
         return 1
+    # the records of the boards that share the images (tools/stage.py --board-record): their manifests name them, and only this
+    # release carries them
+    folder = os.path.dirname(files[0])
+    files += sorted(path for name in os.listdir(folder) if name.startswith("board-") and name.endswith(".bin")
+                    for path in [os.path.join(folder, name)] if path not in files)
     commit = None
     if a.git_dir:
         version = str(fw.get("version"))
@@ -85,7 +90,6 @@ def main(argv=None) -> int:
                   file=sys.stderr)
             return 1
         commit = found.stdout.strip()
-    folder = os.path.dirname(files[0])
     descriptor = os.path.join(folder, "firmware.json")
     if os.path.isfile(descriptor):
         files.append(descriptor)

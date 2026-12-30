@@ -332,6 +332,10 @@ headers-%: pxt-headers
 # unless the build products exist (i.e. the build succeeded); never deletes files: images of another
 # version already staged are moved to $(ROOT)/.staged/<BOARD>/previous-<version>/ (git-ignored).
 # A work-in-progress board (WIP_BOARDS) is neither staged nor released unless ALLOW_WIP=1.
+# One image for boards with different pins: a record in the flash names the board (tools/board_record.py). It lies in the partition
+# "phy_init", as boards/ESP32S3DEVKIT/bootloader and modules/xiao.py have it.
+BOARD_RECORD_ESP32S3DEVKIT   := --board-record 0xF000 --console-pins-free xiao-esp32s3
+BOARD_RECORD_ESP32S3DEVKITR2 := --board-record 0xF000
 wip-check-%:
 	@if [ -n "$(filter $*,$(WIP_BOARDS))" ] && [ -z "$(ALLOW_WIP)" ]; then \
 	  echo "$* is a work-in-progress board (WIP_BOARDS): its firmware is not to be"; \
@@ -349,6 +353,7 @@ stage-%: wip-check-% api-% headers-%
 	  --url-prefix firmware --version $(VERSION) --manifest $(BOARDS_DIR)/$$sub/manifest.json \
 	  $(if $(call variant_of,$*),--type $(call lower,$(call variant_of,$*))) \
 	  --api $(ROOT)/boards/$(call board_of,$*)/api.json --api-dest $(BOARDS_DIR)/$$sub/api.json \
+	  $(BOARD_RECORD_$(call board_of,$*)) \
 	  --previous-dir $(ROOT)/.staged/$* --headers $$b/$(call headers_name,$(call board_of,$*)).headers.tar.gz; \
 	echo "staged $*: the editor bundles @makerblocks/boards from its dist/, so now run"; \
 	echo "  (cd $(REPO)/openblocks && npm --workspace @makerblocks/boards run build)   # then restart the dev server and reload the tab"

@@ -30,6 +30,8 @@ import sys
 import tarfile
 import time
 
+from board_record import record
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Always staged (the editor's flasher expects these three names); any further entry of the
@@ -176,6 +178,25 @@ def update_manifest_type(path: str, desc: dict, kind: str, api=None) -> dict:
     return manifest
 
 
+def add_board_record(manifest_path: str, dest: str, version: str, addr: int, consoles_free) -> None:
+    """An image that several boards share cannot see which one it runs on: each board's manifest gets one more image, the
+    record that names it (tools/board_record.py), written next to the shared images as board-<id>.bin."""
+    with open(manifest_path, encoding="utf-8") as f:
+        manifest = json.load(f)
+    data = record(manifest["id"], manifest["id"] in consoles_free)
+    path = os.path.join(dest, version, f"board-{manifest['id']}.bin")
+    with open(path, "wb") as f:
+        f.write(data)
+    here = os.path.dirname(os.path.abspath(manifest_path))
+    images = [i for i in manifest["firmware"]["images"] if i["name"] != "boardRecord"]
+    images.append({"name": "boardRecord", "addr": "0x%x" % addr,
+                   "url": os.path.relpath(os.path.abspath(path), here).replace(os.sep, "/"),
+                   "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    manifest["firmware"]["images"] = sorted(images, key=lambda i: int(i["addr"], 16))
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        f.write(dump_pretty(manifest) + "\n")
+
+
 def update_shared_manifest(path: str, main_manifest_path: str, main_manifest: dict) -> None:
     """A board that reuses another board's images (example-blink -> the C3): its firmware section becomes the main
     board's, every image URL made relative to the sharing manifest's folder."""
@@ -205,6 +226,10 @@ def main() -> int:
     ap.add_argument("--api-dest", help="where to copy --api (the board folder next to manifest.json)")
     ap.add_argument("--shared-by", action="append", default=[],
                     help="a manifest.json that reuses these images (repeatable): its firmware section follows")
+    ap.add_argument("--board-record", type=lambda x: int(x, 0), metavar="ADDR",
+                    help="write the record that names the board (tools/board_record.py) for each manifest, at this flash address")
+    ap.add_argument("--console-pins-free", action="append", default=[], metavar="ID",
+                    help="with --board-record: a board (repeatable) that has the console's pins on its header")
     ap.add_argument("--previous-dir", help="where images of another version are moved aside "
                     "(default board-firmware/.staged/<board>)")
     ap.add_argument("--headers", help="the firmware's header bundle (.headers.tar.gz): staged next to the images "
@@ -362,6 +387,9 @@ def main() -> int:
         for shared in a.shared_by:
             update_shared_manifest(shared, a.manifest, main_manifest)
             print(f"  {shared}: shares these images")
+        if a.board_record is not None:
+            for path in [a.manifest, *a.shared_by]:
+                add_board_record(path, a.dest, version, a.board_record, a.console_pins_free)
         print(f"  {a.manifest}: firmware.version = {version}"
               + (f", firmware.apiVersion = {api['apiVersion']}" if api else ""))
     print(f"  {version_dir}/firmware.json (version {version}, {chip}, {settings['flash_size']} "

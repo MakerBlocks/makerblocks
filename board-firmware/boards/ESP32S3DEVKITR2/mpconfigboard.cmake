@@ -11,6 +11,7 @@ set(SDKCONFIG_DEFAULTS
 )
 
 set(MICROPY_SOURCE_BOARD ${MICROPY_BOARD_DIR}/board_init.c)
+set(CMAKE_PROJECT_INCLUDE ${MICROPY_BOARD_DIR}/../ESP32S3DEVKIT/bootloader.cmake) # our part of the bootloader
 set(MICROPY_FROZEN_MANIFEST ${MICROPY_BOARD_DIR}/manifest.py)
 
 # No LVGL: the board has no screen.

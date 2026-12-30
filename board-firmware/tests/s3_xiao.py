@@ -1,13 +1,21 @@
 # board: ESP32S3DEVKIT
 # The XIAO ESP32S3 on the ESP32-S3 boards' firmware: use_board() gives it its pins, their names, its one-colour LED and its I2C pins,
-# and takes GPIO43 and 44 from the console; the board remembers it for its next starts.
+# and takes GPIO43 and 44 from the console. The record in the flash that names the board: written by the editor, or by the program.
 import machine
 import makerblocks as sp
-import makerblocks_settings
+from esp32 import Partition
 import led
 import xiao
 
 U0_INT, U0_RX = 0x6000000C, 0x60004184
+
+
+
+def flash():
+    """What was last written to the record's place."""
+    writes = Partition.find(Partition.TYPE_DATA, label="phy_init")[0]._p["writes"]
+    return writes[-1][1] if writes else b""
+
 
 # ---- before a program says so: the DevKitC-1's pins, and nothing is taken from the console -----------------------------------
 xiao.boot()
@@ -16,13 +24,14 @@ try:
     sp.use_board("esp32-s3-devkitc-1")
 except RuntimeError as e:
     print("RuntimeError:", e)
-print("still", len(sp.PIN_MAP), "pins,", makerblocks_settings.get("board"))
+print("still", len(sp.PIN_MAP), "pins,", xiao.recorded(), flash())
 
 # ---- the XIAO ------------------------------------------------------------------------------------------------------------------
+machine.Pin.set_level(44, 0)
 sp.use_board("xiao-esp32s3")
 print("pins", sorted(sp.PIN_MAP.items()))
 print("names", [sp.PIN_NAMES[g] for g in sorted(sp.PIN_NAMES)])
-print("console", [hex(machine.mem32[a]) for a in (U0_INT, U0_RX)], "remembered", makerblocks_settings.get("board"))
+print("console", [hex(machine.mem32[a]) for a in (U0_INT, U0_RX)], "record", flash()[:44], len(flash()))
 for gpio in (43, 44):
     sp.set_pin(gpio, 1)
     hi = machine.Pin.levels[gpio]
@@ -46,9 +55,23 @@ for what, do in (("off", lambda: sp.set_led(0)), ("on", lambda: sp.set_led(1)), 
     print("LED", what, machine.Pin.levels[21], led.value())
 print("no RGB LED was touched:", led._np is None, 48 in machine.Pin.levels)
 
-# ---- the next start: the pins are free before the program, unless something like a serial chip holds pin 44 high ------------------
-for level in (1, 0):
+# ---- the next start: the record frees the pins before the program, and is not written again ---------------------------------------
+def start(head):
     machine.mem32.clear()
-    machine.Pin.set_level(44, level)
+    Partition.image_head = head
     xiao.boot()
-    print("pin 44 at", level, "at the start: console", "off" if machine.mem32 else "on")
+    print("record", xiao.recorded(), "console", "off" if machine.mem32 else "on")
+
+
+record = flash()[:44]
+start(record)
+Partition.table["phy_init"]["writes"].clear()
+print("remember", xiao.remember(), "written", len(flash()))
+start(b"MBBOARD1" + bytes(4) + b"esp32-s3-devkitc-1" + bytes(14))
+start(b"")
+
+# ---- a program for the XIAO on a board with a serial chip, which holds pin 44 high: no record, so its console comes back ----------
+machine.Pin.set_level(44, 1)
+print("remember", xiao.remember(), "written", len(flash()))
+machine.Pin.set_level(44, 0)
+print("remember", xiao.remember(), "written", flash()[:44] == record)

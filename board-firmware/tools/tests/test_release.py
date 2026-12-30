@@ -42,6 +42,20 @@ def test_dry_run_lists_the_release(tmp_path, capsys):
     assert (out_dir / "LICENSE-MicroPython.txt").read_text() == "MIT"
 
 
+def test_the_records_of_every_board_that_shares_the_images_go_along(tmp_path, capsys):
+    board, _ = staged_board(tmp_path)
+    folder = board / "firmware" / "abc1234567"
+    m = json.loads((board / "manifest.json").read_text())
+    (folder / "board-spotpear-c3-minitv-144.bin").write_bytes(b"MINE")
+    (folder / "board-other.bin").write_bytes(b"OTHER")
+    m["firmware"]["images"].append({"name": "boardRecord", "url": "firmware/abc1234567/board-spotpear-c3-minitv-144.bin"})
+    (board / "manifest.json").write_text(json.dumps(m))
+    assert release.main(["--board-dir", str(board), "--repo", "O/r", "--work-dir", str(tmp_path / "o"), "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("board-spotpear-c3-minitv-144.bin") == 1 and out.count("board-other.bin") == 1
+    assert "board-other.bin" in (tmp_path / "o" / "SHA256SUMS").read_text()
+
+
 def test_a_file_that_does_not_match_the_manifest_is_refused(tmp_path, capsys):
     board, lic = staged_board(tmp_path, corrupt=True)
     rc = release.main(["--board-dir", str(board), "--repo", "Org/repo", "--work-dir", str(tmp_path / "o"), "--dry-run"])
