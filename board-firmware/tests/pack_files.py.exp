@@ -1,0 +1,39 @@
+-- folders
+['a.mp3', 'b.mp3'] ['rock'] ['songs'] ['main.py', 'wifi.ini']
+2 a.mp3 b.mp3 '' []
+True True False 5 0
+['c.mp3'] ['b.mp3'] ValueError: there is a /songs/rock/b.mp3 already
+ValueError: /songs/rock is not empty None None None None [] True
+-- what belongs to the program
+ValueError: /main.py belongs to the board's program
+ValueError: /lib/streams.py belongs to the board's program
+ValueError: /main.py belongs to the board's program
+ValueError: /wifi.ini has the Wi-Fi password in it
+ValueError: /lib/songs belongs to the board's program
+ValueError: /boot.py belongs to the board's program
+ValueError: / belongs to the board's program
+-- texts
+''
+'one\n2\ndrei ä\n'
+-- piece by piece
+one 4 False b'2\n' drei ä True b'' ''
+b'2'
+6
+b'\x00\xff12\xc3\xa9\x00\x00\x00' True RuntimeError: file #3 is not open
+file #1: no such file: /none
+b'' True 0
+-- a card module
+False RuntimeError: no SD card: set up the card module first True
+card [('cs', 10), ('freq', 10000000), ('miso', 13), ('mosi', 11), ('sck', 12), ('slot', 2)]
+card [('cs', 10), ('freq', 10000000), ('miso', 13), ('mosi', 11), ('sck', 12), ('slot', 2)]
+False RuntimeError: no SD card in the module
+card [('cs', 10), ('freq', 10000000), ('miso', 13), ('mosi', 11), ('sck', 12), ('slot', 2)]
+True ['songs'] ['songs'] b'on the' True
+/sd/songs/x.txt /x
+card off
+card [('cs', 10), ('freq', 10000000), ('miso', 13), ('mosi', 11), ('sck', 12), ('slot', 2)]
+0 True
+RuntimeError: IO12 is the SCK of SD card module #1
+card off
+card [('cs', 9), ('freq', 10000000), ('miso', 13), ('mosi', 11), ('sck', 12), ('slot', 2)]
+on the card

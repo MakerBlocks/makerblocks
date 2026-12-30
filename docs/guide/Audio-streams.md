@@ -64,4 +64,9 @@ stream #1 over board link #1 in packets of 20 ms**. On the other: **open stream 
 
 For your own experiments, **next piece of stream #1** gives a short piece of sound. Measure it with **loudness of piece**,
 then **play piece** or **add piece to sound file**. **sound from the bytes … of an MP3 or WAV file** makes pieces of bytes
-that your program read itself, from a file or another device.
+that your program read itself, for example with **read 1024 bytes from file #1** of the
+[Files and folders](Files-and-SD-cards) pack. An MP3 player by hand:
+
+1. **open file #1 `/sd/song.mp3` to read**
+2. **repeat until at the end of file #1?**: **play piece (sound from the bytes (read 1024 bytes from file #1))**
+3. **close file #1**

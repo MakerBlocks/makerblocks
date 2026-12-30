@@ -1,0 +1,95 @@
+{
+  "packVersion": 2,
+  "id": "files",
+  "name": "Files and folders",
+  "description": "Read, write and tidy up files in the board's memory and on an SD card: look into folders, open a file, read it piece by piece. Also for a card module on four pins.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "esp32-wroom-32e",
+    "freenove-esp32-s3-wroom-lite",
+    "freenove-esp32-wroom",
+    "lilygo-t-dongle-s3",
+    "lilygo-t-watch-2020-v3",
+    "lilygo-t-watch-s3",
+    "makergo-esp32c3-supermini",
+    "nanoesp32-c6",
+    "siyeenove-earm",
+    "spotpear-c3-minitv-144",
+    "spotpear-s3-ai-dog",
+    "spotpear-s3-amoled-143",
+    "spotpear-s3-lcd-128-box",
+    "waveshare-esp32-p4-wifi6-dev-kit",
+    "waveshare-s3-touch-lcd-169",
+    "xiao-esp32s3",
+    "yd-esp32-s3"
+  ],
+  "requires": {
+    "api": ">=1.12"
+  },
+  "peripherals": [
+    {
+      "id": "sdcard",
+      "name": "microSD card module",
+      "bus": "spi"
+    }
+  ],
+  "driver": "files.py",
+  "blocks": "blocks.json",
+  "targets": {
+    "lilygo-t-dongle-s3": {
+      "unavailable": {
+        "setupCard": "This board has a slot of its own: put the card in there."
+      }
+    },
+    "lilygo-t-watch-2020-v3": {
+      "unavailable": {
+        "setupCard": "This board has no free pins for a card module.",
+        "cardReady": "This board has no free pins for a card module.",
+        "eject": "This board has no free pins for a card module."
+      }
+    },
+    "lilygo-t-watch-s3": {
+      "unavailable": {
+        "setupCard": "This board has no free pins for a card module.",
+        "cardReady": "This board has no free pins for a card module.",
+        "eject": "This board has no free pins for a card module."
+      }
+    },
+    "spotpear-c3-minitv-144": {
+      "unavailable": {
+        "setupCard": "The display uses this board's only SPI controller.",
+        "cardReady": "The display uses this board's only SPI controller.",
+        "eject": "The display uses this board's only SPI controller."
+      }
+    },
+    "spotpear-s3-ai-dog": {
+      "unavailable": {
+        "setupCard": "This board has no free pins for a card module.",
+        "cardReady": "This board has no free pins for a card module.",
+        "eject": "This board has no free pins for a card module."
+      }
+    },
+    "spotpear-s3-amoled-143": {
+      "unavailable": {
+        "setupCard": "This board has no free pins for a card module.",
+        "cardReady": "This board has no free pins for a card module.",
+        "eject": "This board has no free pins for a card module."
+      }
+    },
+    "spotpear-s3-lcd-128-box": {
+      "unavailable": {
+        "setupCard": "This board has a slot of its own: put the card in there."
+      }
+    },
+    "waveshare-esp32-p4-wifi6-dev-kit": {
+      "unavailable": {
+        "setupCard": "This board has a slot of its own: put the card in there."
+      }
+    }
+  }
+}

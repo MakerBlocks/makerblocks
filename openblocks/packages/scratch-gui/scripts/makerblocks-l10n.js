@@ -113,6 +113,8 @@ const bundledTexts = () => {
             .filter(text => !composed.has(text))
             .forEach(add);
         boards.hatTexts(pack.blocks).forEach(add);
+        // Why a block does not work on a board: the value of the sentence "Not on this board: {why}".
+        Object.values(pack.pack.targets || {}).forEach(target => Object.values(target.unavailable || {}).forEach(add));
     }
     const parts = boards.loadBundledParts();
     for (const part of Object.values(parts)) {
