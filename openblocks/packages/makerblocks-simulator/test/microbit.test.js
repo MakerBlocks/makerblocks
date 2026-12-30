@@ -231,7 +231,7 @@ describe('the rest of its modules', () => {
       ['True True'],
     ],
   ])('%s', async (_name, program, wanted) => {
-    const { printed, end } = await run(program, { speed: 20 })
+    const { printed, end } = await run(program)
     expect(end.error).toBe(null)
     expect(printed).toEqual(wanted)
   })

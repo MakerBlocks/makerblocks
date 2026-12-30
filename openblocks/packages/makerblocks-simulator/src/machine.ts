@@ -814,8 +814,8 @@ export class Machine {
     moving: (): boolean => {
       if (this.resetAsked) return false
       this.#overAt ??= this.clock.now()
-      if (this.#physics) return !this.#physics.isAtRest && this.clock.now() - this.#overAt < LAST
-      return Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true)
+      if (Array.from(this.#devices.values()).some((device) => device.isMoving?.() === true)) return true
+      return this.#physics !== null && !this.#physics.isAtRest && this.clock.now() - this.#overAt < LAST
     },
     // whether something goes on without the program: a timer, a sound, a circuit that runs by itself, or a pin it watches
     listening: (): boolean =>

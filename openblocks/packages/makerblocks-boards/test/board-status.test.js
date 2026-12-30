@@ -1,7 +1,7 @@
 /**
  * Work-in-progress boards (`manifest.status: "wip"`, README "Work-in-progress boards"): the validator and the JSON
- * schema accept the flag and nothing else, and a bundled board marked so carries no firmware block, so the editor
- * never offers an image that has not run on the board. Also `display.monochrome`, which the dog's OLED needs.
+ * schema accept the flag and nothing else, and the bundled boards that nobody has tried carry it (the editor warns
+ * about them). Also `display.monochrome`, which the dog's OLED needs.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -35,14 +35,16 @@ describe('manifest.status', () => {
       expect(schema(readBoardFile(board.id, 'manifest.json')), board.id).toBe(true)
   })
 
-  test('a bundled work-in-progress board offers no firmware', () => {
+  test('the bundled boards that nobody has tried yet are marked, and their firmware can be installed', () => {
     const wip = loadBundledBoards().filter((board) => board.manifest.status === 'wip')
-    expect(wip.map((board) => board.id)).toContain('spotpear-s3-ai-dog')
-    for (const board of wip) {
-      expect(board.manifest.firmware, board.id).toBeUndefined()
-      expect(toFirmwareDescriptor(board.manifest, `/static/boards/${board.id}/`), board.id).toBeNull()
-      expect(fs.existsSync(path.join(BOARDS_DIR, board.id, 'firmware')), board.id).toBe(false)
-    }
+    expect(wip.map((board) => board.id).sort()).toEqual([
+      'lilygo-t-watch-2020-v3',
+      'lilygo-t-watch-s3',
+      'siyeenove-earm',
+      'waveshare-s3-touch-lcd-169',
+    ])
+    for (const board of wip)
+      expect(toFirmwareDescriptor(board.manifest, `/static/boards/${board.id}/`), board.id).not.toBeNull()
   })
 })
 

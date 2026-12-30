@@ -8,35 +8,24 @@
   "description": "A small ESP32-S3 board with a 1.69\" 240x280 touch screen with round corners, a motion sensor, a clock, a buzzer, a battery socket and eight pins.",
   "mcu": "ESP32-S3",
   "icon": "icon.svg",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://www.waveshare.com/esp32-s3-touch-lcd-1.69.htm",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_303A&PID_1001"
-    ],
+    "pnpIds": ["USB\\VID_303A&PID_1001"],
     "probe": {
       "bannerPrefix": "Waveshare ESP32-S3-Touch-LCD-1.69"
     },
-    "recovery": [
-      "reset-pulse",
-      "reacquire"
-    ]
+    "recovery": ["reset-pulse", "reacquire"]
   },
   "blocks": "blocks.json",
   "blocksVersion": 1,
   "python": {
     "module": "makerblocks",
-    "imports": [
-      "from makerblocks import *"
-    ],
+    "imports": ["from makerblocks import *"],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "pins": [
@@ -44,63 +33,33 @@
       "name": "IO2",
       "id": 2,
       "gpio": 2,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "touch",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
     },
     {
       "name": "IO3",
       "id": 3,
       "gpio": 3,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "touch",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"],
       "note": "A strapping pin: nothing may hold it high or low while the board starts"
     },
     {
       "name": "IO17",
       "id": 17,
       "gpio": 17,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
     },
     {
       "name": "IO18",
       "id": 18,
       "gpio": 18,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
     },
     {
       "name": "SDA",
       "function": "IO11",
       "id": 11,
       "gpio": 11,
-      "capabilities": [
-        "i2c"
-      ],
+      "capabilities": ["i2c"],
       "note": "The board's own I2C bus: the touch panel, the motion sensor and the clock share it"
     },
     {
@@ -108,9 +67,7 @@
       "function": "IO10",
       "id": 10,
       "gpio": 10,
-      "capabilities": [
-        "i2c"
-      ],
+      "capabilities": ["i2c"],
       "note": "The board's own I2C bus: the touch panel, the motion sensor and the clock share it"
     },
     {
@@ -118,13 +75,7 @@
       "function": "IO43",
       "id": 43,
       "gpio": 43,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "UART0 TX: the ROM bootloader prints its banner here at every reset"
     },
     {
@@ -132,13 +83,7 @@
       "function": "IO44",
       "id": 44,
       "gpio": 44,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "UART0 RX: the ROM bootloader listens here for a download request at boot"
     }
   ],
@@ -195,13 +140,7 @@
       }
     ],
     "onewire": {
-      "pins": [
-        2,
-        17,
-        18,
-        43,
-        44
-      ]
+      "pins": [2, 17, 18, 43, 44]
     }
   },
   "engines": {
@@ -209,15 +148,11 @@
       "count": 1,
       "audio": true,
       "builtin": true,
-      "implicit": [
-        1
-      ]
+      "implicit": [1]
     },
     "i2c": {
       "count": 4,
-      "implicit": [
-        1
-      ],
+      "implicit": [1],
       "soft": 2
     },
     "uart": {
@@ -444,5 +379,45 @@
         }
       ]
     }
-  ]
+  ],
+  "firmware": {
+    "version": "9a7669b980",
+    "built": "2026-12-30",
+    "apiVersion": "1.12.0",
+    "chip": "esp32s3",
+    "flashSize": "16MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x0",
+        "url": "firmware/9a7669b980/bootloader.bin",
+        "size": 19296,
+        "sha256": "860d675e7dad9e44bba2e67cec9d3c7b952291d1cef878deeed3895e33a71f6f"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/9a7669b980/partition-table.bin",
+        "size": 3072,
+        "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
+      },
+      {
+        "name": "otaData",
+        "addr": "0xd000",
+        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "size": 8192,
+        "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/9a7669b980/micropython.bin",
+        "size": 2787104,
+        "sha256": "1de97781e04b06a1449234eac0a1184d508680e57387d7a15f2a50ebfeb36d00"
+      }
+    ],
+    "release": "fw-waveshare-s3-touch-lcd-169-1.12.0-9a7669b980"
+  }
 }

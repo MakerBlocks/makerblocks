@@ -100,7 +100,7 @@ python3 ble-bridge/tools/gen_profile.py --check
 (cd board-firmware && make setup && make unix && make test)                  # 45 board tests + upstream basics
 (cd board-firmware && make build-SPOTPEARC3 && make stage-SPOTPEARC3)        # likewise SPOTPEARS3AMOLED143, SPOTPEARS3LCD128BOX
 (cd board-firmware && make release-SPOTPEARC3 DRY_RUN=1)                     # what a release would publish
-(cd board-firmware && make build-SPOTPEARS3AIDOG)                           # the AI Dog, work in progress: builds; stage/release refuse it
+(cd board-firmware && make build-SPOTPEARS3AIDOG)                           # the AI Dog
 ```
 
 ### Running the editor from another machine
@@ -259,7 +259,7 @@ S3 bucket, a school server).
   "description": "What the board is, one sentence.",
   "mcu": "ESP32-C3",
   "icon": "icon.svg",
-  "status": "wip",                  // optional: a draft not yet tried on the board ("Work in progress" in the library)
+  "status": "wip",                  // optional: nobody has tried the board yet ("Work in progress" in the library, with a warning)
   "tags": ["microPython"],
   "helpUrl": "https://example.org/my-board",
   "programMode": ["upload"],        // upload: programs run on the board (the only mode the boards use)
@@ -297,9 +297,8 @@ S3 bucket, a school server).
 ```
 
 Required: `manifestVersion`, `id`, `deviceId`, `name`, `icon`, `programMode`, `connection`,
-`blocks`, `python`. A board written before it could be tried says `"status": "wip"` and has no
-`firmware` block: the device library labels it "Work in progress" and nothing offers to flash it
-(`openblocks/packages/makerblocks-boards/README.md`, "Work-in-progress boards"). `firmware.version` is compared with what the board reports at connect time
+`blocks`, `python`. A board that nobody has tried yet says `"status": "wip"`: the device library labels it "Work in
+progress" and the editor warns before it is used (`openblocks/packages/makerblocks-boards/README.md`, "Work-in-progress boards"). `firmware.version` is compared with what the board reports at connect time
 (the "newer image" note and the Reflash button come from it), so stage a new image and bump it
 together. The MakerBlocks firmware's board API (`makerblocks_board.info()`, `api()`, `probe()`) is
 what the capability badges and the pack requirements check against; a board running that

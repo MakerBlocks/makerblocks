@@ -18,6 +18,10 @@ The block palette changes with the board: each one shows the categories of what 
 - **Bluetooth bridge:** whether you reach boards through one.
 - **Program mode:** programs are uploaded to the board. None of the boards has another mode yet.
 
+**Work in progress:** the device library marks the Waveshare 1.69 LCD, the T-Watch S3, the T-Watch 2020 V3 and the eArm with these
+words. Nobody has tested MakerBlocks on these boards yet. You can use their blocks and install their firmware, but both may contain
+mistakes, and you use them at your own risk. The editor says so when you choose one. Tell us if you tried one.
+
 ## C3 MiniTV (SpotPear C3-1.44)
 
 The keychain with a square 1.44" screen.
@@ -54,10 +58,11 @@ A round 1.43" AMOLED touch screen.
 - Blocks: Display, Sprites, Animation, Touch, Sensors, Sound, Sound files, Microphone, Power, Board, Network,
   Messages, JSON, QR code, Pictures, Images, Timers, Console.
 
-## AI Dog (SpotPear ESP32-S3 AI Dog), work in progress
+## AI Dog (SpotPear ESP32-S3 AI Dog)
 
-A small robot dog with four legs and an OLED face. Its support was written before the dog could be tried: the
-device library labels it "Work in progress", and there is no firmware for it in the editor yet.
+A small robot dog with four legs and an OLED face. Its firmware was tried on one dog: its screen, sound, microphone and lights work,
+and its legs pose and walk while the dog is held up. Nobody has let it walk on the floor yet, and dogs with a tail or a fan are
+untested.
 
 - ESP32-S3, a 128 × 64 one-colour OLED screen, four leg servos and a tail servo, a microphone, a speaker, a battery.
 - A touch button, the BOOT button, four colour lights and a status LED.
@@ -331,8 +336,8 @@ yours under Settings > Board settings; blocks the version cannot run are marked.
 
 ## ESP32-P4 WIFI6 DEV KIT (Waveshare ESP32-P4-WIFI6-DEV-KIT)
 
-A fast ESP32-P4 board with connectors for a touch display and a camera. Work in progress: the editor has its blocks,
-but its firmware has not been tried on a board yet, so the editor does not install it.
+A fast ESP32-P4 board with connectors for a touch display and a camera. Its firmware runs on a real board with a camera, a loudspeaker
+and an SD card. Nobody has tried a touch display on it yet.
 
 - ESP32-P4, chip version 3 only for now (a board with a version 1 chip is refused with a message), 32 MB of PSRAM,
   16 MB of flash, the BOOT button, a reset button, a microSD slot, a speaker connector, a headphone jack and a

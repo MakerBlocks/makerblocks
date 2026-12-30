@@ -1,12 +1,12 @@
-# ESP32-S3 AI Dog — pins, chips, open questions (WORK IN PROGRESS)
+# ESP32-S3 AI Dog — pins, chips, open questions
 
-> **Work in progress.** Our firmware runs on one real dog since 2026-12-28: screen, speaker, microphone, battery reading,
+> Our firmware runs on one real dog since 2026-12-28: screen, speaker, microphone, battery reading,
 > Wi-Fi and Bluetooth are checked there, and its legs have posed and walked in the air, which its owner found right. The wiring below is that of a firmware that
 > works on a real dog (see Sources); what is still a guess is marked *TO VERIFY*.
 
 The MakerBlocks **ESP32-S3 AI Dog**: a small four-legged robot with an OLED face, a speaker and a battery, sold with
 the XiaoZhi voice-assistant firmware. This file is the wiring reference for the editor board
-`spotpear-s3-ai-dog` (device id `spotpears3aidog`, manifest `"status": "wip"`) and the MicroPython port
+`spotpear-s3-ai-dog` (device id `spotpears3aidog`) and the MicroPython port
 `board-firmware/boards/SPOTPEARS3AIDOG`. No schematic is available.
 
 **Sources.** The pin list supplied at the bench (2026-12-17), and the firmware its owner built and runs on the dog
@@ -106,14 +106,9 @@ editor builds them against a header bundle that comes with a firmware release).
 
 ## 4. What CI, releases and the site do with it
 
-- **Editor**: the board is bundled and selectable, with a "Work in progress" label and a note on its card (seven
-  languages). Its manifest has no `firmware` block: the connect dialog offers no Flash button, and a dog without
-  MakerBlocks firmware gets "This editor has no firmware for this board yet." instead of a Reflash button.
+- **Editor**: the board is bundled, and its firmware is installed from the connect dialog as for every board.
 - **Firmware**: `make build-SPOTPEARS3AIDOG` builds it; `make test-board` runs `tests/dog_*.py`; `make check-api`
-  checks its committed `api.json`. `make stage-SPOTPEARS3AIDOG` and `make release-SPOTPEARS3AIDOG` refuse it
-  (`WIP_BOARDS` in `board-firmware/Makefile`; `ALLOW_WIP=1` overrides on the day it is brought up).
-- **Site**: `site_firmware.py` skips a manifest without `firmware.release`, so the test site and the release
-  deploy download no images for it.
+  checks its committed `api.json`; `make stage-` and `make release-SPOTPEARS3AIDOG` release it.
 
 Build of 2026-12-18 (MicroPython master `483a622c`, ESP-IDF 6.1.1): app image 2,709,392 bytes, 1,484,912 bytes
 free in the 4 MB OTA slot; partition table as the BOX (two 4 MB OTA slots, 2 MB assets, the rest a LittleFS VFS).
@@ -154,6 +149,3 @@ Do these in order. Keep the dog lifted off the table (legs in the air) for anyth
 8. **Sound**: `play_tone(440, 500)` at volume 30 first; check the channel (mono left) and loudness.
 9. **Microphone, lights, touch button, fan**: `mic_level()` in silence and while talking; `set_lamp(0x200000)`;
    `touch_button()` with and without a finger; the fan last, on the right board version.
-10. **Release**: when the above is done, take `SPOTPEARS3AIDOG` out of `WIP_BOARDS`, build, `make
-    stage-SPOTPEARS3AIDOG` (it writes the manifest's `firmware` block), remove `"status": "wip"` from the
-    manifest, run the hardware tests (`board-firmware/hw-tests/`) and release.

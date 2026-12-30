@@ -27,6 +27,7 @@ import {
 import {savedBluetoothCodes} from '../lib/wifi-boards';
 import {layoutChanges} from '../lib/boards/firmware-install';
 import {selectDevice} from '../lib/boards/select-device';
+import {rememberWarned} from '../lib/boards/untested-board';
 import {getIsShowingProject, requestNewProject} from '../reducers/project-state';
 import SB3Downloader from './sb3-downloader.jsx';
 
@@ -351,6 +352,7 @@ class ConnectionModal extends React.Component {
         }));
     }
     handleConfirmHardware () {
+        rememberWarned(this.state.hardware.deviceId); // the step says so itself when nobody has tried the board yet
         this.selectBoard(this.state.hardware, true);
     }
     /** Install the selected board's firmware on the port, whatever is on it: it is not asked again. */

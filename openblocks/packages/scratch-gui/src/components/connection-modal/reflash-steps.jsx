@@ -8,6 +8,7 @@ import React, {useCallback} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {ActionButton, BoardStep, Verdict} from './board-steps.jsx';
+import {untestedMessages} from '../../lib/boards/untested-board';
 import styles from './connection-modal.css';
 
 const BACK_LABEL = (
@@ -36,7 +37,12 @@ const HardwareTile = ({board, onChoose}) => {
         </button>
     );
 };
-const BOARD = PropTypes.shape({deviceId: PropTypes.string, iconURL: PropTypes.string, name: PropTypes.node});
+const BOARD = PropTypes.shape({
+    deviceId: PropTypes.string,
+    iconURL: PropTypes.string,
+    name: PropTypes.node,
+    wip: PropTypes.bool
+});
 HardwareTile.propTypes = {board: BOARD.isRequired, onChoose: PropTypes.func.isRequired};
 
 /**
@@ -153,6 +159,14 @@ const ConfirmHardwareStep = ({board, onBack, onConfirm}) => (
             />
             <strong>{board.name}</strong>
         </div>
+        {board.wip ? (
+            <p
+                className={styles.cableNote}
+                data-testid="hardware-untested"
+            >
+                <strong><FormattedMessage {...untestedMessages.warning} /></strong>
+            </p>
+        ) : null}
         <p className={styles.cableNote}>
             <FormattedMessage
                 defaultMessage="Installing takes about a minute. It replaces the program on the board, and possibly its files too." // eslint-disable-line @stylistic/max-len

@@ -8,35 +8,23 @@
   "mcu": "ESP32-S3",
   "icon": "icon.svg",
   "connectionIcon": "connection.svg",
-  "status": "wip",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://spotpear.com/shop/ESP32-S3-AI-DeepSeek-XiaoZhi-Dog/ESP32-S3-Ai-Dog-A-Case.html",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_303A&PID_1001"
-    ],
+    "pnpIds": ["USB\\VID_303A&PID_1001"],
     "probe": {
       "bannerPrefix": "Spot"
     },
-    "recovery": [
-      "reset-pulse",
-      "reacquire"
-    ]
+    "recovery": ["reset-pulse", "reacquire"]
   },
   "blocks": "blocks.json",
   "python": {
     "module": "makerblocks",
-    "imports": [
-      "from makerblocks import *"
-    ],
+    "imports": ["from makerblocks import *"],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "features": [
@@ -84,9 +72,7 @@
       "audio": true,
       "sampled": true,
       "builtin": true,
-      "implicit": [
-        1
-      ]
+      "implicit": [1]
     }
   },
   "display": {
@@ -306,5 +292,45 @@
         }
       ]
     }
-  ]
+  ],
+  "firmware": {
+    "version": "9a7669b980",
+    "built": "2026-12-30",
+    "apiVersion": "1.12.0",
+    "chip": "esp32s3",
+    "flashSize": "16MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x0",
+        "url": "firmware/9a7669b980/bootloader.bin",
+        "size": 18048,
+        "sha256": "3d67eef787169688a3819197f9d2089c974ec18cf881cef5498693c10e413d65"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/9a7669b980/partition-table.bin",
+        "size": 3072,
+        "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
+      },
+      {
+        "name": "otaData",
+        "addr": "0xd000",
+        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "size": 8192,
+        "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/9a7669b980/micropython.bin",
+        "size": 2781408,
+        "sha256": "f70cf5d0b514ff7b0c2bea2eb3106a35d32cb48fc1859809c9c39b2b50214dd3"
+      }
+    ],
+    "release": "fw-spotpear-s3-ai-dog-1.12.0-9a7669b980"
+  }
 }

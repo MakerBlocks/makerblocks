@@ -47,7 +47,7 @@ Boards reach the editor two ways:
   "description": "...", // optional
   "mcu": "ESP32-C3", // optional, documentation
   "icon": "icon.svg", // relative to the manifest unless absolute
-  "status": "wip", // optional: a draft board, see "Work-in-progress boards" below; absent = released
+  "status": "wip", // optional: nobody has tried the board yet, see "Work-in-progress boards" below; absent = released
   "tags": ["microPython"], // optional, device library filter tags
   "helpUrl": "https://...", // optional, "Help" link
   "learnMoreUrl": "https://...", // optional, "Learn more" link
@@ -128,18 +128,15 @@ Boards reach the editor two ways:
 
 ### Work-in-progress boards (`status: "wip"`)
 
-A board written before it could be tried on the hardware (the SpotPear S3 AI Dog) carries `"status": "wip"`, the
-only status there is (`BOARD_STATUSES`; absent means released). The device library shows such a board with a
-"Work in progress" label on its card and a note under its description ("Draft: not yet tested on the real board.
-There is no firmware to install for it yet."); it can still be chosen, so its blocks and the Python they make can be
-tried and reviewed. A bundled WIP board has no `firmware` block and no `firmware/` folder
-(`test/board-status.test.js`): the connect dialog offers no Flash button, and when the board does not answer like
-a MakerBlocks firmware the banner says "This editor has no firmware for this board yet." instead of offering a
-Reflash with no image. Its `api.json` is committed anyway (generated from the draft firmware by
-`board-firmware/Makefile check-api`), so `test/boards-audit.test.js` still checks every block against it; the
-firmware's `make stage-<BOARD>` and `make release-<BOARD>` refuse a WIP board (`WIP_BOARDS` in
-`board-firmware/Makefile`) until it has been tried. To release the board: test it, remove `status`, stage and
-release the firmware as for any board, and add the `firmware` block.
+A board that nobody has tried on the hardware yet carries `"status": "wip"`, the only status there is (`BOARD_STATUSES`;
+absent means released). It works like every other board, its firmware can be installed when the manifest has a `firmware`
+block, and the editor warns: the device library shows a "Work in progress" label on its card and a note under its
+description, a window says so when the board is loaded, and _Reflash board_ says it before it installs
+(`scratch-gui/src/lib/boards/untested-board.js`). Without a `firmware` block (a draft whose firmware is not released) the
+connect dialog offers no installation, and the banner says "This editor has no firmware for this board yet." The board's
+`api.json` is committed either way, so `test/boards-audit.test.js` checks every block against it. `WIP_BOARDS` in
+`board-firmware/Makefile` keeps a draft's firmware from being staged or released. Remove `status` once the board has been
+tested.
 
 ### Variants: one board in several versions
 
@@ -446,12 +443,11 @@ board) with the Python it generates next to it; `scripts/build-demos.mjs` rebuil
 opcodes and together cover every block, and the generator's `test/amoled-blocks.test.js` holds the
 golden Python of every block and of every demo.
 
-## The SpotPear S3 AI Dog (`spotpear-s3-ai-dog`, work in progress)
+## The SpotPear S3 AI Dog (`spotpear-s3-ai-dog`)
 
 Device id `spotpears3aidog`, ESP32-S3, a 128x64 monochrome I2C OLED (SSD1306 or SH1106, not yet known), four leg
-servos, an NS4168 I2S amplifier and speaker, a battery and the BOOT button. Written before the dog arrived:
-`"status": "wip"`, no firmware block, no pins (which GPIOs the dog exposes, if any, is not known yet). The pin table, what is known and what is to
-be verified, and the checklist for the day it arrives are in `README.ESP32-S3-AI-Dog.md` at the repository root.
+servos, an NS4168 I2S amplifier and speaker, a battery and the BOOT button. No pins (which GPIOs the dog exposes, if any, is
+not known). The pin table, what is known, what is to be verified and a checklist are in `README.ESP32-S3-AI-Dog.md` at the repository root.
 The blocks reuse the BOX's (display, animation, sound, power, board, timers, console) and add a **Legs** category:
 
 | block                                                                 | Python                       |

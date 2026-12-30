@@ -132,7 +132,6 @@ while not makerblocks_motion.shaken():
 print('shaken')`
       let isTilted = false
       const { printed, end, states } = await run(circuit, program, {
-        speed: 20,
         act: (send, message) => {
           if (message.is !== 'print') return
           if (message.text.includes('False') && !isTilted) {

@@ -17,7 +17,7 @@ const after = (parts, wires, program = '', set = {}) => {
     if (message.is !== 'running') return
     for (const [device, change] of Object.entries(set)) send({ do: 'set', device, change })
   }
-  return run(circuitOf(parts, wires), `${board}${program}\ntime.sleep_ms(50)`, { act, speed: 20 })
+  return run(circuitOf(parts, wires), `${board}${program}\ntime.sleep_ms(50)`, { act })
 }
 const pin = (gpio, level) => `Pin(${gpio}, Pin.OUT).value(${level})\n`
 
@@ -134,6 +134,11 @@ describe('parts of a circuit', () => {
     const three = 'for n, on in zip((4, 5, 6, 7, 15, 16, 17), (1, 1, 1, 1, 0, 0, 1)): Pin(n, Pin.OUT).value(on)'
     const one = await after({ d: 'seven-segment-digit', ...rs }, [...wires, `d:COM1 ${GND}`], three)
     expect(one.states.d.lit).toEqual([0b1001111])
+    const short = await run(
+      circuitOf({ d: 'seven-segment-digit', ...rs }, [...wires, `d:COM1 ${GND}`]),
+      board + three,
+    )
+    expect(short.states.d.lit, 'a program that is over at once').toEqual([0b1001111])
     expect(one.states.d.picture).toHaveLength(one.states.d.width * one.states.d.height)
 
     const commons = [1, 2, 3, 4].map((n, i) => `d:D${n} ${io([8, 9, 10, 11][i])}`)

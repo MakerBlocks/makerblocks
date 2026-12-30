@@ -86,6 +86,7 @@ import BoardInfo from '../board-info/board-info.jsx'; // OpenBlock / MakerBlocks
 import ChangeFirmware from '../change-firmware/change-firmware.jsx'; // OpenBlock / MakerBlocks: firmware types
 import BoardSwitchSummary from '../makerblocks-board-switch/board-switch-summary.jsx'; // OpenBlock / MakerBlocks
 import KitVariantQuestion from '../../containers/kit-variant-question.jsx'; // OpenBlock / MakerBlocks: kits
+import UntestedBoardWarning from '../../containers/untested-board-warning.jsx';
 import ConnectedToast from '../makerblocks-toast/connected-toast.jsx'; // OpenBlock / MakerBlocks: the Connected toast
 import PinAdviceToast from '../makerblocks-toast/pin-advice-toast.jsx'; // OpenBlock / MakerBlocks: a pin needs care
 import ninetiesLogo from './nineties_logo.svg';
@@ -395,6 +396,8 @@ class MenuBar extends React.Component {
                         {/* OpenBlock / MakerBlocks: what a change of board did to the project */}
                         <BoardSwitchSummary vm={this.props.vm} />
                         <KitVariantQuestion vm={this.props.vm} />
+                        {/* OpenBlock / MakerBlocks: nobody has tried this board yet */}
+                        <UntestedBoardWarning vm={this.props.vm} />
                         <ConnectedToast />{/* OpenBlock / MakerBlocks: a board connected (connect flow decision 14) */}
                         <PinAdviceToast />{/* OpenBlock / MakerBlocks: a pin chosen in a block needs care */}
                         {(this.props.canChangeColorMode || this.props.canChangeLanguage || this.props.canChangeTheme) &&

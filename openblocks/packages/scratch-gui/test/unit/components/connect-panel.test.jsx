@@ -144,11 +144,20 @@ describe('Reflash board', () => {
         expect(container.textContent).toContain('SpotPear 1.28 BOX');
         expect(container.textContent).toContain('can damage it');
         expect(container.textContent).toContain('replaces the program');
+        expect(screen.queryByTestId('hardware-untested')).toBeNull();
         fireEvent.click(screen.getByTestId('hardware-back'));
         expect(onBack).toHaveBeenCalled();
         expect(onConfirm).not.toHaveBeenCalled();
         fireEvent.click(screen.getByTestId('hardware-confirm'));
         expect(onConfirm).toHaveBeenCalled();
+    });
+    test('with a warning when nobody has tried the board', () => {
+        inEnglish(<ConfirmHardwareStep
+            board={{...BOX, wip: true}}
+            onBack={jest.fn()}
+            onConfirm={jest.fn()}
+        />);
+        expect(screen.getByTestId('hardware-untested').textContent).toContain('at your own risk');
     });
 });
 
