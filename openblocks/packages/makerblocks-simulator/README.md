@@ -18,6 +18,8 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `modules/looks/*.yaml`      | what boards and parts have in common, as it is drawn: a push button, a socket, a chip                   |
 | `src/assembly.ts`           | where the parts and pieces sit: joints, poses, edits, reading a project's                               |
 | `src/shapes.ts`             | the objects of the world, by kind and size                                                              |
+| `src/tiles.ts`              | the tiles with a line for line followers: what is drawn on each, and where its line leaves              |
+| `src/route.ts`              | how tiles go on from each other: the next one, snapping, moving a whole route                           |
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |
 | `src/plain-block.ts`        | what stands in for a part nobody has made: pins, and any address on I2C                                 |
 | `src/native.ts`             | the C++ of MakeCode extensions, built to WebAssembly, on the machine's pins, buses and clock            |
