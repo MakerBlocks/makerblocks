@@ -25,8 +25,8 @@
   "blocksVersion": 1,
   "python": {
     "module": "makerblocks",
-    "imports": ["from makerblocks import *"],
-    "setup": "import random\nimport math\nimport machine\nuse_board(\"xiao-esp32s3\")\n\n"
+    "imports": ["from makerblocks import *", "use_board(\"xiao-esp32s3\")"],
+    "setup": "import random\nimport math\nimport machine\n\n"
   },
   "pins": [
     {

@@ -189,13 +189,15 @@ test.describe('MakerBlocks: the sound of the simulated DevKitC-1', () => {
             let last = append({type: begin, x: 40, y: 40}, ws);
             types.forEach(type => {
                 const block = append(save(palette.find(shown => shown.type === type)), ws);
+                // D6, which is the XIAO's alone: the console's on the other boards with its firmware
+                if (type.endsWith('_speaker_setup')) block.setFieldValue('43', 'DIN');
                 last.nextConnection.connect(block.previousConnection);
                 last = block;
             });
         }, [`event_when${X}begin`, [`${X}_speaker_setup`, `${X}_sound_playTone`]]);
         await expect.poll(() => page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.wiring || {wires: []}).wires
             .map(({from, to}) => [from, to].sort().join(' ')).sort())).toHaveLength(5);
-        await expect(page.locator('.cm-content').first()).toContainText('makerblocks_i2s.setup(1, ');
+        await expect(page.locator('.cm-content').first()).toContainText('makerblocks_i2s.setup(1, 43, ');
         expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
             .toEqual([]);
         const hertz = Number((await page.locator('.cm-content').first()
