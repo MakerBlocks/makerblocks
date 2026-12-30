@@ -137,6 +137,11 @@ const shapes = defineMessages({
         id: 'gui.simulation.shape.mat',
         defaultMessage: 'Mat',
         description: 'An object of the 3D world: a printed mat on the floor, such as a line that a robot follows'
+    },
+    picture: {
+        id: 'gui.simulation.shape.picture',
+        defaultMessage: 'Picture or video',
+        description: 'An object of the 3D world for a camera to see: a framed picture or a screen with a video'
     }
 });
 

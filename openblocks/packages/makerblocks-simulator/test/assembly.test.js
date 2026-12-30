@@ -7,6 +7,7 @@ import {
   changeItem,
   EMPTY_ASSEMBLY,
   fitAssembly,
+  forRun,
   groupOf,
   isFixed,
   joinedPose,
@@ -23,6 +24,7 @@ import {
   roomOfGroup,
   scattered,
   showPicture,
+  shownOn,
   standItem,
   takenJoints,
   turned,
@@ -258,6 +260,19 @@ describe('an assembly', () => {
       version: 1,
       items: [{ id, use: 'mat.600x1x400', place: { ...FREE } }],
     })
+  })
+
+  test('own videos are kept while a picture shows them, and a run does without', () => {
+    const { assembly, id } = addPiece(EMPTY_ASSEMBLY, 'picture.160x120x6', FREE)
+    expect(shownOn(assembly.items[0])).toBe('landscape')
+    const url = 'data:video/webm;base64,AAAA'
+    const shown = showPicture(assembly, id, url)
+    expect(shown).toMatchObject({ items: [{ picture: 'video.video1' }], videos: { video1: url } })
+    expect(readAssembly(JSON.parse(JSON.stringify(shown)))).toEqual(shown)
+    expect(forRun(shown)).not.toHaveProperty('videos')
+    expect(changeItem(shown, id, { picture: 'face' })).not.toHaveProperty('videos')
+    const other = { ...shown, videos: { video1: 'https://example.com/a.webm', video2: 'data:text/html;base64,AAAA' } }
+    expect(readAssembly(other)).not.toHaveProperty('videos')
   })
 
   test('a random start is near the place, turned on the spot', () => {

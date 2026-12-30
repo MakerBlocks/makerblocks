@@ -9,13 +9,13 @@ import {
     InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial,
     MeshStandardMaterial, NearestFilter, PCFSoftShadowMap, PMREMGenerator, PerspectiveCamera, Plane, PlaneGeometry,
     PointLight, Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, SpotLight, TextureLoader,
-    Vector2, Vector3, WebGLRenderer
+    Vector2, Vector3, VideoTexture, WebGLRenderer
 } from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, LIT, MATERIALS, MAT_PICTURE, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
+    HORN, LAMP_LIGHT, LIT, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
     innerDevice, jointsOf, placeOf, readShapeUse, ridersOf, standing
 } from '@makerblocks/simulator';
 
@@ -25,6 +25,7 @@ import {isOn, isPressed} from './controls';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
 import {openModelUrl} from './model-file';
+import {openVideo, playVideo} from './pictures';
 
 const BACKGROUND = '#e5ecf6';
 const FREE_MARK = '#0fa573';
@@ -46,6 +47,10 @@ const ON_TABLE = (SUN * SUNWARD.y / SUNWARD.length()) + SKY;
 const NEAREST = 0.05;
 /** How far before a camera in the world is what it is probably turned to, in millimetres. */
 const PHOTOGRAPHED = 300;
+/** The frame around a picture that stands, in millimetres. */
+const FRAME = 4;
+/** So far a video may be from the simulated time, in seconds. */
+const LATE = 0.5;
 /** The width of a pen's line, in millimetres. */
 const PEN = 3;
 
@@ -113,8 +118,11 @@ const lampOf = (kind, spot, color, strength) => {
     return [light];
 };
 
-/** The picture on a mat; an own one comes a moment later, and `onLook` draws again. */
-const printOf = ([width, , depth], picture, ownPicture, onLook) => {
+/**
+ * A picture so wide and high, its middle at the origin and its front to the front; null for none. An own one comes a
+ * moment later, and `onLook` draws again.
+ */
+const printOf = (width, depth, picture, ownPicture, onLook) => {
     let texture;
     if (ownPicture) {
         texture = new TextureLoader().load(ownPicture, onLook);
@@ -129,8 +137,6 @@ const printOf = ([width, , depth], picture, ownPicture, onLook) => {
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 8;
     const print = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({map: texture, roughness: 0.9}));
-    print.rotation.x = -Math.PI / 2;
-    print.position.y = 0.45;
     print.receiveShadow = true;
     return print;
 };
@@ -444,6 +450,8 @@ class WorldScene {
         this.lines = new Map();
         this.raycaster = new Raycaster();
         this.frame = null;
+        /** How fast videos play. */
+        this.rate = 0;
         /** How light the room is, 1 at first. */
         this.share = 1;
         this.room = null;
@@ -461,8 +469,8 @@ class WorldScene {
         items.forEach(item => {
             const {id, use, color, material, module, isPiece, drivenBy, brightness = LAMP_LIGHT} = item;
             left.delete(id);
-            const {picture = MAT_PICTURE, ownPicture, model} = item;
-            const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture]);
+            const {picture, ownPicture, video, model} = item;
+            const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture, video]);
             const old = this.items.get(id);
             if (old && old.key === key && old.module === module) return;
             if (old) this.remove(id);
@@ -475,8 +483,20 @@ class WorldScene {
             const {kind} = readShapeUse(use) || {};
             if (kind === 'goal') group.add(zoneOf(module.size, color || '#0fa573'));
             if (kind === 'mat') {
-                const print = printOf(module.size, picture, ownPicture, this.onLook);
-                if (print) group.add(print);
+                const print = printOf(module.size[0], module.size[2], picture, ownPicture, this.onLook);
+                if (print) {
+                    print.rotation.x = -Math.PI / 2;
+                    print.position.y = 0.45;
+                    group.add(print);
+                }
+            }
+            if (kind === 'picture' && !video) {
+                const [width, height, depth] = module.size;
+                const print = printOf(width - (2 * FRAME), height - (2 * FRAME), picture, ownPicture, this.onLook);
+                if (print) {
+                    print.position.set(0, height / 2, (depth / 2) + 0.3);
+                    group.add(print);
+                }
             }
             if (kind in LAMPS) {
                 const [glass] = group.children;
@@ -504,6 +524,7 @@ class WorldScene {
             });
             this.scene.add(group);
             this.items.set(id, {key, module, group, shown, drawing: null});
+            if (video) this.drawVideo(id, video);
             if (model) this.drawModel(id, model, model.isPlain ? group.children[0].material.color : null);
         });
         left.forEach(id => this.remove(id));
@@ -573,9 +594,49 @@ class WorldScene {
         }, () => {});
     }
 
+    /**
+     * Show a video on a picture, once its first picture is there.
+     * @param {string} id - the item
+     * @param {string} url - the video
+     */
+    drawVideo (id, url) {
+        const item = this.items.get(id);
+        openVideo(url).then(video => {
+            if (this.items.get(id) !== item) return;
+            const [width, height, depth] = item.module.size;
+            const texture = new VideoTexture(video);
+            texture.colorSpace = SRGBColorSpace;
+            // a screen has its own light
+            const screen = new Mesh(new PlaneGeometry(width - (2 * FRAME), height - (2 * FRAME)),
+                new MeshBasicMaterial({map: texture}));
+            screen.position.set(0, height / 2, (depth / 2) + 0.3);
+            item.group.add(screen);
+            item.video = video;
+            // also where the simulated time was set back, the picture that is there now is drawn
+            video.onseeked = () => {
+                texture.needsUpdate = true;
+                this.onLook();
+            };
+            playVideo(video, this.rate);
+            this.onLook();
+            // the frame stays empty where the browser cannot play it
+        }, () => {});
+    }
+
+    /**
+     * Videos go on with the program.
+     * @param {number} rate - simulated seconds per real one, 0 while no program runs or it is paused
+     */
+    play (rate) {
+        this.rate = rate;
+        this.items.forEach(({video}) => {
+            if (video) playVideo(video, rate);
+        });
+    }
+
     /** Whether something moves by itself, as long as the time goes on. */
     get isAnimated () {
-        return [...this.items.values()].some(({animate}) => animate);
+        return [...this.items.values()].some(({animate, video}) => animate || video);
     }
 
     /**
@@ -687,7 +748,12 @@ class WorldScene {
     }
 
     remove (id) {
-        const {drawing, group} = this.items.get(id);
+        const {drawing, group, video} = this.items.get(id);
+        if (video) {
+            video.onseeked = null;
+            video.pause();
+            video.removeAttribute('src');
+        }
         if (drawing) {
             drawing.removeFromParent();
             paintsOf(drawing).forEach(paint => paint.dispose());
@@ -705,8 +771,15 @@ class WorldScene {
      * @param {?object} [world] - how far the spindles got and what is in the goals, while things move by weight
      */
     show (poses, states, now, world = null) {
-        this.items.forEach(({animate, group, shown}, id) => {
+        this.items.forEach(({animate, group, shown, video}, id) => {
             const pose = poses.get(id);
+            // some files do not say how long they are
+            if (video && Number.isFinite(video.duration) && !video.seeking) {
+                const at = now / 1000 % video.duration;
+                const late = Math.abs(video.currentTime - at);
+                // at its end it is near its start
+                if (Math.min(late, video.duration - late) > LATE * Math.max(1, this.rate)) video.currentTime = at;
+            }
             if (animate) animate(world ? now : 0);
             group.visible = Boolean(pose);
             if (pose) placeAt(group, pose);

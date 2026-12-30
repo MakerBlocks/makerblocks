@@ -68,7 +68,7 @@ const letGo = ({kind, hit, isMoved}, states, onSet) => {
 
 const WorldView = props => {
     const {assembly, canRedo, canUndo, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
-        onUnavailable, onUndo, states, world, drawn} = props;
+        onUnavailable, onUndo, rate, states, world, drawn} = props;
     const intl = useIntl();
     const box = useRef(null);
     const canvas = useRef(null);
@@ -178,6 +178,9 @@ const WorldView = props => {
     useEffect(() => {
         if (isReady) scene.current.setLines(isBuilding ? nothing : drawn);
     }, [drawn, isBuilding, isReady]);
+    useEffect(() => {
+        if (isReady) scene.current.play(rate);
+    }, [isReady, rate]);
     // whatever changed
     useEffect(draw);
 
@@ -523,6 +526,8 @@ WorldView.propTypes = {
     /** The browser cannot draw in 3D */
     onUnavailable: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
+    /** Simulated seconds per real one, 0 while no program runs or it is paused */
+    rate: PropTypes.number.isRequired,
     states: PropTypes.objectOf(PropTypes.object).isRequired,
     /** Where everything got to, when a program moved it: the `world` of lib/simulation/use-simulation.js */
     world: PropTypes.shape({

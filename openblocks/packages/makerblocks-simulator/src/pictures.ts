@@ -12,6 +12,9 @@ const LINE = 19
 /** From the edge of a mat to its line. */
 const INSET = 50
 const MOST_POINTS = 1000
+/** A small picture is drawn finer than a point for each millimetre, up to so many points. */
+const FINE_POINTS = 480
+const FINEST = 4
 
 const COLOURS = ['#e0443a', '#f08a24', '#f6d32d', '#2fa84f', '#2a6fdb', '#8a63d2', '#ffffff', '#16181d']
 
@@ -24,7 +27,7 @@ const isOn = (line: number): boolean => Math.abs(line) < LINE / 2
 
 type Drawing = (x: number, z: number, size: [number, number]) => string
 
-/** What a mat can show, in the order it is offered. `x` and `z` are millimetres from its middle. */
+/** What a mat or a picture can show, in the order it is offered. `x` and `z` are millimetres from its middle. */
 const DRAWINGS: Readonly<Record<string, Drawing>> = {
   oval: (x, z, [w, d]) => {
     const size: [number, number] = [Math.max(LINE, w - INSET * 2), Math.max(LINE, d - INSET * 2)]
@@ -49,6 +52,25 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
     return ring > 4 ? WHITE : ['#f6d32d', '#e0443a', '#2a6fdb', '#16181d', '#ffffff'][ring]
   },
   squares: (x, z) => ((Math.floor(x / 50) + Math.floor(z / 50)) & 1 ? '#c7d2e2' : WHITE),
+  landscape: (x, z, [w, d]) => {
+    // from -1 at the left and the top to 1
+    const [across, down] = [(x / w) * 2, (z / d) * 2]
+    const small = Math.min(w, d)
+    if (down > 0.35 + 0.16 * Math.sin(across * 3 + 0.6)) return '#5da84a'
+    if (down > 0.12 + 0.2 * Math.sin(across * 2.2 + 2.6)) return '#2f7d4f'
+    const peak = (at: number, high: number) => Math.abs(across - at) * 1.3 - high
+    if (down > Math.min(peak(-0.35, 0.62), peak(0.3, 0.38)))
+      return down < Math.min(peak(-0.35, 0.62) + 0.18, -0.38) ? WHITE : '#7d8ba1'
+    if (Math.hypot(x - w * 0.32, z + d * 0.32) < small * 0.1) return '#f6d32d'
+    return '#8fcbf2'
+  },
+  face: (x, z, [w, d]) => {
+    const [across, down] = [x, z].map((n) => (n / Math.min(w, d)) * 2.3)
+    if (Math.hypot(across, down) > 1) return WHITE
+    if (Math.hypot(Math.abs(across) - 0.36, (down + 0.28) * 0.7) < 0.12) return BLACK
+    const smile = Math.hypot(across, down - 0.05)
+    return down > 0.18 && smile > 0.52 && smile < 0.66 ? BLACK : '#f6d32d'
+  },
 }
 
 /** The pictures that come with the simulator; a plain mat has the colour of its item. */
@@ -78,7 +100,8 @@ export function drawPicture(name: string, width: number, depth: number): Picture
   const key = `${name} ${width} ${depth}`
   let picture = drawn.get(key)
   if (!picture) {
-    const scale = Math.min(1, MOST_POINTS / Math.max(width, depth))
+    const longest = Math.max(width, depth)
+    const scale = longest < FINE_POINTS ? Math.min(FINEST, FINE_POINTS / longest) : Math.min(1, MOST_POINTS / longest)
     const [across, deep] = [width, depth].map((n) => Math.max(1, Math.round(n * scale)))
     picture = { width: across, height: deep, data: new Uint8ClampedArray(across * deep * 4) }
     for (let i = 0; i < across * deep; i++) {

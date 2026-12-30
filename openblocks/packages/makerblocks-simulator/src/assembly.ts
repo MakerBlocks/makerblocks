@@ -42,7 +42,10 @@ export interface AssemblyItem {
   fixed?: boolean
   /** How bright a lamp is, 0 to 100; `LAMP_LIGHT` when not given. */
   brightness?: number
-  /** What a mat shows: one of `PICTURES`, or `own.<key>` of the assembly's `pictures`; `MAT_PICTURE` when not given. */
+  /**
+   * What a mat or a picture shows: one of `PICTURES`, `own.<key>` of the assembly's `pictures`, or on a picture
+   * `video.<key>` of its `videos`; what `shownOn` says when not given.
+   */
   picture?: string
   /** It starts somewhere else at each run: up to so many millimetres to each side, turned to any side. */
   scatter?: number
@@ -57,15 +60,24 @@ export interface Assembly {
   items: AssemblyItem[]
   /** The light of the room, 0 (dark) to 100; `ROOM_LIGHT` when not given. */
   light?: number
-  /** The person's own pictures for mats: key -> a data URL. */
+  /** The person's own pictures for mats and pictures: key -> a data URL. */
   pictures?: Record<string, string>
+  /** The person's own videos for pictures: key -> a data URL. */
+  videos?: Record<string, string>
   /** The person's own 3D models, by the key their items name: `model-<key>.<size>`. */
   models?: Record<string, Model>
 }
 
 export const ROOM_LIGHT = 50
 export const LAMP_LIGHT = 60
-export const MAT_PICTURE = 'oval'
+/**
+ * What a mat or a picture shows.
+ * @param item - which one
+ * @returns as its `picture`
+ */
+export function shownOn(item: AssemblyItem): string {
+  return item.picture ?? (readShapeUse(item.use)?.kind === 'picture' ? 'landscape' : 'oval')
+}
 /** The farthest a random start may be from the place given. */
 export const MOST_SCATTER = 500
 
@@ -333,15 +345,16 @@ export function takenJoints(assembly: Assembly): Set<string> {
   )
 }
 
-// Pictures that no mat shows any more leave with the change, and models that are nowhere.
+// Pictures and videos that nothing shows any more leave with the change, and models that are nowhere.
 function withItems(assembly: Assembly, items: AssemblyItem[]): Assembly {
-  const { pictures, models, ...rest } = assembly
+  const { pictures, videos, models, ...rest } = assembly
   const shown = new Set(items.map(({ picture }) => picture))
   const used = new Set(items.map(({ use }) => readThingUse(use)?.model))
   return {
     ...rest,
     items,
     ...only('pictures', pictures, (key) => shown.has(`own.${key}`)),
+    ...only('videos', videos, (key) => shown.has(`video.${key}`)),
     ...only('models', models, (key) => used.has(key)),
   }
 }
@@ -478,17 +491,20 @@ export function addModel(assembly: Assembly, model: Model): { assembly: Assembly
 }
 
 /**
- * Show an own picture on a mat.
+ * Show an own picture on a mat or a picture, or an own video on a picture.
  * @param assembly - what is joined to what
- * @param id - the mat
- * @param picture - a data URL
+ * @param id - the item
+ * @param url - a data URL
  * @returns the new assembly
  */
-export function showPicture(assembly: Assembly, id: string, picture: string): Assembly {
-  const { pictures = {} } = assembly
-  let key = Object.keys(pictures).find((one) => pictures[one] === picture)
-  for (let n = 1; key === undefined; n++) if (!(`picture${n}` in pictures)) key = `picture${n}`
-  return changeItem({ ...assembly, pictures: { ...pictures, [key]: picture } }, id, { picture: `own.${key}` })
+export function showPicture(assembly: Assembly, id: string, url: string): Assembly {
+  const [list, name, prefix] = url.startsWith('data:video/')
+    ? (['videos', 'video', 'video'] as const)
+    : (['pictures', 'picture', 'own'] as const)
+  const files = assembly[list] ?? {}
+  let key = Object.keys(files).find((one) => files[one] === url)
+  for (let n = 1; key === undefined; n++) if (!(`${name}${n}` in files)) key = `${name}${n}`
+  return changeItem({ ...assembly, [list]: { ...files, [key]: url } }, id, { picture: `${prefix}.${key}` })
 }
 
 /**
@@ -638,6 +654,7 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
 /** The file of a model, as text: about 6 MB of it. */
 const MOST_FILE = 8.5e6
 const MOST_MODELS = 20
+const MOST_VIDEOS = 5
 const MOST_LUMPS = 64
 const MOST_CORNERS = 200
 const MOST_MOVERS = 32
@@ -698,7 +715,14 @@ function readModel(raw: unknown): Model | null {
  * @returns the assembly, or null when it is not one
  */
 export function readAssembly(raw: unknown): Assembly | null {
-  const { version, items: list, light, pictures: shown, models: brought } = (raw ?? {}) as Partial<Assembly>
+  const {
+    version,
+    items: list,
+    light,
+    pictures: shown,
+    videos: filmed,
+    models: brought,
+  } = (raw ?? {}) as Partial<Assembly>
   if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
@@ -730,16 +754,16 @@ export function readAssembly(raw: unknown): Assembly | null {
     let steps = 0
     for (let at = hosts.get(id); at; at = hosts.get(at)) if (++steps > items.length) return null
   }
-  const isPicture = (entry: [string, unknown]): entry is [string, string] => {
-    const [key, url] = entry
-    return (
-      /^\w{1,30}$/.test(key) &&
-      typeof url === 'string' &&
-      url.length <= MOST_PICTURE &&
-      /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(url)
-    )
-  }
-  const pictures = Object.entries((shown ?? {}) as Record<string, unknown>).filter(isPicture)
+  const filesOf = (raw: unknown, most: number, kinds: RegExp) =>
+    Object.entries((raw ?? {}) as Record<string, unknown>).filter((entry): entry is [string, string] => {
+      const [key, url] = entry
+      return /^\w{1,30}$/.test(key) && typeof url === 'string' && url.length <= most && kinds.test(url)
+    })
+  const pictures = filesOf(shown, MOST_PICTURE, /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/)
+  const videos = filesOf(filmed, MOST_FILE, /^data:video\/(mp4|webm|ogg|quicktime);base64,[\w+/=]+$/).slice(
+    0,
+    MOST_VIDEOS,
+  )
   const models = Object.entries((brought ?? {}) as Record<string, unknown>)
     .slice(0, MOST_MODELS)
     .flatMap(([key, value]) => {
@@ -751,6 +775,7 @@ export function readAssembly(raw: unknown): Assembly | null {
     items,
     ...(isWithin(light, 100) ? { light } : {}),
     ...(pictures.length > 0 ? { pictures: Object.fromEntries(pictures) } : {}),
+    ...(videos.length > 0 ? { videos: Object.fromEntries(videos) } : {}),
     ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
   }
 }

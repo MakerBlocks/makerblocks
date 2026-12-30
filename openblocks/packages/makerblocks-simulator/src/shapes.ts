@@ -114,6 +114,7 @@ export const SHAPES: Readonly<Record<string, ShapeKind>> = {
     limits: [50, 2000],
     bodies: ([w, , d], color) => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }],
   },
+  picture: { size: [160, 120, 6], material: 'wood', color: '#6b4a32', isFixed: true, isLoose: false, limits: [30, 2000], bodies: box },
 } // prettier-ignore
 
 /** Those that come in one size only. */
@@ -128,7 +129,17 @@ const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
  * @returns which of width (0), height (1) and depth (2)
  */
 export const measuresOf = (kind: string): number[] =>
-  AS_MADE.has(kind) ? [] : kind === 'sphere' ? [0] : AS_WIDE.has(kind) ? [0, 1] : kind === 'mat' ? [0, 2] : [0, 1, 2]
+  AS_MADE.has(kind)
+    ? []
+    : kind === 'sphere'
+      ? [0]
+      : AS_WIDE.has(kind)
+        ? [0, 1]
+        : kind === 'mat'
+          ? [0, 2]
+          : kind === 'picture'
+            ? [0, 1]
+            : [0, 1, 2]
 
 /**
  * What a world object weighs.
@@ -154,6 +165,7 @@ export function allowedSize(kind: string, size: Vector): Vector {
   if (kind === 'sphere') return [w, w, w]
   if (AS_WIDE.has(kind)) return [w, h, w]
   if (kind === 'mat') return [w, 1, d]
+  if (kind === 'picture') return [w, h, SHAPES.picture.size[2]]
   // whole numbers of attach points
   if (kind === 'base')
     return [Math.max(1, Math.round(w / PITCH)) * PITCH, h, Math.max(1, Math.round(d / PITCH)) * PITCH]

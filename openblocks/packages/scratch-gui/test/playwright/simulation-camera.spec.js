@@ -26,6 +26,31 @@ const QR = [
     0x0d9c20, 0x03d122, 0x001abe, 0x1fdebb, 0x105731, 0x175210, 0x174ae2, 0x1751bd, 0x105932, 0x1fd59b
 ];
 
+/**
+ * A green video, made by the browser before the program takes its time.
+ * @param {import('@playwright/test').Page} page - the editor page
+ * @returns {Promise<Array<number>>} the bytes of a WebM file
+ */
+const recordGreen = page => page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), {width: 320, height: 240});
+    const context = canvas.getContext('2d');
+    const recorder = new MediaRecorder(canvas.captureStream(30), {mimeType: 'video/webm'});
+    const pieces = [];
+    recorder.ondataavailable = ({data}) => data.size && pieces.push(data);
+    const isOver = new Promise(resolve => {
+        recorder.onstop = resolve;
+    });
+    recorder.start(40);
+    for (let i = 0; i < 12 || pieces.length < 8; i++) {
+        context.fillStyle = i % 2 ? '#00ff00' : '#00fe00';
+        context.fillRect(0, 0, 320, 240);
+        await new Promise(resolve => setTimeout(resolve, 40));
+    }
+    recorder.stop();
+    await isOver;
+    return Array.from(new Uint8Array(await new Blob(pieces).arrayBuffer()));
+});
+
 const start = async (page, parts = [CAMERA]) => {
     const errors = await openEditor(page, server);
     await chooseBoard(page, 'wavesharep4');
@@ -83,6 +108,61 @@ test('it sees the 3D world, and the display shows that', async ({page}) => {
     expect(errors).toEqual([]);
 });
 
+test('a picture that stands in the world, and a video in its place', async ({page}) => {
+    const errors = await start(page);
+    const items = {
+        version: 1,
+        items: [
+            {id: 'board', use: P4, place: {at: [-300, 0, 0], turn: [0, 0, 0, 1]}},
+            {id: `${CAMERA}-1`, use: CAMERA, place: {at: [0, 0, 0], turn: [0, 0, 0, 1]}},
+            // turned to the camera
+            {id: 'picture+1', use: 'picture.200x150x6', picture: 'face', place: {at: [0, 0, 250], turn: [0, 1, 0, 0]}}
+        ]
+    };
+    await page.evaluate(assembly => {
+        const {vm} = window.__makerblocksTestHooks;
+        vm.setAssembly(assembly);
+        vm.emit('ASSEMBLY_LOADED', assembly);
+    }, items);
+    await typeProgram(page, [
+        'from makerblocks import *',
+        'camera_setup()',
+        'last = None',
+        'while True:',
+        '    c = image_colour(camera_picture(1, 320, 240), 160, 50)',
+        '    r, g, b = c >> 16, c >> 8 & 255, c & 255',
+        '    now = "yellow" if r > 130 and g > 110 and b < 90 else "green" if g > 180 and r < 90 else "other"',
+        '    if now != last:',
+        '        print(now)',
+        '        last = now'
+    ]);
+    await openTab(page, 'simulation');
+    const video = await recordGreen(page);
+    await page.getByTestId('simulation-run').click();
+    const console = page.getByTestId('simulation-console');
+    await expect(console).toHaveText('yellow\n', {timeout: 30000});
+    await page.getByTestId('simulation-stop').click();
+    await page.getByTestId('simulation-back').click();
+    // the person's own video on the same frame
+    await page.getByTestId('simulation-3d').click();
+    await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+    await page.getByTestId('simulation-build-button').click();
+    await page.getByTestId('simulation-build').getByRole('combobox')
+        .first()
+        .selectOption('picture+1');
+    const file = page.getByTestId('simulation-video-file');
+    await file.setInputFiles({name: 'no.webm', mimeType: 'video/webm', buffer: Buffer.from('nothing')});
+    await expect(page.getByRole('alert')).toContainText('This video cannot be used');
+    await file.setInputFiles({name: 'green.webm', mimeType: 'video/webm', buffer: Buffer.from(video)});
+    await expect.poll(() => page.evaluate(() => {
+        const {assembly} = window.__makerblocksTestHooks.vm.runtime;
+        return [assembly.items[2].picture, Object.keys(assembly.videos || {})];
+    })).toEqual(['video.video1', ['video1']]);
+    await page.getByTestId('simulation-run').click();
+    await expect(console).toHaveText(/green\n$/, {timeout: 30000});
+    expect(errors).toEqual([]);
+});
+
 test('a picture with a QR code, a face put into it, and a video', async ({page}) => {
     const errors = await start(page);
     const squares = QR.flatMap((row, y) => Array.from({length: 21}, (_, x) => x)
@@ -103,26 +183,7 @@ test('a picture with a QR code, a face put into it, and a video', async ({page})
         '        last = now'
     ]);
     await openTab(page, 'simulation');
-    // a green video, made by the browser before the program takes its time
-    const video = await page.evaluate(async () => {
-        const canvas = Object.assign(document.createElement('canvas'), {width: 320, height: 240});
-        const context = canvas.getContext('2d');
-        const recorder = new MediaRecorder(canvas.captureStream(30), {mimeType: 'video/webm'});
-        const pieces = [];
-        recorder.ondataavailable = ({data}) => data.size && pieces.push(data);
-        const isOver = new Promise(resolve => {
-            recorder.onstop = resolve;
-        });
-        recorder.start(40);
-        for (let i = 0; i < 12 || pieces.length < 8; i++) {
-            context.fillStyle = i % 2 ? '#00ff00' : '#00fe00';
-            context.fillRect(0, 0, 320, 240);
-            await new Promise(resolve => setTimeout(resolve, 40));
-        }
-        recorder.stop();
-        await isOver;
-        return Array.from(new Uint8Array(await new Blob(pieces).arrayBuffer()));
-    });
+    const video = await recordGreen(page);
     const camera = card(page, `${CAMERA}-1`);
     const file = camera.getByTestId('simulation-picture-file');
     await camera.getByTestId('simulation-sees').selectOption('picture');

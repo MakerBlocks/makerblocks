@@ -2,7 +2,9 @@
  * OpenBlock / MakerBlocks: the things of the simulated world as a WorldScene (./world-scene.js) draws them, and where
  * they are (docs/design-simulation.md).
  */
-import {MATERIALS, insideOf, posesOf, readThingUse, turned, within} from '@makerblocks/simulator';
+import {
+    MATERIALS, insideOf, posesOf, readShapeUse, readThingUse, shownOn, turned, within
+} from '@makerblocks/simulator';
 
 import {driveOf} from './drives';
 
@@ -19,10 +21,13 @@ const driverOf = ({place}, module) => (
  * @returns {Array<object>} what `WorldScene.setItems` takes
  */
 const sceneItems = (assembly, moduleOf) => assembly.items.flatMap(item => {
-    const {id, use, material, brightness, picture} = item;
+    const {id, use, material, brightness} = item;
     const module = moduleOf(use);
     if (!module) return [];
     const {model} = readThingUse(use) || nothing;
+    const {kind} = readShapeUse(use) || nothing;
+    const picture = kind === 'mat' || kind === 'picture' ? shownOn(item) : null;
+    const [from, key] = picture ? picture.split('.') : [];
     return [{
         id,
         use,
@@ -31,7 +36,8 @@ const sceneItems = (assembly, moduleOf) => assembly.items.flatMap(item => {
         module,
         brightness,
         picture,
-        ownPicture: picture && picture.startsWith('own.') ? (assembly.pictures || nothing)[picture.slice(4)] : null,
+        ownPicture: from === 'own' ? (assembly.pictures || nothing)[key] : null,
+        video: from === 'video' ? (assembly.videos || nothing)[key] : null,
         isPiece: id.includes('+'),
         drivenBy: driverOf(item, module),
         model: model ? assembly.models[model] : null

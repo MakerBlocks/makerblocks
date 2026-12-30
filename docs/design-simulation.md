@@ -276,6 +276,15 @@ tested without a browser), `components/simulation-tab/world-handles.jsx` draws t
 - Escape ends a drag and leaves everything as it was; each drag is one step to undo. Everything but the free angle can be done in the
   panel too, with numbers and by keyboard.
 
+### Pictures and videos that stand (2026-12-31)
+
+`picture.<w>x<h>x6` of the world: a framed picture for a camera in the world to see, also what a servo turns (it has an anchor at its
+base). It shows one of the simulator's pictures (`pictures.ts`, the landscape at first), an own picture, or an own video; its shape
+follows that of the file. Videos are kept in the project (`videos` of the assembly, up to 6 MB each, 5 at most), leave it with the last picture that shows
+them, and stay in the browser: a run does without them (`forRun`). They play with the simulated time, as fast as the program runs; a file
+that does not say how long it is just plays. The page draws them, so only cameras see them: to a colour or line sensor the picture has the colour
+of its frame.
+
 ## Built: the world moves (2026-12-29)
 
 Physics is MuJoCo 4.2.0 (`@mujoco/mujoco`, Apache-2.0), a WebAssembly file of 6 MB (1.8 MB compressed) that is loaded at the first

@@ -850,6 +850,7 @@ const SimulationTab = props => {
                         moduleOf={world.moduleOf}
                         nameOf={world.nameOf}
                         now={now}
+                        rate={isRunning && !view.paused ? speed : 0}
                         states={view.states}
                         world={moved}
                         onChange={onAssembly}
