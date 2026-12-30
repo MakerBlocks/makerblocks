@@ -70,9 +70,21 @@ export { BUILT_IN_MODULES, doubtsOf, NATIVE_ABI, type Doubts } from './native-na
 export { outlineOf, type Drawn, type Lump } from './outline'
 export { drawPicture, PICTURES, type Picture } from './pictures'
 export { QUANTITIES, type Quantity } from './quantities'
+export {
+  linkedTiles,
+  moveRoute,
+  nextTile,
+  openEnds,
+  quarterTurn,
+  removeRoute,
+  resizeRoute,
+  snapTile,
+  type TileEnd,
+} from './route'
 export { SENSOR_SOURCES } from './sensors'
 export { allowedSize, measuresOf, readShapeUse, shapeModule, SHAPES, shapeUse, weightOf } from './shapes'
 export { MODEL_FILES, PATH_RATE, readThingUse, THING_LIMITS, thingModule, thingUse, type Model } from './things'
+export { isTile, TILE_SIZE, TILES } from './tiles'
 export type { Turning } from './physics'
 export { SOUND_SOURCES } from './microphone'
 export { SOUND_RATE } from './sound'

@@ -10,7 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const {chromium} = require('@playwright/test');
 const JSZip = require('jszip');
-const {MODULES, bestJoin, jointsOf, posesOf} = require('@makerblocks/simulator');
+const {
+    EMPTY_ASSEMBLY, MODULES, addPiece, bestJoin, jointsOf, nextTile, posesOf, shapeUse
+} = require('@makerblocks/simulator');
 
 const {addBlocks, blocksOf, chooseBoard, openEditor, serveBuild} = require('../test/helpers/simulation-page');
 
@@ -25,6 +27,13 @@ const field = (name, inside) => `<field name="${name}">${inside}</field>`;
 /** Blocks one under the other, each given as [type, what is inside]. */
 const stack = ([[type, inside], ...rest]) =>
     `<block type="${type}">${inside}${rest.length ? `<next>${stack(rest)}</next>` : ''}</block>`;
+
+/** Tiles with a line, one after the other as clicks add them. */
+const route = (place, ...kinds) => kinds.reduce(({assembly, id}, kind) => {
+    const use = shapeUse(`tile-${kind}`);
+    const next = nextTile(assembly, use, id) || {use, place};
+    return addPiece(assembly, next.use, next.place);
+}, {assembly: EMPTY_ASSEMBLY, id: null}).assembly.items;
 
 const BAR = {y: 24, height: 16};
 const variable = name => `<block type="data_variable"><field name="VARIABLE" id="${name}">${name}</field></block>`;
@@ -263,7 +272,9 @@ const EXAMPLES = {
                 sits('tcrt5000-2', 'tcrt5000', 'post+3', 'bottom', 'top', 90),
                 sits('post+4', 'post', PLATE, 'bottom5.12', 'top'),
                 sits('pen+1', 'pen', 'post+4', 'bottom', 'top'),
-                {id: 'mat+1', use: 'mat.1200x1x800', picture: 'oval', place: {at: [350, 0, 0], turn: TURNED}}
+                // it drives to the viewer: the first tile lies under it, turned around
+                ...route({at: [0, 0, 0], turn: [0, 1, 0, 0]}, 'straight', 'straight', 'curve-left', 'wave',
+                    'curve-left', 'straight', 'straight', 'curve-left', 'wave', 'curve-left')
             ]
         }
     },

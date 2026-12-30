@@ -7,8 +7,9 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    addModel, addPiece, bestJoin, freePlace, groupOf, jointsOf, moveItem, NO_TURN, raiseItem, removeItem, roomOf,
-    standItem, takenJoints, thingModule, turned
+    addModel, addPiece, bestJoin, freePlace, groupOf, isTile, jointsOf, linkedTiles, moveItem, moveRoute, nextTile,
+    NO_TURN, openEnds, quarterTurn, raiseItem, readShapeUse, removeItem, removeRoute, roomOf, snapTile, standItem,
+    takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, lean, press, turnKnob} from '../../lib/simulation/controls';
@@ -51,6 +52,12 @@ const LOOKS = {
 
 const nothing = {};
 
+const UP = [0, 1, 0];
+/** How much larger the mark of a line that ends is than that of a joint. */
+const END_MARK = 5;
+const markOf = ({at}, isChosen = false) => ({at, axis: UP, isChosen, size: END_MARK});
+const isLineTile = use => isTile((readShapeUse(use) || nothing).kind);
+
 /** How far a thing was moved over the table, as lines beside it: along x, then along z. */
 const waysOf = (from, to) => {
     const corner = [to[0], from[1], from[2]];
@@ -79,6 +86,8 @@ const WorldView = props => {
     /** What is being dragged, before it is let go: `{assembly, id, joined, marks, guide}`. */
     const [draft, setDraft] = useState(null);
     const drag = useRef(null);
+    /** Whether a tile takes its whole route along. */
+    const [isRoute, setIsRoute] = useState(false);
     const shown = draft ? draft.assembly : assembly;
     const chosen = isBuilding && shown.items.some(({id}) => id === selected) ? selected : null;
 
@@ -125,15 +134,17 @@ const WorldView = props => {
         return {key, guide, handles: list, view};
     }, []);
 
-    const showAll = useCallback(() => {
-        if (!scene.current) return;
-        const poses = posesNow();
-        scene.current.lookAt(latest.current.assembly.items.flatMap(({id, use}) => {
+    const lookAtAll = useCallback(all => {
+        const poses = posesNow(all);
+        scene.current.lookAt(all.items.flatMap(({id, use}) => {
             const module = latest.current.moduleOf(use);
             return module ? [roomOf(module, poses.get(id))] : [];
         }));
         draw();
     }, [draw, posesNow]);
+    const showAll = useCallback(() => {
+        if (scene.current) lookAtAll(latest.current.assembly);
+    }, [lookAtAll]);
 
     useEffect(() => {
         let isGone = false;
@@ -170,7 +181,9 @@ const WorldView = props => {
         scene.current.setItems(sceneItems(shown, moduleOf));
         scene.current.setRoom(shown.light);
         scene.current.setSelected(chosen);
-        scene.current.setMarks(draft ? draft.marks : []);
+        // where the next tile goes on
+        const [next] = chosen === null ? [] : openEnds(shown, chosen);
+        scene.current.setMarks(draft ? draft.marks : [next].filter(Boolean).map(end => markOf(end)));
     }, [chosen, draft, isReady, moduleOf, shown]);
     useEffect(() => {
         if (isReady) showAll();
@@ -231,6 +244,8 @@ const WorldView = props => {
             anchor => !taken.has(`${id}:${anchor}`));
         let next;
         let guide = null;
+        let marks = near.map(place => ({at: place.at, axis: place.axis, isChosen: Boolean(join) && place === target}));
+        let joined = join ? `${target.item}:${target.joint.name}` : null;
         if (join) {
             next = moveItem(base, id, Object.assign({to: target.item, spot: target.joint.name}, join));
         } else {
@@ -255,22 +270,50 @@ const WorldView = props => {
             }
             next = moveItem(next, id, {at, turn});
             if (module.isLoose) next = settle(next, id);
+            if (isLineTile(use) && !isStraight) {
+                // the rest of the route, as it would be there
+                const rest = isRoute ? new Set(linkedTiles(base, id)) : new Set([id]);
+                const items = next.items.filter(({id: one}) => one === id || !rest.has(one));
+                const still = Object.assign({}, next, {items});
+                const snap = snapTile(still, id, !from);
+                marks = openEnds(still).filter(({item}) => item !== id)
+                    .map(end => markOf(end));
+                if (snap) {
+                    next = moveItem(next, id, snap.place);
+                    marks.push(...snap.meets.map(end => markOf(end, true)));
+                    joined = snap.host;
+                    guide = null;
+                }
+            }
+            if (isRoute && isLineTile(use)) next = moveRoute(base, id, next.items.find(item => item.id === id).place);
         }
         setDraft({
             assembly: next,
             id,
             guide,
-            joined: join ? `${target.item}:${target.joint.name}` : null,
-            marks: near.map(place => ({at: place.at, axis: place.axis, isChosen: Boolean(join) && place === target}))
+            joined,
+            marks
         });
-    }, [moduleOf, posesNow, settle]);
+    }, [isRoute, moduleOf, posesNow, settle]);
 
     /** A handle of the selected thing goes with the pointer. */
     const pull = useCallback((point, isShift) => {
         const {hold, id} = drag.current;
         const pulled = hold(point, isShift);
-        if (pulled) setDraft({assembly: pulled.assembly, guide: pulled.guide, id, joined: null, marks: []});
-    }, []);
+        if (!pulled) return;
+        let {assembly: next} = pulled;
+        const {place, use} = next.items.find(item => item.id === id);
+        if (isLineTile(use)) {
+            if (isRoute) {
+                next = moveRoute(assembly, id, place);
+            } else if (linkedTiles(assembly, id).length > 1) {
+                // between its neighbours it lies square to them
+                const {place: before} = assembly.items.find(item => item.id === id);
+                next = moveItem(assembly, id, {at: before.at, turn: quarterTurn(before.turn, place.turn)});
+            }
+        }
+        setDraft({assembly: next, guide: pulled.guide, id, joined: null, marks: []});
+    }, [assembly, isRoute]);
 
     const endDrag = useCallback(isKept => {
         if (scene.current) scene.current.controls.enabled = true;
@@ -397,7 +440,9 @@ const WorldView = props => {
         }
         if ((event.key === 'Delete' || event.key === 'Backspace') && chosen !== null && chosen.includes('+') &&
             event.target === canvas.current) {
-            onChange(removeItem(assembly, chosen, moduleOf, posesNow()));
+            const {use} = assembly.items.find(({id}) => id === chosen);
+            onChange(isRoute && isLineTile(use) ? removeRoute(assembly, chosen, moduleOf) :
+                removeItem(assembly, chosen, moduleOf, posesNow()));
             event.preventDefault();
         }
         if (event.key.toLowerCase() === 'd' && !event.ctrlKey && !event.metaKey && !event.altKey && chosen !== null &&
@@ -411,15 +456,21 @@ const WorldView = props => {
             else onUndo();
             event.preventDefault();
         }
-    }, [assembly, chosen, edit, endDrag, isBuilding, isReady, moduleOf, onChange, onRedo, onUndo, posesNow]);
+    }, [assembly, chosen, edit, endDrag, isBuilding, isReady, isRoute, moduleOf, onChange, onRedo, onUndo, posesNow]);
 
     // a piece from the panel: dragged into the world, or put beside what is there by a click
     const handleAdd = useCallback(use => {
-        const place = freePlace(assembly, moduleOf, moduleOf(use));
-        const added = addPiece(assembly, use, place);
+        // a tile continues the line
+        const next = nextTile(assembly, use, chosen) || {use, place: freePlace(assembly, moduleOf, moduleOf(use))};
+        const added = addPiece(assembly, next.use, next.place);
         setSelected(added.id);
         edit(added.assembly, added.id);
-    }, [assembly, edit, moduleOf]);
+        if (!isLineTile(use) || !scene.current) return;
+        const {size, project} = scene.current.view;
+        const {x, y} = project(next.place.at);
+        const left = panel.current ? panel.current.offsetLeft + panel.current.offsetWidth : 0;
+        if (x < left || x > size.width || y < 0 || y > size.height) lookAtAll(added.assembly);
+    }, [assembly, chosen, edit, lookAtAll, moduleOf]);
     const handleModel = useCallback(model => {
         const {assembly: brought, use} = addModel(assembly, model);
         const added = addPiece(brought, use, freePlace(assembly, moduleOf, thingModule(use, brought.models)));
@@ -476,6 +527,7 @@ const WorldView = props => {
                     assembly={shown}
                     canRedo={canRedo}
                     canUndo={canUndo}
+                    isRoute={isRoute}
                     items={items}
                     moduleOf={moduleOf}
                     selected={chosen}
@@ -486,6 +538,7 @@ const WorldView = props => {
                     onEdit={edit}
                     onModel={handleModel}
                     onRedo={onRedo}
+                    onRoute={setIsRoute}
                     onSelect={setSelected}
                     onUndo={onUndo}
                 />

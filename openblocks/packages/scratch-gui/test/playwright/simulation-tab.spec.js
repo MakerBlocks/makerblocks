@@ -488,6 +488,53 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         expect(errors).toEqual([]);
     });
 
+    test('in 3D: tiles with a line go on from each other by clicks, snap when dragged, and move together', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, 'print("ready")');
+        await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        await page.getByTestId('simulation-build-button').click();
+        await page.getByTestId('simulation-tiles').click();
+        const piece = kind => page.locator(`[data-piece^="tile-${kind}."]`);
+        const tiles = () => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.assembly.items
+            .filter(({id}) => id.startsWith('tile+'))
+            .map(({use, place: {at}}) => [use.split('.')[0], ...at.map(n => Math.round(n))]));
+        for (const kind of ['start', 'curve-right', 'straight']) await piece(kind).click();
+        const [[, x, , z], ...rest] = await tiles();
+        expect(rest).toEqual([['tile-curve-right', x, 0, z - 300], ['tile-straight', x + 300, 0, z - 300]]);
+        // dragged from the panel to the end of the route
+        await page.getByRole('button', {name: 'Show everything'}).click();
+        await page.mouse.move(0, 0);
+        const world = page.getByTestId('simulation-world');
+        const {x: left, y: top, width, height} = await world.locator('canvas').first()
+            .boundingBox();
+        await piece('finish').scrollIntoViewIfNeeded();
+        const button = await piece('finish').boundingBox();
+        await page.mouse.move(button.x + 10, button.y + 10);
+        await page.mouse.down();
+        let isJoined = false;
+        // over the picture, until it snaps to the last tile
+        for (let place = 0; place < 120 && !isJoined; place++) {
+            const [across, down] = [0.95 - ((place % 12) * 0.05), 0.2 + (Math.floor(place / 12) * 0.07)];
+            await page.mouse.move(left + (width * across), top + (height * down));
+            isJoined = await world.getAttribute('data-joined') === 'tile+3';
+        }
+        expect(isJoined).toBe(true);
+        await page.mouse.up();
+        const [, , , [kind, ...at]] = await tiles();
+        expect(kind).toBe('tile-finish');
+        expect([[x + 600, 0, z - 300], [x + 300, 0, z - 600], [x + 300, 0, z]]).toContainEqual(at);
+        // the whole route turns around the selected tile
+        await page.getByTestId('simulation-route').check();
+        await page.getByRole('button', {name: 'Turn', exact: true}).click();
+        const turned = await tiles();
+        expect(turned[3]).toEqual(['tile-finish', ...at]);
+        expect(turned[0].slice(1)).not.toEqual([x, 0, z]);
+        await page.getByRole('button', {name: 'Remove'}).click();
+        expect(await tiles()).toEqual([]);
+        expect(errors).toEqual([]);
+    });
+
     test('in 3D: a robot arm from a project file puts the ball in the box', async ({page}) => {
         test.setTimeout(90000);
         await page.addInitScript(useThe3dView);

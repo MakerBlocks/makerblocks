@@ -2,6 +2,7 @@ import { MATERIALS } from './materials'
 import { PIECES, type Module, type Spot } from './modules'
 import { readShapeUse } from './shapes'
 import { MODEL_FILES, PATH_RATE, readThingUse, thingUse, type Model } from './things'
+import { isTile } from './tiles'
 import {
   add,
   after,
@@ -71,12 +72,13 @@ export interface Assembly {
 export const ROOM_LIGHT = 50
 export const LAMP_LIGHT = 60
 /**
- * What a mat or a picture shows.
+ * What a mat, a picture or a tile shows.
  * @param item - which one
- * @returns as its `picture`
+ * @returns as its `picture`; the kind of a tile
  */
 export function shownOn(item: AssemblyItem): string {
-  return item.picture ?? (readShapeUse(item.use)?.kind === 'picture' ? 'landscape' : 'oval')
+  const kind = readShapeUse(item.use)?.kind ?? ''
+  return isTile(kind) ? kind : (item.picture ?? (kind === 'picture' ? 'landscape' : 'oval'))
 }
 /** The farthest a random start may be from the place given. */
 export const MOST_SCATTER = 500
@@ -469,7 +471,9 @@ export function addPiece(assembly: Assembly, use: string, place: Place): { assem
   let n = 1
   // "+" is in no part's id, so a part placed later cannot have the same one; a world object keeps its id when its size
   // changes
-  const [kind] = use.split('.')
+  const [name] = use.split('.')
+  // and a tile when it becomes another one
+  const kind = isTile(name) ? 'tile' : name
   while (ids.has(`${kind}+${n}`)) n++
   const id = `${kind}+${n}`
   return { assembly: withItems(assembly, [...assembly.items, { id, use, place }]), id }

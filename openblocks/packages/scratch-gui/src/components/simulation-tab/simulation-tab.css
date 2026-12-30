@@ -460,6 +460,11 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     touch-action: none;
 }
 
+.tileIcon {
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px $ui-black-transparent;
+}
+
 .piece:hover {
     border-color: $motion-primary;
 }

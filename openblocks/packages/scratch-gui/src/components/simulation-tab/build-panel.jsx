@@ -7,15 +7,16 @@ import React, {forwardRef, useCallback, useEffect, useRef, useState} from 'react
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
     LAMP_LIGHT, MATERIALS, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT, shownOn,
-    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, isFixed, jointsOf, measuresOf, moveItem,
-    posesOf, raiseItem, readShapeUse, readThingUse, removeItem, roomOfGroup, shapeUse, showPicture, takenJoints,
-    thingModule, thingUse, weightOf
+    SHAPES, THING_LIMITS, TILES, after, allowedRoll, around, changeItem, freePlace, isFixed, isTile, jointsOf,
+    linkedTiles, measuresOf, moveItem, moveRoute, posesOf, raiseItem, readShapeUse, readThingUse, removeItem,
+    removeRoute, resizeRoute, roomOfGroup, shapeUse, showPicture, takenJoints, thingModule, thingUse, weightOf
 } from '@makerblocks/simulator';
 
 import {readPicture, readVideo} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
 import pieceName from './piece-names';
 import ThingIcon from './thing-icon.jsx';
+import TileIcon from './tile-icon.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -28,6 +29,16 @@ const messages = defineMessages({
         id: 'gui.simulation.objects',
         defaultMessage: 'World',
         description: 'Label of the list of objects (boxes, balls, walls) that can be put into the 3D world'
+    },
+    tiles: {
+        id: 'gui.simulation.tiles',
+        defaultMessage: 'Line tiles',
+        description: 'Label of the list of square tiles with a line that a robot follows; together they make a route'
+    },
+    tile: {
+        id: 'gui.simulation.tile',
+        defaultMessage: 'Tile',
+        description: 'Label of the menu that makes another kind of tile of the selected one: a curve, a crossing, …'
     },
     selected: {
         id: 'gui.simulation.selected',
@@ -284,6 +295,8 @@ const LAMPS = new Set(['bulb', 'spotlight']);
 const COLORS = ['#f5b700', '#e0443a', '#2f7de1', '#0fa573', '#8b5cf6', '#f4f6f9', '#5b6b80', '#2b2f3a'];
 const TURN = 45;
 const TIP = 90;
+/** Tiles lie square to each other. */
+const QUARTER = 90;
 const nothing = {};
 const noTime = () => 0;
 const doNothing = () => {};
@@ -337,7 +350,8 @@ const Piece = ({models, use, onAdd, onDrag, onDrop}) => {
     const shape = readShapeUse(use);
     const thing = thingModule(use, models);
     let icon = <PieceIcon use={use} />;
-    if (shape) icon = <ShapeIcon kind={shape.kind} />;
+    if (shape && isTile(shape.kind)) icon = <TileIcon kind={shape.kind} />;
+    else if (shape) icon = <ShapeIcon kind={shape.kind} />;
     else if (thing) icon = <ThingIcon module={thing} />;
     const handlePointerDown = useCallback(event => {
         isDragged.current = false;
@@ -712,6 +726,69 @@ ShapeSettings.propTypes = {
     onPicture: PropTypes.func.isRequired
 };
 
+/** What can be chosen about a tile: which one it is, how large its route is, and whether that goes along. */
+const TileSettings = ({assembly, isRoute, item, onEdit, onRoute}) => {
+    const intl = useIntl();
+    const {id, use} = item;
+    const {kind, size} = readShapeUse(use);
+    const handleKind = useCallback(event => {
+        onEdit(changeItem(assembly, id, {use: shapeUse(event.target.value, size)}), id);
+    }, [assembly, id, onEdit, size]);
+    const handleSide = useCallback((_, side) => onEdit(resizeRoute(assembly, id, side), id), [assembly, id, onEdit]);
+    const handleRoute = useCallback(event => onRoute(event.target.checked), [onRoute]);
+    return (
+        <>
+            <label className={styles.selected}>
+                {intl.formatMessage(messages.tile)}
+                <select
+                    data-testid="simulation-tile"
+                    value={kind}
+                    onChange={handleKind}
+                >
+                    {Object.keys(TILES).map(name => (
+                        <option
+                            key={name}
+                            value={name}
+                        >
+                            {pieceName(intl, shapeUse(name))}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className={styles.fixed}>
+                <input
+                    checked={isRoute}
+                    data-testid="simulation-route"
+                    type="checkbox"
+                    onChange={handleRoute}
+                />
+                <FormattedMessage
+                    defaultMessage="Whole route ({count, plural, one {# tile} other {# tiles}})"
+                    description={'Checkbox: dragging, turning or removing the selected tile does the same with all ' +
+                        'tiles that lie side by side with it'}
+                    id="gui.simulation.wholeRoute"
+                    values={{count: linkedTiles(assembly, id).length}}
+                />
+            </label>
+            <div className={styles.measures}>
+                <Measure
+                    index={0}
+                    limits={SHAPES[kind].limits}
+                    value={size[0]}
+                    onMeasure={handleSide}
+                />
+            </div>
+        </>
+    );
+};
+TileSettings.propTypes = {
+    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object)}).isRequired,
+    isRoute: PropTypes.bool.isRequired,
+    item: itemType.isRequired,
+    onEdit: PropTypes.func.isRequired,
+    onRoute: PropTypes.func.isRequired
+};
+
 /** What can be chosen about a ready-made object or an own model: it grows as a whole. */
 const ThingSettings = ({item, module, onChangeItem}) => {
     const {kind, longest} = readThingUse(item.use);
@@ -740,17 +817,23 @@ ThingSettings.propTypes = {
 };
 
 /** What can be done with the selected thing. */
-const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
+const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}) => {
     const intl = useIntl();
     const {id, place, use} = item;
     const isJoined = 'to' in place;
     const host = isJoined ? assembly.items.find(other => other.id === place.to) : null;
+    const shape = readShapeUse(use);
+    const isLine = Boolean(shape) && isTile(shape.kind);
     const joint = host ? jointsOf(moduleOf(host.use)).find(({name}) => name === place.spot) : null;
     const move = useCallback(to => onEdit(moveItem(assembly, id, to), id), [assembly, id, onEdit]);
     const handleTurn = useCallback(() => {
         if (isJoined) move(Object.assign({}, place, {roll: allowedRoll(joint, place.roll + TURN)}));
-        else move({at: place.at, turn: after(around([0, 1, 0], TURN), place.turn)});
-    }, [isJoined, joint, move, place]);
+        else {
+            const next = {at: place.at, turn: after(around([0, 1, 0], isLine ? QUARTER : TURN), place.turn)};
+            if (isLine && isRoute) onEdit(moveRoute(assembly, id, next), id);
+            else move(next);
+        }
+    }, [assembly, id, isJoined, isLine, isRoute, joint, move, onEdit, place]);
     const handleTip = useCallback(() => {
         if (!isJoined) {
             move({at: place.at, turn: after(around([1, 0, 0], TIP), place.turn)});
@@ -767,8 +850,9 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     }, [move, place]);
     const handleTakeOff = useCallback(() => move(freePlace(assembly, moduleOf, moduleOf(use))),
         [assembly, move, moduleOf, use]);
-    const handleRemove = useCallback(() => onChange(removeItem(assembly, id, moduleOf, posesOf(assembly, moduleOf))),
-        [assembly, id, moduleOf, onChange]);
+    const handleRemove = useCallback(() => onChange(isLine && isRoute ? removeRoute(assembly, id, moduleOf) :
+        removeItem(assembly, id, moduleOf, posesOf(assembly, moduleOf))),
+    [assembly, id, isLine, isRoute, moduleOf, onChange]);
     const handleColor = useCallback(color => onChange(changeItem(assembly, id, {color})), [assembly, id, onChange]);
     const handleChangeItem = useCallback(change => onEdit(changeItem(assembly, id, change), id),
         [assembly, id, onEdit]);
@@ -787,9 +871,9 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     const handleHeight = useCallback((_, height) => onEdit(raiseItem(assembly, id, height, moduleOf), id),
         [assembly, id, moduleOf, onEdit]);
     const {scatter = 0} = item;
-    const shape = readShapeUse(use);
     const module = moduleOf(use);
-    const canTip = !isJoined || jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1;
+    const canTip = isJoined ? jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1 :
+        !module.isZone;
     const own = item.color || (shape ? (MATERIALS[item.material] || nothing).color || SHAPES[shape.kind].color :
         (module.shape[0] || nothing).color);
     return (
@@ -867,7 +951,14 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                     {`${Math.round(place.roll)}°`}
                 </label>
             ) : null}
-            {shape ? <ShapeSettings
+            {isLine ? <TileSettings
+                assembly={assembly}
+                isRoute={isRoute}
+                item={item}
+                onEdit={onEdit}
+                onRoute={onRoute}
+            /> : null}
+            {shape && !isLine ? <ShapeSettings
                 item={item}
                 module={module}
                 onChangeItem={handleChangeItem}
@@ -891,7 +982,7 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
-            {isJoined ? null : <Slider
+            {isJoined || isLine ? null : <Slider
                 label={intl.formatMessage(messages.scatter)}
                 max={MOST_SCATTER}
                 step={10}
@@ -900,7 +991,7 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 value={scatter}
                 onValue={handleScatter}
             />}
-            {id.includes('+') && !module.isPainted ? (
+            {id.includes('+') && (!module.isPainted || (isLine && shape.kind === 'tile-colour')) ? (
                 <div className={styles.swatches}>
                     {COLORS.map(color => (
                         <Swatch
@@ -926,15 +1017,42 @@ Selected.propTypes = {
         scatter: PropTypes.number,
         use: PropTypes.string
     }).isRequired,
+    isRoute: PropTypes.bool.isRequired,
     moduleOf: PropTypes.func.isRequired,
     onChange: PropTypes.func.isRequired,
-    onEdit: PropTypes.func.isRequired
+    onEdit: PropTypes.func.isRequired,
+    onRoute: PropTypes.func.isRequired
 };
 
 /** The ready-made objects, in the order they are offered. */
 const THINGS = ['traffic-cone', 'cup', 'can', 'bottle', 'book', 'crate', 'gate', 'bridge', 'stairs', 'table', 'tree',
     'house'].filter(kind => OBJECTS[kind]);
-const WORLD = [...Object.keys(SHAPES).map(kind => shapeUse(kind)), ...THINGS.map(kind => thingUse(kind))];
+const WORLD = [...Object.keys(SHAPES).filter(kind => !isTile(kind))
+    .map(kind => shapeUse(kind)),
+...THINGS.map(kind => thingUse(kind))];
+/** The lists to choose from; the World one also has the person's own models. */
+const LISTS = {pieces: PIECES, objects: WORLD, tiles: Object.keys(TILES).map(kind => shapeUse(kind))};
+
+const Tab = ({isOn, name, onChoose}) => {
+    const intl = useIntl();
+    const handleClick = useCallback(() => onChoose(name), [name, onChoose]);
+    return (
+        <button
+            aria-pressed={isOn}
+            className={styles.kind}
+            data-testid={`simulation-${name}`}
+            type="button"
+            onClick={handleClick}
+        >
+            {intl.formatMessage(messages[name])}
+        </button>
+    );
+};
+Tab.propTypes = {
+    isOn: PropTypes.bool.isRequired,
+    name: PropTypes.oneOf(Object.keys(LISTS)).isRequired,
+    onChoose: PropTypes.func.isRequired
+};
 
 /** Puts a 3D model from the computer into the world. What reads it is a chunk of its own. */
 const OwnModel = ({onModel}) => {
@@ -998,16 +1116,16 @@ const OwnModel = ({onModel}) => {
 OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
 const BuildPanel = forwardRef((props, ref) => {
-    const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
-        onModel, onRedo, onSelect, onUndo, selected} = props;
+    const {assembly, canRedo, canUndo, isRoute, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
+        onModel, onRedo, onRoute, onSelect, onUndo, selected} = props;
     const intl = useIntl();
     const handleSelect = useCallback(event => onSelect(event.target.value || null), [onSelect]);
     const item = assembly.items.find(({id}) => id === selected);
-    const [isWorld, setIsWorld] = useState(false);
-    const handlePieces = useCallback(() => setIsWorld(false), []);
-    const handleWorld = useCallback(() => setIsWorld(true), []);
+    const [list, setList] = useState('pieces');
+    const isWorld = list === 'objects';
     const {light = ROOM_LIGHT, models} = assembly;
     const own = Object.keys(models || nothing).map(key => thingUse(`model-${key}`, null, models));
+    const offered = isWorld ? [...WORLD, ...own] : LISTS[list];
     const handleLight = useCallback(next => onChange(Object.assign({}, assembly, {light: next})), [assembly, onChange]);
     return (
         <div
@@ -1061,38 +1179,36 @@ const BuildPanel = forwardRef((props, ref) => {
             {item ? (
                 <Selected
                     assembly={assembly}
+                    isRoute={isRoute}
                     item={item}
                     moduleOf={moduleOf}
                     onChange={onChange}
                     onEdit={onEdit}
+                    onRoute={onRoute}
                 />
             ) : null}
             <p className={styles.buildHint}>
-                <FormattedMessage
+                {list === 'tiles' ? <FormattedMessage
+                    defaultMessage={'Click tiles one after the other: the line goes on from the selected tile. ' +
+                        'Dragged tiles snap together.'}
+                    description="How to make a route of tiles with a line in the 3D view of the Simulation tab"
+                    id="gui.simulation.tilesHint"
+                /> : <FormattedMessage
                     defaultMessage={'Drag pieces and parts. They snap together where a green ring shows. ' +
                         'With Shift they move in a straight line.'}
                     description="How to build in the 3D view of the Simulation tab"
                     id="gui.simulation.buildHint"
-                />
+                />}
             </p>
             <div className={styles.kinds}>
-                <button
-                    aria-pressed={!isWorld}
-                    className={styles.kind}
-                    type="button"
-                    onClick={handlePieces}
-                >
-                    {intl.formatMessage(messages.pieces)}
-                </button>
-                <button
-                    aria-pressed={isWorld}
-                    className={styles.kind}
-                    data-testid="simulation-objects"
-                    type="button"
-                    onClick={handleWorld}
-                >
-                    {intl.formatMessage(messages.objects)}
-                </button>
+                {Object.keys(LISTS).map(name => (
+                    <Tab
+                        isOn={list === name}
+                        key={name}
+                        name={name}
+                        onChoose={setList}
+                    />
+                ))}
             </div>
             {isWorld ? <Slider
                 label={intl.formatMessage(messages.room)}
@@ -1103,11 +1219,11 @@ const BuildPanel = forwardRef((props, ref) => {
                 onValue={handleLight}
             /> : null}
             <div
-                aria-label={intl.formatMessage(isWorld ? messages.objects : messages.pieces)}
+                aria-label={intl.formatMessage(messages[list])}
                 className={styles.pieces}
                 role="group"
             >
-                {(isWorld ? [...WORLD, ...own] : PIECES).map(use => (
+                {offered.map(use => (
                     <Piece
                         key={use}
                         models={models}
@@ -1132,6 +1248,8 @@ BuildPanel.propTypes = {
     }).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
+    /** Whether a tile takes its whole route along */
+    isRoute: PropTypes.bool.isRequired,
     items: PropTypes.arrayOf(PropTypes.shape({id: PropTypes.string, name: PropTypes.string})).isRequired,
     moduleOf: PropTypes.func.isRequired,
     onAdd: PropTypes.func.isRequired,
@@ -1143,6 +1261,7 @@ BuildPanel.propTypes = {
     /** A `Model` of @makerblocks/simulator was read from a file */
     onModel: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
+    onRoute: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     selected: PropTypes.string

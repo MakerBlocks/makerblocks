@@ -3,7 +3,7 @@
  * they are (docs/design-simulation.md).
  */
 import {
-    MATERIALS, insideOf, posesOf, readShapeUse, readThingUse, shownOn, turned, within
+    MATERIALS, insideOf, isTile, posesOf, readShapeUse, readThingUse, shownOn, turned, within
 } from '@makerblocks/simulator';
 
 import {driveOf} from './drives';
@@ -26,7 +26,7 @@ const sceneItems = (assembly, moduleOf) => assembly.items.flatMap(item => {
     if (!module) return [];
     const {model} = readThingUse(use) || nothing;
     const {kind} = readShapeUse(use) || nothing;
-    const picture = kind === 'mat' || kind === 'picture' ? shownOn(item) : null;
+    const picture = kind === 'mat' || kind === 'picture' || isTile(kind) ? shownOn(item) : null;
     const [from, key] = picture ? picture.split('.') : [];
     return [{
         id,

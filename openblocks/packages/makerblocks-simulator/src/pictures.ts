@@ -1,3 +1,5 @@
+import { INK, OWN, TILES } from './tiles'
+
 /** A picture as its points: `width` × `height`, four bytes each (red, green, blue, opacity), the back left first. */
 export interface Picture {
   width: number
@@ -6,7 +8,7 @@ export interface Picture {
 }
 
 const WHITE = '#ffffff'
-const BLACK = '#16181d'
+const BLACK = INK
 /** The width of a line to follow, in millimetres: electrical tape. */
 const LINE = 19
 /** From the edge of a mat to its line. */
@@ -25,7 +27,7 @@ const toRound = (x: number, z: number, [w, d]: [number, number], corner: number)
 }
 const isOn = (line: number): boolean => Math.abs(line) < LINE / 2
 
-type Drawing = (x: number, z: number, size: [number, number]) => string
+type Drawing = (x: number, z: number, size: [number, number], color: string) => string
 
 /** What a mat or a picture can show, in the order it is offered. `x` and `z` are millimetres from its middle. */
 const DRAWINGS: Readonly<Record<string, Drawing>> = {
@@ -73,6 +75,25 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
   },
 }
 
+/** What a tile shows. */
+const TILE_DRAWINGS = Object.fromEntries(
+  Object.entries(TILES).map(([kind, { away, field }]): [string, Drawing] => [
+    kind,
+    (x, z, [side], color) => {
+      const half = side / 2
+      if (isOn(away(x, z, half))) return BLACK
+      const under = field?.(x, z, half) ?? WHITE
+      return under === OWN ? color : under
+    },
+  ]),
+)
+const drawingOf = (name: string): Drawing | undefined =>
+  Object.hasOwn(DRAWINGS, name)
+    ? DRAWINGS[name]
+    : Object.hasOwn(TILE_DRAWINGS, name)
+      ? TILE_DRAWINGS[name]
+      : undefined
+
 /** The pictures that come with the simulator; a plain mat has the colour of its item. */
 export const PICTURES: readonly string[] = [...Object.keys(DRAWINGS), 'plain']
 
@@ -90,14 +111,16 @@ const drawn = new Map<string, Picture>()
 
 /**
  * One of the simulator's own pictures.
- * @param name - one of `PICTURES`
+ * @param name - one of `PICTURES`, or a tile
  * @param width - of the mat, in millimetres: a line keeps its width on a larger one
  * @param depth - of the mat
+ * @param color - of the item: a tile may have a field in it
  * @returns the picture, the same one each time; undefined for `plain` and an unknown name
  */
-export function drawPicture(name: string, width: number, depth: number): Picture | undefined {
-  if (!Object.hasOwn(DRAWINGS, name)) return undefined
-  const key = `${name} ${width} ${depth}`
+export function drawPicture(name: string, width: number, depth: number, color = WHITE): Picture | undefined {
+  const drawing = drawingOf(name)
+  if (!drawing) return undefined
+  const key = `${name} ${width} ${depth} ${color}`
   let picture = drawn.get(key)
   if (!picture) {
     const longest = Math.max(width, depth)
@@ -107,10 +130,10 @@ export function drawPicture(name: string, width: number, depth: number): Picture
     for (let i = 0; i < across * deep; i++) {
       const x = (((i % across) + 0.5) / across - 0.5) * width
       const z = ((Math.floor(i / across) + 0.5) / deep - 0.5) * depth
-      picture.data.set([...bytesOf(DRAWINGS[name](x, z, [width, depth])), 255], i * 4)
+      picture.data.set([...bytesOf(drawing(x, z, [width, depth], color)), 255], i * 4)
     }
     // sizes come and go while a mat is changed
-    if (drawn.size > 20) drawn.clear()
+    if (drawn.size > 40) drawn.clear()
     drawn.set(key, picture)
   }
   return picture

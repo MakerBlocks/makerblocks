@@ -15,8 +15,8 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, LIT, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
-    innerDevice, jointsOf, placeOf, readShapeUse, ridersOf, standing
+    HORN, LAMP_LIGHT, LIT, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, SHAPES, around, drawPicture, facing,
+    innerDevice, isTile, jointsOf, placeOf, readShapeUse, ridersOf, standing
 } from '@makerblocks/simulator';
 
 import {faceGeometry, geometryOf} from './body-geometry';
@@ -122,12 +122,12 @@ const lampOf = (kind, spot, color, strength) => {
  * A picture so wide and high, its middle at the origin and its front to the front; null for none. An own one comes a
  * moment later, and `onLook` draws again.
  */
-const printOf = (width, depth, picture, ownPicture, onLook) => {
+const printOf = (width, depth, picture, ownPicture, onLook, color) => {
     let texture;
     if (ownPicture) {
         texture = new TextureLoader().load(ownPicture, onLook);
     } else {
-        const drawn = drawPicture(picture, width, depth);
+        const drawn = drawPicture(picture, width, depth, color);
         if (!drawn) return null;
         const canvas = document.createElement('canvas');
         Object.assign(canvas, {width: drawn.width, height: drawn.height});
@@ -482,11 +482,18 @@ class WorldScene {
             if (isPiece && !module.isLoose) group.add(holesOf(module));
             const {kind} = readShapeUse(use) || {};
             if (kind === 'goal') group.add(zoneOf(module.size, color || '#0fa573'));
-            if (kind === 'mat') {
-                const print = printOf(module.size[0], module.size[2], picture, ownPicture, this.onLook);
+            if (kind === 'mat' || isTile(kind)) {
+                const print = printOf(module.size[0], module.size[2], picture, ownPicture, this.onLook,
+                    color || SHAPES[kind].color);
                 if (print) {
+                    // the edge of a tile shows beside its neighbour
+                    if (isTile(kind)) print.scale.setScalar(1 - (1 / module.size[0]));
                     print.rotation.x = -Math.PI / 2;
                     print.position.y = 0.45;
+                    // from far away the camera cannot tell it from what it lies on
+                    Object.assign(print.material, {
+                        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40
+                    });
                     group.add(print);
                 }
             }
@@ -797,7 +804,7 @@ class WorldScene {
     setMarks (marks) {
         dispose(this.marks);
         this.marks.clear();
-        marks.forEach(({at, axis, isChosen}) => {
+        marks.forEach(({at, axis, isChosen, size = 1}) => {
             const ring = new Mesh(
                 new RingGeometry(isChosen ? 2.4 : 1.6, isChosen ? 4.4 : 3, 24),
                 new MeshBasicMaterial({
@@ -806,6 +813,7 @@ class WorldScene {
                     depthTest: !isChosen
                 })
             );
+            ring.scale.setScalar(size);
             placeAt(ring, {at: at.map((n, i) => n + (axis[i] * 0.25)), turn: facing(axis)});
             if (isChosen) ring.renderOrder = 1;
             this.marks.add(ring);

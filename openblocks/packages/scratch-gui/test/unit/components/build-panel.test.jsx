@@ -1,6 +1,6 @@
 import React from 'react';
 import {fireEvent, waitFor} from '@testing-library/react';
-import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith, raiseItem} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith, nextTile, raiseItem} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
@@ -13,17 +13,19 @@ const moduleOf = modulesWith({});
 const FREE = {at: [0, 4, 0], turn: NO_TURN};
 const build = (...places) => places.reduce((made, [use, place]) => addPiece(made, use, place).assembly, EMPTY_ASSEMBLY);
 
-const show = (assembly, selected) => {
+const show = (assembly, selected, more) => {
     const handlers = Object.fromEntries(['onAdd', 'onChange', 'onDragPiece', 'onDropPiece', 'onEdit', 'onRedo',
-        'onSelect', 'onUndo'].map(name => [name, jest.fn()]));
+        'onRoute', 'onSelect', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<BuildPanel
         assembly={assembly}
         canRedo={false}
         canUndo
+        isRoute={false}
         items={assembly.items.map(({id}) => ({id, name: id}))}
         moduleOf={moduleOf}
         selected={selected}
         {...handlers}
+        {...more}
     />), {handlers});
 };
 
@@ -110,6 +112,42 @@ describe('the constructor’s panel', () => {
         expect(free.handlers.onChange.mock.calls[0][0].items[0].scatter).toBe(120);
         free.unmount();
         expect(show(assembly, 'beam-5+1').queryByTestId('simulation-scatter')).toBeNull();
+    });
+
+    test('tiles with a line: each is offered; one becomes another, and its route goes along when it is asked to', () => {
+        const straight = 'tile-straight.300x1x300';
+        const {assembly: one, id} = addPiece(EMPTY_ASSEMBLY, straight, {at: [0, 0, 0], turn: NO_TURN});
+        const next = nextTile(one, straight, id);
+        const {assembly} = addPiece(one, next.use, next.place);
+        const alone = show(assembly, 'tile+1');
+        fireEvent.click(alone.getByTestId('simulation-tiles'));
+        expect(alone.getAllByRole('button', {name: /left|right/i}).map(({textContent}) => textContent)).toEqual([
+            'Curve left', 'Curve right', 'Right angle left', 'Right angle right', 'Branch left', 'Branch right',
+            'Left or right'
+        ]);
+        fireEvent.click(alone.getByRole('button', {name: 'Crossing'}));
+        expect(alone.handlers.onAdd).toHaveBeenCalledWith('tile-crossing.300x1x300');
+        const edited = () => alone.handlers.onEdit.mock.calls.pop()[0].items;
+        fireEvent.change(alone.getByTestId('simulation-tile'), {target: {value: 'tile-gap'}});
+        expect(edited().map(({use}) => use)).toEqual(['tile-gap.300x1x300', straight]);
+        fireEvent.change(alone.getByLabelText('Width (mm)'), {target: {value: '200'}});
+        expect(edited().map(({use, place}) => [use, place.at[2]])).toEqual([
+            ['tile-straight.200x1x200', 0], ['tile-straight.200x1x200', -200]
+        ]);
+        fireEvent.click(alone.getByRole('button', {name: 'Turn'}));
+        expect(edited()[1].place.at).toEqual([0, 0, -300]);
+        // it lies flat, starts nowhere else, and has no colour of its own
+        expect(alone.getByRole('button', {name: 'Tip over'}).disabled).toBe(true);
+        expect(alone.queryByTestId('simulation-scatter')).toBeNull();
+        expect(alone.queryByRole('button', {name: /^Color #/})).toBeNull();
+        fireEvent.click(alone.getByLabelText('Whole route (2 tiles)'));
+        expect(alone.handlers.onRoute).toHaveBeenCalledWith(true);
+        alone.unmount();
+        const whole = show(assembly, 'tile+1', {isRoute: true});
+        fireEvent.click(whole.getByRole('button', {name: 'Turn'}));
+        expect(whole.handlers.onEdit.mock.calls.pop()[0].items[1].place.at).toEqual([-300, 0, 0]);
+        fireEvent.click(whole.getByRole('button', {name: 'Remove'}));
+        expect(whole.handlers.onChange.mock.calls.pop()[0].items).toEqual([]);
     });
 
     test('a mat: one of the pictures, or the person’s own', async () => {

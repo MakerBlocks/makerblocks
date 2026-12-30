@@ -1,6 +1,7 @@
 import { volumeOf } from './bodies'
 import { MATERIALS } from './materials'
 import type { Body, Module, Spot } from './modules'
+import { FIELD_COLOR, isTile, TILE_LIMITS, TILE_SIZE, TILES } from './tiles'
 import type { Vector } from './vectors'
 
 /** A kind of world object: what it is made of at first, how large, and what shape. */
@@ -33,6 +34,9 @@ const LAMPS: Readonly<Record<string, Record<string, Spot>>> = {
 
 /** Millimetres between two attach points, as on the building pieces. */
 const PITCH = 8
+
+// Thin, and lying on the floor.
+const sheet = ([w, , d]: Vector, color: string): Body[] => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }]
 
 /** What can be put into the world, in the order it is offered. */
 export const SHAPES: Readonly<Record<string, ShapeKind>> = {
@@ -112,9 +116,24 @@ export const SHAPES: Readonly<Record<string, ShapeKind>> = {
     isFixed: true,
     isLoose: true,
     limits: [50, 2000],
-    bodies: ([w, , d], color) => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }],
+    bodies: sheet,
   },
   picture: { size: [160, 120, 6], material: 'wood', color: '#6b4a32', isFixed: true, isLoose: false, limits: [30, 2000], bodies: box },
+  ...Object.fromEntries(
+    Object.keys(TILES).map((kind): [string, ShapeKind] => [
+      kind,
+      {
+        size: [TILE_SIZE, 1, TILE_SIZE],
+        material: 'rubber',
+        color: kind === 'tile-colour' ? FIELD_COLOR : '#ffffff',
+        isFixed: true,
+        isLoose: true,
+        limits: TILE_LIMITS,
+        // its edge shows where two of them meet
+        bodies: (size) => sheet(size, '#c3ccd8'),
+      },
+    ]),
+  ),
 } // prettier-ignore
 
 /** Those that come in one size only. */
@@ -122,6 +141,9 @@ const AS_MADE = new Set(['bulb', 'spotlight'])
 
 /** Round ones have one width, a ball one measure. */
 const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
+
+// What only lies on the floor: nothing pushes it.
+const isFlat = (kind: string): boolean => kind === 'goal' || kind === 'mat' || isTile(kind)
 
 /**
  * The measures of a kind that are its own.
@@ -131,7 +153,7 @@ const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
 export const measuresOf = (kind: string): number[] =>
   AS_MADE.has(kind)
     ? []
-    : kind === 'sphere'
+    : kind === 'sphere' || isTile(kind)
       ? [0]
       : AS_WIDE.has(kind)
         ? [0, 1]
@@ -165,6 +187,7 @@ export function allowedSize(kind: string, size: Vector): Vector {
   if (kind === 'sphere') return [w, w, w]
   if (AS_WIDE.has(kind)) return [w, h, w]
   if (kind === 'mat') return [w, 1, d]
+  if (isTile(kind)) return [w, 1, w]
   if (kind === 'picture') return [w, h, SHAPES.picture.size[2]]
   // whole numbers of attach points
   if (kind === 'base')
@@ -226,7 +249,9 @@ export function shapeModule(use: string): Module | undefined {
     material,
     isFixed,
     isLoose,
-    ...(kind === 'goal' || kind === 'mat' ? { isZone: true } : {}),
+    ...(isFlat(kind) ? { isZone: true } : {}),
+    // only one of the tiles has a field in a colour of its own
+    ...(isTile(kind) ? { isPainted: true } : {}),
   }
   made.set(use, module)
   return module

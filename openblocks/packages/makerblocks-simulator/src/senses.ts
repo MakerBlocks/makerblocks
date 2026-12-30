@@ -3,7 +3,8 @@ import { mix, type Light } from './light'
 import { innerDevice, insideOf, itemOf } from './modules'
 import type { Hit, Physics } from './physics'
 import { drawPicture, type Picture } from './pictures'
-import { readShapeUse } from './shapes'
+import { readShapeUse, SHAPES } from './shapes'
+import { isTile } from './tiles'
 import type { Circuit, DeviceState } from './types'
 import { add, dot, facing, NO_TURN, scale, seenFrom, turned, unit, within, type Pose, type Vector } from './vectors'
 import { modulesWith, type World } from './world'
@@ -116,10 +117,12 @@ export class Senses {
     const mats = world.assembly.items.flatMap((item) => {
       const { use, place, color } = item
       const shape = readShapeUse(use)
-      if (shape?.kind !== 'mat' || 'to' in place) return []
+      if (!shape || (shape.kind !== 'mat' && !isTile(shape.kind)) || 'to' in place) return []
       const picture = shownOn(item)
       const [width, , depth] = shape.size
-      const own = picture.startsWith('own.') ? world.pictures?.[picture.slice(4)] : drawPicture(picture, width, depth)
+      const own = picture.startsWith('own.')
+        ? world.pictures?.[picture.slice(4)]
+        : drawPicture(picture, width, depth, color ?? SHAPES[shape.kind].color)
       return [{ seen: place, width, depth, picture: own, color }]
     })
     this.#mats = mats.reverse()
