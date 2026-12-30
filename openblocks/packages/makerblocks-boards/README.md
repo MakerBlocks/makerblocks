@@ -131,7 +131,7 @@ Boards reach the editor two ways:
 A board that nobody has tried on the hardware yet carries `"status": "wip"`, the only status there is (`BOARD_STATUSES`;
 absent means released). It works like every other board, its firmware can be installed when the manifest has a `firmware`
 block, and the editor warns: the device library shows a "Work in progress" label on its card and a note under its
-description, a window says so when the board is loaded, and *Reflash board* says it before it installs
+description, a window says so when the board is loaded, and _Reflash board_ says it before it installs
 (`scratch-gui/src/lib/boards/untested-board.js`). Without a `firmware` block (a draft whose firmware is not released) the
 connect dialog offers no installation, and the banner says "This editor has no firmware for this board yet." The board's
 `api.json` is committed either way, so `test/boards-audit.test.js` checks every block against it. `WIP_BOARDS` in
