@@ -170,4 +170,42 @@ test.describe('MakerBlocks: the sound of the simulated DevKitC-1', () => {
         expect(loudest).toBeGreaterThan(0.05);
         expect(errors).toEqual([]);
     });
+
+    test('an I2S speaker on the XIAO: only blocks, wired by its setup block, and heard', async ({page}) => {
+        const X = 'xiaoesp32s3';
+        await recordSound(page);
+        const errors = await openEditor(page, server);
+        await chooseBoard(page, X);
+        await page.getByTitle('Add Extension').click();
+        await page.locator('button[data-pack-id="drv-i2s-speaker"]').click();
+        await blocksOf(page, `${X}_speaker_setup`);
+        // the blocks as the palette has them, under "when board starts"
+        await page.evaluate(([begin, types]) => {
+            const {ScratchBlocks} = window.__makerblocksTestHooks;
+            const {save, append} = ScratchBlocks.serialization.blocks;
+            const ws = ScratchBlocks.getMainWorkspace();
+            const palette = ws.getFlyout().getWorkspace()
+                .getTopBlocks(false);
+            let last = append({type: begin, x: 40, y: 40}, ws);
+            types.forEach(type => {
+                const block = append(save(palette.find(shown => shown.type === type)), ws);
+                last.nextConnection.connect(block.previousConnection);
+                last = block;
+            });
+        }, [`event_when${X}begin`, [`${X}_speaker_setup`, `${X}_sound_playTone`]]);
+        await expect.poll(() => page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.wiring || {wires: []}).wires
+            .map(({from, to}) => [from, to].sort().join(' ')).sort())).toHaveLength(5);
+        await expect(page.locator('.cm-content').first()).toContainText('makerblocks_i2s.setup(1, ');
+        expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+            .toEqual([]);
+        const hertz = Number((await page.locator('.cm-content').first()
+            .innerText()).match(/play_tone\((\d+)/)[1]);
+
+        await openTab(page, 'simulation');
+        await page.getByTestId('simulation-run').click();
+        await expect.poll(() => pitchPlayed(page, hertz), {timeout: 20000}).toBeGreaterThan(0.2);
+        await expect(page.getByTestId('simulation-console')).toHaveText('');
+        await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+        expect(errors).toEqual([]);
+    });
 });
