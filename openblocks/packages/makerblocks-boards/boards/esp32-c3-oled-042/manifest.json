@@ -4,39 +4,27 @@
   "deviceId": "esp32c3oled042",
   "name": "ESP32-C3 0.42\" OLED",
   "vendor": "ABrobot",
-  "status": "wip",
   "description": "A thumb-sized ESP32-C3 board with a tiny 0.42\" one-colour screen (72x40), Wi-Fi and Bluetooth, a blue LED and 13 pins.",
   "mcu": "ESP32-C3",
   "icon": "icon.svg",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://emalliab.wordpress.com/2025/02/12/esp32-c3-0-42-oled/",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_303A&PID_1001"
-    ],
+    "pnpIds": ["USB\\VID_303A&PID_1001"],
     "probe": {
       "bannerPrefix": "ESP32-C3 OLED 0.42"
     },
-    "recovery": [
-      "reset-pulse",
-      "reacquire"
-    ]
+    "recovery": ["reset-pulse", "reacquire"]
   },
   "blocks": "blocks.json",
   "blocksVersion": 1,
   "python": {
     "module": "makerblocks",
-    "imports": [
-      "from makerblocks import *"
-    ],
+    "imports": ["from makerblocks import *"],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "pins": [
@@ -44,75 +32,38 @@
       "name": "IO0",
       "id": 0,
       "gpio": 0,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"]
     },
     {
       "name": "IO1",
       "id": 1,
       "gpio": 1,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"]
     },
     {
       "name": "IO2",
       "id": 2,
       "gpio": 2,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"],
       "note": "Strapping pin: keep it from being held low while the board starts"
     },
     {
       "name": "IO3",
       "id": 3,
       "gpio": 3,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"]
     },
     {
       "name": "IO4",
       "id": 4,
       "gpio": 4,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "adc",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "adc", "i2c", "uart", "spi"]
     },
     {
       "name": "IO5",
       "id": 5,
       "gpio": 5,
-      "capabilities": [
-        "i2c"
-      ],
+      "capabilities": ["i2c"],
       "function": "SDA",
       "note": "The screen's I2C bus: other I2C devices can share it, nothing else can use this pin",
       "noteUnless": "i2c"
@@ -121,9 +72,7 @@
       "name": "IO6",
       "id": 6,
       "gpio": 6,
-      "capabilities": [
-        "i2c"
-      ],
+      "capabilities": ["i2c"],
       "function": "SCL",
       "note": "The screen's I2C bus: other I2C devices can share it, nothing else can use this pin",
       "noteUnless": "i2c"
@@ -132,26 +81,14 @@
       "name": "IO7",
       "id": 7,
       "gpio": 7,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
     },
     {
       "name": "IO8",
       "function": "LED",
       "id": 8,
       "gpio": 8,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "The on-board LED (lit when the pin is low); a strapping pin: keep it from being held low while the board starts"
     },
     {
@@ -159,39 +96,21 @@
       "function": "BOOT",
       "id": 9,
       "gpio": 9,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "The BOOT button: held while the board starts, it selects firmware download mode"
     },
     {
       "name": "IO10",
       "id": 10,
       "gpio": 10,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
     },
     {
       "name": "IO20",
       "function": "RX",
       "id": 20,
       "gpio": 20,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "UART0 RX: the ROM bootloader listens here for a download request at boot"
     },
     {
@@ -199,13 +118,7 @@
       "function": "TX",
       "id": 21,
       "gpio": 21,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart",
-        "spi"
-      ],
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
       "note": "UART0 TX: the ROM bootloader prints its banner here at every reset"
     }
   ],
@@ -246,25 +159,13 @@
       }
     ],
     "onewire": {
-      "pins": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        7,
-        10,
-        20,
-        21
-      ]
+      "pins": [0, 1, 2, 3, 4, 7, 10, 20, 21]
     }
   },
   "engines": {
     "i2c": {
       "count": 3,
-      "implicit": [
-        1
-      ],
+      "implicit": [1],
       "soft": 2
     },
     "uart": {
@@ -466,5 +367,38 @@
         }
       ]
     }
-  ]
+  ],
+  "firmware": {
+    "version": "9a7669b980",
+    "built": "2026-12-30",
+    "apiVersion": "1.12.0",
+    "chip": "esp32c3",
+    "flashSize": "4MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x0",
+        "url": "firmware/9a7669b980/bootloader.bin",
+        "size": 17648,
+        "sha256": "6e783e31df5ab399f41e2ac7d69d5c3971be6e7df8b7eeccaa80f50c312b116c"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/9a7669b980/partition-table.bin",
+        "size": 3072,
+        "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/9a7669b980/micropython.bin",
+        "size": 2912544,
+        "sha256": "69c8d56eb1ed876cae0c21c21624157a5ebcb605aa277acdb3da10a0c7aef23a"
+      }
+    ],
+    "release": "fw-esp32-c3-oled-042-1.12.0-9a7669b980"
+  }
 }

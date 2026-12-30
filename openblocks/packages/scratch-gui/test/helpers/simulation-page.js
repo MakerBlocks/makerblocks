@@ -67,8 +67,10 @@ const openEditor = async (page, server) => {
 const chooseBoard = async (page, device = 'esp32s3devkitc1') => {
     await page.getByText('No device selected').click();
     await page.getByTestId('choose-offline-board').click();
-    await page.locator(`button#${device}`).first()
-        .click();
+    const tile = page.locator(`button#${device}`).first();
+    const isUntested = await tile.locator('[data-board-wip]').count();
+    await tile.click();
+    if (isUntested) await page.getByTestId('untested-board-understood').click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
 };
 

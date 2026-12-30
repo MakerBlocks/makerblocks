@@ -23,7 +23,12 @@ test('the siyeenove eArm: its card, its categories, an arm program, its pins', a
     await expect(card).toContainText('eArm');
     await page.waitForTimeout(500);
     await page.screenshot({path: test.info().outputPath('siyeenoveearm-library.png')});
+    await expect(card).toContainText('Use it at your own risk');
     await card.click();
+    // nobody has tried this board yet: the editor says so
+    await expect(page.getByTestId('untested-board')).toContainText('at your own risk');
+    await page.screenshot({path: test.info().outputPath('siyeenoveearm-warning.png')});
+    await page.getByTestId('untested-board-understood').click();
     await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
     const labels = page.locator('.blocklyToolboxCategoryLabel');
     for (const category of ['Robot arm', 'Joysticks', 'Pins', 'Engines', 'Wireless', 'Network']) {

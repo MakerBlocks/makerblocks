@@ -169,7 +169,7 @@ const DeviceLibraryItem = props => {
                             data-board-wip-note={deviceId}
                         >
                             <FormattedMessage
-                                defaultMessage="Draft: not yet tested on the real board. There is no firmware to install for it yet." // eslint-disable-line @stylistic/max-len
+                                defaultMessage="Not tested on the real board yet: its blocks and its firmware may contain mistakes. Use it at your own risk." // eslint-disable-line @stylistic/max-len
                                 description="Note on a device card for a board whose support is a draft (manifest status wip)" // eslint-disable-line @stylistic/max-len
                                 id="gui.deviceLibrary.workInProgressNote"
                             />

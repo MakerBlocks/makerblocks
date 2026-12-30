@@ -8,35 +8,25 @@
   "description": "A watch with a 1.54\" 240x240 touch screen, a speaker, a vibration motor, a motion sensor, a clock and a battery. It has no pins to connect anything to.",
   "mcu": "ESP32",
   "icon": "icon.svg",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://lilygo.cc/products/t-watch-2020-v3",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_10C4&PID_EA60"
-    ],
+    "pnpIds": ["USB\\VID_10C4&PID_EA60"],
     "probe": {
       "bannerPrefix": "LilyGO T-Watch 2020 V3"
     },
-    "recovery": [
-      "reset-pulse"
-    ],
+    "recovery": ["reset-pulse"],
     "updateButton": "the crown"
   },
   "blocks": "blocks.json",
   "blocksVersion": 1,
   "python": {
     "module": "makerblocks",
-    "imports": [
-      "from makerblocks import *"
-    ],
+    "imports": ["from makerblocks import *"],
     "setup": "import random\nimport math\nimport machine\nimport lvgl as lv\n\ninit_display()\n\n"
   },
   "features": [
@@ -105,9 +95,7 @@
       "audio": true,
       "sampled": true,
       "builtin": true,
-      "implicit": [
-        1
-      ]
+      "implicit": [1]
     }
   },
   "display": {
@@ -314,5 +302,45 @@
         }
       ]
     }
-  ]
+  ],
+  "firmware": {
+    "version": "9a7669b980",
+    "built": "2026-12-30",
+    "apiVersion": "1.12.0",
+    "chip": "esp32",
+    "flashSize": "16MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x1000",
+        "url": "firmware/9a7669b980/bootloader.bin",
+        "size": 22736,
+        "sha256": "eca1c33c3fa301e2657699a65302cbeaae0dd99682e4adf8ed83bff3dfca24ab"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/9a7669b980/partition-table.bin",
+        "size": 3072,
+        "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
+      },
+      {
+        "name": "otaData",
+        "addr": "0xd000",
+        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "size": 8192,
+        "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/9a7669b980/micropython.bin",
+        "size": 2481008,
+        "sha256": "1455a2dd0cfd14bc7d245537c5b9f20d949aad00e5f53e6f259a8fae34de74f0"
+      }
+    ],
+    "release": "fw-lilygo-t-watch-2020-v3-1.12.0-9a7669b980"
+  }
 }

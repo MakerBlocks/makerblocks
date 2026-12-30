@@ -29,6 +29,8 @@ for (const {deviceId, name, pins} of [
         await page.waitForTimeout(500);
         await page.screenshot({path: test.info().outputPath(`${deviceId}-library.png`)});
         await card.click();
+        // nobody has tried these boards yet: the editor says so
+        await page.getByTestId('untested-board-understood').click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
         const labels = page.locator('.blocklyToolboxCategoryLabel');
         for (const category of ['Display', 'Touch', 'Motion sensor', 'Clock', 'Power', 'Board', 'Network']) {

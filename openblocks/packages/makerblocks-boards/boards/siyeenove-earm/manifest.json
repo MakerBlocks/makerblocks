@@ -8,35 +8,25 @@
   "description": "A robot arm to build yourself: four servos, two joysticks, a buzzer and an ESP32-C3 board with Wi-Fi and Bluetooth that runs on a battery.",
   "mcu": "ESP32-C3",
   "icon": "icon.svg",
-  "tags": [
-    "microPython"
-  ],
+  "tags": ["microPython"],
   "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
   "learnMoreUrl": "https://github.com/siyeenove/E1R0000",
-  "programMode": [
-    "upload"
-  ],
+  "programMode": ["upload"],
   "connection": {
     "transport": "serial",
     "baudRate": 115200,
-    "pnpIds": [
-      "USB\\VID_1A86&PID_7523"
-    ],
+    "pnpIds": ["USB\\VID_1A86&PID_7523"],
     "probe": {
       "bannerPrefix": "siyeenove eArm"
     },
-    "recovery": [
-      "reset-pulse"
-    ],
+    "recovery": ["reset-pulse"],
     "updateButton": "the left joystick (pushed in)"
   },
   "blocks": "blocks.json",
   "blocksVersion": 1,
   "python": {
     "module": "makerblocks",
-    "imports": [
-      "from makerblocks import *"
-    ],
+    "imports": ["from makerblocks import *"],
     "setup": "import random\nimport math\nimport machine\n\n"
   },
   "pins": [
@@ -44,32 +34,20 @@
       "name": "IO18",
       "id": 18,
       "gpio": 18,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart"]
     },
     {
       "name": "IO19",
       "id": 19,
       "gpio": 19,
-      "capabilities": [
-        "digital",
-        "pwm",
-        "i2c",
-        "uart"
-      ]
+      "capabilities": ["digital", "pwm", "i2c", "uart"]
     },
     {
       "name": "IO0",
       "function": "left joystick",
       "id": 0,
       "gpio": 0,
-      "capabilities": [
-        "adc"
-      ],
+      "capabilities": ["adc"],
       "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -77,9 +55,7 @@
       "function": "left joystick",
       "id": 1,
       "gpio": 1,
-      "capabilities": [
-        "adc"
-      ],
+      "capabilities": ["adc"],
       "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -87,9 +63,7 @@
       "function": "right joystick",
       "id": 2,
       "gpio": 2,
-      "capabilities": [
-        "adc"
-      ],
+      "capabilities": ["adc"],
       "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -97,9 +71,7 @@
       "function": "right joystick",
       "id": 3,
       "gpio": 3,
-      "capabilities": [
-        "adc"
-      ],
+      "capabilities": ["adc"],
       "note": "A joystick is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -107,10 +79,7 @@
       "function": "servo A",
       "id": 4,
       "gpio": 4,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -118,10 +87,7 @@
       "function": "servo B",
       "id": 5,
       "gpio": 5,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -129,10 +95,7 @@
       "function": "servo C",
       "id": 6,
       "gpio": 6,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
     },
     {
@@ -140,10 +103,7 @@
       "function": "servo D",
       "id": 7,
       "gpio": 7,
-      "capabilities": [
-        "digital",
-        "pwm"
-      ],
+      "capabilities": ["digital", "pwm"],
       "note": "One of the arm's servos is plugged in here: do not use the pin for anything else while it is"
     }
   ],
@@ -178,10 +138,7 @@
       }
     ],
     "onewire": {
-      "pins": [
-        18,
-        19
-      ]
+      "pins": [18, 19]
     }
   },
   "engines": {
@@ -189,15 +146,11 @@
       "count": 1,
       "audio": true,
       "builtin": true,
-      "implicit": [
-        1
-      ]
+      "implicit": [1]
     },
     "i2c": {
       "count": 1,
-      "implicit": [
-        1
-      ]
+      "implicit": [1]
     },
     "uart": {
       "count": 1
@@ -312,5 +265,38 @@
         }
       ]
     }
-  ]
+  ],
+  "firmware": {
+    "version": "9a7669b980",
+    "built": "2026-12-30",
+    "apiVersion": "1.12.0",
+    "chip": "esp32c3",
+    "flashSize": "4MB",
+    "flashMode": "dio",
+    "flashFreq": "80m",
+    "images": [
+      {
+        "name": "bootloader",
+        "addr": "0x0",
+        "url": "firmware/9a7669b980/bootloader.bin",
+        "size": 17648,
+        "sha256": "6e783e31df5ab399f41e2ac7d69d5c3971be6e7df8b7eeccaa80f50c312b116c"
+      },
+      {
+        "name": "partitionTable",
+        "addr": "0x8000",
+        "url": "firmware/9a7669b980/partition-table.bin",
+        "size": 3072,
+        "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
+      },
+      {
+        "name": "app",
+        "addr": "0x10000",
+        "url": "firmware/9a7669b980/micropython.bin",
+        "size": 2890560,
+        "sha256": "fab7c0436f6a92d1aae052a3b911cad6a5e4fea47c1f7c775516035cd61a4e7f"
+      }
+    ],
+    "release": "fw-siyeenove-earm-1.12.0-9a7669b980"
+  }
 }

@@ -91,11 +91,10 @@ STAGE_SUBDIR_LILYGOTWATCHS3      := lilygo-t-watch-s3
 STAGE_SUBDIR_LILYGOTWATCH2020V3  := lilygo-t-watch-2020-v3
 STAGE_SUBDIR_SIYEENOVEEARM       := siyeenove-earm
 
-# Work-in-progress boards (the editor's manifest says "status": "wip"): written before the hardware was at hand, so
-# they build, test and check their API like the others, but stage-<BOARD> and release-<BOARD> refuse them: staging
-# would give the editor's manifest a firmware block, and the editor would then offer an image nobody has run on the
-# board. ALLOW_WIP=1 stages or releases one anyway, once it has been tried on the real hardware.
-WIP_BOARDS := SPOTPEARS3AIDOG WAVESHAREP4WIFI6
+# Draft boards whose firmware must not reach the editor yet: they build, test and check their API like the others, but
+# stage-<BOARD> and release-<BOARD> refuse them. ALLOW_WIP=1 stages or releases one anyway. A released board that nobody
+# has tried on the hardware is not listed here: "status": "wip" in the editor's manifest makes the editor warn about it.
+WIP_BOARDS :=
 
 BOARDS := $(notdir $(wildcard $(ROOT)/boards/*))
 MPY_CROSS := $(MPDIR)/mpy-cross/build/mpy-cross
@@ -333,8 +332,8 @@ headers-%: pxt-headers
 # A work-in-progress board (WIP_BOARDS) is neither staged nor released unless ALLOW_WIP=1.
 wip-check-%:
 	@if [ -n "$(filter $*,$(WIP_BOARDS))" ] && [ -z "$(ALLOW_WIP)" ]; then \
-	  echo "$* is a work-in-progress board (WIP_BOARDS): its image has not run on the real hardware, so it is not"; \
-	  echo "staged or released (the editor would offer it). ALLOW_WIP=1 overrides this once the board is verified."; \
+	  echo "$* is a work-in-progress board (WIP_BOARDS): its firmware is not to be"; \
+	  echo "staged or released (the editor would offer it). ALLOW_WIP=1 overrides this."; \
 	  exit 1; fi
 
 stage-%: wip-check-% api-% headers-%
