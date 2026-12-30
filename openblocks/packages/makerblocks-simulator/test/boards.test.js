@@ -32,7 +32,8 @@ test('every simulated board is in the catalogue and has a module as large as wha
 describe.each(Object.entries(PLAIN))('%s', (id, { boot, led }) => {
   const circuit = buildCircuit(id, null)
   // what the editor writes before every program for the board (the XIAO says which board it is)
-  const start = `from makerblocks import *\n${getBundledBoard(id).manifest.python.setup}`
+  const { imports, setup } = getBundledBoard(id).manifest.python
+  const start = `${imports.join('\n')}\n${setup}`
 
   test('its firmware lights its LED and reads its BOOT button', async () => {
     const program = `${start}
