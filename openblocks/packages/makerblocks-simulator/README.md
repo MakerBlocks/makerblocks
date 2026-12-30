@@ -20,6 +20,10 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/shapes.ts`             | the objects of the world, by kind and size                                                              |
 | `src/tiles.ts`              | the tiles with a line for line followers: what is drawn on each, and where its line leaves              |
 | `src/route.ts`              | how tiles go on from each other: the next one, snapping, moving a whole route                           |
+| `src/prints.ts`             | the pictures that lie on an item, as sensors, the 3D view and paper need them: a bridge has two         |
+| `src/course.ts`             | the ready-made and the random courses                                                                   |
+| `src/robot.ts`              | which things are the robot, where its front is, and putting it on a tile                                |
+| `src/race.ts`               | its time on a course, its laps, and how often it left the line                                          |
 | `src/physics.ts`            | the world as MuJoCo moves it: weight, contact, servos with a strength, goals                            |
 | `src/plain-block.ts`        | what stands in for a part nobody has made: pins, and any address on I2C                                 |
 | `src/native.ts`             | the C++ of MakeCode extensions, built to WebAssembly, on the machine's pins, buses and clock            |

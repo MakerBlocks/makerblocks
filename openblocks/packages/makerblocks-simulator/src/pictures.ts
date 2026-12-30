@@ -90,6 +90,9 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
 /** The side of the green square that says where to turn, as in rescue contests of school robots. */
 const MARKER = 25
 const EDGE = '#f4f6f9'
+/** Where a ramp and a bridge end at their sides: so wide, in millimetres. */
+const RIM = 5
+const RIM_COLOR = '#9aa9bd'
 
 /** What is drawn on a tile, apart from its kind and size. */
 export interface TilePaint {
@@ -131,7 +134,7 @@ function roadColor(kind: string, x: number, z: number, whole: number, surface: s
  */
 export function drawTile(kind: string, side: number, paint: TilePaint = {}, isBelow = false): Picture {
   const { look = 'line', colors = {}, marker, color } = paint
-  const { away, below = away, canMark, field } = TILES[kind]
+  const { away, below = away, canMark, field, high } = TILES[kind]
   const { line, ground } = { ...LOOK_COLORS[look], ...colors }
   const half = side / cellsOf(kind) / 2
   // of a tile of two by two, `half` is that of the whole
@@ -140,6 +143,7 @@ export function drawTile(kind: string, side: number, paint: TilePaint = {}, isBe
   const drawing: Drawing = (x, z) => {
     if (canMark && look === 'line' && isMarked(marker, x, z)) return START
     if (isBelow) return isOn(below(x, z, whole)) && look === 'line' ? line : ground
+    if (high && Math.abs(x) > whole - RIM) return RIM_COLOR
     if (look === 'line' && isOn(away(x, z, whole))) return line
     if (field && Math.max(Math.abs(x), Math.abs(z)) < field.share * half) return under
     return look === 'road' ? (roadColor(kind, x, z, whole, line) ?? ground) : ground

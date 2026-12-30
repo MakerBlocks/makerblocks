@@ -15,8 +15,8 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {clone as cloneModel} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {
-    HORN, LAMP_LIGHT, LIT, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, SHAPES, around, drawPicture, facing,
-    innerDevice, isTile, jointsOf, placeOf, readShapeUse, ridersOf, standing
+    HORN, LAMP_LIGHT, LIT, MATERIALS, MODULES, PATH_RATE, ROOM_LIGHT, around, drawPicture, facing,
+    innerDevice, jointsOf, placeOf, readShapeUse, ridersOf, standing
 } from '@makerblocks/simulator';
 
 import {faceGeometry, geometryOf} from './body-geometry';
@@ -49,6 +49,10 @@ const NEAREST = 0.05;
 const PHOTOGRAPHED = 300;
 /** The frame around a picture that stands, in millimetres. */
 const FRAME = 4;
+/** Millimetres between the camera and what it looks at: a course of tiles may be three metres long. */
+const FARTHEST = 8000;
+/** The edge of a tile, seen beside the next one. */
+const EDGE = '#c3ccd8';
 /** So far a video may be from the simulated time, in seconds. */
 const LATE = 0.5;
 /** The width of a pen's line, in millimetres. */
@@ -118,27 +122,42 @@ const lampOf = (kind, spot, color, strength) => {
     return [light];
 };
 
-/**
- * A picture so wide and high, its middle at the origin and its front to the front; null for none. An own one comes a
- * moment later, and `onLook` draws again.
- */
-const printOf = (width, depth, picture, ownPicture, onLook, color) => {
-    let texture;
-    if (ownPicture) {
-        texture = new TextureLoader().load(ownPicture, onLook);
-    } else {
-        const drawn = drawPicture(picture, width, depth, color);
-        if (!drawn) return null;
-        const canvas = document.createElement('canvas');
-        Object.assign(canvas, {width: drawn.width, height: drawn.height});
-        canvas.getContext('2d').putImageData(new ImageData(drawn.data, drawn.width, drawn.height), 0, 0);
-        texture = new CanvasTexture(canvas);
-    }
+/** Points as three.js shows them on a surface. */
+const textureOf = ({data, height, width}) => {
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, {width, height});
+    canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+    return new CanvasTexture(canvas);
+};
+
+/** A flat picture, its middle at the origin and its front to the front. */
+const sheetOf = (width, depth, texture) => {
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 8;
     const print = new Mesh(new PlaneGeometry(width, depth), new MeshStandardMaterial({map: texture, roughness: 0.9}));
     print.receiveShadow = true;
     return print;
+};
+
+/** Something flat that lies on something else: from far away the camera cannot tell which one is higher. */
+const isLying = material => Object.assign(material, {
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40
+});
+
+/**
+ * A picture so wide and high, its middle at the origin and its front to the front; null for none. An own one comes a
+ * moment later, and `onLook` draws again.
+ */
+const printOf = (width, depth, picture, ownPicture, onLook) => {
+    let texture;
+    if (ownPicture) {
+        texture = new TextureLoader().load(ownPicture, onLook);
+    } else {
+        const drawn = drawPicture(picture, width, depth);
+        if (!drawn) return null;
+        texture = textureOf(drawn);
+    }
+    return sheetOf(width, depth, texture);
 };
 
 /** A pen's line on the floor as flat strips. */
@@ -409,12 +428,12 @@ class WorldScene {
         this.renderer.shadowMap.type = PCFSoftShadowMap;
         this.scene = new Scene();
         this.scene.background = new Color(BACKGROUND);
-        this.camera = new PerspectiveCamera(40, 1, 2, 6000);
+        this.camera = new PerspectiveCamera(40, 1, 2, FARTHEST * 2);
         this.camera.position.set(30, 250, 200);
         this.controls = new OrbitControls(this.camera, canvas);
         this.controls.enableDamping = false;
         this.controls.minDistance = 30;
-        this.controls.maxDistance = 2500;
+        this.controls.maxDistance = FARTHEST;
         // not below the floor
         this.controls.maxPolarAngle = Math.PI * 0.495;
         this.controls.addEventListener('change', onLook);
@@ -469,10 +488,14 @@ class WorldScene {
         items.forEach(item => {
             const {id, use, color, material, module, isPiece, drivenBy, brightness = LAMP_LIGHT} = item;
             left.delete(id);
-            const {picture, ownPicture, video, model} = item;
-            const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture, video]);
+            const {picture, prints, ownPicture, under, video, model} = item;
+            const key = JSON.stringify([use, color, material, drivenBy, brightness, picture, ownPicture, video,
+                under && under.length ? under : null]);
             const old = this.items.get(id);
-            if (old && old.key === key && old.module === module) return;
+            // a tile that looks the same has the same pictures
+            const isSame = old && old.key === key && old.module === module && (!prints ||
+                prints.every((print, i) => print.picture === old.prints[i].picture));
+            if (isSame) return;
             if (old) this.remove(id);
             const group = new Group();
             group.userData.item = id;
@@ -482,18 +505,13 @@ class WorldScene {
             if (isPiece && !module.isLoose) group.add(holesOf(module));
             const {kind} = readShapeUse(use) || {};
             if (kind === 'goal') group.add(zoneOf(module.size, color || '#0fa573'));
-            if (kind === 'mat' || isTile(kind)) {
-                const print = printOf(module.size[0], module.size[2], picture, ownPicture, this.onLook,
-                    color || SHAPES[kind].color);
+            if (prints) this.drawTile(group, module, prints, under);
+            if (kind === 'mat') {
+                const print = printOf(module.size[0], module.size[2], picture, ownPicture, this.onLook);
                 if (print) {
-                    // the edge of a tile shows beside its neighbour
-                    if (isTile(kind)) print.scale.setScalar(1 - (1 / module.size[0]));
                     print.rotation.x = -Math.PI / 2;
                     print.position.y = 0.45;
-                    // from far away the camera cannot tell it from what it lies on
-                    Object.assign(print.material, {
-                        polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40
-                    });
+                    isLying(print.material);
                     group.add(print);
                 }
             }
@@ -530,7 +548,7 @@ class WorldScene {
                 });
             });
             this.scene.add(group);
-            this.items.set(id, {key, module, group, shown, drawing: null});
+            this.items.set(id, {key, module, group, shown, drawing: null, prints});
             if (video) this.drawVideo(id, video);
             if (model) this.drawModel(id, model, model.isPlain ? group.children[0].material.color : null);
         });
@@ -545,6 +563,30 @@ class WorldScene {
             .forEach((light, i) => {
                 light.castShadow = i < MOST_SHADOWS;
             });
+    }
+
+    /**
+     * What a tile shows from above: on the floor, over a ramp, and on a bridge.
+     * @param {object} group - the tile's
+     * @param {object} module - `Module` of @makerblocks/simulator
+     * @param {Array<object>} prints - its pictures, `Print` of @makerblocks/simulator
+     * @param {Array<object>} under - the bodies that carry it above the floor
+     */
+    drawTile (group, module, prints, under) {
+        const [side] = module.size;
+        under.forEach(body => group.add(meshOf(body)));
+        prints.forEach(({above, picture, rise}) => {
+            const long = Math.hypot(side, rise);
+            const sheet = sheetOf(side, long, textureOf(picture));
+            // the edge of a tile shows beside its neighbour
+            sheet.scale.set(1 - (1 / side), 1 - (1 / side), 1);
+            sheet.rotation.x = Math.atan2(rise, side) - (Math.PI / 2);
+            sheet.position.y = above + (rise / 2) + 0.45;
+            isLying(sheet.material);
+            group.add(sheet);
+        });
+        const [{above: low, rise: slope}] = prints;
+        if (!low && !slope && !under.length) group.add(meshOf({box: [side, 0.4, side], at: [0, 0.2, 0], color: EDGE}));
     }
 
     /**
@@ -982,17 +1024,27 @@ class WorldScene {
     /**
      * Move the camera, keeping its direction, so that a room fills the canvas.
      * @param {Array<{least: Array<number>, most: Array<number>}>} rooms - what is to be seen
+     * @param {number} [left] - how much of the canvas something covers at its left, in pixels
      */
-    lookAt (rooms) {
+    lookAt (rooms, left = 0) {
         const least = [0, 1, 2].map(i => Math.min(...rooms.map(room => room.least[i]), Infinity));
         const most = [0, 1, 2].map(i => Math.max(...rooms.map(room => room.most[i]), -Infinity));
         const middle = rooms.length ? new Vector3(...least.map((n, i) => (n + most[i]) / 2)) : new Vector3();
         const size = rooms.length ? Math.max(LEAST_ROOM, Math.hypot(...most.map((n, i) => n - least[i]))) : LEAST_ROOM;
-        const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
+        const {height, width} = this.view.size;
+        const slope = Math.tan(this.camera.fov * Math.PI / 360);
+        const half = slope * Math.min(1, (width - left) / height);
         const direction = this.camera.position.clone().sub(this.controls.target)
             .normalize();
         this.controls.target.copy(middle);
-        this.camera.position.copy(middle).addScaledVector(direction, size * 0.5 / half);
+        const away = size * 0.5 / half;
+        this.camera.position.copy(middle).addScaledVector(direction, away);
+        // the middle of what is not covered is right of the canvas's own
+        const aside = new Vector3(0, 1, 0).cross(direction)
+            .normalize()
+            .multiplyScalar(-left * away * slope / height);
+        this.camera.position.add(aside);
+        this.controls.target.add(aside);
         this.controls.update();
     }
 

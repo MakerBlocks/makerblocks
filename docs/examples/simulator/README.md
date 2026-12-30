@@ -7,7 +7,8 @@ with File > Load from your computer, go to the Simulation tab and click Run.
   sensor finds a wall in the way; then it stops and its headlights turn red. Put the wall somewhere else in Build.
 - **follow-the-line.sb3** (ESP32-S3-DevKitC-1, two gear motors with a DRV8833 motor driver and four AA cells, two TCRT5000 line
   sensors): a car follows the black line of ten tiles, and a pen draws its way. The side whose sensor sees the line slows down.
-  Try other speeds, or in Build another route: the list Line tiles has curves, corners, branches, gaps and more. At a right angle both
+  Try other speeds, or in Build another route: the list Line tiles has curves, corners, branches, gaps, a bridge and
+  more, and "Courses, start and paper" lays whole courses and prints them for a real robot. At a right angle both
   sensors lose the line at once: the program then needs a rule of its own, such as turning until the line is there again.
 - **listen-to-the-radio.sb3** (ESP32-S3-DevKitC-1, a MAX98357A amplifier with its loudspeaker, a small OLED): internet radio, with the name
   of the station and its loudness on the OLED. The station is Radio Paradise; write another MP3 address into the block for yours. A real

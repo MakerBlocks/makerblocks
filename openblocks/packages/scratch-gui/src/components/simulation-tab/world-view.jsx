@@ -7,9 +7,9 @@ import PropTypes from 'prop-types';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    addModel, addPiece, bestJoin, freePlace, groupOf, isTile, jointsOf, linkedTiles, moveItem, moveRoute, nextTile,
-    NO_TURN, openEnds, quarterTurn, raiseItem, readShapeUse, removeItem, removeRoute, roomOf, snapTile, standItem,
-    takenJoints, thingModule, turned
+    addModel, addPiece, addTile, bestJoin, freePlace, groupOf, isTile, jointsOf, layTile, linkedTiles, moveItem,
+    moveRoute, nextTile, NO_TURN, openEnds, quarterTurn, raiseItem, readShapeUse, removeItem, removeRoute, roomOf,
+    snapTile, standItem, takenJoints, thingModule, turned
 } from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, lean, press, turnKnob} from '../../lib/simulation/controls';
@@ -120,6 +120,9 @@ const WorldView = props => {
         });
     }, [posesNow]);
 
+    /** How much of the canvas the panel covers, in pixels. */
+    const covered = useCallback(() => (panel.current ? panel.current.offsetLeft + panel.current.offsetWidth : 0), []);
+
     /** The handles of the selected thing, while nothing but one of them is dragged. */
     const layHandles = useCallback(() => {
         const {assembly: seen, chosen: id, draft: dragged, moduleOf: modules} = latest.current;
@@ -127,7 +130,7 @@ const WorldView = props => {
         const guide = dragged && dragged.guide;
         if (!scene.current || id === null || (isOther && !guide)) return null;
         const {view} = scene.current;
-        const left = panel.current ? panel.current.offsetLeft + panel.current.offsetWidth : 0;
+        const left = covered();
         const list = isOther ? [] : handlesOf(seen, id, modules, view, {left});
         const places = list.map(({name, x, y}) => [name, Math.round(x * 10), Math.round(y * 10)]);
         const key = JSON.stringify([places, guide, guide ? [view.eye, view.size] : null]);
@@ -139,7 +142,7 @@ const WorldView = props => {
         scene.current.lookAt(all.items.flatMap(({id, use}) => {
             const module = latest.current.moduleOf(use);
             return module ? [roomOf(module, poses.get(id))] : [];
-        }));
+        }), covered());
         draw();
     }, [draw, posesNow]);
     const showAll = useCallback(() => {
@@ -201,6 +204,8 @@ const WorldView = props => {
     const settle = useCallback((next, id) => {
         const item = next.items.find(other => other.id === id);
         const module = item && moduleOf(item.use);
+        // a tile lies where it was laid: on the floor, or behind a ramp as high as that
+        if (item && isLineTile(item.use)) return next;
         if (!module || !module.isLoose || item.raised || 'to' in item.place || !scene.current) {
             return standItem(next, id, moduleOf);
         }
@@ -251,7 +256,8 @@ const WorldView = props => {
         } else {
             const held = turned(turn, grab);
             next = raised ? base : standItem(moveItem(base, id, {at: [0, 0, 0], turn}), id, moduleOf);
-            const height = next.items.find(item => item.id === id).place.at[1];
+            // away from its ramp, a tile comes down
+            const height = isLineTile(use) ? 0 : next.items.find(item => item.id === id).place.at[1];
             // over something else, a loose thing is held as high as that
             const hit = module.isLoose && !module.isZone && !raised ? scene.current.pick(x, y, group) : null;
             const under = scene.current.placeUnder(x, y, (hit ? hit.world[1] : 0) + height + held[1]);
@@ -268,7 +274,7 @@ const WorldView = props => {
                 }
                 guide = {kind: 'move', lines: waysOf(from, at)};
             }
-            next = moveItem(next, id, {at, turn});
+            next = isLineTile(use) ? layTile(next, id, {at, turn}) : moveItem(next, id, {at, turn});
             if (module.isLoose) next = settle(next, id);
             if (isLineTile(use) && !isStraight) {
                 // the rest of the route, as it would be there
@@ -279,7 +285,7 @@ const WorldView = props => {
                 marks = openEnds(still).filter(({item}) => item !== id)
                     .map(end => markOf(end));
                 if (snap) {
-                    next = moveItem(next, id, snap.place);
+                    next = layTile(next, id, snap.place);
                     marks.push(...snap.meets.map(end => markOf(end, true)));
                     joined = snap.host;
                     guide = null;
@@ -309,7 +315,7 @@ const WorldView = props => {
             } else if (linkedTiles(assembly, id).length > 1) {
                 // between its neighbours it lies square to them
                 const {place: before} = assembly.items.find(item => item.id === id);
-                next = moveItem(assembly, id, {at: before.at, turn: quarterTurn(before.turn, place.turn)});
+                next = layTile(assembly, id, {at: before.at, turn: quarterTurn(before.turn, place.turn)});
             }
         }
         setDraft({assembly: next, guide: pulled.guide, id, joined: null, marks: []});
@@ -462,15 +468,22 @@ const WorldView = props => {
     const handleAdd = useCallback(use => {
         // a tile continues the line
         const next = nextTile(assembly, use, chosen) || {use, place: freePlace(assembly, moduleOf, moduleOf(use))};
-        const added = addPiece(assembly, next.use, next.place);
+        const added = isLineTile(use) ? addTile(assembly, next.use, next.place, next.style) :
+            addPiece(assembly, next.use, next.place);
         setSelected(added.id);
         edit(added.assembly, added.id);
         if (!isLineTile(use) || !scene.current) return;
         const {size, project} = scene.current.view;
         const {x, y} = project(next.place.at);
-        const left = panel.current ? panel.current.offsetLeft + panel.current.offsetWidth : 0;
+        const left = covered();
         if (x < left || x > size.width || y < 0 || y > size.height) lookAtAll(added.assembly);
     }, [assembly, chosen, edit, lookAtAll, moduleOf]);
+    /** Another course, seen as a whole. */
+    const handleCourse = useCallback((laid, id) => {
+        setSelected(id);
+        onChange(laid);
+        if (scene.current) lookAtAll(laid);
+    }, [lookAtAll, onChange]);
     const handleModel = useCallback(model => {
         const {assembly: brought, use} = addModel(assembly, model);
         const added = addPiece(brought, use, freePlace(assembly, moduleOf, thingModule(use, brought.models)));
@@ -533,6 +546,7 @@ const WorldView = props => {
                     selected={chosen}
                     onAdd={handleAdd}
                     onChange={onChange}
+                    onCourse={handleCourse}
                     onDragPiece={handleDragPiece}
                     onDropPiece={handleDropPiece}
                     onEdit={edit}

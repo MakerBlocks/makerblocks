@@ -25,6 +25,7 @@ import {
 } from '../src/index'
 import { around, turned } from '../src/vectors'
 
+const RIM = [0x9a, 0xa9, 0xbd]
 const BLACK = [22, 24, 29]
 const at = (assembly, id) => assembly.items.find((item) => item.id === id).place
 const spot = (assembly, id) => at(assembly, id).at.map((n) => Math.round(n) + 0)
@@ -103,7 +104,9 @@ describe('the drawings', () => {
   it.each(Object.keys(TILES))('%s: its road leaves in the same places, and stays on the tile', (kind) => {
     const { ends, shifts = {} } = TILES[kind]
     const far = 150 * cellsOf(kind)
-    const isRoad = (x, z) => colorAt(kind, x, z, { look: 'road' }).join() !== [0x6f, 0xae, 0x5c].join()
+    // the grass, and the rim of a ramp
+    const beside = [[0x6f, 0xae, 0x5c], RIM].map(String)
+    const isRoad = (x, z) => !beside.includes(String(colorAt(kind, x, z, { look: 'road' })))
     for (const [side, [x, z]] of Object.entries(EDGES)) {
       for (let along = -far + 3; along < far; along += 6) {
         const isIn = ends.includes(side) && Math.abs(along - 300 * (shifts[side] ?? 0)) < 96
@@ -111,6 +114,14 @@ describe('the drawings', () => {
         if (kind !== 'tile-bridge') expect([side, along, isRoad(...at)]).toEqual([side, along, isIn])
       }
     }
+  })
+
+  it('a ramp and a bridge show where they end at their sides', () => {
+    for (const kind of ['tile-ramp', 'tile-bridge']) {
+      for (const x of [-148, 148]) expect(colorAt(kind, x, 40)).toEqual(RIM)
+      expect(colorAt(kind, 143, 40)).toEqual([255, 255, 255])
+    }
+    expect(colorAt('tile-straight', 148, 40)).toEqual([255, 255, 255])
   })
 
   it('a green square stands before a crossing, on the side where the robot is to turn', () => {

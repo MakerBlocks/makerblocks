@@ -161,6 +161,16 @@ const tiles = defineMessages({
         defaultMessage: 'Curve right',
         description: 'A tile with a line that a robot follows: a round bend to the right'
     },
+    'tile-wide-left': {
+        id: 'gui.simulation.tile.wideLeft',
+        defaultMessage: 'Wide curve left',
+        description: 'A tile with a line that a robot follows: a large round bend to the left'
+    },
+    'tile-wide-right': {
+        id: 'gui.simulation.tile.wideRight',
+        defaultMessage: 'Wide curve right',
+        description: 'A tile with a line that a robot follows: a large round bend to the right'
+    },
     'tile-corner-left': {
         id: 'gui.simulation.tile.cornerLeft',
         defaultMessage: 'Right angle left',
@@ -210,6 +220,16 @@ const tiles = defineMessages({
         id: 'gui.simulation.tile.gap',
         defaultMessage: 'Gap',
         description: 'A tile with a line that a robot follows: a piece of the line is missing'
+    },
+    'tile-ramp': {
+        id: 'gui.simulation.tile.ramp',
+        defaultMessage: 'Ramp',
+        description: 'A tile with a line that a robot follows: the line goes up, or down when it comes from above'
+    },
+    'tile-bridge': {
+        id: 'gui.simulation.tile.bridge',
+        defaultMessage: 'Bridge',
+        description: 'A tile with a line that a robot follows: a line goes over another one'
     },
     'tile-colour': {
         id: 'gui.simulation.tile.colour',

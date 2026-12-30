@@ -91,8 +91,9 @@ describe('the robot of a world', () => {
 
 describe('a race', () => {
   it('takes the time from the start to the finish, and sees that the robot stays on the line', async () => {
-    const seen = await drive(carOn('start', 'straight', 'curve-left', 'finish'), 700)
-    expect(seen[0].race).toEqual({ time: 0, isFinished: false, laps: [], left: 0 })
+    // standing on the start takes no time
+    const later = FOLLOW.replace('for _', 'time.sleep(4)\nfor _')
+    const seen = await drive(carOn('start', 'straight', 'curve-left', 'finish'), 700, later)
     const { race } = seen.at(-1)
     expect(race).toMatchObject({ isFinished: true, laps: [], left: 0 })
     // about 90 cm at 13 cm a second
@@ -109,6 +110,11 @@ describe('a race', () => {
     expect(race.laps.length).toBeGreaterThanOrEqual(1)
     expect(race.isFinished).toBe(false)
     expect(race.left).toBe(0)
+  })
+
+  it('a gap is no way off the line', async () => {
+    const { race } = (await drive(carOn('start', 'gap', 'straight', 'finish'), 700)).at(-1)
+    expect(race).toMatchObject({ isFinished: true, left: 0 })
   })
 
   it('a robot that drives straight on leaves the line', async () => {

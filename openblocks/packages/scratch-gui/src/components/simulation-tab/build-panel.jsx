@@ -14,9 +14,11 @@ import {
 
 import {readPicture, readVideo} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
+import {ABOVE, LONGEST, Measure, Swatch} from './panel-fields.jsx';
 import pieceName from './piece-names';
 import ThingIcon from './thing-icon.jsx';
 import TileIcon from './tile-icon.jsx';
+import {TileSettings, TileTools} from './tile-settings.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -34,11 +36,6 @@ const messages = defineMessages({
         id: 'gui.simulation.tiles',
         defaultMessage: 'Line tiles',
         description: 'Label of the list of square tiles with a line that a robot follows; together they make a route'
-    },
-    tile: {
-        id: 'gui.simulation.tile',
-        defaultMessage: 'Tile',
-        description: 'Label of the menu that makes another kind of tile of the selected one: a curve, a crossing, …'
     },
     selected: {
         id: 'gui.simulation.selected',
@@ -99,11 +96,6 @@ const messages = defineMessages({
         id: 'gui.simulation.readingModel',
         defaultMessage: 'Reading the model…',
         description: 'Shown on the button for an own 3D model while its file is read'
-    },
-    color: {
-        id: 'gui.simulation.pieceColor',
-        defaultMessage: 'Color {color}',
-        description: 'Accessibility label of a button that gives a building piece this color; {color} is its code'
     }
 });
 
@@ -236,36 +228,6 @@ const pictures = defineMessages({
     }
 });
 
-const measures = defineMessages({
-    width: {
-        id: 'gui.simulation.width',
-        defaultMessage: 'Width (mm)',
-        description: 'Label of the field for the width of an object of the 3D world'
-    },
-    height: {
-        id: 'gui.simulation.height',
-        defaultMessage: 'Height (mm)',
-        description: 'Label of the field for the height of an object of the 3D world'
-    },
-    depth: {
-        id: 'gui.simulation.depth',
-        defaultMessage: 'Depth (mm)',
-        description: 'Label of the field for the depth of an object of the 3D world'
-    },
-    longest: {
-        id: 'gui.simulation.longest',
-        defaultMessage: 'Longest side (mm)',
-        description: 'Label of the field for the size of an object of the 3D world: all of it grows with this side'
-    },
-    above: {
-        id: 'gui.simulation.above',
-        defaultMessage: 'Above the table (mm)',
-        description: 'Label of the field for how high the selected thing of the 3D world is above the table'
-    }
-});
-const MEASURES = [measures.width, measures.height, measures.depth, measures.longest, measures.above];
-const LONGEST = 3;
-const ABOVE = 4;
 /** As high as a thing can be lifted by its number, in millimetres. */
 const HEIGHTS = [0, 2000];
 
@@ -402,55 +364,6 @@ Piece.propTypes = {
     onDrag: PropTypes.func.isRequired,
     onDrop: PropTypes.func.isRequired,
     use: PropTypes.string.isRequired
-};
-
-const Swatch = ({color, isOn, onChoose}) => {
-    const intl = useIntl();
-    const handleClick = useCallback(() => onChoose(color), [color, onChoose]);
-    return (
-        <button
-            aria-label={intl.formatMessage(messages.color, {color})}
-            aria-pressed={isOn}
-            className={styles.swatch}
-            style={{background: color}}
-            type="button"
-            onClick={handleClick}
-        />
-    );
-};
-Swatch.propTypes = {color: PropTypes.string.isRequired, isOn: PropTypes.bool, onChoose: PropTypes.func.isRequired};
-
-/** A number that takes effect as soon as it can be meant. */
-const Measure = ({index, limits, value, onMeasure}) => {
-    const intl = useIntl();
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
-    const [least, most] = limits;
-    const handleChange = useCallback(event => {
-        setText(event.target.value);
-        const number = Number(event.target.value);
-        if (event.target.value !== '' && number >= least && number <= most) onMeasure(index, number);
-    }, [index, least, most, onMeasure]);
-    const handleBlur = useCallback(() => setText(String(value)), [value]);
-    return (
-        <label className={styles.measure}>
-            {intl.formatMessage(MEASURES[index])}
-            <input
-                max={most}
-                min={least}
-                type="number"
-                value={text}
-                onBlur={handleBlur}
-                onChange={handleChange}
-            />
-        </label>
-    );
-};
-Measure.propTypes = {
-    index: PropTypes.number.isRequired,
-    limits: PropTypes.arrayOf(PropTypes.number).isRequired,
-    onMeasure: PropTypes.func.isRequired,
-    value: PropTypes.number.isRequired
 };
 
 /** A slider with its value in words. */
@@ -726,69 +639,6 @@ ShapeSettings.propTypes = {
     onPicture: PropTypes.func.isRequired
 };
 
-/** What can be chosen about a tile: which one it is, how large its route is, and whether that goes along. */
-const TileSettings = ({assembly, isRoute, item, onEdit, onRoute}) => {
-    const intl = useIntl();
-    const {id, use} = item;
-    const {kind, size} = readShapeUse(use);
-    const handleKind = useCallback(event => {
-        onEdit(changeItem(assembly, id, {use: shapeUse(event.target.value, size)}), id);
-    }, [assembly, id, onEdit, size]);
-    const handleSide = useCallback((_, side) => onEdit(resizeRoute(assembly, id, side), id), [assembly, id, onEdit]);
-    const handleRoute = useCallback(event => onRoute(event.target.checked), [onRoute]);
-    return (
-        <>
-            <label className={styles.selected}>
-                {intl.formatMessage(messages.tile)}
-                <select
-                    data-testid="simulation-tile"
-                    value={kind}
-                    onChange={handleKind}
-                >
-                    {Object.keys(TILES).map(name => (
-                        <option
-                            key={name}
-                            value={name}
-                        >
-                            {pieceName(intl, shapeUse(name))}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <label className={styles.fixed}>
-                <input
-                    checked={isRoute}
-                    data-testid="simulation-route"
-                    type="checkbox"
-                    onChange={handleRoute}
-                />
-                <FormattedMessage
-                    defaultMessage="Whole route ({count, plural, one {# tile} other {# tiles}})"
-                    description={'Checkbox: dragging, turning or removing the selected tile does the same with all ' +
-                        'tiles that lie side by side with it'}
-                    id="gui.simulation.wholeRoute"
-                    values={{count: linkedTiles(assembly, id).length}}
-                />
-            </label>
-            <div className={styles.measures}>
-                <Measure
-                    index={0}
-                    limits={SHAPES[kind].limits}
-                    value={size[0]}
-                    onMeasure={handleSide}
-                />
-            </div>
-        </>
-    );
-};
-TileSettings.propTypes = {
-    assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object)}).isRequired,
-    isRoute: PropTypes.bool.isRequired,
-    item: itemType.isRequired,
-    onEdit: PropTypes.func.isRequired,
-    onRoute: PropTypes.func.isRequired
-};
-
 /** What can be chosen about a ready-made object or an own model: it grows as a whole. */
 const ThingSettings = ({item, module, onChangeItem}) => {
     const {kind, longest} = readThingUse(item.use);
@@ -873,7 +723,7 @@ const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}
     const {scatter = 0} = item;
     const module = moduleOf(use);
     const canTip = isJoined ? jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1 :
-        !module.isZone;
+        !module.isZone && !isLine;
     const own = item.color || (shape ? (MATERIALS[item.material] || nothing).color || SHAPES[shape.kind].color :
         (module.shape[0] || nothing).color);
     return (
@@ -955,6 +805,8 @@ const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}
                 assembly={assembly}
                 isRoute={isRoute}
                 item={item}
+                moduleOf={moduleOf}
+                onChange={onChange}
                 onEdit={onEdit}
                 onRoute={onRoute}
             /> : null}
@@ -969,7 +821,7 @@ const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
-            {isJoined || module.isZone ? null : <div className={styles.measures}>
+            {isJoined || module.isZone || isLine ? null : <div className={styles.measures}>
                 <Measure
                     index={ABOVE}
                     limits={HEIGHTS}
@@ -977,7 +829,7 @@ const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}
                     onMeasure={handleHeight}
                 />
             </div>}
-            {!module.movers && !module.isZone && (shape || readThingUse(use) || item.raised) ? <Stays
+            {!module.movers && !module.isZone && !isLine && (shape || readThingUse(use) || item.raised) ? <Stays
                 item={item}
                 module={module}
                 onChangeItem={handleChangeItem}
@@ -991,7 +843,7 @@ const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}
                 value={scatter}
                 onValue={handleScatter}
             />}
-            {id.includes('+') && (!module.isPainted || (isLine && shape.kind === 'tile-colour')) ? (
+            {id.includes('+') && !module.isPainted && !isLine ? (
                 <div className={styles.swatches}>
                     {COLORS.map(color => (
                         <Swatch
@@ -1116,8 +968,8 @@ const OwnModel = ({onModel}) => {
 OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
 const BuildPanel = forwardRef((props, ref) => {
-    const {assembly, canRedo, canUndo, isRoute, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
-        onModel, onRedo, onRoute, onSelect, onUndo, selected} = props;
+    const {assembly, canRedo, canUndo, isRoute, items, moduleOf, onAdd, onChange, onCourse, onDragPiece, onDropPiece,
+        onEdit, onModel, onRedo, onRoute, onSelect, onUndo, selected} = props;
     const intl = useIntl();
     const handleSelect = useCallback(event => onSelect(event.target.value || null), [onSelect]);
     const item = assembly.items.find(({id}) => id === selected);
@@ -1218,6 +1070,12 @@ const BuildPanel = forwardRef((props, ref) => {
                 value={light}
                 onValue={handleLight}
             /> : null}
+            {list === 'tiles' ? <TileTools
+                assembly={assembly}
+                moduleOf={moduleOf}
+                onChange={onChange}
+                onCourse={onCourse}
+            /> : null}
             <div
                 aria-label={intl.formatMessage(messages[list])}
                 className={styles.pieces}
@@ -1254,6 +1112,8 @@ BuildPanel.propTypes = {
     moduleOf: PropTypes.func.isRequired,
     onAdd: PropTypes.func.isRequired,
     onChange: PropTypes.func.isRequired,
+    /** A course was laid: the assembly and the id of its first tile */
+    onCourse: PropTypes.func.isRequired,
     onDragPiece: PropTypes.func.isRequired,
     onDropPiece: PropTypes.func.isRequired,
     /** Like onChange, for a change after which the item stands on the floor: the assembly and the item's id */

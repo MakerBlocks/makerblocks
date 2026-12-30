@@ -113,6 +113,64 @@ test('follow the line: a car with two line sensors drives along the oval of its 
     expect(errors).toEqual([]);
 });
 
+test('follow the line on another course: laid as a road, timed, turned into walls, and printed', async ({page}) => {
+    test.setTimeout(120000);
+    const errors = await openEditor(page, server);
+    await load(page, 'follow-the-line.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('dcmotor.drive(40, 40)', {timeout: 20000});
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-3d').click();
+    await page.locator('[data-testid=simulation-world][data-ready=true]').waitFor();
+    await page.getByTestId('simulation-build-button').click();
+    await page.getByTestId('simulation-tiles').click();
+    await page.getByTestId('simulation-courses').click();
+    const tiles = () => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.assembly.items
+        .filter(({id}) => id.startsWith('tile+')));
+    await page.getByTestId('simulation-course').selectOption('eight');
+    await page.getByTestId('simulation-course-look').selectOption('road');
+    await page.getByTestId('simulation-lay').click();
+    const road = await tiles();
+    expect(road.every(({look}) => look === 'road')).toBe(true);
+    expect(road.filter(({use}) => use.startsWith('tile-ramp.'))).toHaveLength(2);
+    // the first tile is selected: the whole route becomes a line again, in blue
+    await page.getByTestId('simulation-route').check();
+    await page.getByTestId('simulation-look').selectOption('line');
+    await page.getByRole('group', {name: 'Line color'}).getByRole('button', {name: 'Color #2f7de1'})
+        .click();
+    expect((await tiles()).every(({look, colors}) => look === 'line' && colors.line === '#2f7de1')).toBe(true);
+    // the program follows it, up the ramp; the time runs since the car moves
+    await page.getByTestId('simulation-run').click();
+    await expect(page.getByTestId('simulation-race')).toHaveText(/^On the way for [3-9]\.\d sec · never left the line$/, {
+        timeout: 60000
+    });
+    await page.getByTestId('simulation-stop').click();
+    // walls on the same tiles, but not on the ramps and the bridge
+    await page.getByTestId('simulation-build-button').click();
+    await page.getByLabel('Selected').selectOption('tile+1');
+    await page.getByTestId('simulation-route').check();
+    await page.getByTestId('simulation-look').selectOption('walls');
+    const walled = (await tiles()).filter(({use}) => use.includes('x80x'));
+    expect(walled).toHaveLength(road.length - 3);
+    // what goes to the printer: a section for each sheet
+    await page.evaluate(() => {
+        const append = document.body.append.bind(document.body);
+        document.body.append = frame => {
+            window.testPaper = frame.srcdoc;
+            frame.srcdoc = '';
+            append(frame);
+        };
+    });
+    await page.getByTestId('simulation-tiles').click();
+    await page.getByTestId('simulation-courses').click();
+    const print = page.getByTestId('simulation-print');
+    const [, count] = (await print.textContent()).match(/\((\d+) sheets\)/);
+    await print.click();
+    const paper = await page.evaluate(() => window.testPaper);
+    expect(paper.match(/<section>/g)).toHaveLength(Number(count));
+    expect(paper).toContain('Print at 100%: this line is 10 cm long.');
+    expect(errors).toEqual([]);
+});
+
 test('walk the dog: the AI Dog walks on its legs and pushes a ball into a goal', async ({page}) => {
     test.setTimeout(120000);
     const errors = await openEditor(page, server);
