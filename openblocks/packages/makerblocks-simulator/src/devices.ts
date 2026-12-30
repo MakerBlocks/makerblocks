@@ -173,7 +173,7 @@ export interface Device {
   >
   /** Whether a finger is on it, for a pin that feels one. */
   isTouched?(): boolean
-  /** Whether it is still on its way to where the program sent it. */
+  /** Whether it is still on its way to where the program sent it, or to what is seen of it. */
   isMoving?(): boolean
   /** Bytes for a chain of colour lights. */
   pixels?(gpio: number, perLight: number, bytes: Uint8Array): void

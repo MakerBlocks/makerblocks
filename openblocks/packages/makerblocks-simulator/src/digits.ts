@@ -8,6 +8,8 @@ const SEGMENTS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'DP']
 const SEGMENT = { volts: 1.9, ohms: 10, full: 5 }
 /** What happened in this time is seen as one, in milliseconds: several turns of digits that light one after the other. */
 const EYE = 60
+/** After this time a change is seen for certain: what is left of the time it falls in, and one that is whole. */
+const SEEN = 3 * EYE
 
 /**
  * Digits of seven LED segments and a point, whose segment pins are joined: a program lights one digit after the other, and the eye
@@ -44,6 +46,8 @@ export function makeDigits(spec: DeviceSpec, wires: Wires): Device {
   let sums = ways.map(() => 0)
   /** When the segments changed last, and since when their light is added up. */
   let [changed, since] = [0, 0]
+  /** Until when the light of a change is not yet all that the eye sees. */
+  let seenAt = 0
   let strengths = ways.map(() => 0)
   const shown = (): DeviceState => ({
     on: true,
@@ -81,8 +85,12 @@ export function makeDigits(spec: DeviceSpec, wires: Wires): Device {
     links: () => links,
     noticed: () => {
       add()
-      current = measure()
+      const next = measure()
+      if (next.some((n, i) => n !== current[i])) seenAt = changed + SEEN
+      current = next
       return null
     },
+    // a program may be over before what it lit is seen
+    isMoving: () => wires.now() < seenAt,
   }
 }
