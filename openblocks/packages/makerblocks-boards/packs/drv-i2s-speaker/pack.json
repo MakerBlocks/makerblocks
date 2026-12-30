@@ -13,7 +13,8 @@
     "yd-esp32-s3",
     "esp32-c6-devkitc-1",
     "nanoesp32-c6",
-    "esp32-wroom-32e"
+    "esp32-wroom-32e",
+    "freenove-esp32-wroom"
   ],
   "requires": {
     "api": ">=1.12",

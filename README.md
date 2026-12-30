@@ -1,7 +1,7 @@
 # MakerBlocks
 
 A block editor based on Scratch that programs maker boards in MicroPython: ESP32 boards from SpotPear, the
-ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6-DevKitC-1 and nanoESP32-C6, the ESP32-S3-DevKitC-1, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3 and their versions with an N8R2 module, the Seeed Studio XIAO ESP32-S3, boards with an ESP32-WROOM-32E module, the LilyGO T-Dongle S3, the LilyGO T-Watch S3 and T-Watch 2020 V3, the
+ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6-DevKitC-1 and nanoESP32-C6, the ESP32-S3-DevKitC-1, Freenove ESP32-S3 WROOM Lite, YD-ESP32-S3 and their versions with an N8R2 module, the Seeed Studio XIAO ESP32-S3, boards with an ESP32-WROOM-32E module (the Freenove ESP32 WROOM among them), the LilyGO T-Dongle S3, the LilyGO T-Watch S3 and T-Watch 2020 V3, the
 siyeenove eArm, the Waveshare ESP32-S3-Touch-LCD-1.69, the BBC micro:bit and the kits built on them, with more boards to come. It continues SpotPear Blocks
 (`docs/HISTORY.md`) and is meant for a wider range of boards.
 

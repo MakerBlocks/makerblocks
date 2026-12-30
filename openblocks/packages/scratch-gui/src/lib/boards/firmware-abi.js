@@ -24,6 +24,7 @@ const ESP_BOARDS = {
     'esp32-c6-devkitc-1': {arch: 'rv32imc', chip: 'esp32c6', backend: 'riscv'},
     'esp32-s3-devkitc-1': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'esp32-wroom-32e': {arch: 'xtensawin', chip: 'esp32', backend: 'xtensa'},
+    'freenove-esp32-wroom': {arch: 'xtensawin', chip: 'esp32', backend: 'xtensa'},
     'esp32-s3-n8r2': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'freenove-esp32-s3-wroom-lite': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'lilygo-t-dongle-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},

@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Freenove's ESP32 WROOM board (FNK0090, with 4, 8 or 16 MB of flash) as a wiring part. GPIO numbers, firmware pin ids and
+# capabilities of the IO pins come from manifest.json (pins of the same name); this file adds the electrical facts and the keys.
+#
+# Seen from the module's side with the USB socket at the bottom, in the order of Freenove's pin picture: two rows of twenty pins.
+# The pins of the flash inside the module are not on them.
+#
+# The drawing is not to scale: the pins are two pitches apart so their names fit.
+part: 1
+id: freenove-esp32-wroom
+name: Freenove ESP32 WROOM
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 42 }
+pinDefaults:
+  # ESP32 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+  analog: { tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          3V3,
+          EN,
+          IO36,
+          IO39,
+          IO34,
+          IO35,
+          IO32,
+          IO33,
+          IO25,
+          IO26,
+          IO27,
+          IO14,
+          IO12,
+          GND,
+          IO13,
+          3V3_2,
+          3V3_3,
+          3V3_4,
+          5V,
+          5V_2,
+        ],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [
+          GND2,
+          IO23,
+          IO22,
+          TX,
+          RX,
+          IO21,
+          GND3,
+          IO19,
+          IO18,
+          IO5,
+          IO17,
+          IO16,
+          IO4,
+          IO0,
+          IO2,
+          IO15,
+          GND4,
+          GND5,
+          GND6,
+          GND7,
+        ],
+    }
+pins:
+  IO0: { type: io, silk: '0', tags: [strapping] }
+  IO2: { type: io, silk: '2', tags: [strapping] }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO12: { type: io, silk: '12', tags: [strapping] }
+  IO13: { type: io, silk: '13' }
+  IO14: { type: io, silk: '14' }
+  IO15: { type: io, silk: '15' }
+  IO16: { type: io, silk: '16' }
+  IO17: { type: io, silk: '17' }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: io, silk: '19' }
+  IO21: { type: io, silk: '21' }
+  IO22: { type: io, silk: '22' }
+  IO23: { type: io, silk: '23' }
+  IO25: { type: io, silk: '25' }
+  IO26: { type: io, silk: '26' }
+  IO27: { type: io, silk: '27' }
+  IO32: { type: io, silk: '32' }
+  IO33: { type: io, silk: '33' }
+  IO34: { type: analog, silk: '34' }
+  IO35: { type: analog, silk: '35' }
+  IO36: { type: analog, silk: VP }
+  IO39: { type: analog, silk: VN }
+  TX: { type: nc, note: 'The console (GPIO1), used by the serial chip of the USB socket.' }
+  RX: { type: nc, note: 'The console (GPIO3), used by the serial chip of the USB socket.' }
+  EN: { type: in, mustConnect: false, note: 'Low restarts the board; pulled up on the board.' }
+  3V3: { type: power-out, volts: 3.3 }
+  3V3_2: { type: power-out, volts: 3.3, label: 3V3 }
+  3V3_3: { type: power-out, volts: 3.3, label: 3V3 }
+  3V3_4: { type: power-out, volts: 3.3, label: 3V3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  5V_2: { type: power-out, volts: 5, label: 5V, note: 'USB power: live only while USB is plugged in.' }
+  GND: { type: ground }
+  GND2: { type: ground, label: GND }
+  GND3: { type: ground, label: GND }
+  GND4: { type: ground, label: GND }
+  GND5: { type: ground, label: GND }
+  GND6: { type: ground, label: GND }
+  GND7: { type: ground, label: GND }
+internal:
+  - [GND, GND2, GND3, GND4, GND5, GND6, GND7]
+  - [3V3, 3V3_2, 3V3_3, 3V3_4]
+  - [5V, 5V_2]
+controls:
+  BOOT: { kind: button, at: [9.4, 38.6], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  EN: { kind: button, at: [2.6, 38.6], note: 'Restarts the board.' }
+  LED: { kind: led, at: [8.2, 25], gpio: 16, note: 'The RGB LED.' }
+  LED2: { kind: led, at: [8.2, 20], gpio: 2, note: 'The blue LED.' }

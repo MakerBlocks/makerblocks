@@ -4,6 +4,7 @@
   "yd-esp32-s3": "ESP32S3DEVKIT",
   "xiao-esp32s3": "ESP32S3DEVKIT",
   "esp32-wroom-32e": "ESP32WROOM32E",
+  "freenove-esp32-wroom": "ESP32WROOM32E",
   "esp32-s3-n8r2": "ESP32S3DEVKITR2",
   "esp32-c6-devkitc-1": "ESP32C6DEVKIT",
   "nanoesp32-c6": "ESP32C6DEVKIT",

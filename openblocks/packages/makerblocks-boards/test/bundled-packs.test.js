@@ -187,6 +187,7 @@ describe('loadBundledPacks', () => {
       'yd-esp32-s3',
       'xiao-esp32s3',
       'esp32-wroom-32e',
+      'freenove-esp32-wroom',
     ]) {
       expect(pack.boards).toContain(id)
       const { manifest } = getBundledBoard(id)
