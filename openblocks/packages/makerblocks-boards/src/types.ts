@@ -475,7 +475,7 @@ export interface BoardArgument {
   type: BoardArgumentType
   /** Name of a menu in the category's `menus` (blocks) or inline `options` (hats). */
   menu?: string
-  /** Inline menu items, for hats (which have no category). */
+  /** Inline menu items, for hats (which have no category). A hat's `string` without them is a text to type in. */
   options?: BoardMenuItem[]
   default?: string | number
   /** Bounded number: lower limit; with `max` selects a bounded number shadow (0..255, 0..1023, ...). */

@@ -1,0 +1,65 @@
+enable 1 17 18 115200
+UART [('baudrate', 115200), ('rxbuf', 2048)]
+enable 2 4 5 115200
+UART [('baudrate', 115200), ('rxbuf', 2048)]
+-- values
+True True 42 v robot False
+True True -1.5 v robot False
+True True 'hé llo' v robot False
+True True True v robot False
+True True [1, 'a', 2.5] v robot False
+True True b'\x00\xb5L\xff' v robot False
+True True '' v robot False
+True True 50 v robot False
+True True -2.5 v robot False
+True True '007' v robot False
+-- several askers
+True False
+[(True, 5), (True, 7), (False, 7)]
+['speed', 'stop', 'speed'] False
+the last 16 24 39
+-- damage
+True
+False True True
+this message is too long for link #1: 1115 bytes, at most 1024 fit
+-- connected
+True True
+False False
+False True True
+-- password
+False
+False
+True True
+True True
+True True
+-- radio
+radio on
+group 7 True
+timer 23
+timer off
+5 1 4
+confirmed [(3, 2, True), (3, 2, True), (3, 2, True)]
+True False [('plain text', 0)]
+-- confirmed or not
+timer 23
+timer off
+4
+timer 23
+timer off
+27
+this message is too long for link #3: 255 bytes, at most 241 fit
+link #9 is not set up: put a "set up link #9" block first
+-- the search for a channel
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[1, 2, 3, 4, 5, 6, 7, 8] True
+asked 1 True
+-- lines
+True ['on', 'aa:bb', 'Speaker', '']
+True VOL+ False
+True '' True BT=on|aa:bb|Speaker
+-- packets
+True 0xaa 0x55 0x10 0x27 0xfe 0xff 10000 -2 16 0
+True 2 False
+True 0x42 0x03 0x61 0x62 0x63 0x58 0x59 True 0x42 0x00 0x58 0x59 False
+a packet needs at least one byte to start with
+a packet of 1 bytes is shorter than its start

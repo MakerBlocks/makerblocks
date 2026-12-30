@@ -415,6 +415,9 @@ function checkArguments(c: Checker, path: string, value: unknown, ctx: BlockCont
       }
     }
     if (a.options !== undefined) checkItems(c, `${argPath}.options`, a.options)
+    if (ctx.isHat && a.options === undefined && type !== null && type !== 'string' && type !== 'menu') {
+      c.fail(argPath, 'a hat has "options" to choose from, or a "string" to type in')
+    }
     if (type === 'menu' && a.menu === undefined && a.options === undefined) {
       c.fail(argPath, 'a "menu" argument needs "menu" (a category menu) or "options"')
     }

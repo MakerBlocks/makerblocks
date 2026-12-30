@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Board link</title>
+  <rect width="300" height="186" rx="12" fill="#1f4e57"/>
+  <g fill="#122338" stroke="rgba(255,255,255,0.75)" stroke-width="3"><rect x="34" y="48" width="70" height="96" rx="8"/><rect x="196" y="48" width="70" height="96" rx="8"/></g>
+  <g fill="#c1ccda"><rect x="50" y="60" width="38" height="30" rx="3"/><rect x="212" y="60" width="38" height="30" rx="3"/></g>
+  <g fill="none" stroke-width="4" stroke-linecap="round"><path d="M104 108C140 108 160 126 196 126" stroke="#ffce65"/><path d="M104 126C140 126 160 108 196 108" stroke="#7fd6a4"/></g>
+  <g fill="none" stroke="#9fe3ee" stroke-width="4" stroke-linecap="round"><path d="M136 66Q150 54 164 66"/><path d="M126 55Q150 34 174 55"/></g><circle cx="150" cy="76" r="4.5" fill="#9fe3ee"/>
+  <g fill="#ffffff"><circle cx="104" cy="108" r="4"/><circle cx="104" cy="126" r="4"/><circle cx="196" cy="108" r="4"/><circle cx="196" cy="126" r="4"/></g>
+</svg>

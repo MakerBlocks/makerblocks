@@ -80,9 +80,10 @@ const programOf = (categories) => {
 }
 
 describe('bundled packs on the C3, or on the S3 DevKitC where they need more pins', () => {
-  test('the Arrays pack, the six header packs, the five fetched-driver packs, the e-paper and our MakeCode ones are bundled', () => {
+  test('the Arrays and Board link packs, the six header packs, the five fetched-driver packs, the e-paper and our MakeCode ones are bundled', () => {
     expect(packs.map((pack) => pack.id)).toEqual([
       'arrays',
+      'board-link',
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
       'c3-header-ds18b20',

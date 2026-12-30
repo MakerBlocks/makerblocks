@@ -17,7 +17,7 @@ const xmlEscape = (text: string): string => text.replace(/[<>&'"]/g, (c) => XML_
 
 /**
  * Turns a hat's `text` (`when button [KEY_OPTION] pressed`) and arguments into a scratch-blocks JSON definition.
- * Hat arguments are dropdown fields with inline `options`. With `options.say` the hat's words and the menu items
+ * Hat arguments are dropdown fields with inline `options`, or a text to type in (`string` without options). With `options.say` the hat's words and the menu items
  * that are words are said in the app's language.
  * @param hat - the hat block
  * @param options - badge / requirement glyphs, the language
@@ -32,7 +32,11 @@ function hatDefinition(hat: BoardBlock, options: ScratchBlockDefinitionOptions):
       hasWords(item.text) ? say(item.text) : item.text,
       item.value,
     ])
-    args.push({ type: 'field_dropdown', name, options: itemOptions })
+    if (arg?.type === 'string' && !arg.options) {
+      args.push({ type: 'field_input', name, text: String(arg.default ?? '') })
+    } else {
+      args.push({ type: 'field_dropdown', name, options: itemOptions })
+    }
     return `%${args.length}`
   })
   const json: Record<string, unknown> = {

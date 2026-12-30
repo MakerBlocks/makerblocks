@@ -192,7 +192,7 @@
         },
         "options": {
           "$ref": "#/$defs/items",
-          "description": "Inline dropdown items (hats)."
+          "description": "Inline dropdown items (hats). A hat's \"string\" without them is a text to type in."
         },
         "default": {
           "type": ["string", "number"]

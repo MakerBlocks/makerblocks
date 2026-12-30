@@ -139,11 +139,11 @@ describe('catalogue', () => {
             placeholder: null
         };
         const cards = buildPackCatalogue(fakeVm([placeholder, other, neopixel]), 'icon.svg');
-        // The six C3 header packs and the five packs that fetch their driver come first in id order (the NeoPixel
+        // Arrays, the board link, the six C3 header packs and the five packs that fetch their driver come first in id order (the NeoPixel
         // one added, the others not), then our own MakeCode extensions' packs (pxt-*, bundled, not added), then the
         // rest.
-        const headerPacks = ['arrays', 'c3-header-bmp280-aht20', 'c3-header-buzzer', 'c3-header-ds18b20', 'c3-header-gpio',
-            'c3-header-neopixel', 'c3-header-servo', 'drv-bme280', 'drv-dht', 'drv-hcsr04', 'drv-sht3x',
+        const headerPacks = ['arrays', 'board-link', 'c3-header-bmp280-aht20', 'c3-header-buzzer', 'c3-header-ds18b20',
+            'c3-header-gpio', 'c3-header-neopixel', 'c3-header-servo', 'drv-bme280', 'drv-dht', 'drv-hcsr04', 'drv-sht3x',
             'drv-ssd1306', 'drv-tcs34725', 'drv-vl53l0x'];
         expect(cards.map(card => [card.id, card.source, card.added, card.removable])).toEqual(
             headerPacks.map(id => [id, 'bundled', id === 'c3-header-neopixel', id === 'c3-header-neopixel']).concat([
