@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Seeed Studio's XIAO ESP32-S3 as a wiring part. GPIO numbers, firmware pin ids and capabilities of the IO pins come from
+# manifest.json (pins of the same name); this file adds the electrical facts, the pads and the keys.
+#
+# Seen from the component side with the USB-C socket on top: two rows of seven pads on the long edges.
+#
+#   +-(R)--[ USB-C ]--(B)-+
+#   | D0               5V |
+#   | D1              GND |
+#   | D2              3V3 |
+#   | D3   [ESP32-S3]  D10|
+#   | D4               D9 |
+#   | D5               D8 |
+#   | D6               D7 |
+#   +-(antenna)-[socket]--+
+#
+# The drawing is not to scale: the pads are two pitches apart so their names fit.
+part: 1
+id: xiao-esp32s3
+name: XIAO ESP32-S3
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 10, height: 16 }
+pinDefaults:
+  # ESP32-S3 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+headers:
+  - { id: left, side: left, offset: 2, step: 2, inset: 1, pins: [D0, D1, D2, D3, D4, D5, D6] }
+  - { id: right, side: right, offset: 2, step: 2, inset: 1, pins: [5V, GND, 3V3, D10, D9, D8, D7] }
+pins:
+  D0: { type: io }
+  D1: { type: io }
+  D2: { type: io, tags: [strapping] }
+  D3: { type: io }
+  D4: { type: io }
+  D5: { type: io }
+  D6: { type: io }
+  D7: { type: io }
+  D8: { type: io }
+  D9: { type: io }
+  D10: { type: io }
+  GND: { type: ground }
+  3V3: { type: power-out, volts: 3.3, current: 700 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+controls:
+  RESET: { kind: button, at: [3.6, 3.2], note: 'Restarts the board.' }
+  BOOT: { kind: button, at: [6.4, 3.2], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  LED: { kind: led, at: [5, 12], gpio: 21, note: 'The LED for your program.' }

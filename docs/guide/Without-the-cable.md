@@ -9,6 +9,7 @@ once, to set it up.
 | ESP32-C3 SuperMini with the *Wireless updates* firmware | yes | no | yes, over Wi-Fi |
 | C3-1.44 MiniTV | yes | no | yes, over Wi-Fi |
 | ESP32-C3 SuperMini with the *Standard* firmware | yes | no | no |
+| ESP32 DevKit (ESP32-WROOM-32E) | yes | no | no |
 | ESP32-P4 WIFI6 | yes | yes, once it is switched on | no |
 | BBC micro:bit | no | no | no |
 

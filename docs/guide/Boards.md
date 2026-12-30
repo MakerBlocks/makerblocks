@@ -4,7 +4,7 @@ _[Edit this page](https://github.com/MakerBlocks/makerblocks/edit/main/docs/guid
 # Boards
 
 The ESP32 boards (the SpotPear boards, the ESP32-C3 SuperMini, the ESP32-C3 0.42" OLED, the ESP32-C6 boards, the
-ESP32-S3 development boards, the T-Dongle S3, the T-Watch S3, the T-Watch 2020 V3, the eArm and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
+ESP32-S3 development boards, the XIAO ESP32-S3, the ESP32 DevKit, the T-Dongle S3, the T-Watch S3, the T-Watch 2020 V3, the eArm and the Waveshare 1.69 LCD) run the MakerBlocks firmware, a MicroPython made
 for them; the editor installs and updates it from the connect dialog.
 The block palette changes with the board: each one shows the categories of what it has.
 
@@ -18,8 +18,8 @@ The block palette changes with the board: each one shows the categories of what 
 - **Bluetooth bridge:** whether you reach boards through one.
 - **Program mode:** programs are uploaded to the board. None of the boards has another mode yet.
 
-**Work in progress:** the device library marks the Waveshare 1.69 LCD, the T-Watch S3, the T-Watch 2020 V3 and the eArm with these
-words. Nobody has tested MakerBlocks on these boards yet. You can use their blocks and install their firmware, but both may contain
+**Work in progress:** the device library marks the Waveshare 1.69 LCD, the T-Watch S3, the T-Watch 2020 V3, the eArm, the XIAO
+ESP32-S3 and the ESP32 DevKit with these words. Nobody has tested MakerBlocks on these boards yet. You can use their blocks and install their firmware, but both may contain
 mistakes, and you use them at your own risk. The editor says so when you choose one. Tell us if you tried one.
 
 ## C3 MiniTV (SpotPear C3-1.44)
@@ -216,6 +216,58 @@ goes for this one too, with these differences.
   joined with solder.
 - With the other ESP32-S3 firmware the board works too, but without its extra memory and those three pins. A board whose module
   says R8 does not find its memory with this one: choose the board by its own name instead.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## XIAO ESP32-S3 (Seeed Studio)
+
+A board as small as a thumb, with the same firmware as the ESP32-S3-DevKitC-1. Two rows of seven pads, a USB-C socket and no
+screen.
+
+- ESP32-S3 with 8 MB of flash and 8 MB of extra memory (PSRAM), an orange LED, a BOOT button and a reset button.
+- **Press the antenna that came with the board onto its little round socket** before you use Wi-Fi or Bluetooth: one side first,
+  then the other. Without it the board does not reach far.
+- Eleven pins, with the names on the board: D0 to D10 (digital, PWM). D0 to D5 and D8 to D10 read analog and feel a touch. D2
+  decides how the board starts: connect nothing there that holds it high or low while it resets.
+- I2C is on D4 (SDA) and D5 (SCL), as on Seeed's own add-on boards; it can go to any other pins.
+- **D6 and D7 are free**, for a serial device as well (TX and RX). Only when the board is switched on or its reset button is
+  pressed, the chip itself writes one short text on D6, for the first 30 thousandths of a second. When a program restarts the board
+  there is no text. Do not connect something to D6 that must not move in that moment, such as a relay.
+- The 3V3 pad gives up to 700 mA. The 5V pad gives USB's 5 V. The pads on the underside have no blocks.
+- **Choose this board before you install the firmware.** The editor then writes on the board which one it is, and that is what keeps
+  D6 and D7 free: with the firmware of an ESP32-S3-DevKitC-1 the two pins are the console.
+- The firmware cannot tell the boards apart. If the editor calls yours a DevKitC-1, choose the XIAO ESP32-S3 in the device library.
+- Only the plain board. The **Sense** has a second board on top with a camera, a microphone and a card slot. They have no blocks
+  here, and the card slot shares D8, D9, D10 and the LED's pin. The **Plus** has more pins.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the board without the cable.
+- If the editor cannot reach the board, hold BOOT, press and release RESET, release BOOT, and connect again.
+- Nobody has run this firmware on the board yet.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
+  button), Wireless, Network, Messages, JSON, Console.
+
+## ESP32 DevKit (ESP32-WROOM-32E)
+
+The most common ESP32 board: Espressif's ESP32-DevKitC V4 and the many boards like it, with 38 or 30 pins. It has the
+original ESP32, not one of its successors.
+
+- **Look at the text on the module's metal cover:** ESP32-WROOM-32E, or ESP32-WROOM-32UE with a socket for an antenna. The older
+  ESP32-WROOM-32 and 32D have the same pins, but nobody has tried them. A **WROVER** module does not belong here.
+- 4 MB of flash and no extra memory, so programs have less room than on the ESP32-S3 boards. The BOOT button (IO0) and a reset
+  button (**EN**).
+- **Not every board has an LED for your program.** Some have an RGB LED on IO16, many a blue one on IO2, and Espressif's own only one
+  that shows the power. Choose yours under Settings > Board settings > General settings.
+- Twenty-four pins: IO0, IO2, IO4, IO5, IO12 to IO19, IO21 to IO23, IO25 to IO27, IO32 to IO36 and IO39. Boards with 30 pins leave
+  out some of them.
+  - **IO34, IO35, IO36 (VP) and IO39 (VN) only read analog.** They cannot switch anything on and have no pull-up.
+  - IO32 to IO36 and IO39 read analog; IO0, IO2, IO4, IO12 to IO15, IO27, IO32 and IO33 feel a touch.
+  - IO0, IO2 and IO12 decide how the board starts. **The board does not start while something holds IO12 high.**
+- TX and RX are the console. The six pins marked CLK, D0 to D3 and CMD (IO6 to IO11) belong to the flash: connect nothing there.
+- I2C is on IO21 (SDA) and IO22 (SCL); it can go to any other pins.
+- The USB socket goes through a serial chip (CP2102, CH340 or CH9102), which needs a driver on some computers.
+- If the editor cannot start the installation, hold BOOT while it connects.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware, and programming over Bluetooth, are not
+  possible without the cable.
+- Nobody has run this firmware on a board yet.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
   button), Wireless, Network, Messages, JSON, Console.
 

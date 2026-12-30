@@ -32,11 +32,21 @@ const SHARED_FIRMWARE = {
   'nanoesp32-c6': 'esp32-c6-devkitc-1',
   'freenove-esp32-s3-wroom-lite': 'esp32-s3-devkitc-1',
   'yd-esp32-s3': 'esp32-s3-devkitc-1',
+  'xiao-esp32s3': 'esp32-s3-devkitc-1',
 }
 /** Boards whose api.json describes a MicroPython that is not MakerBlocks', written by hand. */
 const WRITTEN_BY_HAND = ['bbc-microbit']
 const apiOf = (board) =>
   board.api ?? (SHARED_FIRMWARE[board.id] ? boards.find((b) => b.id === SHARED_FIRMWARE[board.id]).api : null)
+
+test('the hats of every bundled board are its own: their names carry its device id', () => {
+  for (const { id, manifest, blocks } of boards)
+    for (const { opcode, python } of blocks.hats) {
+      expect(opcode, id).toMatch(new RegExp(`^event_when${manifest.deviceId}`))
+      if (python.hat.suffixKey)
+        expect(python.hat.suffixKey, id).toMatch(new RegExp(`^event_when${manifest.deviceId}`))
+    }
+})
 
 describe('bundled boards against their api.json', () => {
   for (const board of boards) {

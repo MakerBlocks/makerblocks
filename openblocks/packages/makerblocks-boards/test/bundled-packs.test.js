@@ -11,8 +11,10 @@ import {
   getBundledBoard,
   getBundledPack,
   loadBundledPacks,
+  resolveMenuItems,
   toDeviceInfo,
   validateBlocks,
+  wiringMenuDefault,
 } from '../src/index.ts'
 import { HERE } from './helpers.js'
 
@@ -137,9 +139,12 @@ describe('loadBundledPacks', () => {
       expect(defaults).toHaveLength(2)
       for (const board of pack.boards) {
         const { pins } = getBundledBoard(board).manifest
+        // a board without such a pin starts on another one that can do it
+        const items = resolveMenuItems(getBundledBoard(board).manifest, blocks.categories[0].menus.pins)
         for (const value of defaults) {
-          const pin = pins.find((p) => String(p.id) === value)
-          expect(pin?.capabilities, `${id} on ${board}, pin ${value}`).toContain(capability)
+          const start = wiringMenuDefault(items, value, pins)
+          const pin = pins.find((p) => String(p.id) === start)
+          expect(pin?.capabilities, `${id} on ${board}, pin ${start}`).toContain(capability)
         }
       }
     }
@@ -156,7 +161,7 @@ describe('loadBundledPacks', () => {
     }
   })
 
-  test('the VL53L0X pack: the ESP32-S3 and C6 development boards have what its fetched driver needs', () => {
+  test('the VL53L0X pack: the development boards have what its fetched driver needs', () => {
     const { pack } = getBundledPack('drv-vl53l0x')
     for (const id of [
       'esp32-c6-devkitc-1',
@@ -165,6 +170,8 @@ describe('loadBundledPacks', () => {
       'esp32-s3-n8r2',
       'freenove-esp32-s3-wroom-lite',
       'yd-esp32-s3',
+      'xiao-esp32s3',
+      'esp32-wroom-32e',
     ]) {
       expect(pack.boards).toContain(id)
       const { manifest } = getBundledBoard(id)
@@ -183,7 +190,7 @@ describe('loadBundledPacks', () => {
     expect(items.map((item) => item.value).sort()).toEqual([...new Set([...hues, 'white', 'black'])].sort())
   })
 
-  test('the motor pack calls only functions of its driver, on boards whose every pin has PWM', () => {
+  test('the motor pack calls only functions of its driver, and a pin without PWM says what it is', () => {
     const { pack, blocks, driver } = getBundledPack('drv-dc-motor')
     for (const block of blocks.categories[0].blocks.filter((item) => typeof item === 'object')) {
       const [, name] = /^dcmotor\.(\w+)\(/.exec(block.python.code)
@@ -192,7 +199,8 @@ describe('loadBundledPacks', () => {
     // the pin menu has to offer a pin wired to an L298N's IN1 (a digital input) as well as one wired to a DRV8833's AIN1
     expect(blocks.categories[0].menus.pins.source).toBe('pins')
     for (const board of pack.boards)
-      for (const pin of getBundledBoard(board).manifest.pins) expect(pin.capabilities, board).toContain('pwm')
+      for (const pin of getBundledBoard(board).manifest.pins)
+        if (!pin.capabilities.includes('pwm')) expect(pin.note, `${board} ${pin.name}`).toMatch(/^Input only/)
   })
 
   test('getBundledPack rejects unknown ids', () => {

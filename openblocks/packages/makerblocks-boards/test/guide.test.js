@@ -58,6 +58,8 @@ describe.skipIf(!pages.length)('the user guide', () => {
       'esp32-s3-n8r2': '## ESP32-S3 N8R2',
       'freenove-esp32-s3-wroom-lite': '## Freenove ESP32-S3 WROOM Lite',
       'yd-esp32-s3': '## YD-ESP32-S3',
+      'xiao-esp32s3': '## XIAO ESP32-S3 (Seeed Studio)',
+      'esp32-wroom-32e': '## ESP32 DevKit (ESP32-WROOM-32E)',
       'waveshare-s3-touch-lcd-169': '## Waveshare ESP32-S3-Touch-LCD-1.69',
       'lilygo-t-watch-s3': '## T-Watch S3 (LilyGO T-Watch S3)',
       'lilygo-t-watch-2020-v3': '## T-Watch 2020 V3 (LilyGO T-Watch 2020 V3)',
