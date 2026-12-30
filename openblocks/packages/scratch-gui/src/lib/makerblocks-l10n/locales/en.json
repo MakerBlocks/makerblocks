@@ -2252,7 +2252,7 @@
         "gui.simulation.tile.curveRight": "A tile with a line that a robot follows: a round bend to the right",
         "gui.simulation.tile.end": "A tile with a line that a robot follows: the line just ends",
         "gui.simulation.tile.finish": "A tile with a line that a robot follows: the line ends in a black square",
-        "gui.simulation.tile.fork": "A tile with a line that a robot follows: the line meets one to the left and to the right, like a T",
+        "gui.simulation.tile.fork": "A tile with a line that a robot follows: it meets one to the left and to the right, like a T",
         "gui.simulation.tile.gap": "A tile with a line that a robot follows: a piece of the line is missing",
         "gui.simulation.tile.roundabout": "A tile with a line that a robot follows: a ring with a line to each side",
         "gui.simulation.tile.start": "A tile with a line that a robot follows: a green square where the line begins",
