@@ -406,20 +406,22 @@ const createManifestDeviceClass = function (boardManifest, blocks, baseUrl, writ
         /**
          * Make the blocks of a category start on what the wiring diagram says (`wiringMenuDefault`): a block
          * dragged out of the palette names the placed part its pin menu offers, and does not start on a pin the
-         * diagram has spoken for.
+         * diagram has spoken for, nor on one pin twice.
          * @param {object} category - the category's metadata (`toDeviceInfo`)
          * @param {string} menuName - a pin menu of the category
          * @param {Array.<{text: string, value: string}>} items - what the menu offers now
          */
         startOnWiredPins (category, menuName, items) {
             (category.blocks || []).forEach(block => {
-                Object.keys((block && block.arguments) || {}).forEach(name => {
-                    const argument = block.arguments[name];
-                    if (argument.menu !== menuName) return;
-                    const declared = typeof argument.defaultValue === 'undefined' ?
-                        argument.defaultValue : String(argument.defaultValue);
-                    const start = wiringMenuDefault(items, declared);
-                    if (typeof start !== 'undefined') argument.defaultValue = start;
+                const onPins = Object.values((block && block.arguments) || {}).filter(({menu}) => menu === menuName);
+                const declared = ({defaultValue}) => (typeof defaultValue === 'undefined' ?
+                    defaultValue : String(defaultValue));
+                const taken = new Set(onPins.map(declared).filter(pin => items.some(({value}) => value === pin)));
+                onPins.forEach(argument => {
+                    const start = wiringMenuDefault(items, declared(argument), manifest.pins, taken);
+                    if (typeof start === 'undefined') return;
+                    argument.defaultValue = start;
+                    taken.add(start);
                 });
             });
         }
