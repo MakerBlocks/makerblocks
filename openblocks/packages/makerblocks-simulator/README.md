@@ -24,6 +24,7 @@ pretend hardware made of modules. The design is in `docs/design-simulation.md`.
 | `src/native-names.ts`       | what that C++ may call, and what is known against it before it runs (`doubtsOf`)                        |
 | `src/microbit.ts`           | what sits on a micro:bit; `python/microbit` has its modules                                             |
 | `src/pybit.ts`              | the helper chip of the Pybit car: its motors, headlights and battery                                    |
+| `src/web.ts`                | the network: the browser gets what the program asks a web server for (`python/socket.py`)               |
 | `src/worker.ts`             | the half that runs in a Web Worker (`serveSimulator(self)`)                                             |
 | `python/`                   | `machine` and `neopixel` for the pretend hardware; `sim_screen`: LVGL at a program's end                |
 | `src/boards.json`           | the boards that can be simulated, and which firmware each runs                                          |
@@ -41,5 +42,8 @@ what is in them are in `wasm/LICENSES.txt`.
 A board is added in `src/boards.json` (its id and the folder of its firmware in `board-firmware`, which boards can share) and as
 `modules/<board id>.yaml`, which puts components (`tact-button`, `rgb-led-3535`, `oled-0.42`) in their places and draws the rest with
 looks that boards share (`modules/looks`: `esp32-s3-wroom-1`, `usb-c`, `sot-223`). A firmware that draws with LVGL gets `hasLvgl` in
-`scripts/bundle-boards.mjs`. `nanoesp32-c6` is an example. Wi-Fi and Bluetooth do nothing: their modules are the
-stand-ins of the firmware's tests.
+`scripts/bundle-boards.mjs`. `nanoesp32-c6` is an example.
+
+The board is in a Wi-Fi network from the start, and the browser gets what a program asks a web server for, if that server lets web
+pages read it. Nothing else of Wi-Fi, Bluetooth and the radio does anything: their modules are the stand-ins of the firmware's
+tests. The native modules of packs (`board-firmware/natmods`) are part of both builds; `BUILT_IN_MODULES` names them.

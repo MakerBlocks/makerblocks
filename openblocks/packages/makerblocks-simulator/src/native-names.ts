@@ -4,6 +4,9 @@
  */
 import type { NativeFunction } from './native'
 
+/** The native modules of packs that are part of the interpreter (scripts/micropython/modules/sim_natmods). */
+export const BUILT_IN_MODULES: readonly string[] = ['makerblocks_dsp', 'makerblocks_mp3']
+
 /**
  * Which modules the simulator runs: those built with this number. It grows with a change that modules built before it
  * do not run with.

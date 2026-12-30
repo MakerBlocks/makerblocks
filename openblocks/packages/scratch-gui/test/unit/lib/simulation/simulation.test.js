@@ -17,6 +17,14 @@ describe('the simulator’s page side', () => {
         ], new Map())).toEqual({files: {'lib/servo.py': 'x = 1'}, natives: {}, missing: ['radio', 'late'], outdated: []});
     });
 
+    test('the machine code of the sound pack is part of the simulator', () => {
+        expect(simulationFiles([
+            {path: '/lib/streams.py', module: 'streams', text: 'x'},
+            {path: '/lib/makerblocks_dsp.mpy', module: 'makerblocks_dsp', bytes: new Uint8Array(4)},
+            {path: '/lib/makerblocks_mp3.mpy', module: 'makerblocks_mp3', error: 'not fetched'}
+        ], new Map()).missing).toEqual([]);
+    });
+
     test('an extension’s C++ runs as it was built for the simulator; without that the extension is named', () => {
         const wasm = new Uint8Array(4);
         const functions = [{python: 'ir_code'}];

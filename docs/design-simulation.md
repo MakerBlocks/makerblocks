@@ -589,6 +589,20 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Estimated or left out:** which end of the displays is up; one finger only (the mouse); the off-centre cut of Camera Module 1; blur, noise
   and exposure. The displays were never tested on a real board, the camera was, but not compared.
 
+## Built: streams, the web and card modules (2026-12-31)
+
+- **Native modules of packs:** a `.mpy` with machine code does not load in WebAssembly, so `makerblocks_dsp` and `makerblocks_mp3` are
+  compiled into both builds from the same C files (`scripts/micropython/modules/sim_natmods`). `BUILT_IN_MODULES` names them, and the tab
+  does not say of them that they cannot run.
+- **The web:** the board is in a Wi-Fi network from the start. `python/socket.py` takes the request a program writes to a web server and
+  the browser fetches it (`src/web.ts`); `http` is tried as `https` when the page may not read `http`. No cookies and no referrer go
+  along. A server has to let web pages read it (CORS); where one does not, the console says so. Nobody can visit the board, so a shared
+  stream has no listeners.
+- **Card modules:** `machine.SDCard` with pins finds the card module that is wired to these pins.
+- **Tried:** MP3 over a playlist, a real station for 8 s (its position kept up with the clock), a recording of the microphone onto the card
+  and back. **Not simulated:** the other board of a link, metadata inside a stream (the browser would have to ask for it with a header most
+  servers refuse).
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls

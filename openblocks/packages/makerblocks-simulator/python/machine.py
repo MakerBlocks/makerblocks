@@ -467,24 +467,28 @@ class I2S:
 
 
 class SDCard:
-    """The card in the board's own slot (src/sd-card.ts); the board knows its pins."""
+    """The card in the board's own slot, whose pins the board knows, or in a module on the pins given (src/sd-card.ts)."""
 
     _LAST_ERROR = -5  # EIO
 
     def __init__(self, slot=1, width=1, cd=None, wp=None, sck=None, miso=None, mosi=None, cs=None, freq=20000000, cmd=None,
                  data=None):
         self._is_open = True
+        self._at = "@%d,%d,%d,%d" % tuple(_gpio(pin) for pin in (sck, mosi, miso, cs)) if slot >= 2 else ""
+
+    def _ask(self, what, *values):
+        return _sim.ask(what + self._at, *values)
 
     def info(self):
-        blocks = _sim.ask("card.blocks")
+        blocks = self._ask("card.blocks")
         if blocks is None:
             raise OSError(_ENODEV, "ENODEV")
         return (int(blocks) * 512, 512)
 
     def _move(self, what, block, buf):
-        if not self._is_open or _sim.ask("card.blocks") is None:
+        if not self._is_open or self._ask("card.blocks") is None:
             return False  # as the firmware: no card starts up
-        return 0 if _sim.ask(what, block, len(buf) // 512, uctypes.addressof(buf)) else SDCard._LAST_ERROR
+        return 0 if self._ask(what, block, len(buf) // 512, uctypes.addressof(buf)) else SDCard._LAST_ERROR
 
     def readblocks(self, block, buf):
         return self._move("card.read", block, buf)
@@ -494,7 +498,7 @@ class SDCard:
 
     def ioctl(self, op, arg):
         if op == 4:
-            blocks = _sim.ask("card.blocks")
+            blocks = self._ask("card.blocks")
             return -1 if blocks is None else int(blocks)
         return 512 if op == 5 else 0
 

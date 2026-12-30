@@ -41,6 +41,49 @@ function formatted(): Map<number, Uint8Array> {
 }
 
 /**
+ * What the board's own card driver asks a card (python/machine.py, `SDCard`).
+ * @param memory - what was written on the card, by the number of the block
+ * @param wires - gives the interpreter's memory
+ * @param isThere - whether it answers
+ * @param onWrite - told how many blocks were written
+ * @param at - what stands after each question
+ * @returns `answers` of a device
+ */
+const answersOf = (
+  memory: Map<number, Uint8Array>,
+  wires: Wires,
+  isThere: () => boolean,
+  onWrite: (count: number) => void,
+  at = '',
+): NonNullable<Device['answers']> => {
+  const isInside = (first: number, count: number) => first >= 0 && first + count <= BLOCKS
+  return {
+    [`card.blocks${at}`]: () => (isThere() ? BLOCKS : null),
+    /**
+     * @param first - the first block
+     * @param count - how many
+     * @param address - where they go in the interpreter's memory
+     * @returns whether they were read
+     */
+    [`card.read${at}`]: (first, count, address) => {
+      if (!isThere() || !isInside(Number(first), Number(count))) return false
+      const bytes = wires.memory()
+      for (let i = 0; i < Number(count); i++)
+        bytes.set(memory.get(Number(first) + i) ?? new Uint8Array(BLOCK), Number(address) + i * BLOCK)
+      return true
+    },
+    [`card.write${at}`]: (first, count, address) => {
+      if (!isThere() || !isInside(Number(first), Number(count))) return false
+      const from = Number(address)
+      for (let i = 0; i < Number(count); i++)
+        memory.set(Number(first) + i, wires.memory().slice(from + i * BLOCK, from + (i + 1) * BLOCK))
+      onWrite(Number(count))
+      return true
+    },
+  }
+}
+
+/**
  * A microSD card on an SPI bus, 32 MB, empty and formatted. It keeps its files as long as the program runs.
  * @param spec - its connections (V+, GND, SCK, MOSI, MISO, CS)
  * @param wires - the pins
@@ -146,7 +189,7 @@ export function makeSdCard(spec: DeviceSpec, wires: Wires): Device {
     }
     return said
   }
-  const [sck, mosi, miso] = ['SCK', 'MOSI', 'MISO'].map((pin) => gpioOf(spec.pins[pin] ?? null) ?? -1)
+  const [sck, mosi, miso, cs] = ['SCK', 'MOSI', 'MISO', 'CS'].map((pin) => gpioOf(spec.pins[pin] ?? null) ?? -1)
   const exchangeAll = (bytes: Uint8Array): Uint8Array => {
     if (!wires.isPowered() || (wires.at('CS') ?? 3.3) > 1.65) {
       ;[command, taken] = [[], null]
@@ -160,6 +203,15 @@ export function makeSdCard(spec: DeviceSpec, wires: Wires): Device {
       if (why !== state.why) state = { ...state, why }
       return state
     },
+    answers: answersOf(
+      memory,
+      wires,
+      () => wires.isPowered(),
+      (count) => {
+        state = { ...state, blocks: Number(state.blocks) + count }
+      },
+      `@${sck},${mosi},${miso},${cs}`,
+    ),
     spi: {
       sck,
       mosi,
@@ -182,7 +234,6 @@ export function makeCardSlot(spec: DeviceSpec, wires: Wires): Device {
   const memory = formatted()
   let state: DeviceState = { isIn: true, blocks: 0 }
   const isThere = () => state.isIn === true && (!spec.pins.OFF || (wires.at('OFF') ?? 0) < 1.65)
-  const isInside = (first: number, count: number) => first >= 0 && first + count <= BLOCKS
   return {
     get state() {
       return state
@@ -190,29 +241,8 @@ export function makeCardSlot(spec: DeviceSpec, wires: Wires): Device {
     set: ({ isIn }) => {
       if (typeof isIn === 'boolean' && isIn !== state.isIn) state = { ...state, isIn }
     },
-    answers: {
-      'card.blocks': () => (isThere() ? BLOCKS : null),
-      /**
-       * @param first - the first block
-       * @param count - how many
-       * @param address - where they go in the interpreter's memory
-       * @returns whether they were read
-       */
-      'card.read': (first, count, address) => {
-        if (!isThere() || !isInside(Number(first), Number(count))) return false
-        const bytes = wires.memory()
-        for (let i = 0; i < Number(count); i++)
-          bytes.set(memory.get(Number(first) + i) ?? new Uint8Array(BLOCK), Number(address) + i * BLOCK)
-        return true
-      },
-      'card.write': (first, count, address) => {
-        if (!isThere() || !isInside(Number(first), Number(count))) return false
-        const from = Number(address)
-        for (let i = 0; i < Number(count); i++)
-          memory.set(Number(first) + i, wires.memory().slice(from + i * BLOCK, from + (i + 1) * BLOCK))
-        state = { ...state, blocks: Number(state.blocks) + Number(count) }
-        return true
-      },
-    },
+    answers: answersOf(memory, wires, isThere, (count) => {
+      state = { ...state, blocks: Number(state.blocks) + count }
+    }),
   }
 }
