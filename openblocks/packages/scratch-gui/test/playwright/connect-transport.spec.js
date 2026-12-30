@@ -238,9 +238,13 @@ test.describe('No board selected (decisions 42-44)', () => {
         await page.getByTestId('connect-reflash').click();
         await expect(page.getByTestId(`hardware-${AMOLED.deviceId}`)).toBeVisible();
         await expect(page.getByTestId(`hardware-${C3.deviceId}`)).toBeVisible();
-        // boards without firmware in this editor, and examples, are not offered
-        await expect(page.locator('[data-testid^="hardware-"]').filter({hasText: /AI Dog|Waveshare|Example/i}))
-            .toHaveCount(0);
+        await expect(page.getByTestId('hardware-spotpears3aidog')).toBeVisible();
+        // examples are not offered
+        await expect(page.locator('[data-testid^="hardware-"]').filter({hasText: /Example/i})).toHaveCount(0);
+        // a board nobody has tried yet is offered with a warning, the others without
+        await page.getByTestId('hardware-wavesharetouchlcd169').click();
+        await expect(page.getByTestId('hardware-untested')).toBeVisible();
+        await page.getByTestId('hardware-back').click();
         await shot(page, 'reflash-choose');
         // one step back and again
         await page.getByTestId('hardware-back').click();
@@ -248,6 +252,7 @@ test.describe('No board selected (decisions 42-44)', () => {
         await page.getByTestId('connect-reflash').click();
         await page.getByTestId(`hardware-${C3.deviceId}`).click();
         await expect(page.getByTestId('hardware-chosen')).toContainText('SpotPear C3-1.44');
+        await expect(page.getByTestId('hardware-untested')).toHaveCount(0);
         await shot(page, 'reflash-confirm');
         expect(await selectedDevice(page)).toBeNull(); // nothing happens before the answer
         await page.getByTestId('hardware-confirm').click();
