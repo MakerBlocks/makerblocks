@@ -175,6 +175,19 @@ BOARDS = {
         "psram": True,
         "split": None,
     },
+    "wroom": {
+        "name": "ESP32-WROOM-32E board",
+        "kind": "esp32",
+        "match": "ESP32-WROOM-32E board",
+        "board_id": "esp32-wroom-32e",
+        "arch": "xtensawin",
+        "display": None,
+        "pin": 4,  # header pin IO4: nothing may be connected
+        "absent_pin": 11,  # a wire of the flash
+        "sen55_i2c": None,  # a default I2C (IO21/IO22)
+        "psram": False,
+        "split": None,
+    },
     "ws169": {
         "name": "Waveshare S3 LCD 1.69",
         "kind": "esp32",

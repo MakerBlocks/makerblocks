@@ -90,6 +90,7 @@ STAGE_SUBDIR_WAVESHARES3LCD169   := waveshare-s3-touch-lcd-169
 STAGE_SUBDIR_LILYGOTWATCHS3      := lilygo-t-watch-s3
 STAGE_SUBDIR_LILYGOTWATCH2020V3  := lilygo-t-watch-2020-v3
 STAGE_SUBDIR_SIYEENOVEEARM       := siyeenove-earm
+STAGE_SUBDIR_ESP32WROOM32E       := esp32-wroom-32e
 
 # Draft boards whose firmware must not reach the editor yet: they build, test and check their API like the others, but
 # stage-<BOARD> and release-<BOARD> refuse them. ALLOW_WIP=1 stages or releases one anyway. A released board that nobody
@@ -300,6 +301,7 @@ HEADERS_ESP32S3DEVKITR2     := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_WAVESHARES3LCD169   := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_LILYGOTWATCHS3      := xtensawin esp32s3 xtensa xtensa-esp-elf ESP32-S3
 HEADERS_LILYGOTWATCH2020V3  := esp32 esp32 xtensa xtensa-esp-elf ESP32
+HEADERS_ESP32WROOM32E       := esp32 esp32 xtensa xtensa-esp-elf ESP32
 HEADERS_SIYEENOVEEARM       := rv32imc esp32c3 riscv riscv32-esp-elf ESP32-C3
 # The P4 passes floats in FPU registers: builtins of its own, and an ABI number 1000 above the table's (make-esp.ts).
 HEADERS_WAVESHAREP4WIFI6    := rv32imafc esp32p4 riscv riscv32-esp-elf ESP32-P4
