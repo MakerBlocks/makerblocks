@@ -221,7 +221,7 @@ its 5 files unchanged.
 Built with `@makerblocks/native-build` (the code the editor runs in the browser) for MakerBlocks ESP ABI 1 (the
 ESP32-P4's, `rv32imafc/`, for ABI 1001: floats in FPU registers), one set per chip; `rv32imafc/c3probe.mpy` is the C3's
 `shimprobe`, which the P4 must refuse. The original ESP32 takes the S3's set: the same sources compiled for it (`-mcpu=esp32`) give the same
-bytes (checked 2026-12-28). The P4's have not run on a board yet; the others are the files tested on the boards, and
+bytes (checked 2026-12-28). All of them are the files tested on the boards, and
 `build-natmods.sh` rebuilds every one of them byte for byte (checked 2026-12-28).
 
 | Module | Source | Licence |
