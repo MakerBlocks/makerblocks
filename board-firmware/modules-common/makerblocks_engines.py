@@ -463,7 +463,7 @@ class PdmOutput:
                     other.release()
             self._pdm.stop()
             self._pdm.start(self.gpio, rate, clk=-1 if self.clk is None else self.clk)
-            self._pdm.set_volume(self.volume)
+            self._pdm.set_volume(gain(self.volume))
             self.rate = rate
         return self
 
@@ -503,7 +503,7 @@ class PdmOutput:
 
     def set_volume(self, percent):
         self.volume = max(0, min(100, int(percent)))
-        self._pdm.set_volume(self.volume)
+        self._pdm.set_volume(gain(self.volume))
 
     def deinit(self):
         self.stop()
@@ -627,6 +627,12 @@ def set_volume(percent):
 def volume():
     """The volume in effect: the set volume, or 0 while muted (makerblocks_sound's gain, except for an output with own_volume)."""
     return 0 if _muted else _volume
+
+
+def gain(percent):
+    """What a volume of 0..100 makes of the samples, in percent: half the volume sounds about half as loud (-10 dB). Loudspeakers
+    with a volume of their own (es8311.volume_percent_to_db) follow the same curve, so a program is as loud on every board."""
+    return max(1, int(100 * (percent / 100) ** 1.66 + 0.5)) if percent > 0 else 0
 
 
 def set_mute(on=True):

@@ -44,12 +44,12 @@ open+set_fs+start @16k:
   15=40
   37=08
   45=00
-  32=8b
+  32=a4
 chip id regs (0, 0) rate 16000 bits 16
 set_fs 44100 clocks ['02=00', '05=00', '03=10', '04=10', '07=00', '08=ff', '06=03']
 ValueError: unsupported sample rate 96000 (mclk 24576000)
-volume regs [(0, 0), (1, 80), (25, 104), (50, 129), (75, 154), (100, 179)]
-volume regs no hw gain [(0, 0), (50, 141), (100, 191)]
+volume regs [(0, 0), (1, 46), (25, 139), (50, 159), (75, 170), (100, 179)]
+volume regs no hw gain [(0, 0), (50, 171), (100, 191)]
 db->reg 0 191 255 179
 set_volume 100 100 0 [(50, 179), (50, 179), (50, 0)]
 mute [(49, 101), (49, 5)] False

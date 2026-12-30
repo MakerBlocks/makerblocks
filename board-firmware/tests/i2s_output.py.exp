@@ -10,7 +10,7 @@ until done: 520 ms for 500 ms | the same output True | waited 0
 after nine minutes nothing is waiting 0
 stopped True playing False timers 0
 a held tone True without a gap True waited 0
-quieter from then on 10000 the same output True
+quieter from then on 6400 the same output True
 over True timers 0
 in the order the original ESP32 sends True [0] without a gap True
 swapped (-2, 1, -4, 3)

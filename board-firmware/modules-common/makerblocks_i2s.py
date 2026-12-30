@@ -10,7 +10,9 @@ import time
 from array import array
 
 import makerblocks_adpcm
+import makerblocks_engines
 
+_gain = getattr(makerblocks_engines, "gain", int)  # an older firmware has none, and its sounds of the project neither
 TONE_RATE = 16000
 TICK_MS = 20
 BUFFER = 8192  # bytes, a quarter of a second at 16 kHz
@@ -75,6 +77,7 @@ class I2sOutput:
         self._swap = _swapper()
         self._i2s = None
         self._format = None  # (rate, channels)
+        self._size = 0  # bytes of its buffers
         self._holds = 0  # samples (of each channel) that fit into the buffers
         self._over = 0  # when (ticks_us) all that was written has been heard
         self.volume = 100
@@ -90,10 +93,17 @@ class I2sOutput:
                    format=I2S.STEREO if channels == 2 else I2S.MONO, rate=rate, ibuf=buffer)
 
     def _open(self, rate, channels, buffer=BUFFER):
-        if self._i2s is not None and self._format != (rate, channels):
+        if self._i2s is not None and (self._format != (rate, channels) or buffer > self._size and not self._ahead()):
             self.release()
         if self._i2s is None:
-            self._i2s = self._make(rate, channels, buffer)
+            try:
+                self._i2s = self._make(rate, channels, buffer)
+            except OSError:  # no memory for so much
+                if buffer <= BUFFER:
+                    raise
+                buffer = BUFFER
+                self._i2s = self._make(rate, channels, buffer)
+            self._size = buffer
             self._format = (rate, channels)
             self._holds = max(2, buffer // (PIECE * 2 * channels)) * PIECE
             # it starts with its buffers full of silence
@@ -116,10 +126,12 @@ class I2sOutput:
         # more than fits: the clock has gone round since the last sound
         return ahead if 0 < ahead <= self._holds + 2 * PIECE else 0
 
-    def start(self, rate, channels=1):
-        """Run at this rate; a new rate or number of channels restarts it."""
+    def start(self, rate, channels=1, ms=0):
+        """Run at this rate; a new rate or number of channels restarts it. ms: how much sound the buffers should hold, for a
+        program that cannot write so often."""
         self.tone_stop()
-        return self._open(int(rate), int(channels))
+        rate, channels = int(rate), int(channels)
+        return self._open(rate, channels, max(BUFFER, rate * 2 * channels * int(ms) // 1000))
 
     def write(self, buf):
         """Take as many of the 16-bit samples as there is room for, whose volume is right already; returns the bytes."""
@@ -179,7 +191,7 @@ class I2sOutput:
             self._tone = memoryview(bytes(self._samples(self._freq)))
 
     def _samples(self, freq, rate=TONE_RATE):
-        return tone_samples(freq, rate, self._loudest * self.volume // 100)
+        return tone_samples(freq, rate, self._loudest * _gain(self.volume) // 100)
 
     def tone(self, freq, ms, rate=TONE_RATE):
         """A tone for ms milliseconds; returns just before its end, so that the next one follows without a gap."""
@@ -229,7 +241,7 @@ class I2sOutput:
             if bits == 4:
                 import makerblocks_sound
 
-                size = makerblocks_sound.play_adpcm(path, self.start, self.volume)
+                size = makerblocks_sound.play_adpcm(path, self.start, _gain(self.volume))
             elif bits != 16 or channels not in (1, 2):
                 raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
             else:
@@ -242,7 +254,7 @@ class I2sOutput:
                     if not n:
                         break
                     if self.volume != 100:
-                        makerblocks_adpcm.scale(buf[:n], self.volume)
+                        makerblocks_adpcm.scale(buf[:n], _gain(self.volume))
                     self._write_all(buf[: n & ~(2 * channels - 1)])
                     left -= n
         self._wait()
@@ -251,15 +263,13 @@ class I2sOutput:
 
 def setup(n, din, bclk, lrc):
     """Speaker #n: an amplifier on three header pins, as an output of the Sound blocks."""
-    import makerblocks_engines as engines
-
     n = int(n)
-    if any(kind == "pdm" for kind, _, _ in engines.engines()):
+    if any(kind == "pdm" for kind, _, _ in makerblocks_engines.engines()):
         raise RuntimeError("speaker #%d: the PDM output has the sound hardware; use one of the two" % n)
-    pins = [engines.pin_gpio(pin) for pin in (din, bclk, lrc)]
-    engines.disable("speaker", n)
-    engines._claim(tuple(zip(pins, ("DIN", "BCLK", "LRC"))), "speaker", n)
-    return engines.register_sound_output("speaker", n, I2sOutput(pins[1], pins[2], pins[0]))
+    pins = [makerblocks_engines.pin_gpio(pin) for pin in (din, bclk, lrc)]
+    makerblocks_engines.disable("speaker", n)
+    makerblocks_engines._claim(tuple(zip(pins, ("DIN", "BCLK", "LRC"))), "speaker", n)
+    return makerblocks_engines.register_sound_output("speaker", n, I2sOutput(pins[1], pins[2], pins[0]))
 
 
 def wav_info(f):
