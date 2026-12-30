@@ -53,8 +53,10 @@ class PackRegistry {
      * `hash` (content hash computed by the loader), `source` (`bundled`, `url`, `project`), `icon` (svg text or
      * data URL), `driver` (the driver's Python text), `natives` (native modules the driver imports, built from a
      * MakeCode extension's C++: `[{module, abi, mpy}]`), `nativeBlocks` (the opcodes that reach them),
-     * `unbuiltBlocks` (those of them that reach a module whose C++ did not compile while others did), `simulated`
-     * (that C++ built for the simulator: `{abi, calls, modules: [{module, wasm, functions}]}`),
+     * `modules` (native modules of one of the editor's own packs, `pack.modules`: `[{module, files}]`, `files` by the
+     * processor, base64), `unbuiltBlocks` (those of the native blocks that reach a module whose C++ did not compile
+     * while others did), `simulated` (that C++ built for the simulator: `{abi, calls, modules: [{module, wasm,
+     * functions}]}`),
      * `translations` (the pack's own texts in other languages, by lower-case language: `{zh-cn: {texts}}`),
      * `targetDrivers` (the drivers `pack.targets` names, by file: `{'esp32/mc_x.py': text}`), `libraries` (the
      * texts of the files `pack.fetch` lists, fetched and checked by the editor: `[{as, text}]`; required for every
@@ -79,6 +81,7 @@ class PackRegistry {
             driver: options.driver || null,
             driverModule: validPack.driver ? driverModuleName(validPack.driver) : null,
             natives: options.natives || [],
+            modules: options.modules || [],
             nativeBlocks: options.nativeBlocks || [],
             unbuiltBlocks: options.unbuiltBlocks || [],
             simulated: options.simulated || null,
@@ -140,6 +143,7 @@ class PackRegistry {
             driver: null,
             driverModule: null,
             natives: [],
+            modules: [],
             nativeBlocks: [],
             simulated: null,
             translations: {},

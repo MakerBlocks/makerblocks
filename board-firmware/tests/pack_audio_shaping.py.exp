@@ -1,0 +1,24 @@
+== volume, fade and effects
+plain (7071, 10000)
+volume 50 (3535, 5000)
+too loud 20000
+bass +6 at 60 Hz 14073 | at 1000 7090
+treble -12 at 7000 Hz 1778 | at 1000 7026
+keep below 500 (424, 591) above 500 (7057, 9838) between (6692, 9460)
+robot (5167, 10000)
+limiter 20 6552
+gate 95 (0, 0) gate 50 (7071, 10000)
+echoes [(0, 16000), (4000, 8000), (8000, 4000), (12000, 2000)]
+a fade [7071, 7071, 7071, 7071, 6151, 4738, 3325, 1915]
+== a mix of 16000 Hz and stereo 22050 Hz
+stream #1 goes into a mix: play the mix
+rate 22050 | both True one
+3.1 s gaps 0 | the second alone: rounds [503, 503, 496, 496, 496, 503]
+== listening
+0 False
+  pitch 440 bass, middle, treble [0, 0, 0]
+  pitch 440 bass, middle, treble [65, 82, 30]
+  pitch 880 bass, middle, treble [48, 82, 50]
+  pitch 880 bass, middle, treble [46, 82, 50]
+880 heard 1 time True
+claps 1

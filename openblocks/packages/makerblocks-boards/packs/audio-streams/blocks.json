@@ -1,0 +1,1114 @@
+{
+  "categories": [
+    {
+      "id": "audioStreams",
+      "name": "Audio streams",
+      "color1": "#8E44AD",
+      "color2": "#783A93",
+      "color3": "#632F79",
+      "blocks": [
+        {
+          "opcode": "openWeb",
+          "blockType": "command",
+          "text": "open stream #[N] from web address [URL]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "URL": {
+              "type": "string",
+              "default": "http://example.org/radio.mp3"
+            }
+          },
+          "python": {
+            "code": "streams.open_web(${N:field}, ${URL=\"\"})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "openFile",
+          "blockType": "command",
+          "text": "open stream #[N] from file [FILE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "FILE": {
+              "type": "string",
+              "default": "/sd/song.mp3"
+            }
+          },
+          "python": {
+            "code": "streams.open_file(${N:field}, ${FILE=\"\"})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "openFolder",
+          "blockType": "command",
+          "text": "open stream #[N] from the songs in folder [FOLDER] [ORDER] [AGAIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "FOLDER": {
+              "type": "string",
+              "default": "/sd"
+            },
+            "ORDER": {
+              "type": "string",
+              "menu": "orders",
+              "default": "False"
+            },
+            "AGAIN": {
+              "type": "string",
+              "menu": "repeats",
+              "default": "False"
+            }
+          },
+          "python": {
+            "code": "streams.open_folder(${N:field}, ${FOLDER=\"\"}, ${ORDER:field}, ${AGAIN:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "openMicrophone",
+          "blockType": "command",
+          "text": "open stream #[N] from the microphone",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.open_microphone(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "openLink",
+          "blockType": "command",
+          "text": "open stream #[N] from board link #[LINK]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "LINK": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.open_link(${N:field}, ${LINK:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "mix",
+          "blockType": "command",
+          "text": "mix streams #[A] and #[B] into stream #[N]",
+          "arguments": {
+            "A": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "B": {
+              "type": "string",
+              "menu": "streams",
+              "default": "2"
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "3"
+            }
+          },
+          "python": {
+            "code": "streams.mix(${A:field}, ${B:field}, ${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        "---",
+        {
+          "opcode": "play",
+          "blockType": "command",
+          "text": "play stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.play(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "pause",
+          "blockType": "command",
+          "text": "pause stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.pause(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "goOn",
+          "blockType": "command",
+          "text": "go on with stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.go_on(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "stop",
+          "blockType": "command",
+          "text": "stop stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.stop(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "song",
+          "blockType": "command",
+          "text": "go to the [WHICH] song of stream #[N]",
+          "arguments": {
+            "WHICH": {
+              "type": "string",
+              "menu": "songs",
+              "default": "1"
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.next_song(${N:field}, ${WHICH:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "jump",
+          "blockType": "command",
+          "text": "jump to [SECONDS] seconds in stream #[N]",
+          "arguments": {
+            "SECONDS": {
+              "type": "number",
+              "default": 30
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.jump(${N:field}, ${SECONDS=0})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "playing",
+          "blockType": "boolean",
+          "text": "stream #[N] playing?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.playing(${N:field})",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "title",
+          "blockType": "reporter",
+          "text": "title of stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.title(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "position",
+          "blockType": "reporter",
+          "text": "position in stream #[N] in seconds",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.position(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "length",
+          "blockType": "reporter",
+          "text": "length of stream #[N] in seconds",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.length(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "record",
+          "blockType": "command",
+          "text": "record stream #[N] to file [FILE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "FILE": {
+              "type": "string",
+              "default": "/sd/recording.wav"
+            }
+          },
+          "python": {
+            "code": "streams.record(${N:field}, ${FILE=\"\"})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "stopRecording",
+          "blockType": "command",
+          "text": "stop recording stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.stop_recording(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "send",
+          "blockType": "command",
+          "text": "send stream #[N] over board link #[LINK] in packets of [MS] ms",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "LINK": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            },
+            "MS": {
+              "type": "number",
+              "default": 20
+            }
+          },
+          "python": {
+            "code": "streams.to_link(${N:field}, ${LINK:field}, ${MS=20})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "stopSending",
+          "blockType": "command",
+          "text": "stop sending stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.stop_sending(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "share",
+          "blockType": "command",
+          "text": "share stream #[N] in the network",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.share(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "stopSharing",
+          "blockType": "command",
+          "text": "stop sharing",
+          "python": {
+            "code": "streams.stop_sharing()\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "address",
+          "blockType": "reporter",
+          "text": "address of the shared stream",
+          "python": {
+            "code": "streams.address()",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        }
+      ],
+      "menus": {
+        "streams": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "links": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            }
+          ]
+        },
+        "orders": {
+          "items": [
+            {
+              "text": "in order",
+              "value": "False"
+            },
+            {
+              "text": "shuffled",
+              "value": "True"
+            }
+          ]
+        },
+        "repeats": {
+          "items": [
+            {
+              "text": "once",
+              "value": "False"
+            },
+            {
+              "text": "again and again",
+              "value": "True"
+            }
+          ]
+        },
+        "songs": {
+          "items": [
+            {
+              "text": "next",
+              "value": "1"
+            },
+            {
+              "text": "previous",
+              "value": "-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "audioEffects",
+      "name": "Audio effects",
+      "color1": "#A0528C",
+      "color2": "#884677",
+      "color3": "#703A62",
+      "blocks": [
+        {
+          "opcode": "volume",
+          "blockType": "command",
+          "text": "set volume of stream #[N] to [PERCENT] % in [SECONDS] seconds",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "PERCENT": {
+              "type": "number",
+              "default": 50
+            },
+            "SECONDS": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          "python": {
+            "code": "streams.set_level(${N:field}, ${PERCENT=100}, ${SECONDS=0})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "tone",
+          "blockType": "command",
+          "text": "set stream #[N] to bass [BASS] dB, treble [TREBLE] dB",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "BASS": {
+              "type": "number",
+              "default": 6
+            },
+            "TREBLE": {
+              "type": "number",
+              "default": 0
+            }
+          },
+          "python": {
+            "code": "streams.tone(${N:field}, ${BASS=0}, ${TREBLE=0})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "keepBelow",
+          "blockType": "command",
+          "text": "keep only sound below [HZ] Hz in stream #[N]",
+          "arguments": {
+            "HZ": {
+              "type": "number",
+              "default": 1000
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.keep_below(${N:field}, ${HZ=1000})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "keepAbove",
+          "blockType": "command",
+          "text": "keep only sound above [HZ] Hz in stream #[N]",
+          "arguments": {
+            "HZ": {
+              "type": "number",
+              "default": 300
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.keep_above(${N:field}, ${HZ=300})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "keepBetween",
+          "blockType": "command",
+          "text": "keep only sound between [LOW] and [HIGH] Hz in stream #[N]",
+          "arguments": {
+            "LOW": {
+              "type": "number",
+              "default": 300
+            },
+            "HIGH": {
+              "type": "number",
+              "default": 3400
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.keep_between(${N:field}, ${LOW=300}, ${HIGH=3400})\n",
+            "imports": ["import streams"]
+          }
+        },
+        "---",
+        {
+          "opcode": "echo",
+          "blockType": "command",
+          "text": "add echo after [MS] ms with [PERCENT] % to stream #[N]",
+          "arguments": {
+            "MS": {
+              "type": "number",
+              "default": 250
+            },
+            "PERCENT": {
+              "type": "number",
+              "default": 40
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.echo(${N:field}, ${MS=250}, ${PERCENT=40})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "robot",
+          "blockType": "command",
+          "text": "turn robot voice of stream #[N] [ON]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "ON": {
+              "type": "string",
+              "menu": "onOff",
+              "default": "True"
+            }
+          },
+          "python": {
+            "code": "streams.robot(${N:field}, ${ON:field})\n",
+            "imports": ["import streams"]
+          }
+        },
+        "---",
+        {
+          "opcode": "limiter",
+          "blockType": "command",
+          "text": "never let stream #[N] get louder than [PERCENT] %",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "PERCENT": {
+              "type": "number",
+              "default": 70
+            }
+          },
+          "python": {
+            "code": "streams.limiter(${N:field}, ${PERCENT=70})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "gate",
+          "blockType": "command",
+          "text": "mute stream #[N] while its loudness is under [LOUDNESS]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            },
+            "LOUDNESS": {
+              "type": "number",
+              "default": 30
+            }
+          },
+          "python": {
+            "code": "streams.gate(${N:field}, ${LOUDNESS=30})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "plain",
+          "blockType": "command",
+          "text": "remove all effects from stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.plain(${N:field})\n",
+            "imports": ["import streams"]
+          }
+        }
+      ],
+      "menus": {
+        "streams": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "onOff": {
+          "items": [
+            {
+              "text": "on",
+              "value": "True"
+            },
+            {
+              "text": "off",
+              "value": "False"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "audioListening",
+      "name": "Sound analysis",
+      "color1": "#6C5BB5",
+      "color2": "#5A4B9B",
+      "color3": "#493D80",
+      "blocks": [
+        {
+          "opcode": "loudness",
+          "blockType": "reporter",
+          "text": "loudness of stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.loudness(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "pitch",
+          "blockType": "reporter",
+          "text": "loudest pitch of stream #[N] in Hz",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.pitch(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "band",
+          "blockType": "reporter",
+          "text": "level of the [BAND] of stream #[N]",
+          "arguments": {
+            "BAND": {
+              "type": "string",
+              "menu": "bands",
+              "default": "bass"
+            },
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.band(${N:field}, \"${BAND:field}\")",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "nextPiece",
+          "blockType": "reporter",
+          "text": "next piece of stream #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "streams",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "streams.next_piece(${N:field})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "decode",
+          "blockType": "reporter",
+          "text": "sound from the bytes [BYTES] of an MP3 or WAV file",
+          "arguments": {
+            "BYTES": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "python": {
+            "code": "streams.decode(${BYTES=b\"\"})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "playPiece",
+          "blockType": "command",
+          "text": "play piece [PIECE]",
+          "arguments": {
+            "PIECE": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "python": {
+            "code": "streams.play_piece(${PIECE=None})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "pieceLoudness",
+          "blockType": "reporter",
+          "text": "loudness of piece [PIECE]",
+          "arguments": {
+            "PIECE": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "python": {
+            "code": "streams.piece_loudness(${PIECE=None})",
+            "imports": ["import streams"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "addPiece",
+          "blockType": "command",
+          "text": "add piece [PIECE] to sound file [FILE]",
+          "arguments": {
+            "PIECE": {
+              "type": "string",
+              "default": ""
+            },
+            "FILE": {
+              "type": "string",
+              "default": "/sd/pieces.wav"
+            }
+          },
+          "python": {
+            "code": "streams.add_piece(${PIECE=None}, ${FILE=\"\"})\n",
+            "imports": ["import streams"]
+          }
+        },
+        {
+          "opcode": "finishFile",
+          "blockType": "command",
+          "text": "finish the sound file",
+          "python": {
+            "code": "streams.finish_file()\n",
+            "imports": ["import streams"]
+          }
+        }
+      ],
+      "menus": {
+        "streams": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "bands": {
+          "items": [
+            {
+              "text": "bass",
+              "value": "bass"
+            },
+            {
+              "text": "middle",
+              "value": "middle"
+            },
+            {
+              "text": "treble",
+              "value": "treble"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_streams_ended",
+      "blockType": "hat",
+      "text": "when stream #[N] ends",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_stream_${N:field}_ends",
+          "condition": "streams.ended(${N:field})"
+        },
+        "imports": ["import streams"]
+      }
+    },
+    {
+      "opcode": "event_streams_louder",
+      "blockType": "hat",
+      "text": "when stream #[N] gets louder than [LOUDNESS]",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "LOUDNESS": {
+          "type": "string",
+          "default": "70"
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_loud_stream_${N:field}",
+          "condition": "streams.louder(${N:field}, ${LOUDNESS:field|quote})"
+        },
+        "imports": ["import streams"]
+      }
+    },
+    {
+      "opcode": "event_streams_clap",
+      "blockType": "hat",
+      "text": "when a clap is heard in stream #[N]",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_clap_stream_${N:field}",
+          "condition": "streams.clap(${N:field})"
+        },
+        "imports": ["import streams"]
+      }
+    },
+    {
+      "opcode": "event_streams_pitch",
+      "blockType": "hat",
+      "text": "when a pitch of [HZ] Hz is heard in stream #[N]",
+      "arguments": {
+        "HZ": {
+          "type": "string",
+          "default": "440"
+        },
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_pitch_stream_${N:field}",
+          "condition": "streams.pitch_heard(${N:field}, ${HZ:field|quote})"
+        },
+        "imports": ["import streams"]
+      }
+    }
+  ]
+}

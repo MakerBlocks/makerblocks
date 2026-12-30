@@ -166,6 +166,23 @@ describe('validatePackIndex', () => {
   })
 })
 
+describe('native modules', () => {
+  const withModules = (modules, driver = 'sensors.py') => ({ ...goodPack(), driver, modules })
+  const errors = (modules, driver) =>
+    validatePack(withModules(modules, driver)).errors.map((e) => `${e.path}: ${e.message}`)
+  test('good', () => {
+    expect(errors([{ module: 'fast', files: { 'ESP32-S3': 'fast_xtensa.mpy' } }])).toEqual([])
+  })
+  test('bad', () => {
+    expect(errors([{ module: 'Fast!', files: { ESP32: 'fast.mpy' } }])[0]).toContain('pack.modules[0].module')
+    expect(errors([{ module: 'fast', files: {} }])[0]).toContain('expected a file for at least one processor')
+    expect(errors([{ module: 'fast', files: { ESP32: '../fast.mpy' } }])[0]).toContain('pack.modules[0].files.ESP32')
+    expect(errors([{ module: 'fast', files: { ESP32: 'fast.mpy' }, x: 1 }])[0]).toContain('unknown property')
+    const { driver: _driver, ...rest } = withModules([{ module: 'fast', files: { ESP32: 'fast.mpy' } }])
+    expect(validatePack(rest).errors.map((e) => e.message)).toContain('needs a driver, which imports them')
+  })
+})
+
 describe('helpers', () => {
   test('packAppliesToBoard', () => {
     const pack = assertPack(goodPack())

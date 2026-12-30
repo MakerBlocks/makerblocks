@@ -4,6 +4,7 @@ import {
   packFiles,
   packFolders,
   packIconFiles,
+  packModuleFiles,
   pick,
   pickNamed,
 } from './bundled-files'
@@ -39,7 +40,16 @@ export function loadBundledPacks(): BundledPack[] {
     const blocks = assertBlocks(pick(packBlockFiles, folder, 'blocks.json'))
     const icon = pack.icon === undefined ? null : pick(packIconFiles, folder, 'icon.svg')
     const driver = pack.driver === undefined ? null : pickNamed(packDriverFiles, folder, pack.driver)
-    packs.push({ id: pack.id, pack, blocks, icon, driver })
+    const modules = (pack.modules ?? []).map(({ module, files }) => ({
+      module,
+      files: Object.fromEntries(
+        Object.entries(files).map(([mcu, file]) => [
+          mcu,
+          pickNamed(packModuleFiles, folder, file).replace(/^data:[^,]*,/, ''),
+        ]),
+      ),
+    }))
+    packs.push({ id: pack.id, pack, blocks, icon, driver, modules })
   }
   cache = packs
   return packs

@@ -3,6 +3,8 @@ import dts from 'unplugin-dts/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // the packs' native modules go into the bundle
+  assetsInclude: ['**/*.mpy'],
   build: {
     lib: {
       entry: 'src/index.ts',

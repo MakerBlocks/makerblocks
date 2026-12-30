@@ -1,0 +1,11 @@
+== a microphone of its own
+True
+2.0 s level 66
+2.0 s rounds in a second 499 level 2129 middle True
+== none, and one on the speaker's chip
+stream #1: this board has no microphone
+False
+True True
+stream #1 goes into a mix: play the mix
+this board cannot listen and play at the same time: record the microphone, share it or send it to another board
+1.0 s level 66

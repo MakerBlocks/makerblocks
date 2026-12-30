@@ -394,6 +394,8 @@ test: test-board test-tools
 
 # The board tests alone (+ upstream tests/basics, run by run-tests.sh): what CI's firmware job runs, without pytest.
 test-board: unix api
+	MPY_DIR=$(MPDIR) $(ROOT)/natmods/build.sh host
+	$(UNIX_MPY) $(ROOT)/natmods/tests/dsp.py
 	MICROPYTHON=$(UNIX_MPY) LVMP=$(MPDIR) $(ROOT)/tests/run-tests.sh
 
 test-tools:

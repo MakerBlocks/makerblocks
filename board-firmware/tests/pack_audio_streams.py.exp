@@ -1,0 +1,40 @@
+== a WAV file
+True 1.0
+all heard True gaps 0 | waited 0 | took 1.2 s | at 1.0 of 1.0
+again False False
+== MP3
+Test - Fünf Töne | 3.1 s | True 100 loud
+rate 22050 gaps 0 | 3.1 s | rounds in a second 500 | level 11004
+jumped to 2 s, ended at 3.0
+at volume 50: level 3519
+== nothing to play
+stream #2: no such file
+False
+stream #2: there is no sound in it
+False
+== the web
+the same sound True gaps 0
+   GET /a.mp3 HTTP/1.0|Host: test|User-Agent: MakerBlocks|Icy-MetaData: 1|Connection: close||
+   GET /b.mp3 HTTP/1.0|Host: test|User-Agent: MakerBlocks|Icy-MetaData: 1|Connection: close||
+   GET /b.mp3 HTTP/1.0|Host: test|User-Agent: MakerBlocks|Icy-MetaData: 1|Range: bytes=7000-|Connection: close||
+['', 'Radio Test', 'Song 0', 'Song 1', 'Song 2'] | connecting again True 3
+the same sound but for what still waits True 2.7 s gaps 0
+stream #1: the server of test answered 404
+== a sound of the project comes first
+rate 8000
+rate 8000 True
+rate 16000 True
+== recording
+3.1 s
+nearly the same sound 171 True
+the same sound True 3
+== a folder
+True
+['0', '1', '2'] 1.5 s gaps 0 [299, 598, 898]
+1
+stream #1: no sound files in nothing
+2 False
+== piece by piece
+the same sound True  | 89
+decoded from bytes True 3.1 s waits 0
+played True gaps 0

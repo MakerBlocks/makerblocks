@@ -7,6 +7,8 @@
  * same module name. The native modules a driver imports (built from a MakeCode extension's C++, `<module>.mpy`) go
  * with it: it imports them where it calls them, so the program's own imports do not name them. Those built for the
  * micro:bit go with the pack's own driver, those built for an ESP32 board (`board`) with that board's driver.
+ * One of the editor's own packs may bring native modules too (`pack.modules`), a file for each processor: the one for
+ * the board's (`manifest.mcu`) goes with the driver; they need nothing of the firmware but MicroPython's own loader.
  *
  * A pack may instead fetch its driver from the driver's own repository (`pack.fetch`, docs/design-driver-import.md):
  * a program that imports one of its modules gets every fetched file at `/lib/<as>` (folders included), preceded by
@@ -43,6 +45,21 @@ const boardManifest = (runtime, boardId) => {
     const entry = runtime.boards && runtime.boards.list().find(board => board.id === boardId);
     return entry ? entry.manifest : null;
 };
+
+/**
+ * The native modules of one of the editor's own packs, for a board's processor.
+ * @param {object} entry - the pack's registry entry
+ * @param {?object} manifest - the board's manifest
+ * @returns {Array.<{path: string, module: string, pack: string, bytes: Uint8Array}>} the modules there are for it
+ */
+const ownModules = (entry, manifest) => (entry.modules || [])
+    .filter(({files}) => manifest && files[manifest.mcu])
+    .map(({module, files}) => ({
+        path: `/lib/${module}.mpy`,
+        module,
+        pack: entry.id,
+        bytes: Uint8Array.from(atob(files[manifest.mcu]), char => char.charCodeAt(0))
+    }));
 
 /**
  * A fetched pack's files for a board without folders: each package joined into one module.
@@ -156,7 +173,7 @@ const driversForProgram = (runtime, boardId, code) => {
                     abi: native.abi,
                     ...(native.board ? {esp: true} : {}),
                     ...(native.entries ? {entries: native.entries} : {})
-                }))) : [];
+                }))).concat(ownModules(entry, manifest)) : [];
             return fetched.concat(own).flatMap(once);
         });
 };

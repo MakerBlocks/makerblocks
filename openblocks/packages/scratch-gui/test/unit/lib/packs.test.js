@@ -182,6 +182,7 @@ describe('loader', () => {
             icon: null,
             driver: 'x',
             natives: [],
+            modules: [],
             nativeBlocks: [],
             unbuiltBlocks: [],
             simulated: null,
@@ -238,6 +239,8 @@ describe('loader', () => {
         expect(bundled.pack.id).toBe('c3-header-neopixel');
         expect(bundled.driver).toContain('def px_init');
         expect(bundled.baseUrl).toBe('static/packs/c3-header-neopixel/');
+        expect((await resolveRecordedPack({id: 'audio-streams'})).modules.map(({module}) => module))
+            .toEqual(['makerblocks_dsp', 'makerblocks_mp3']);
         expect(await resolveRecordedPack({id: 'nope', url: 'https://x/nope/pack.json'})).toBeNull();
         await putCachedPack({id: 'stored', source: 'url', url: 'https://x/stored/pack.json', hash: 'h1', pack: {id: 'stored'}, blocks: {}});
         expect((await resolveRecordedPack({id: 'stored', hash: 'h1'})).url).toBe('https://x/stored/pack.json');
