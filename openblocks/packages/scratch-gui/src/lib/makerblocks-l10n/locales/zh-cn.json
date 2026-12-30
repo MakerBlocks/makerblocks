@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每个 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
         "Every SPI part needs a CS pin of its own.": "每个 SPI 元件都需要自己的 CS 引脚。",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更换开发板时 {a} 的导线断开了：它原来接在 {board} 的 {was}。请重新连接。",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "I2S 麦克风的 SCK、WS 和 SD 各接一个单独的引脚。"
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "I2S 元件的时钟线、字选择线和数据线各接一个单独的引脚。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "这块开发板上没有引脚 {value}：{choices}",
@@ -2317,6 +2317,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "设置距离传感器 [N] TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "距离传感器 [N] 的距离（厘米）",
         "distance sensor [N] sees something nearer than [CM] cm?": "距离传感器 [N] 发现有东西比 [CM] 厘米更近？",
+        "Speaker (I2S amplifier)": "扬声器（I2S 功放）",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "接在 MAX98357A 等数字功放上的小扬声器：所有声音积木都用它播放，包括音符和项目里的声音。",
+        "Speaker": "扬声器",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "设置扬声器 #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "颜色传感器（TCS34725）",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "接在开发板 I2C 总线上的 TCS34725 颜色传感器：看到的是什么颜色，红、绿、蓝各有多少，以及有多亮。",
         "Colour sensor": "颜色传感器",

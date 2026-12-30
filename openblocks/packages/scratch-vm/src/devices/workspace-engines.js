@@ -82,6 +82,8 @@ const planOf = (runtime, manifest, boardBlocks, target) => {
     return computeWiredPinPlan(planBlocksOfTarget(target, meta), meta, manifest, wiringCode(runtime, manifest.id));
 };
 
+const asExisting = ({protocol, n, sound}) => Object.assign({protocol, n}, sound && {sound});
+
 /**
  * The engine instances that exist for a target's blocks: the manifest's implicit and built-in ones, those the
  * enable blocks create and those of the buses the wiring implies.
@@ -89,10 +91,10 @@ const planOf = (runtime, manifest, boardBlocks, target) => {
  * @param {object} manifest - the board manifest
  * @param {object} boardBlocks - the board's catalogue
  * @param {?object} target - the target whose blocks are the workspace (null: the manifest's only)
- * @returns {Array.<{protocol: string, n: number}>} the instances
+ * @returns {Array.<{protocol: string, n: number}>} the instances, with `sound` for a sound output of a pack
  */
 const existingEngines = (runtime, manifest, boardBlocks, target) =>
-    planOf(runtime, manifest, boardBlocks, target).engines.map(engine => ({protocol: engine.protocol, n: engine.n}));
+    planOf(runtime, manifest, boardBlocks, target).engines.map(asExisting);
 
 /**
  * The items of an `engines:<protocol>:enabled` menu for a target's blocks.
@@ -106,7 +108,7 @@ const existingEngines = (runtime, manifest, boardBlocks, target) =>
  */
 const enabledEngineItems = (runtime, manifest, boardBlocks, protocol, target) => {
     const plan = planOf(runtime, manifest, boardBlocks, target);
-    const existing = plan.engines.map(engine => ({protocol: engine.protocol, n: engine.n}));
+    const existing = plan.engines.map(asExisting);
     return engineItems(protocol, existing, manifest).map(item => {
         const wired = plan.wired.find(engine => engine.protocol === protocol && String(engine.n) === item.value);
         return wired ? {text: `${item.text} (${wired.names.join(', ')})`, value: item.value} : item;

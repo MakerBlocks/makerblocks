@@ -15,13 +15,18 @@
 import { pinAdvice } from './pin-advice'
 import type { BlockPack, BoardBlocks, BoardEngine, BoardManifest, BoardPin } from './types'
 
+/** That an engine a pack adds is a sound output, and whether it plays project sounds; a board's are in its manifest. */
+export interface PlanSound {
+  sampled: boolean
+}
+
 export interface PlanBlockMeta {
   /** Argument name -> the capability the pin needs (`''` for any pin): arguments whose menu lists pins. */
   pins: Record<string, string>
   /** Argument name -> protocol: arguments whose menu lists the engines of a protocol (`audio` for outputs). */
   engines: Record<string, string>
   /** An enable block: the protocol it creates and the argument holding the number. */
-  provides: { protocol: string; number: string } | null
+  provides: { protocol: string; number: string; sound?: PlanSound } | null
   /** The kind of engine the block needs in the workspace (`audio`, `sampled-audio`). */
   needs: string | null
   /** The pin argument of a block that also works on a pin an I/O expander adds (`python.pinAccess`). */
@@ -43,6 +48,8 @@ export interface PlanEngine {
   blockId: string | null
   /** `implicit` (manifest), `builtin` (manifest), `block` (an enable block). */
   source: 'implicit' | 'builtin' | 'block'
+  /** Set for a sound output that a pack adds. */
+  sound?: PlanSound
 }
 
 export interface PlanClaim {
@@ -83,7 +90,7 @@ const label = engineLabel
 export function planMeta(
   blocks: BoardBlocks,
   deviceId: string,
-  pack?: Pick<BlockPack, 'id' | 'parts'>,
+  pack?: Pick<BlockPack, 'id' | 'parts' | 'provides'>,
 ): Record<string, PlanBlockMeta> {
   const meta: Record<string, PlanBlockMeta> = {}
   for (const category of blocks.categories) {
@@ -100,7 +107,10 @@ export function planMeta(
         else if (kind === 'engines') entry.engines[name] = qualifier.replace(/:enabled$/, '')
       }
       if (block.engine?.provides && block.engine.number) {
-        entry.provides = { protocol: block.engine.provides, number: block.engine.number }
+        const { provides: protocol, number } = block.engine
+        entry.provides = { protocol, number }
+        const added = pack?.provides?.engines?.find((e) => e.protocol === 'audio' && e.id === protocol)
+        if (added) entry.provides.sound = { sampled: added.sampled === true }
       }
       if (pack) entry.pack = { id: pack.id, parts: pack.parts ?? [] }
       if (block.python.pinAccess) entry.pinAccess = block.python.pinAccess.pin
@@ -198,7 +208,8 @@ export function computePinPlan(
       continue
     }
     if (existing >= 0) engines.splice(existing, 1)
-    engines.push({ protocol, n, blockId: list[0].id, source: 'block' })
+    const sound = metaOf(list[0])?.provides?.sound
+    engines.push({ protocol, n, blockId: list[0].id, source: 'block', ...(sound && { sound }) })
     if (list.length > 1) {
       for (const block of list) problem(block.id, `${label(protocol, n)} is enabled ${list.length} times`)
     }
@@ -292,10 +303,10 @@ export function computePinPlan(
       }
     }
     if (m.needs === 'audio') {
-      const hasOutput = engines.some((e) => engineOf(e.protocol)?.audio === true)
+      const hasOutput = engines.some((e) => e.sound !== undefined || engineOf(e.protocol)?.audio === true)
       if (!hasOutput) problem(block.id, 'no sound output: add a buzzer block or a sound engine')
     } else if (m.needs === 'sampled-audio') {
-      const hasSampled = engines.some((e) => engineOf(e.protocol)?.sampled === true)
+      const hasSampled = engines.some((e) => e.sound?.sampled === true || engineOf(e.protocol)?.sampled === true)
       if (!hasSampled) problem(block.id, 'no output for sounds: add a PDM output block (a buzzer plays notes only)')
     }
   }

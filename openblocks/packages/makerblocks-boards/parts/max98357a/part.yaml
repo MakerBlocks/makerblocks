@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The breakout board of the MAX98357A amplifier as Adafruit (#3006) and most others lay it out: LRC, BCLK, DIN, GAIN, SD, GND,
+# VIN, and a screw terminal for the loudspeaker, which is taken as part of it here. From the chip's data sheet (Analog Devices
+# 19-6779): 2.5 to 5.5 V, inputs high from 1.3 V, so 3.3 V pins drive it at 5 V too; 3.2 W into 4 Ω at 5 V. It has no master
+# clock and no settings. GAIN open is 9 dB. SD low switches it off; the board pulls it up so that it plays the middle of both
+# channels.
+part: 1
+id: max98357a
+name: Speaker amplifier (MAX98357A, I2S)
+kind: module
+category: sound
+description: 'Plays sound that comes as numbers over three wires (I2S) on a small loudspeaker (4 or 8 Ω) at its screw terminal.'
+art: art.svg
+pack: drv-i2s-speaker
+onboard: [supply-level]
+headers:
+  - { id: J1, side: left, pins: [LRC, BCLK, DIN, GAIN, SD, GND, VIN] }
+pins:
+  LRC: { type: in, role: i2s.ws }
+  BCLK: { type: in, role: i2s.sck }
+  DIN: { type: in, role: i2s.sd }
+  GAIN:
+    { type: in, mustConnect: false, note: 'How loud: open is right for most loudspeakers; to ground it is louder.' }
+  SD: { type: in, mustConnect: false, note: 'Off while it is low; leave it open.' }
+  GND: { type: ground }
+  VIN: { type: power-in, needs: [2.5, 5.5], current: 300, note: '5 V plays louder than 3.3 V.' }
+# The part in other languages. Machine-drafted on 2026-12-31 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Lautsprecherverstärker (MAX98357A, I2S)'
+    description: 'Spielt Klang, der als Zahlen über drei Leitungen (I2S) kommt, auf einem kleinen Lautsprecher (4 oder 8 Ω) an der Schraubklemme.'
+  es:
+    name: 'Amplificador de altavoz (MAX98357A, I2S)'
+    description: 'Reproduce el sonido que llega como números por tres cables (I2S) en un altavoz pequeño (4 u 8 Ω) conectado a su borne de tornillo.'
+  ja:
+    name: 'スピーカーアンプ（MAX98357A、I2S）'
+    description: '3本の線（I2S）で数として届く音を、ねじ端子につないだ小さなスピーカー（4または8 Ω）で鳴らします。'
+  ko:
+    name: '스피커 앰프(MAX98357A, I2S)'
+    description: '선 세 개(I2S)로 들어오는 숫자를 소리로 바꿔 나사 단자에 연결한 작은 스피커(4 또는 8 Ω)로 들려줘요.'
+  zh-cn:
+    name: '扬声器功放（MAX98357A，I2S）'
+    description: '把通过三根线（I2S）以数字形式传来的声音，在接线端子上的小扬声器（4 或 8 Ω）中播放出来。'
+  zh-tw:
+    name: '喇叭放大器（MAX98357A，I2S）'
+    description: '把透過三條線（I2S）以數字形式傳來的聲音，在接線端子上的小喇叭（4 或 8 Ω）中播放出來。'

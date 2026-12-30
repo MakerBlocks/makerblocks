@@ -1,0 +1,37 @@
+{
+  "packVersion": 2,
+  "id": "drv-i2s-speaker",
+  "name": "Speaker (I2S amplifier)",
+  "description": "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "xiao-esp32s3",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-wroom-32e"
+  ],
+  "requires": {
+    "api": ">=1.12",
+    "features": ["gpio", "i2s"]
+  },
+  "peripherals": [{ "id": "speaker", "name": "MAX98357A amplifier", "bus": "i2s" }],
+  "driver": "makerblocks_i2s.py",
+  "blocks": "blocks.json",
+  "provides": {
+    "engines": [
+      {
+        "protocol": "audio",
+        "id": "speaker",
+        "name": "I2S speaker",
+        "pins": [{ "role": "DIN" }, { "role": "BCLK" }, { "role": "LRC" }],
+        "sampled": true,
+        "tones": true
+      }
+    ]
+  }
+}

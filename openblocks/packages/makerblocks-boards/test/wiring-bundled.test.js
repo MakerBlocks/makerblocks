@@ -90,6 +90,7 @@ describe('bundled parts', () => {
       'makergo-esp32c3-supermini',
       'matrix-keypad',
       'max7219',
+      'max98357a',
       'mq-gas-sensor',
       'n-mosfet',
       'nanoesp32-c6',
@@ -342,6 +343,19 @@ describe('parts the pin blocks drive', () => {
       to: 'board:5V',
     })
     expect(onFive.allowed).toBe(false)
+  })
+
+  test('the I2S speaker: three wires and power are enough, from 5 V too; its clock on a pin that only reads is refused', () => {
+    const wires = (bclk) => [
+      ['p:DIN', 'board:IO18'],
+      ['p:BCLK', `board:${bclk}`],
+      ['p:LRC', 'board:IO5'],
+    ]
+    const powered = (pad, bclk = 'IO4', board = 'esp32-s3-devkitc-1') =>
+      found(onBoard('max98357a', pad, wires(bclk), board, ['VIN', 'GND']))
+    expect(powered('3V3')).toEqual([])
+    expect(powered('5V')).toEqual([])
+    expect(powered('3V3', 'IO34', 'esp32-wroom-32e')).not.toEqual([])
   })
 
   test('the ultrasonic sensor: from 3.3 V it is wired straight, and fed 5 V its ECHO warns', () => {

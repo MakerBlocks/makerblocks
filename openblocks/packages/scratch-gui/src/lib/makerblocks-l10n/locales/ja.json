@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "どの SPI パーツでも、SCK は SCK に、MOSI は MOSI に、MISO は MISO につなぎます。",
         "Every SPI part needs a CS pin of its own.": "SPI パーツには、それぞれ専用の CS ピンが必要です。",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "ボードを変更したときに {a} のワイヤーが外れました。{board} の {was} につながっていました。つなぎ直してください。",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "I2SマイクのSCK、WS、SDは、それぞれ別のピンにつなぎます。"
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "I2S部品のクロック、ワードセレクト、データの線は、それぞれ別のピンにつなぎます。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "ピン {value} はこのボードにありません：{choices}",
@@ -2317,6 +2317,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "距離センサー [N] を使う TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "距離センサー [N] の距離（cm）",
         "distance sensor [N] sees something nearer than [CM] cm?": "距離センサー [N] の [CM] cmより近くに何かある",
+        "Speaker (I2S amplifier)": "スピーカー（I2Sアンプ）",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "MAX98357Aなどのデジタルアンプにつないだ小さなスピーカー。「音」のブロックはすべてここから鳴ります。音符も、プロジェクトの音も鳴らせます。",
+        "Speaker": "スピーカー",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "スピーカー #[N] を準備する DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "カラーセンサー（TCS34725）",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "ボードのI2CバスにつなぐカラーセンサーTCS34725です。何色が見えるか、赤・緑・青がどれくらいあるか、どれくらい明るいかが分かります。",
         "Colour sensor": "カラーセンサー",

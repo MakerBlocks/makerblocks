@@ -581,6 +581,20 @@ them has been tried on real hardware yet.
   TB6612 whose enable pins are high. Motor 1 is a robot's left wheel and motor 2 its right one; "turns the other way round"
   is for the motor that is mounted mirrored. It is for boards whose every header pin has PWM.
 
+### The speaker pack
+
+**`drv-i2s-speaker`** (`makerblocks_i2s.py`): a loudspeaker on an I2S amplifier without settings of its own, such as the
+MAX98357A. Its setup block adds a sampled sound output, so every Sound block plays on it: notes, tones and the project's sounds,
+these also in the background.
+
+- **The driver is a copy** of the firmware's `board-firmware/modules-common/makerblocks_i2s.py`, which the AI Dog and the two
+  LilyGO watches use for their own loudspeakers. `test/bundled-packs.test.js` compares the two: change the firmware's, then copy it.
+- **It never makes the program wait** for the I2S buffers: `write()` takes what fits, by the time that has gone by.
+- **Boards:** those with free pins and an I2S controller in their firmware. The ESP32-C3 boards' firmware has `machine.I2S`
+  switched off. The speaker has I2S controller 0, which the PDM output (sound straight from a pin) uses too: a program can have
+  one of the two. The INMP441 microphone has controller 1.
+- **Tried** on an AI Dog, whose amplifier is an NS4168; not yet with a MAX98357A.
+
 ### The Pybit pack (docs/design-kits.md)
 
 `packs/pybit` drives Siyeenove's Pybit robot car on the micro:bit, written by hand from Siyeenove's MIT-licensed

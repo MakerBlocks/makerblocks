@@ -1,0 +1,74 @@
+{
+  "categories": [
+    {
+      "id": "speaker",
+      "name": "Speaker",
+      "color1": "#CF63CF",
+      "color2": "#BD42BD",
+      "color3": "#BD42BD",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "DIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "18"
+            },
+            "BCLK": {
+              "type": "string",
+              "menu": "pins",
+              "default": "10"
+            },
+            "LRC": {
+              "type": "string",
+              "menu": "pins",
+              "default": "11"
+            }
+          },
+          "engine": {
+            "provides": "speaker",
+            "number": "N"
+          },
+          "python": {
+            "code": "makerblocks_i2s.setup(${N:field}, ${DIN:field}, ${BCLK:field}, ${LRC:field})\n",
+            "imports": ["import makerblocks_i2s"],
+            "hoist": "engines"
+          }
+        }
+      ],
+      "menus": {
+        "numbers": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins:digital"
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "speaker",
+      "setup": "setup",
+      "part": "max98357a",
+      "pins": {
+        "DIN": "DIN",
+        "BCLK": "BCLK",
+        "LRC": "LRC"
+      }
+    }
+  ]
+}

@@ -2525,7 +2525,7 @@
         "RX goes to the other part's TX.": "RX goes to the other part's TX.",
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.",
         "Every SPI part needs a CS pin of its own.": "Every SPI part needs a CS pin of its own.",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "SCK, WS and SD of an I2S microphone each go to a pin of their own.",
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "The clock, word select and data wires of an I2S part each go to a pin of their own.",
         "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA.": "A display's ribbon cable goes into the socket DISPLAY, a camera's into the socket CAMERA."
     },
     "sentences": {
@@ -3338,6 +3338,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "distance sensor [N] distance (cm)",
         "distance sensor [N] sees something nearer than [CM] cm?": "distance sensor [N] sees something nearer than [CM] cm?",
+        "Speaker (I2S amplifier)": "Speaker (I2S amplifier)",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.",
+        "Speaker": "Speaker",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Microphone (INMP441)": "Microphone (INMP441)",
         "An INMP441 I2S microphone: how loud it is, a clap, and a recording of up to 10 seconds that a sound output plays.": "An INMP441 I2S microphone: how loud it is, a clap, and a recording of up to 10 seconds that a sound output plays.",
         "set up microphone SD [SD] SCK [SCK] WS [WS]": "set up microphone SD [SD] SCK [SCK] WS [WS]",

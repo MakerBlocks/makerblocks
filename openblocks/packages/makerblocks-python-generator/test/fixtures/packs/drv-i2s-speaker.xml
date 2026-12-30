@@ -1,0 +1,1 @@
+<xml xmlns="http://www.w3.org/1999/xhtml"><block type="event_whenmakerblocksbegin" x="40" y="40"><next><block type="makerblocks_speaker_setup"><field name="N">1</field><field name="DIN">18</field><field name="BCLK">10</field><field name="LRC">11</field></block></next></block></xml>

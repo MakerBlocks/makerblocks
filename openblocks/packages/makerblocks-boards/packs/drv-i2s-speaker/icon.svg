@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Speaker on an I2S amplifier</title>
+  <rect width="300" height="186" rx="12" fill="#f4f6fb"/>
+  <rect x="34" y="42" width="84" height="92" rx="7" fill="#1b4f9c"/>
+  <g fill="#c9a227"><circle cx="46" cy="122" r="4"/><circle cx="58" cy="122" r="4"/><circle cx="70" cy="122" r="4"/><circle cx="82" cy="122" r="4"/><circle cx="94" cy="122" r="4"/><circle cx="106" cy="122" r="4"/></g>
+  <rect x="64" y="78" width="24" height="24" rx="2" fill="#17181b"/>
+  <rect x="58" y="34" width="36" height="24" rx="3" fill="#2f6fc4"/>
+  <circle cx="68" cy="46" r="6" fill="#c1ccda"/><circle cx="84" cy="46" r="6" fill="#c1ccda"/>
+  <path d="M68 34C68 10 150 14 158 62M84 34C86 22 132 26 146 76" fill="none" stroke="#d6483e" stroke-width="4"/>
+  <circle cx="190" cy="88" r="46" fill="#8a94a6"/><circle cx="190" cy="88" r="38" fill="#20242c"/><circle cx="190" cy="88" r="15" fill="#3b414d"/>
+  <path d="M250 66a34 34 0 0 1 0 44M263 54a52 52 0 0 1 0 68" fill="none" stroke="#cf63cf" stroke-width="5" stroke-linecap="round"/>
+  <text x="150" y="176" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#575e75" text-anchor="middle">MAX98357A</text>
+</svg>

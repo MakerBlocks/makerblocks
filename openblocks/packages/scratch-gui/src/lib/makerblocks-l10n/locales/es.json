@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK va a SCK, MOSI a MOSI y MISO a MISO en cada componente SPI.",
         "Every SPI part needs a CS pin of its own.": "Cada componente SPI necesita su propio pin CS.",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "{a} perdió su cable al cambiar de placa: estaba en {was} de la {board}. Vuelve a conectarlo.",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "SCK, WS y SD de un micrófono I2S van cada uno a un pin propio."
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "Los cables de reloj, selección de palabra y datos de una pieza I2S van cada uno a un pin propio."
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "el pin {value} no existe en esta placa: {choices}",
@@ -2317,6 +2317,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "configurar sensor de distancia [N] TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "distancia (cm) del sensor de distancia [N]",
         "distance sensor [N] sees something nearer than [CM] cm?": "¿el sensor de distancia [N] ve algo a menos de [CM] cm?",
+        "Speaker (I2S amplifier)": "Altavoz (amplificador I2S)",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "Un altavoz pequeño en un amplificador digital como el MAX98357A: en él suenan todos los bloques de Sonido, tanto las notas como los sonidos del proyecto.",
+        "Speaker": "Altavoz",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "configurar altavoz #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "Sensor de color (TCS34725)",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "Un sensor de color TCS34725 en un bus I2C de la placa: qué color ve, cuánto rojo, verde y azul hay y cuánta luz hay.",
         "Colour sensor": "Sensor de color",

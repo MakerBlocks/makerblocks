@@ -125,8 +125,8 @@ Espressif's own board for the ESP32-C6, without a screen. It has the same firmwa
 - A new board runs Espressif's demo: choose the board in the device library and connect; the editor sees other
   software and offers to install the MakerBlocks firmware. If it cannot reach the board, hold BOOT, press and release
   RST, release BOOT, and connect again.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## nanoESP32-C6 (MuseLab)
 
@@ -137,8 +137,8 @@ Much the same board as the ESP32-C6-DevKitC-1, by MuseLab: all of the above goes
 - Its USB-C sockets are marked **ESP32C6** (the chip itself) and **CH343** (the serial chip).
 - The firmware cannot tell the two boards apart. If the editor calls yours a DevKitC-1, choose the nanoESP32-C6 in the
   device library.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## ESP32-S3-DevKitC-1 (Espressif)
 
@@ -162,8 +162,8 @@ Espressif's own board for the ESP32-S3, without a screen. It has the same firmwa
 - A new board runs Espressif's demo: choose the board in the device library and connect; the editor sees other
   software and offers to install the MakerBlocks firmware. If it cannot reach the board, hold BOOT, press and release
   RESET, release BOOT, and connect again.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## Freenove ESP32-S3 WROOM Lite (FNK0099)
 
@@ -176,8 +176,8 @@ Freenove's version of the ESP32-S3-DevKitC-1: all of the above goes for it too, 
 - Its sockets are USB-C, one to the chip itself and one through a serial chip. Either works.
 - The firmware cannot tell the two boards apart. If the editor calls yours a DevKitC-1, choose the Freenove board in the
   device library.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## YD-ESP32-S3 (sold as "ESP32-S3 N16R8")
 
@@ -198,8 +198,8 @@ All about the DevKitC-1 goes for it too, with these differences.
   [ESP32-S3 N8R2](#esp32-s3-n8r2) instead.
 - The firmware cannot tell the boards apart. If the editor calls yours a DevKitC-1, choose the YD-ESP32-S3 in the device
   library.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## ESP32-S3 N8R2
 
@@ -216,8 +216,8 @@ goes for this one too, with these differences.
   joined with solder.
 - With the other ESP32-S3 firmware the board works too, but without its extra memory and those three pins. A board whose module
   says R8 does not find its memory with this one: choose the board by its own name instead.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## XIAO ESP32-S3 (Seeed Studio)
 
@@ -242,8 +242,8 @@ screen.
 - Wi-Fi, Bluetooth, ESP-NOW. Programs and new firmware can go to the board without the cable.
 - If the editor cannot reach the board, hold BOOT, press and release RESET, release BOOT, and connect again.
 - Nobody has run this firmware on the board yet.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## ESP32 DevKit (ESP32-WROOM-32E)
 
@@ -268,8 +268,8 @@ original ESP32, not one of its successors.
 - Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware, and programming over Bluetooth, are not
   possible without the cable.
 - Nobody has run this firmware on a board yet.
-- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin), Sensor (the BOOT
-  button), Wireless, Network, Messages, JSON, Console.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
 ## Waveshare ESP32-S3-Touch-LCD-1.69
 
