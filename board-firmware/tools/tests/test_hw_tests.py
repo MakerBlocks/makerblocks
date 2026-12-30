@@ -542,7 +542,7 @@ def test_clean_checks_the_board_first():
 
 def test_native_module_with_a_full_heap_only_without_psram():
     assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == [
-        "c3", "dongle", "supermini", "oled", "c6"]
+        "c3", "dongle", "supermini", "oled", "c6", "wroom"]
 
 
 @pytest.mark.parametrize("answer, failed", [("loaded", 0), ("MemoryError: memory allocation failed, allocating 10324 bytes", 1)])
