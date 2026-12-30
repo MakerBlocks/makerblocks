@@ -83,11 +83,14 @@ for (const folder of new Set(Object.values(boards))) {
   }
   const files = Object.fromEntries(await pythonFiles(path.join(firmware, 'tests/fakes')))
   if (hasLvgl) for (const name of LVGL_FAKES) delete files[name]
+  // the boards' own ones stand on C modules that are not here
+  const { 'espnow.py': radio } = files
   files['_machine_base.py'] = files['machine.py']
   files['_network_base.py'] = files['network.py']
   for (const from of ['.', 'modules', ...also]) {
     Object.assign(files, Object.fromEntries(await pythonFiles(path.join(firmware, 'boards', folder, from))))
   }
+  files['espnow.py'] = radio
   Object.assign(files, Object.fromEntries(await pythonFiles(path.join(here, '../python'))))
   for (const [name, pairs] of Object.entries(changes)) {
     for (const [from, to] of pairs) {

@@ -113,7 +113,118 @@ const LOOKOUT = {
 };
 const GOAL_NET = {material: 'plastic', color: '#f7f7f2'};
 
+/** The amplifier and the microphone of the examples with sound, a stream by its number, and what repeats for ever. */
+const speaker = [`${D}_speaker_setup`, field('N', 1) + field('DIN', 18) + field('BCLK', 10) + field('LRC', 11)];
+const microphone = [`${D}_mic_setup`, field('SD', 6) + field('SCK', 5) + field('WS', 4)];
+const stream = (what, n, more = '') => [`${D}_audioStreams_${what}`, field('N', n) + more];
+const forever = blocks => ['control_forever', `<statement name="SUBSTACK">${stack(blocks)}</statement>`];
+const waits = seconds => ['control_wait',
+    value('DURATION', `<shadow type="math_positive_number"><field name="NUM">${seconds}</field></shadow>`)];
+const loudness = n => `<block type="${D}_audioListening_loudness">${field('N', n)}</block>`;
+const isTalking = `<block type="${D}_sensor_buttonIsPressed">${field('KEY', 'a')}${field('EVENT', 'pressed')}</block>`;
+const calculate = (operation, a, b) => `<block type="operator_${operation}">${value('NUM1', number(0) + a)}${
+    value('NUM2', number(0) + b)}</block>`;
+const pixels = (what, more = '') => [`${D}_pixels_${what}`, field('N', 1) + more];
+const LIGHTS = 8;
+/** Whether the light with the number in `light` is one of those the loudness reaches, and what it then shows. */
+const isReached = `<block type="operator_gt">${value('OPERAND1', text('') + loudness(1))}${
+    value('OPERAND2', text('') + calculate('multiply', variable('light'), number(100 / LIGHTS)))}</block>`;
+const light = shown => pixels('set', value('INDEX', number(0) + variable('light')) + shown);
+const inColour = value('COLOR', `<shadow type="colour_picker">${field('COLOUR', '#ffffff')}</shadow>` +
+    `<block type="${D}_pixels_wheel">${value('POS', number(0) + variable('colour'))}</block>`);
+
 const EXAMPLES = {
+    // Internet radio: the station's name and a bar for the loudness on the OLED.
+    'listen-to-the-radio': {
+        packs: ['drv-ssd1306', 'drv-i2s-speaker', 'audio-streams'],
+        parts: 3,
+        blocks: withVariable('loudness', stack([
+            [`event_when${D}begin`, ''],
+            [`${D}_ssd1306_setup`, field('ENGINE', 1)],
+            speaker,
+            stream('openWeb', 1, value('URL', text('http://stream.radioparadise.com/mp3-128'))),
+            stream('volume', 1, value('PERCENT', number(40)) + value('SECONDS', number(2))).map((part, i) =>
+                (i ? part : `${D}_audioEffects_volume`)),
+            stream('play', 1),
+            forever([
+                [`${D}_ssd1306_text`, field('ENGINE', 1) +
+                    value('TEXT', text('') + `<block type="${D}_audioStreams_title">${field('N', 1)}</block>`) +
+                    value('X', number(0)) + value('Y', number(0))],
+                setsVariable('loudness', loudness(1)),
+                rect('', BAR.y, end, BAR.height, true),
+                rect(end, BAR.y, '', BAR.height, false),
+                waits(0.05)
+            ])
+        ]).replace('<block ', '<block x="40" y="40" ')),
+        build: [
+            ['plate-15x9+1', 'plate-15x9'],
+            ['board', 'esp32-s3-devkitc-1', 'plate-15x9+1', 'top5.4'],
+            ['bracket+1', 'bracket', 'plate-15x9+1', 'top3.11', [0, Math.SQRT1_2, 0, Math.SQRT1_2]],
+            ['ssd1306', 'ssd1306', 'bracket+1', 'side.2', [Math.SQRT1_2, 0, 0, Math.SQRT1_2]],
+            ['max98357a', 'max98357a', 'plate-15x9+1', 'top7.11']
+        ]
+    },
+    // As many lights as the music is loud, in a colour that follows its loudest pitch.
+    'music-lights': {
+        packs: ['drv-inmp441', 'c3-header-neopixel', 'audio-streams'],
+        parts: 3,
+        blocks: `<variables>${['light', 'colour'].map(name =>
+            `<variable type="" id="${name}">${name}</variable>`).join('')}</variables>${stack([
+            [`event_when${D}begin`, ''],
+            microphone,
+            pixels('init', value('PIN', `<shadow type="${D}_pixels_menu_pins"><field name="pins">7</field></shadow>`) +
+                value('COUNT', number(LIGHTS))),
+            stream('openMicrophone', 1),
+            forever([
+                setsVariable('colour', calculate('divide',
+                    `<block type="${D}_audioListening_pitch">${field('N', 1)}</block>`, number(8))),
+                setsVariable('light', number(0)),
+                ['control_repeat', `${value('TIMES',
+                    `<shadow type="math_whole_number"><field name="NUM">${LIGHTS}</field></shadow>`)
+                }<statement name="SUBSTACK">${stack([
+                    either(isReached, [light(inColour)], [light(colour('#000000'))]),
+                    ['data_changevariableby', field('VARIABLE', 'light').replace('>', ' id="light">') +
+                        value('VALUE', number(1))]
+                ])}</statement>`],
+                pixels('show'),
+                waits(0.02)
+            ])
+        ]).replace('<block ', '<block x="40" y="40" ')}`,
+        build: [
+            ['plate-15x9+1', 'plate-15x9'],
+            ['board', 'esp32-s3-devkitc-1', 'plate-15x9+1', 'top5.4'],
+            ['inmp441', 'inmp441', 'plate-15x9+1', 'top8.13'],
+            ['neopixel', 'neopixel', [0, 0, 60]]
+        ]
+    },
+    // Two boards with this program: who holds the BOOT button talks, the other one hears it.
+    'walkie-talkie': {
+        packs: ['drv-inmp441', 'drv-i2s-speaker', 'board-link', 'audio-streams'],
+        parts: 2 + 1,
+        blocks: stack([
+            [`event_when${D}begin`, ''],
+            microphone,
+            speaker,
+            [`${D}_boardLink_setupRadio`, field('N', 1) + value('GROUP', number(1))],
+            forever([
+                stream('openLink', 1, field('LINK', 1)),
+                stream('play', 1),
+                ['control_wait_until', value('CONDITION', isTalking)],
+                stream('stop', 1),
+                stream('openMicrophone', 2),
+                stream('send', 2, field('LINK', 1) + value('MS', number(20))),
+                ['control_wait_until', value('CONDITION',
+                    `<block type="operator_not">${value('OPERAND', isTalking)}</block>`)],
+                stream('stop', 2)
+            ])
+        ]).replace('<block ', '<block x="40" y="40" '),
+        build: [
+            ['plate-15x9+1', 'plate-15x9'],
+            ['board', 'esp32-s3-devkitc-1', 'plate-15x9+1', 'top5.4'],
+            ['max98357a', 'max98357a', 'plate-15x9+1', 'top7.11'],
+            ['inmp441', 'inmp441', 'plate-15x9+1', 'top2.13']
+        ]
+    },
     // A car with an eye on each side of a black line: the side that sees the line slows down.
     'follow-the-line': {
         packs: ['drv-dc-motor'],
@@ -277,7 +388,7 @@ const EXAMPLES = {
 
 /**
  * Where everything sits.
- * @param {Array<Array>} build - of an example
+ * @param {Array<Array>} build - of an example; instead of what it sits on, a place in the world
  * @param {function(string): string} idOf - the id of a wired part in the diagram, by its part
  * @returns {object} an assembly
  */
@@ -285,8 +396,8 @@ const assemblyOf = (build, idOf) => {
     const items = [];
     build.forEach(([name, use, on, spot, turn = [0, 0, 0, 1]]) => {
         const id = name.includes('+') || name === 'board' ? name : idOf(name);
-        let place = {at: [0, 0, 0], turn};
-        if (on) {
+        let place = {at: Array.isArray(on) ? on : [0, 0, 0], turn};
+        if (on && !Array.isArray(on)) {
             const host = items.find(item => item.id === on);
             const joint = jointsOf(MODULES[host.use]).find(one => one.name === spot);
             const pose = posesOf({version: 1, items}, module => MODULES[module]).get(on);
@@ -297,7 +408,7 @@ const assemblyOf = (build, idOf) => {
     return {version: 1, items};
 };
 
-const make = async (page, server, {device, kit, packs = [], wiring, blocks, build, assembly}) => {
+const make = async (page, server, {device, kit, packs = [], parts: count, wiring, blocks, build, assembly}) => {
     const errors = await openEditor(page, server);
     await chooseBoard(page, kit ? `${device}-kit-${kit}` : device);
     if (kit) await page.getByTestId('makerblocks-variant-close').click();
@@ -309,13 +420,13 @@ const make = async (page, server, {device, kit, packs = [], wiring, blocks, buil
         }, pack);
     }
     if (wiring) await page.evaluate(diagram => window.__makerblocksTestHooks.vm.replaceWiring(diagram), wiring);
-    const awaited = new RegExp(`${D}_\\w+_setup|(?:${DOG}|${PYBIT}|${P4})_[a-zA-Z]+_\\w+`, 'g');
+    const awaited = new RegExp(`(?:${D}|${DOG}|${PYBIT}|${P4})_[a-zA-Z\\d]+_\\w+`, 'g');
     for (const [type] of blocks.matchAll(awaited)) await blocksOf(page, type);
     await addBlocks(page, blocks);
-    await page.waitForFunction(count => {
+    await page.waitForFunction(all => {
         const {runtime} = window.__makerblocksTestHooks.vm;
-        return count === 1 || (runtime.wiring && runtime.wiring.parts.length === count);
-    }, wiring ? wiring.parts.length : packs.length + (kit ? 2 : 1));
+        return all === 1 || (runtime.wiring && runtime.wiring.parts.length === all);
+    }, wiring ? wiring.parts.length : count || packs.length + (kit ? 2 : 1));
     const parts = await page.evaluate(() => (window.__makerblocksTestHooks.vm.runtime.wiring || {parts: []}).parts);
     const made = assembly || assemblyOf(build, part => parts.find(one => one.part === part).id);
     const bytes = await page.evaluate(async items => {

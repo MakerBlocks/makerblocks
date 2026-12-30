@@ -426,7 +426,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "En {goal}: {things}",
         "gui.simulation.jointAngle": "Ángulo de la articulación",
-        "gui.simulation.limits": "El Wi-Fi y el Bluetooth no hacen nada aquí, y una placa de verdad es más lenta y tiene menos memoria.",
+        "gui.simulation.limits": "Aquí el Bluetooth no hace nada, no hay otras placas y solo responden algunas direcciones web. Una placa de verdad es más lenta y tiene menos memoria.",
         "gui.simulation.liveMode": "Para ejecutar aquí tus bloques, cambia el modo de programación a subir.",
         "gui.simulation.material": "Material",
         "gui.simulation.material.foam": "Espuma",

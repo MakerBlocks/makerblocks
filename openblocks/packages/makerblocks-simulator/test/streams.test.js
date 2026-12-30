@@ -93,6 +93,15 @@ raise SystemExit`
     expect(loudest(sounds, 500)).toBeGreaterThan(0.1)
   })
 
+  test('the web blocks get what is at an address', async () => {
+    const program = `import makerblocks_web as web
+print(web.lines("http://${host}/list.m3u")[0], len(web.fetch("http://${host}/tone.mp3")))
+print(repr(web.text("http://${host}/none")))`
+    const { printed, end } = await run(circuitWith([]), program, { speed: 1 })
+    expect(end.error).toBe(null)
+    expect([printed[0], printed.at(-1)]).toEqual([`#EXTM3U ${mp3.length}`, "''"])
+  })
+
   test('tells why there is nothing to hear', async () => {
     const program = `${START}
 streams.open_web(1, "http://${host}/none.mp3")

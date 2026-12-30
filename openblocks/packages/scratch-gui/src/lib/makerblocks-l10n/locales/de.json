@@ -426,7 +426,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "In {goal}: {things}",
         "gui.simulation.jointAngle": "Winkel des Gelenks",
-        "gui.simulation.limits": "WLAN und Bluetooth tun hier nichts, und ein echtes Board ist langsamer und hat weniger Speicher.",
+        "gui.simulation.limits": "Bluetooth tut hier nichts, andere Boards gibt es nicht, und nur manche Webadressen antworten. Ein echtes Board ist langsamer und hat weniger Speicher.",
         "gui.simulation.liveMode": "Stelle den Programmiermodus auf Hochladen, um deine Blöcke hier auszuführen.",
         "gui.simulation.material": "Material",
         "gui.simulation.material.foam": "Schaumstoff",

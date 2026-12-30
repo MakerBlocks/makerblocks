@@ -768,7 +768,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "In {goal}: {things}",
         "gui.simulation.jointAngle": "Angle of the joint",
-        "gui.simulation.limits": "Wi-Fi and Bluetooth do nothing here. A real board is slower and has less memory.",
+        "gui.simulation.limits": "Bluetooth does nothing here, there are no other boards, and only some web addresses answer. A real board is slower and has less memory.",
         "gui.simulation.live.asking": "Allow the browser to use your microphone.",
         "gui.simulation.live.insecure": "Your microphone works on a page with https or on localhost only.",
         "gui.simulation.live.missing": "There is no microphone, or another program uses it.",

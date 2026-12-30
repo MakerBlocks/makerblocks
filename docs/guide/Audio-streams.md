@@ -70,3 +70,10 @@ that your program read itself, for example with **read 1024 bytes from file #1**
 1. **open file #1 `/sd/song.mp3` to read**
 2. **repeat until at the end of file #1?**: **play piece (sound from the bytes (read 1024 bytes from file #1))**
 3. **close file #1**
+
+## Examples
+
+Three projects for the ESP32-S3-DevKitC-1 are in
+[docs/examples/simulator](https://github.com/MakerBlocks/makerblocks/tree/main/docs/examples/simulator): `listen-to-the-radio.sb3`,
+`music-lights.sb3` and `walkie-talkie.sb3`. Download one and open it with **File > Load from your computer**. The Simulation tab runs
+them without a board.

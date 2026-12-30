@@ -16,7 +16,7 @@ IPPROTO_TCP = 6
 TCP_NODELAY = 1
 
 _EAGAIN = 11
-_ETIMEDOUT = 110
+_ETIMEDOUT = 116  # as the ESP32's C library counts
 _ECONNREFUSED = 111
 
 _POLL = 3
@@ -77,7 +77,7 @@ class socket(io.IOBase):
             time.sleep_ms(5)
 
     def write(self, data):
-        self._asked += bytes(data)
+        self._asked += data.encode() if isinstance(data, str) else bytes(data)
         head, end, _ = self._asked.partition(b"\r\n\r\n")
         if self._id is None and end:
             lines = head.decode().split("\r\n")
