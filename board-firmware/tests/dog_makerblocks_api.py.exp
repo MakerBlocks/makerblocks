@@ -11,7 +11,7 @@ RuntimeError no touch pads on this board
 sound output speaker #1
 i2s 0 Pin(15) Pin(16) Pin(7) mck None mono True 16000
 tone at 50 %: peak 15000 frames written >= 100 ms True
-muted amplitude 0
+muted: loudest 0
 tone_start feed timer 20 primed True
 tone_stop released True
 functions True none of []

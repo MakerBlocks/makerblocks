@@ -577,8 +577,11 @@ def play_wav(path):
 
 
 def audio_off():
-    """Stop every sound."""
+    """Stop every sound, and the amplifier's clock with it."""
     makerblocks_engines.stop_all_sounds()
+    out = makerblocks_engines.sound_output()
+    if isinstance(out, makerblocks_i2s.I2sOutput):
+        out.deinit()
 
 
 def board_info():

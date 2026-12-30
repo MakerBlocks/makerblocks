@@ -1,6 +1,8 @@
 # board: SPOTPEARS3AIDOG
 # The dog's makerblocks.py: the display through LVGL and the OLED, the show-image grid on a 64-pixel-high screen, the
 # battery on IO2 (x2), the NS4168 on I2S (no MCLK, mono, the volume as the samples' amplitude), no pads.
+import struct
+
 import machine
 import lvgl as lv
 import makerblocks as sp
@@ -35,14 +37,16 @@ sp.set_volume(50)
 sp.play_tone(1000, 100)
 i2s = machine.I2S.instances[-1]
 print("i2s", i2s.id, i2s.sck, i2s.ws, i2s.sd, "mck", i2s.mck, "mono", i2s.format == machine.I2S.MONO, i2s.rate)
-peak = max(abs(v) for v in sp.tone_samples(1000, 16000, sp._tone_amplitude()))
+peak = max(abs(v) for v in struct.unpack("<160h", b"".join(i2s.written)[:320]))
 print("tone at 50 %: peak", peak, "frames written >= 100 ms", sum(len(b) for b in i2s.written) // 2 >= 1600)
 sp.set_speaker_mute(1)
-print("muted amplitude", sp._tone_amplitude())
+i2s.written.clear()
+sp.play_tone(1000, 100)
+print("muted: loudest", max(b"".join(i2s.written)))
 sp.set_speaker_mute(0)
 sp.tone_start(440)
 t = machine.Timer.instances[-1]
-print("tone_start feed timer", t.period, "primed", len(machine.I2S.instances[-1].written) >= 2)
+print("tone_start feed timer", t.period, "primed", len(machine.I2S.instances[-1].written) >= 1)
 sp.tone_stop()
 print("tone_stop released", not machine.I2S.instances[-1].alive)
 sp.audio_off()
@@ -81,11 +85,10 @@ import fan
 print("fan of PCB 1.0 and 1.1 on", fan.pin())
 
 # the microphone: 32-bit left slots on I2S1 while the speaker's I2S0 runs, 16-bit samples out, clipped
-import struct
 import mic
 
 machine.I2S.rx_pattern = struct.pack("<4i", 1000 << 12, -1000 << 12, 0x7FFFFFFF, -0x80000000)
-speaker = sp._i2s_out(16000, 1)
+speaker = sp._speaker().start(16000)._i2s
 print("samples", list(mic.read(6)))
 i2s = machine.I2S.instances[-1]
 print("i2s", i2s.id, i2s.sck, i2s.ws, i2s.sd, "rx", i2s.mode == machine.I2S.RX, i2s.bits, "speaker still on", speaker.alive)

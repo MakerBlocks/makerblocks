@@ -1,13 +1,12 @@
 name = "makerblocks"
 
-# MakerBlocks block API for the SpotPear ESP32-S3 AI Dog. WORK IN PROGRESS: build-verified only, not run on
-# a real dog yet (README.ESP32-S3-AI-Dog.md; what is still open says TO VERIFY).
+# MakerBlocks block API for the SpotPear ESP32-S3 AI Dog (README.ESP32-S3-AI-Dog.md; what is still open says TO VERIFY).
 #
 # The S3 BOX's makerblocks.py with this board's wiring: the same public functions where the hardware is the same kind
 # (drawing, sprites, sound, buttons, battery, radio, files), so programs move between the S3 boards, plus the dog's
 # legs and tail (set_leg, dog_pose, dog_walk, wag_tail, ...), touch button, lamp and fan. Hardware goes through the
 # frozen drivers: oled (SH1106 / SSD1306 128x64 over I2C, LVGL), dog (the servos), button (BOOT and the touch button),
-# led (status LED), lamp (four colour LEDs), fan, mic, battery, power and machine.I2S for the NS4168 amplifier.
+# led (status LED), lamp (four colour LEDs), fan, mic, battery, power and makerblocks_i2s for the NS4168 amplifier.
 # No touch screen, no codec.
 
 # System/General imports
@@ -32,6 +31,7 @@ import makerblocks_draw
 makerblocks_draw.SWAP_GB = False
 import makerblocks_sprites
 import makerblocks_engines
+import makerblocks_i2s
 import makerblocks_sound
 
 BOARD = "spotpear-s3-ai-dog"
@@ -56,9 +56,6 @@ _i2c = None
 _display = None
 _button = None
 _touch = None
-_i2s_tx = None
-_i2s_tx_rate = 0
-_i2s_tx_channels = 0
 
 ##############################################################################
 ##############################################################################
@@ -605,133 +602,51 @@ def set_fan(percent):
 ##############################################################################
 #
 # Audio: an NS4168 mono class-D amplifier straight on I2S0 (data IO7, BCLK IO15, LRCLK IO16), no codec, no MCLK and
-# so no hardware volume: the volume is a gain on the samples (makerblocks_adpcm.scale for files, the tone's amplitude
-# for tones). Mono I2S sends the left slot, the one this dog's amplifier plays.
+# so no hardware volume: makerblocks_i2s, the output the watches and the speaker pack have too, works it into the samples.
 #
 
-def _i2s_release():
-    global _i2s_tx
-    if _i2s_tx is not None:
-        _i2s_tx.deinit()
-        _i2s_tx = None
+_speaker_output = None
 
 
-def _i2s_out(rate=16000, channels=1):
-    global _i2s_tx, _i2s_tx_rate, _i2s_tx_channels
-    if _i2s_tx is not None and (rate != _i2s_tx_rate or channels != _i2s_tx_channels):
-        _i2s_release()
-    if _i2s_tx is None:
-        I2S = machine.I2S
-        _i2s_tx = I2S(I2S_ID, sck=machine.Pin(I2S_SCK), ws=machine.Pin(I2S_WS), sd=machine.Pin(I2S_SDOUT),
-                      mode=I2S.TX, bits=16, format=I2S.STEREO if channels == 2 else I2S.MONO, rate=rate,
-                      ibuf=8192)
-        _i2s_tx_rate = rate
-        _i2s_tx_channels = channels
-    return _i2s_tx
+def _speaker():
+    """The NS4168 as a sound output, one for the whole program."""
+    global _speaker_output
+    if _speaker_output is None:
+        _speaker_output = makerblocks_i2s.I2sOutput(I2S_SCK, I2S_WS, I2S_SDOUT, I2S_ID, loudest=30000)
+    return _speaker_output
 
 
 def tone_samples(freq_hz, rate=16000, amplitude=30000, min_samples=1024):
-    """Whole periods of a 16-bit mono tone, at least min_samples long: the S3 BOX's softened square wave (each edge
-    ramps over a sixteenth of the period). The amplitude carries the volume, as there is no codec to do it."""
-    from array import array
-
-    period = max(2, rate // max(1, freq_hz))
-    periods = max(1, (min_samples + period - 1) // period)
-    n = period * periods
-    half = period // 2
-    ramp = max(1, period // 16)
-    buf = array("h", bytearray(n * 2))
-    for i in range(n):
-        k = i % period
-        if k < ramp:
-            v = -amplitude + 2 * amplitude * k // ramp
-        elif k < half:
-            v = amplitude
-        elif k < half + ramp:
-            v = amplitude - 2 * amplitude * (k - half) // ramp
-        else:
-            v = -amplitude
-        buf[i] = v
-    return buf
-
-
-def _tone_amplitude():
-    return 30000 * makerblocks_engines.volume() // 100
+    """Whole periods of a 16-bit tone, at least min_samples long (makerblocks_i2s.tone_samples)."""
+    return makerblocks_i2s.tone_samples(freq_hz, rate, amplitude, min_samples)
 
 
 def play_tone(freq_hz=440, ms=200, rate=16000):
     """A tone for ms milliseconds (blocking) on the sound output: the speaker unless a program routed the Sound
     blocks elsewhere (set_sound_output)."""
-    out = makerblocks_engines.sound_output()
-    if isinstance(out, _SpeakerOutput):
-        speaker_play_tone(freq_hz, ms, rate)
-    else:
-        makerblocks_engines.play_tone(freq_hz, ms)
+    makerblocks_engines.play_tone(freq_hz, ms)
 
 
 def speaker_play_tone(freq_hz=440, ms=200, rate=16000):
     """A tone through the NS4168 for ms milliseconds (blocking), at the sound output's volume."""
-    i2s = _i2s_out(rate, 1)
-    buf = tone_samples(freq_hz, rate, _tone_amplitude())
-    total = rate * ms // 1000
-    done = 0
-    while done < total:
-        i2s.write(buf)
-        done += len(buf)
+    out = _speaker()
+    out.set_volume(makerblocks_engines.volume())
+    out.tone(freq_hz, ms)
 
 
 def wav_info(f):
     """(channels, rate, bits, data_offset, data_size) from an open RIFF/WAVE file."""
-    import struct
-
-    riff = f.read(12)
-    if len(riff) < 12 or riff[0:4] != b"RIFF" or riff[8:12] != b"WAVE":
-        raise ValueError("not a WAV file")
-    channels = rate = bits = None
-    while True:
-        hdr = f.read(8)
-        if len(hdr) < 8:
-            raise ValueError("WAV without data chunk")
-        cid, size = struct.unpack("<4sI", hdr)
-        if cid == b"fmt ":
-            fmt = f.read(size)
-            _, channels, rate, _, _, bits = struct.unpack("<HHIIHH", fmt[:16])
-        elif cid == b"data":
-            if channels is None:
-                raise ValueError("WAV data before fmt")
-            return channels, rate, bits, f.tell(), size
-        else:
-            f.seek(size + (size & 1), 1)
+    return makerblocks_i2s.wav_info(f)
 
 
 def play_wav(path):
     """Play a WAV file until it ends, at the sound output's volume: 16-bit PCM (mono or stereo), or the mono IMA ADPCM
-    the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124)."""
-    import makerblocks_adpcm
-
-    with open(path, "rb") as f:
-        channels, rate, bits, offset, size = wav_info(f)
-        if bits == 4:
-            import makerblocks_sound
-
-            return makerblocks_sound.play_adpcm(path, _i2s_out, makerblocks_engines.volume())
-        if bits != 16 or channels not in (1, 2):
-            raise ValueError("play_wav: only 16-bit mono/stereo PCM (got %d-bit, %d ch)" % (bits, channels))
-        i2s = _i2s_out(rate, channels)
-        f.seek(offset)
-        buf = bytearray(4096)
-        mv = memoryview(buf)
-        left = size
-        gain = makerblocks_engines.volume()
-        while left > 0:
-            n = f.readinto(buf) if left >= len(buf) else f.readinto(mv[:left])
-            if not n:
-                break
-            if gain != 100:
-                makerblocks_adpcm.scale(mv[:n], gain)
-            i2s.write(mv[:n])
-            left -= n
-    return size
+    the editor stores a project's sounds as (/assets/sounds/<name>.wav; TODO 124). On the speaker, whatever the Sound
+    blocks use."""
+    makerblocks_engines.stop_all_sounds()
+    out = _speaker()
+    out.set_volume(makerblocks_engines.volume())
+    return out.play_wav(path)
 
 
 def set_volume(percent):
@@ -747,7 +662,8 @@ def set_speaker_mute(mute=1):
 
 def audio_off():
     """Stop I2S (the NS4168 goes quiet without a clock) and the microphone."""
-    _i2s_release()
+    makerblocks_engines.stop_all_sounds()
+    _speaker().deinit()
     import mic
 
     mic.stop()
@@ -1272,79 +1188,10 @@ def shape_fade(name, opacity, ms):
 # raise until PIN_MAP / PIN_NAMES map a pad; the NS4168 is the built-in sound output "speaker #1".
 #
 
-class _SpeakerOutput:
-    """The NS4168 as a sound output: tones and sampled PCM over I2S, the volume as a gain on the samples."""
-
-    sampled = True
-    TONE_RATE = 16000
-    TONE_TICK_MS = 20
-    TONE_SLICE_BYTES = 800  # 25 ms of 16 kHz mono 16-bit: a little more than a tick, so the DMA never runs dry
-
-    def __init__(self):
-        self._tone = None  # the running tone_start()'s samples (bytes), fed by the timer
-        self._tone_pos = 0
-        self._tone_timer = None
-
-    def tone(self, freq, ms):
-        self.tone_stop()
-        speaker_play_tone(int(freq), int(ms))
-
-    def tone_start(self, freq):
-        """Start a tone and return; a 20 ms soft timer writes the next slice each tick (the S3 BOX's way, never
-        I2S's irq mode: see its _CodecOutput)."""
-        freq = int(freq)
-        self.tone_stop()
-        if freq <= 0:
-            return
-        _i2s_out(self.TONE_RATE, 1)
-        self._tone = memoryview(bytes(tone_samples(freq, self.TONE_RATE, _tone_amplitude())))
-        self._tone_pos = 0
-        self._tone_feed(None)
-        self._tone_feed(None)  # two slices queued before the first tick
-        t = machine.Timer(-1)
-        t.init(mode=machine.Timer.PERIODIC, period=self.TONE_TICK_MS, callback=self._tone_feed)
-        self._tone_timer = t
-
-    def _tone_feed(self, _):
-        tone = self._tone
-        if tone is None or _i2s_tx is None:
-            return
-        left = self.TONE_SLICE_BYTES
-        while left > 0:
-            n = min(left, len(tone) - self._tone_pos)
-            _i2s_tx.write(tone[self._tone_pos:self._tone_pos + n])
-            self._tone_pos = (self._tone_pos + n) % len(tone)
-            left -= n
-
-    def tone_stop(self):
-        if self._tone_timer is not None:
-            self._tone_timer.deinit()
-            self._tone_timer = None
-        if self._tone is None:
-            return
-        self._tone = None
-        _i2s_release()
-
-    def set_volume(self, percent):
-        """Nothing to set in hardware: the engines keep the volume and the samples carry it."""
-        return percent
-
-    def start(self, rate, channels=1):
-        self.tone_stop()
-        return _i2s_out(int(rate), int(channels))
-
-    def write(self, buf):
-        return _i2s_tx.write(buf) if _i2s_tx is not None else 0
-
-    def stop(self):
-        self.tone_stop()
-        _i2s_release()
-
-
 PIN_NAMES = {}
 # No pads, so no engines on pads; the speaker is the one built-in sound output.
 makerblocks_engines.configure(pin_names=PIN_NAMES, pin_map=PIN_MAP, hw={"i2c": (), "uart": (), "spi": (), "pdm": ()},
-                           defaults={}, builtin_outputs={"speaker": _SpeakerOutput}, pwm_channels=8)
+                           defaults={}, builtin_outputs={"speaker": _speaker}, pwm_channels=8)
 
 
 

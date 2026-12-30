@@ -101,7 +101,7 @@ def wav_open(path):
 
 def play_adpcm(path, open_output, gain=100):
     """Play a mono IMA ADPCM file (what the editor stores a project's sounds as) until it ends, for the boards'
-    play_wav: open_output(rate, channels) gives the I2S output to write to. Returns the bytes of sound."""
+    play_wav: open_output(rate, channels) gives the output to write to. Returns the bytes of sound."""
     f, fmt_tag, rate, block_align, end = wav_open(path)
     try:
         if fmt_tag != WAVE_IMA_ADPCM:
@@ -113,7 +113,12 @@ def play_adpcm(path, open_output, gain=100):
             raw = f.read(min(block_align, end - f.tell()))
             if len(raw) < 4:
                 break
-            out.write(pcm[: makerblocks_adpcm.decode_block(raw, pcm, gain) * 2])
+            part = pcm[: makerblocks_adpcm.decode_block(raw, pcm, gain) * 2]
+            while part:
+                n = out.write(part)
+                part = part[n:]
+                if not n:
+                    time.sleep_ms(5)  # an output that does not wait has no room yet
         return f.tell() - start
     finally:
         f.close()

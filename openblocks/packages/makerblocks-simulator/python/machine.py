@@ -412,6 +412,7 @@ class I2S:
         self._at = 0  # frames read or written
         if mode == I2S.TX:
             _sound.i2s_open(*self._pins, rate, self._most + 1024)
+            self._at = self._most // 256 * 256  # the real one starts with its buffers full of silence
 
     def _wait(self, frames):
         """Until so many frames have gone over the wires; they come in buffers of 256."""

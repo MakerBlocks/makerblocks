@@ -150,7 +150,7 @@ except OSError:
       act: set({ source: 'file', ...pitch(8000, 1) }),
     })
     expect(end.error).toBe(null)
-    expect(printed).toEqual(['4096 True [0, 0, 0]', '6', 'True', '16384 5', 'write only'])
+    expect(printed).toEqual(['4096 True [0, 0, 0]', '6', 'True', '16384 10', 'write only'])
   })
 })
 

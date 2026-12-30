@@ -729,6 +729,15 @@ an output without one) and pumps: read one block, `makerblocks_adpcm.decode_bloc
 `sound_playing()` is false (file done and the ring drained). One voice (decision 14): a new sound,
 a note or a tone stops the playing sound (`makerblocks_engines._sampled_stop`) and a sound stops a
 tone; `sound_stop()` / `stop all sounds` tear the transmitter down so nothing tails.
+
+`modules-common/makerblocks_i2s.py` (`I2sOutput`) is the output for an I2S amplifier without settings of its own: the AI
+Dog's NS4168, the watches' MAX98357A, and any on header pins through the pack `drv-i2s-speaker`, which carries a copy of
+the file (a test of `makerblocks-boards` compares the two). `write()` takes what fits into `machine.I2S`'s buffers (a
+quarter of a second at 16 kHz) and never waits, so that "start sound" plays while the program goes on; how much fits and
+`queued()` are worked out from the time the samples take, as `machine.I2S` does not say. After it was off, the first sound
+comes a quarter of a second late, as the buffers start full of silence. The original ESP32 sends the samples of one channel
+in pairs the wrong way round; they are swapped before (`_SWAP`; not tried on such a board yet). The outputs of the LCD BOX,
+the AMOLED board and the ESP32-P4 board, behind an ES8311, still wait in `write()`: there "start sound" holds the program up.
 `cmodules/makerblocks_adpcm`: `decode_block(src, dst, gain=100)`, `samples_per_block(block_align)`,
 `scale(buf, gain)`; `tests/fakes/makerblocks_adpcm.py` is the same decoder in Python plus the
 reference encoder (`encode_block`, `encode_wav`) the tests and the editor's golden fixtures use.

@@ -1,0 +1,17 @@
+the chip swaps False
+start sound at 16000 | all heard True without a gap True | the program waited 0 ms in write() | took 0 ms
+  said to be over 0 ms after it was heard True
+start sound at 22050 | all heard True without a gap True | the program waited 0 ms in write() | took 0 ms
+  said to be over 0 ms after it was heard True
+until done: 760 ms for 500 ms | the same output True | waited 0
+until done: 520 ms for 500 ms | the same output True | waited 0
+until done: 520 ms for 500 ms | the same output True | waited 0
+4 tones of 250 ms: 980 ms | without a gap True
+after nine minutes nothing is waiting 0
+stopped True playing False timers 0
+a held tone True without a gap True waited 0
+quieter from then on 10000 the same output True
+over True timers 0
+in the order the original ESP32 sends True [0] without a gap True
+swapped (-2, 1, -4, 3)
+an array 8 bytes; two channels stay [1, 3]
