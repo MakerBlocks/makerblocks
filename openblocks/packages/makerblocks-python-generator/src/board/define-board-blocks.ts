@@ -66,14 +66,17 @@ function itemMaps(block: BoardBlock, category: BoardCategory | null): Record<str
 }
 
 /**
- * What the arguments of a block are wanted as.
+ * What the arguments of a block are wanted as. One that chooses from numbers only (the level of a pin) wants a number.
  * @param block - its entry in the catalogue
+ * @param category - the enclosing category, for its menus
  * @returns argument name -> a number or a colour, for those that are one
  */
-function wantedOf(block: BoardBlock): Record<string, 'number' | 'colour'> {
+function wantedOf(block: BoardBlock, category: BoardCategory): Record<string, 'number' | 'colour'> {
   const wanted: Record<string, 'number' | 'colour'> = {}
-  for (const [name, { type }] of Object.entries(block.arguments ?? {})) {
-    if (type === 'number' || type === 'angle') wanted[name] = 'number'
+  for (const [name, { type, menu }] of Object.entries(block.arguments ?? {})) {
+    const items = menu === undefined ? [] : (category.menus?.[menu]?.items ?? [])
+    const isOfNumbers = items.length > 0 && items.every(({ value }) => /^-?\d+$/.test(value))
+    if (type === 'number' || type === 'angle' || isOfNumbers) wanted[name] = 'number'
     if (type === 'color') wanted[name] = 'colour'
   }
   return wanted
@@ -109,7 +112,7 @@ function argumentText(block: Block, name: string, gen: PythonGenerator): string 
 function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHandler {
   const python = block.python
   const items = itemMaps(block, category)
-  const wanted = wantedOf(block)
+  const wanted = wantedOf(block, category)
   const imports = python.imports
   // Definitions are templates too, name and code: `on_timer_trigger_timer${TIMER:field} = None` (TODO 101).
   const definitions = Object.entries(python.definitions ?? {}).map(

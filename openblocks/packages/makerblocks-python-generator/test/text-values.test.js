@@ -95,6 +95,11 @@ describe('what is typed into a variable', () => {
     expect(body).toBe("ink = '#ff0000'\ndraw_pixel(1, 2, to_color(ink))\n")
   })
 
+  test('the level of a pin is a number, also as a letter of a text', () => {
+    const body = bodyOf(call('makerblocks_pin_setDigitalOutput', {}, { PIN: '2', LEVEL: letterOf('3', text('101')) }))
+    expect(body).toBe("set_pin(2, to_number('101'[2]))\n")
+  })
+
   test('no variable takes the name of a helper', () => {
     const code = codeOf(set('to number', text('05')), set('total', op('operator_add', variable('to number'), '1')))
     expect(code).toContain('total = (to_number(to_number2) + 1)\n')
