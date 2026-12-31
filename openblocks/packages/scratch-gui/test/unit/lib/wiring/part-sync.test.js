@@ -394,12 +394,12 @@ describe('a part with a pin that chooses how it works: the I2S microphone', () =
 });
 
 describe('another board as a part: the Bluetooth adapter', () => {
-    const board = getBundledBoard('esp32-s3-devkitc-1');
+    const devkit = getBundledBoard('esp32-s3-devkitc-1');
     const pack = getBundledPack('bluetooth-sound');
-    const [adapter] = linksOf([{id: pack.id, blocks: pack.blocks}], board.manifest.deviceId);
-    const empty = {version: 1, parts: [{id: 'board', part: board.id, name: 'Board', x: 0, y: 0}], wires: []};
+    const [adapter] = linksOf([{id: pack.id, blocks: pack.blocks}], devkit.manifest.deviceId);
+    const empty = {version: 1, parts: [{id: 'board', part: devkit.id, name: 'Board', x: 0, y: 0}], wires: []};
     const on = {
-        catalogue: bundledPartsFor(board.manifest), manifest: board.manifest, enabledI2c: {}, graveyard: new Map()
+        catalogue: bundledPartsFor(devkit.manifest), manifest: devkit.manifest, enabledI2c: {}, graveyard: new Map()
     };
     const block = {
         id: 'a1', link: adapter, active: true, values: {N: '1', TX: '5', RX: '4', LRC: '6', BCLK: '7', DIN: '15'}
