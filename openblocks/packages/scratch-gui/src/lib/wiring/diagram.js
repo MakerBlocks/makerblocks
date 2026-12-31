@@ -135,6 +135,28 @@ const ensureBoard = (diagram, catalogue, boardPartId, rules) => (
     boardPartId ? fitBoardWires(diagram, catalogue, rules, boardPartId).diagram : diagram
 );
 
+/**
+ * The diagram as it is for a board without a part definition, which has no pads to wire to: a board chosen before is
+ * not there, and nothing is wired to it. The parts stay.
+ * @param {object} diagram - the diagram
+ * @returns {object} the diagram, the same object when it has no board
+ */
+const withoutBoard = diagram => {
+    if (!diagram.parts.some(({id}) => id === BOARD_INSTANCE)) return diagram;
+    const isOnBoard = ref => ref.startsWith(`${BOARD_INSTANCE}:`);
+    const next = Object.assign({}, diagram, {
+        parts: diagram.parts.filter(({id}) => id !== BOARD_INSTANCE),
+        wires: diagram.wires.filter(({from, to}) => !isOnBoard(from) && !isOnBoard(to))
+    });
+    if (diagram.plugs) {
+        next.plugs = diagram.plugs.filter(({part, into}) => part !== BOARD_INSTANCE && into.part !== BOARD_INSTANCE);
+    }
+    if (diagram.seats) {
+        next.seats = diagram.seats.filter(({part, into}) => part !== BOARD_INSTANCE && into !== BOARD_INSTANCE);
+    }
+    return next;
+};
+
 const numbered = (taken, make) => {
     for (let n = 1; ; n++) {
         const candidate = make(n);
@@ -563,5 +585,6 @@ export {
     rotatePart,
     splitWire,
     valueText,
-    wireColorFor
+    wireColorFor,
+    withoutBoard
 };

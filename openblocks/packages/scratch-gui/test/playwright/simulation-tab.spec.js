@@ -488,6 +488,31 @@ test.describe('MakerBlocks: the Simulation tab', () => {
         expect(errors).toEqual([]);
     });
 
+    test('in 3D: another board takes the place of the first one, also one without pads to wire to', async ({page}) => {
+        test.setTimeout(90000);
+        await page.addInitScript(useThe3dView);
+        const errors = await openWithProgram(page, 'print("ready")');
+        await expect(page.getByTestId('simulation-world')).toHaveAttribute('data-ready', 'true', {timeout: 20000});
+        await page.getByTestId('simulation-build-button').click();
+        const uses = () => page.evaluate(() => Object.fromEntries(window.__makerblocksTestHooks.vm.runtime.assembly.items
+            .map(({id, use}) => [id, use])));
+        await page.locator('[data-piece="beam-3"]').click();
+        expect(await uses()).toMatchObject({'board': 'esp32-s3-devkitc-1', 'beam-3+1': 'beam-3'});
+        const parts = Object.keys(await uses());
+        await page.getByText('ESP32-S3-DevKitC-1', {exact: true}).first()
+            .click();
+        await page.getByTestId('choose-offline-board').click();
+        await page.locator('button#spotpears3aidog').first()
+            .click();
+        // the dog is there, and the DevKitC-1 is not
+        await expect(page.getByRole('button', {name: 'Front left leg'})).toBeVisible();
+        await expect(page.getByText('ESP32-S3-DevKitC-1', {exact: true})).toHaveCount(0);
+        await page.locator('[data-piece="beam-5"]').click();
+        expect(await uses()).toMatchObject({'board': 'spotpear-s3-ai-dog', 'beam-3+1': 'beam-3', 'beam-5+1': 'beam-5'});
+        expect(Object.keys(await uses())).toEqual([...parts, 'beam-5+1']);
+        expect(errors).toEqual([]);
+    });
+
     test('in 3D: tiles with a line go on from each other by clicks, snap when dragged, and move together', async ({page}) => {
         test.setTimeout(90000);
         await page.addInitScript(useThe3dView);

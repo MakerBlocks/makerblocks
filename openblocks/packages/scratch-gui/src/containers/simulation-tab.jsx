@@ -36,7 +36,7 @@ import useCamera from '../lib/simulation/use-camera';
 import useMicrophone from '../lib/simulation/use-microphone';
 import useSimulation from '../lib/simulation/use-simulation';
 import useSound from '../lib/simulation/use-sound';
-import {ensureBoard, layoutOf} from '../lib/wiring/diagram';
+import {ensureBoard, layoutOf, withoutBoard} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary} from '../lib/wiring/library';
 import {usePreference} from '../lib/wiring/preferences';
 import {changeAssembly, redoAssembly, undoAssembly} from '../reducers/assembly';
@@ -72,8 +72,10 @@ const SimulationTab = props => {
         if (!manifest || !SIMULATED_BOARDS.includes(manifest.id)) return null;
         const {catalogue} = buildLibrary(bundledPartsFor(manifest, variant), loadBundledIndex(), catalogues,
             diagram.definitions, intl.locale);
-        // a board without pins to wire to is no part of the diagram
-        const wired = catalogue[manifest.id] ? ensureBoard(diagram, catalogue, manifest.id, bundledRules([])) : diagram;
+        // a board without pins to wire to is no part of the diagram; one chosen before it may still be there
+        const wired = catalogue[manifest.id] ?
+            ensureBoard(diagram, catalogue, manifest.id, bundledRules([])) :
+            withoutBoard(diagram);
         return {catalogue, wired};
     }, [catalogues, diagram, intl.locale, manifest, variant]);
     const circuit = useMemo(() => {
