@@ -99,6 +99,7 @@ export async function runProgram(
       'import time, _sim, sim_screen\nsim_screen.finish()\nwhile _sim.moving():\n  time.sleep_ms(10)',
     )
   machine.clock.restart()
+  machine.hasBegun = true
   try {
     if (boot) await micropython.runPythonAsync(boot)
     await micropython.runPythonAsync(start)

@@ -70,6 +70,8 @@ export class Machine {
    */
   onEvent: ((code: number, at: number) => void) | null = null
   resetAsked = false
+  /** The program runs; before that the simulator loads. */
+  hasBegun = false
   /** The interpreter's memory, for what a program hands over by its address; it moves when it grows. */
   readonly heap = { bytes: () => new Uint8Array() as Uint8Array }
   /** What the buzzers and loudspeakers play. */
@@ -108,6 +110,8 @@ export class Machine {
   /** Timers that only serve the screen: they do not keep a program going that is at its end. */
   readonly #background = new Set<number>()
   readonly #floating = new Set<number>()
+  /** The pins the program has asked about: it watches them, read them, or works a bus on them. */
+  readonly #heeded = new Set<number>()
   #lastRest = performance.now()
   /** When compiled code last had its changes shown. */
   #shownAt = 0
@@ -240,6 +244,19 @@ export class Machine {
     if (this.#awaited) this.#hold()
     this.#electric.changed()
     this.#look()
+  }
+
+  /**
+   * Whether the program has begun to take notice of a device. Until then it misses what a person does with it.
+   * @param id - the device
+   * @returns true as soon as it asked about one of its pins, and for a device that is on none
+   */
+  isHeeded(id: string): boolean {
+    const device = this.#devices.get(id)
+    const gpios = Array.from(this.#wiredTo).flatMap(([gpio, others]) =>
+      others.some((o) => o === device) ? [gpio] : [],
+    )
+    return gpios.length === 0 || gpios.some((gpio) => this.#heeded.has(gpio))
   }
 
   /**
@@ -633,6 +650,7 @@ export class Machine {
       this.#drive(gpio)
     },
     read: (gpio: number): number => {
+      this.#heeded.add(gpio)
       this.#keepOn()
       const pin = this.#pin(gpio)
       const volts = pin.pwm || pin.output ? this.#input(gpio) : this.#electric.level(gpio)
@@ -644,6 +662,7 @@ export class Machine {
       return this.#random() & 1
     },
     analog: (gpio: number): number => {
+      this.#heeded.add(gpio)
       const volts = this.#input(gpio)
       if (volts === null) {
         if (!this.#floating.has(gpio)) {
@@ -674,10 +693,12 @@ export class Machine {
      * @param isByFinger - it feels the finger itself; else only that the pin is joined to ground, as through a person
      * @returns true when it does
      */
-    touched: (gpio: number, isByFinger: boolean): boolean =>
-      isByFinger
+    touched: (gpio: number, isByFinger: boolean): boolean => {
+      this.#heeded.add(gpio)
+      return isByFinger
         ? (this.#wiredTo.get(gpio) ?? []).some((device) => device.isTouched?.())
-        : (this.#electric.input(gpio) ?? 3.3) < 1.65,
+        : (this.#electric.input(gpio) ?? 3.3) < 1.65
+    },
     /**
      * Something the board's own modules get from a part that is on no pin.
      * @param what - the question, by the name the part gives it
@@ -698,6 +719,7 @@ export class Machine {
       return null
     },
     watch: (gpio: number, on: boolean, isQuiet = false) => {
+      if (on) this.#heeded.add(gpio)
       const pin = this.#pin(gpio)
       Object.assign(pin, { watched: on, isQuiet })
       pin.lookedAt = this.clock.now()
@@ -834,6 +856,7 @@ export class Machine {
   }
 
   #onBus(scl: number, sda: number, address: number): I2cChip | undefined {
+    this.#heeded.add(scl)
     const chips = this.#chipsOn(scl, sda)
     const found = chips.find((chip) => chip.address === address) ?? chips.find(({ isAnywhere }) => isAnywhere)
     for (const device of this.#devices.values()) device.busUsed?.(scl, sda, found ? null : address)
