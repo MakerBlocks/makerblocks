@@ -1,3 +1,4 @@
+import { getBundledBoard } from '@makerblocks/boards'
 import { describe, expect, test } from 'vitest'
 import { buildCircuit, insideOf, MODULES } from '../src/index'
 import { gpio, run } from './helpers.js'
@@ -50,6 +51,49 @@ raise SystemExit`
     expect(end.error).toBe(null)
     expect(printed).toEqual(['K1', 'K2'])
     expect(states['board/led'].brightness).toBeGreaterThan(0.9)
+  })
+
+  test('the hats of K1, K2 and K1+K2 in one program: each sees every press', async () => {
+    const { hats } = getBundledBoard(BOARD).blocks
+    const { arguments: args, python } = hats.find(({ opcode }) => opcode.endsWith('buttonpressed'))
+    const program = `from makerblocks import *
+${python.definitions.both_buttons}
+get_button(0)
+print('ready')
+begun = time.ticks_ms()
+while time.ticks_diff(time.ticks_ms(), begun) < 2200:
+${args.KEY_OPTION.options.map((option) => `  if ${option.python}: print('${option.text}')`).join('\n')}
+raise SystemExit`
+    let isReady = false
+    const { printed } = await run(buildCircuit(BOARD, null), program, {
+      speed: 1,
+      act: (send, message) => {
+        if (isReady || message.is !== 'print' || !message.text.includes('ready')) return
+        isReady = true
+        const press = (key, pressed) => send({ do: 'set', device: `board/${key}`, change: { pressed } })
+        // K1 stays down while K2 goes down; the second time K2 is the first of the two
+        const steps = [
+          ['k1', true],
+          ['k1', false],
+          ['k2', true],
+          ['k2', false],
+          ['k1', true],
+          ['k1', false],
+          ['k1', true],
+          ['k2', true],
+          ['k2', false],
+          ['k1', false],
+          ['k2', true],
+          ['k1', true],
+          ['k1', false],
+          ['k2', false],
+        ]
+        steps.forEach(([key, pressed], i) => setTimeout(press, 100 + i * 120, key, pressed))
+      },
+    })
+    // the hat of the second button and that of both come within milliseconds, in either order
+    const times = (text) => printed.filter((line) => line === text).length
+    expect([times('K1'), times('K2'), times('K1+K2')]).toEqual([4, 3, 2])
   })
 })
 

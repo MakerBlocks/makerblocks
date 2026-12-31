@@ -430,7 +430,7 @@ describe('AMOLED hats', () => {
       `${LIB_HEADER}def on_touch():\n  set_led(1)\n\n\n` +
         `def on_gesture_3():\n  pass\n\n` +
         `def on_gesture_31():\n  pass\n\n\n` +
-        `def repeat():\n  if touch_get()[0]:\n    on_touch()\n  if touch_get()[3] == 3:\n    on_gesture_3()\n  if touch_get()[3] == 3:\n    on_gesture_31()\n\n` +
+        `def repeat():\n  if touch_get()[0]:\n    on_touch()\n  if touch_get()[3] == 3:\n    on_gesture_3()\n    on_gesture_31()\n\n` +
         `${SETUP}while True:\n  repeat()\n`,
     )
   })

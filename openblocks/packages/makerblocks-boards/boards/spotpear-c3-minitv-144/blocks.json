@@ -740,18 +740,21 @@
             {
               "text": "K1+K2",
               "value": "ab",
-              "python": "get_button(1) and get_button(2)"
+              "python": "both_buttons()"
             }
           ]
         }
       },
-      "notes": "The texts are the silk names K1 (IO8) and K2 (IO10). suffixKey keeps the original numbering scheme: a second hat for the same button becomes on_button_a1. The option values stay a/b/ab (saved projects, function names); each item's python is the firmware condition.",
+      "notes": "The texts are the silk names K1 (IO8) and K2 (IO10). suffixKey keeps the original numbering scheme: a second hat for the same button becomes on_button_a1. The option values stay a/b/ab (saved projects, function names); each item's python is the condition: get_button(n) gives a press out once, so K1+K2 looks at the two pads itself (both_buttons) and leaves the presses to the hats of K1 and K2. True once when both are down, again after they were not for 50 ms.",
       "python": {
         "hat": {
           "kind": "poll",
           "name": "on_button_${KEY_OPTION:field}",
           "condition": "${KEY_OPTION:item}",
           "suffixKey": "event_whenmakerblocksbegin${KEY_OPTION:field}"
+        },
+        "definitions": {
+          "both_buttons": "def both_buttons(seen=[False, 0]):\n  get_button(0)  # sets the buttons up\n  now = time.ticks_ms()\n  if machine.Pin(8).value() or machine.Pin(10).value():\n    if time.ticks_diff(now, seen[1]) > 50:\n      seen[0] = False\n    return False\n  seen[1] = now\n  if seen[0]:\n    return False\n  seen[0] = True\n  return True\n"
         }
       }
     },

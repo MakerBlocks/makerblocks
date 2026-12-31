@@ -255,7 +255,11 @@ function hatHandler(hat: BoardBlock, spec: BoardHatPython, options: DefineBoardB
     const i = freeSuffix(gen, key)
     const fullName = `${baseName}${i}`
     if (condition) {
-      gen.loops_[`${key}${i}`] = `if ${renderTemplate(condition, ctx)}:\n${gen.INDENT}${gen.INDENT}${fullName}()`
+      const asked = renderTemplate(condition, ctx)
+      gen.loops_[`${key}${i}`] = `if ${asked}:\n${gen.INDENT}${gen.INDENT}${fullName}()`
+      for (const [helper, code] of Object.entries(hat.python.definitions ?? {})) {
+        if (asked.includes(`${helper}(`)) gen.customFunctions_[helper] = code
+      }
     }
     gen.libraries_[`def ${fullName}`] = `def ${fullName}(${params}):\n${hatBody(block, gen)}`
     return null

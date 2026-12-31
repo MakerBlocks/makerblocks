@@ -331,9 +331,12 @@ describe('C3 blocks retargeted to the board API (intentional changes)', () => {
     expect(code).toContain('def on_button_a1():\n  pass\n')
     expect(code).toContain('def on_button_ab():\n  radio_send(str(radio_receive()))\n')
     expect(code).toContain(
-      'def repeat():\n  if get_button(1):\n    on_button_a()\n  if get_button(1):\n    on_button_a1()\n  if get_button(1) and get_button(2):\n    on_button_ab()\n',
+      'def repeat():\n  if get_button(1):\n    on_button_a()\n    on_button_a1()\n  if both_buttons():\n    on_button_ab()\n',
     )
     expect(code).not.toContain('is_pressed')
+    // the helper of K1+K2 comes with that choice only
+    expect(code).toContain('def both_buttons(')
+    expect(generate(dataGenerator(), program.replace('>ab<', '>b<'))).not.toContain('both_buttons')
   })
 })
 
