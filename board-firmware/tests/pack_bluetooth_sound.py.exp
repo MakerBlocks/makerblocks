@@ -4,6 +4,7 @@ uart 1 7 15 115200
 no answer              'RuntimeError: the Bluetooth adapter does not answer: check its power and the wires between TX and RX' after 6.0 s
 uart 1 7 15 115200
 set up                 None after 0.6 s
+bluetooth #1 [('bluetooth', 1, {'LRC': 'IO5', 'DIN': 'IO6', 'BCLK': 'IO4'})]
 search                 3 after 11.0 s
 ['', 'Boom', '02:00:00:00:00:02', 'Möwe 2', ''] 3
 connect, refused once  True after 8.0 s
@@ -25,3 +26,5 @@ False
 forget all
 forget Boom
 never                  False after 15.0 s
+a speaker beside it    'RuntimeError: speaker #1: bluetooth #1 has the sound hardware; use one of the two' after 0.0 s
+a pin twice            'RuntimeError: bluetooth #1: IO5 is both DIN and LRC' after 0.0 s

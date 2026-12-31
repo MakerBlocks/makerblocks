@@ -7,33 +7,8 @@ import {FormattedMessage} from 'react-intl';
 
 import styles from './adapter-wires.css';
 
-/** The adapter's pins, in the order they have on the boards, and the words of the other board's setup blocks. */
-const WIRES = [
-    ['IO32', 'bluetooth', 'RX'],
-    ['IO33', 'bluetooth', 'TX'],
-    ['IO25', 'speaker', 'LRC'],
-    ['IO26', 'speaker', 'BCLK'],
-    ['IO27', 'speaker', 'DIN']
-];
-
-const BLOCK_PIN = {
-    bluetooth: pin => (
-        <FormattedMessage
-            defaultMessage="{pin} pin of “set up Bluetooth adapter”"
-            description="Wires of the Bluetooth adapter: the pin chosen in the block “set up Bluetooth adapter on UART”. {pin} is TX or RX." // eslint-disable-line @stylistic/max-len
-            id="gui.changeFirmware.adapter.bluetoothPin"
-            values={{pin: <strong>{pin}</strong>}}
-        />
-    ),
-    speaker: pin => (
-        <FormattedMessage
-            defaultMessage="{pin} pin of “set up speaker”"
-            description="Wires of the Bluetooth adapter: the pin chosen in the block “set up speaker”. {pin} is LRC, BCLK or DIN." // eslint-disable-line @stylistic/max-len
-            id="gui.changeFirmware.adapter.speakerPin"
-            values={{pin: <strong>{pin}</strong>}}
-        />
-    )
-};
+/** The adapter's pins, in the order they have on the boards, and the words of the other board's setup block. */
+const WIRES = [['IO32', 'RX'], ['IO33', 'TX'], ['IO25', 'LRC'], ['IO26', 'BCLK'], ['IO27', 'DIN']];
 
 const AdapterWires = () => (
     <React.Fragment>
@@ -60,10 +35,17 @@ const AdapterWires = () => (
                 </tr>
             </thead>
             <tbody>
-                {WIRES.map(([own, block, pin]) => (
+                {WIRES.map(([own, pin]) => (
                     <tr key={own}>
                         <td>{own}</td>
-                        <td>{BLOCK_PIN[block](pin)}</td>
+                        <td>
+                            <FormattedMessage
+                                defaultMessage="{pin} pin of “set up Bluetooth adapter”"
+                                description="Wires of the Bluetooth adapter: the pin chosen in the block “set up Bluetooth adapter”. {pin} is RX, TX, LRC, BCLK or DIN." // eslint-disable-line @stylistic/max-len
+                                id="gui.changeFirmware.adapter.pin"
+                                values={{pin: <strong>{pin}</strong>}}
+                            />
+                        </td>
                     </tr>
                 ))}
                 <tr>

@@ -284,6 +284,8 @@ export function parseModule(id: string, text: string): Module {
   }
   for (const [name, spot] of Object.entries(spots)) {
     if (!SPOT_KINDS.includes(spot.kind) || !isVector(spot.at)) fail(`spot "${name}" needs a known "kind", and "at"`)
+    // one number for what is as wide as it is high
+    if (typeof spot.size === 'number') spot.size = [spot.size, spot.size]
   }
   let behaviour: Module['behaviour']
   if (isRecord(raw.behaviour)) {

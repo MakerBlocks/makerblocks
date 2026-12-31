@@ -15,6 +15,9 @@ with File > Load from your computer, go to the Simulation tab and click Run.
   board has to know your Wi-Fi network. In the simulator the browser gets the music, and not every station allows that.
 - **music-lights.sb3** (ESP32-S3-DevKitC-1, an INMP441 microphone, eight NeoPixels): as many lights as the music is loud, in a colour
   that follows its loudest pitch. In the simulator the microphone's card chooses a sound file or your own microphone.
+- **radio-on-bluetooth.sb3** (ESP32-S3-DevKitC-1, a second board with an ESP32-WROOM as its Bluetooth adapter): the same radio on a
+  Bluetooth speaker. It connects to the speaker from last time, or else to the first one it finds, so switch yours to pairing mode. The
+  play button of a headset stops the music and lets it go on. The simulator has a speaker and a headset that only exist there.
 - **talk-to-the-devkit.sb3** (ESP32-S3-DevKitC-1, a small OLED, an INMP441 microphone, a passive buzzer): the loudness is a bar on the
   OLED, and a clap is answered with a melody. The microphone hears a test tone at first. Click its name under the 3D view for its
   card: a menu chooses what it hears (also your own microphone, on a page with https or on localhost), and a button claps.

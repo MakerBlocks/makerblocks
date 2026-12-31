@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# An ESP32-WROOM board with the firmware in bluetooth-adapter/, as another board sees it: of its pins only the six that go there.
+# They are beside each other, in this order, on the boards that can be one (esp32-wroom-32e, freenove-esp32-wroom), with others
+# between IO27 and GND. The adapter answers at IO32, listens at IO33 and takes the sound at IO25, 26 and 27: the other board
+# gives the clocks. It is powered by its own USB cable, so there is no supply pin to wire.
+part: 1
+id: bluetooth-adapter
+name: Bluetooth adapter
+kind: module
+category: sound
+description: "A second ESP32 board with the adapter firmware: it plays this board's sound on a Bluetooth speaker or headset. It needs a USB cable of its own."
+art: art.svg
+pack: bluetooth-sound
+headers:
+  - { id: J1, side: left, pins: [IO32, IO33, IO25, IO26, IO27, GND] }
+pins:
+  IO32: { type: out, silk: '32', role: uart.tx, volts: 3.3, note: 'What the adapter answers.' }
+  IO33: { type: in, silk: '33', role: uart.rx, tolerates: 3.6, note: 'The commands for the adapter.' }
+  IO25: { type: in, silk: '25', role: i2s.ws, tolerates: 3.6, note: 'LRC: which of the two channels comes.' }
+  IO26: { type: in, silk: '26', role: i2s.sck, tolerates: 3.6, note: 'BCLK: the clock of the sound.' }
+  IO27: { type: in, silk: '27', role: i2s.sd, tolerates: 3.6, note: 'DIN: the sound.' }
+  GND: { type: ground }
+# The part in other languages. Machine-drafted on 2026-12-31 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Bluetooth-Adapter'
+    description: 'Ein zweites ESP32-Board mit der Adapter-Firmware: Es spielt den Klang dieses Boards auf einem Bluetooth-Lautsprecher oder -Headset. Es braucht ein eigenes USB-Kabel.'
+  es:
+    name: 'Adaptador Bluetooth'
+    description: 'Una segunda placa ESP32 con el firmware de adaptador: reproduce el sonido de esta placa en un altavoz o unos auriculares Bluetooth. Necesita su propio cable USB.'
+  ja:
+    name: 'Bluetoothアダプター'
+    description: 'アダプター用ファームウェアを入れた、もう一つのESP32ボードです。このボードの音をBluetoothスピーカーやヘッドセットで鳴らします。専用のUSBケーブルが必要です。'
+  ko:
+    name: '블루투스 어댑터'
+    description: '어댑터 펌웨어를 넣은 두 번째 ESP32 보드예요. 이 보드의 소리를 블루투스 스피커나 헤드셋으로 들려줘요. USB 케이블이 따로 필요해요.'
+  zh-cn:
+    name: '蓝牙适配器'
+    description: '装有适配器固件的另一块 ESP32 开发板：在蓝牙音箱或耳机上播放这块开发板的声音。它需要自己的 USB 线。'
+  zh-tw:
+    name: '藍牙轉接器'
+    description: '裝有轉接器韌體的另一塊 ESP32 開發板：在藍牙喇叭或耳機上播放這塊開發板的聲音。它需要自己的 USB 線。'

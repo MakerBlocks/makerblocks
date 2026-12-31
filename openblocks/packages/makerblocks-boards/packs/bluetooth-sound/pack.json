@@ -2,7 +2,7 @@
   "packVersion": 2,
   "id": "bluetooth-sound",
   "name": "Bluetooth sound",
-  "description": "Plays on Bluetooth speakers and headsets: find them, pair and connect, set the volume and react to their buttons. It needs a second board as the Bluetooth adapter; the sound goes there with the Speaker extension.",
+  "description": "Plays on Bluetooth speakers and headsets: find them, pair and connect, set the volume and react to their buttons. All the Sound blocks play there. It needs a second board as the Bluetooth adapter: an ESP32-WROOM board with the adapter's firmware.",
   "version": "1.0.0",
   "icon": "icon.svg",
   "boards": [
@@ -21,5 +21,33 @@
     "features": ["uart", "i2s"]
   },
   "driver": "bluetooth_sound.py",
-  "blocks": "blocks.json"
+  "blocks": "blocks.json",
+  "provides": {
+    "engines": [
+      {
+        "protocol": "audio",
+        "id": "bluetooth",
+        "name": "Bluetooth adapter",
+        "pins": [
+          {
+            "role": "TX"
+          },
+          {
+            "role": "RX"
+          },
+          {
+            "role": "LRC"
+          },
+          {
+            "role": "BCLK"
+          },
+          {
+            "role": "DIN"
+          }
+        ],
+        "sampled": true,
+        "tones": true
+      }
+    ]
+  }
 }

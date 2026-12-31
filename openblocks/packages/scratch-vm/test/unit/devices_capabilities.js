@@ -346,6 +346,27 @@ test('driversForProgram: a driver brings the drivers it imports', async t => {
     t.end();
 });
 
+test('driversForProgram: a driver brings the driver of a bundled pack the project does not have', async t => {
+    const vm = await loadC3();
+    const sensors = sensorPack();
+    const driver = 'import pixels\n\ndef read():\n    return 1\n';
+    vm.addBlockPack(sensors.pack, sensors.blocks, {driver});
+    const strip = {path: '/lib/pixels.py', module: 'pixels', pack: 'c3-header-neopixel', text: neopixel.driver};
+    const own = {path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: driver};
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'), [own, strip]);
+    t.same(driversForProgram(vm.runtime, C3, 'import pixels\n'), [], 'a program needs the pack itself');
+    vm.addBlockPack(neopixel.pack, neopixel.blocks, {source: 'bundled', driver: neopixel.driver});
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'), [own, strip], 'once');
+    const optional = sensorPack();
+    optional.pack.id = 'test-optional';
+    optional.blocks.categories[0].id = 'optional';
+    const other = await loadC3();
+    other.addBlockPack(optional.pack, optional.blocks, {driver: 'def show():\n    import pixels\n'});
+    t.same(driversForProgram(other.runtime, C3, 'import sensors\n').map(d => d.module), ['sensors'],
+        'not one a function asks for: the driver does without');
+    t.end();
+});
+
 test('driversForProgram: a driver brings the native modules it imports, as bytes with their ABI', async t => {
     const vm = await loadC3();
     const sensors = sensorPack();

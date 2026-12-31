@@ -1,8 +1,10 @@
 speaker done speaker #1
 [('speaker', 1, {'LRC': 'IO11', 'DIN': 'IO18', 'BCLK': 'IO10'})]
-PDM beside it RuntimeError PDM output #1: the I2S speaker has the sound hardware; use one of the two
+PDM beside it RuntimeError PDM output #1: speaker #1 has the sound hardware; use one of the two
 on a pin twice RuntimeError speaker #1: IO10 is both BCLK and LRC
 on other pins done speaker #1
 [('speaker', 1, {'LRC': 'IO11', 'DIN': 'IO17', 'BCLK': 'IO10'})]
 PDM alone done PDM output #1
-speaker beside it RuntimeError speaker #1: the PDM output has the sound hardware; use one of the two
+speaker beside it RuntimeError speaker #1: PDM output #1 has the sound hardware; use one of the two
+speaker again done speaker #1
+another kind beside it RuntimeError bluetooth #1: speaker #1 has the sound hardware; use one of the two

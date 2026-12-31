@@ -1,9 +1,10 @@
 # bluetooth_sound: Bluetooth speakers and headsets through the MakerBlocks Bluetooth adapter, an ESP32 with the firmware in
 # bluetooth-adapter/. The commands go over a UART, one a line, and so do the answers. The sound itself goes over I2S: to
-# this board the adapter is an amplifier (the Speaker pack).
+# this board the adapter is an amplifier, with the driver of the Speaker pack.
 import time
 
 import makerblocks
+import makerblocks_i2s
 
 ANSWER_MS = 1500
 CONNECT_MS = 12000
@@ -21,9 +22,11 @@ _alive = False
 _pressed = []
 
 
-def setup(n, tx, rx):
-    """The adapter on UART #n: TX goes to its pin 33, RX to its pin 32."""
+def setup(n, tx, rx, lrc, bclk, din):
+    """The adapter on UART #n, and as output #n of the Sound blocks. RX goes to its pin 32, TX to 33, LRC to 25, BCLK to 26 and
+    DIN to 27."""
     global _uart, _part, _alive, _connected, _ready
+    makerblocks_i2s.setup(n, din, bclk, lrc, "bluetooth")
     _uart = makerblocks.enable_uart(n, tx, rx, 115200)
     _part = b""
     _alive = _ready = False

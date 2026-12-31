@@ -163,6 +163,26 @@ describe('computePinPlan', () => {
     expect(engineItems('audio', plan.engines, manifest)).toEqual([{ text: 'speaker #1', value: 'speaker:1' }])
   })
 
+  test('a Bluetooth adapter is a sound output on five pins', () => {
+    const { manifest, blocks } = getBundledBoard('esp32-s3-devkitc-1')
+    const pack = getBundledPack('bluetooth-sound')
+    const meta = Object.assign(
+      planMeta(blocks, manifest.deviceId),
+      planMeta(pack.blocks, manifest.deviceId, pack.pack),
+    )
+    const pins = { TX: '5', RX: '4', LRC: '6', BCLK: '7', DIN: '15' }
+    const play = block('p', `${manifest.deviceId}_sound_startSound`, { NAME: 'Meow' })
+    const plan = (more = {}) =>
+      computePinPlan(
+        [play, block('s', `${manifest.deviceId}_bluetoothSound_setup`, { N: '1', ...pins, ...more })],
+        meta,
+        manifest,
+      )
+    expect(plan().issues).toEqual({ p: [], s: [] })
+    expect(engineItems('audio', plan().engines, manifest)).toEqual([{ text: 'bluetooth #1', value: 'bluetooth:1' }])
+    expect(plan({ DIN: '5' }).issues.s).not.toEqual([])
+  })
+
   test('project sounds need a sampled output: a PDM output block, whose CLK is claimed only when set', () => {
     const play = block('p', op('sound', 'playSoundUntilDone'), { NAME: 'Meow' })
     const start = block('s', op('sound', 'startSound'), { NAME: 'Meow' })

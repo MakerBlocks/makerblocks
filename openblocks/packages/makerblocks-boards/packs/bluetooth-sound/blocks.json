@@ -10,7 +10,7 @@
         {
           "opcode": "setup",
           "blockType": "command",
-          "text": "set up Bluetooth adapter on UART #[N] TX [TX] RX [RX]",
+          "text": "set up Bluetooth adapter #[N] TX [TX] RX [RX] LRC [LRC] BCLK [BCLK] DIN [DIN]",
           "arguments": {
             "N": {
               "type": "string",
@@ -20,16 +20,35 @@
             "TX": {
               "type": "string",
               "menu": "pins",
-              "default": "17"
+              "default": "5"
             },
             "RX": {
               "type": "string",
               "menu": "pins",
-              "default": "18"
+              "default": "4"
+            },
+            "LRC": {
+              "type": "string",
+              "menu": "pins",
+              "default": "6"
+            },
+            "BCLK": {
+              "type": "string",
+              "menu": "pins",
+              "default": "7"
+            },
+            "DIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "15"
             }
           },
+          "engine": {
+            "provides": "bluetooth",
+            "number": "N"
+          },
           "python": {
-            "code": "bluetooth_sound.setup(${N:field}, ${TX:field}, ${RX:field})\n",
+            "code": "bluetooth_sound.setup(${N:field}, ${TX:field}, ${RX:field}, ${LRC:field}, ${BCLK:field}, ${DIN:field})\n",
             "imports": ["import bluetooth_sound"],
             "hoist": "engines"
           }
@@ -214,6 +233,20 @@
           "condition": "bluetooth_sound.pressed(\"${BUTTON:field}\")"
         },
         "imports": ["import bluetooth_sound"]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "bluetoothSound",
+      "setup": "setup",
+      "part": "bluetooth-adapter",
+      "pins": {
+        "TX": "IO33",
+        "RX": "IO32",
+        "LRC": "IO25",
+        "BCLK": "IO26",
+        "DIN": "IO27"
       }
     }
   ]

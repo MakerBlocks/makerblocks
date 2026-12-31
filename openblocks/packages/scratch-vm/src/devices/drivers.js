@@ -9,6 +9,9 @@
  * micro:bit go with the pack's own driver, those built for an ESP32 board (`board`) with that board's driver.
  * One of the editor's own packs may bring native modules too (`pack.modules`), a file for each processor: the one for
  * the board's (`manifest.mcu`) goes with the driver; they need nothing of the firmware but MicroPython's own loader.
+ * A driver may import the driver of another of the editor's own packs, which goes with it even when the project does
+ * not have that pack (the Bluetooth sound pack plays through the driver of the Speaker pack). An import inside one of its
+ * functions does not count: the sound streams have those for parts a project may or may not have.
  *
  * A pack may instead fetch its driver from the driver's own repository (`pack.fetch`, docs/design-driver-import.md):
  * a program that imports one of its modules gets every fetched file at `/lib/<as>` (folders included), preceded by
@@ -19,7 +22,7 @@
  * `mustCompile`: it only fits the board compiled. A pack that cannot go there is an entry with `error`, which stops
  * the upload with the reason.
  */
-const {compatModules, compatTarget} = require('@makerblocks/boards');
+const {compatModules, compatTarget, driverModuleName, loadBundledPacks} = require('@makerblocks/boards');
 
 /**
  * Whether a program imports a module (`import m`, `import m as x`, `from m import ...`, `import a, m`).
@@ -112,9 +115,23 @@ const fetchedFiles = (runtime, entry, flat) => {
 };
 
 /**
+ * The editor's own packs for a board that a project does not have, with their driver.
+ * @param {Runtime} runtime - the runtime (its pack registry)
+ * @param {string} boardId - the board
+ * @returns {Array.<{entry: object, driver: string}>} one for each pack with a driver
+ */
+const otherBundledDrivers = (runtime, boardId) => loadBundledPacks()
+    .filter(({id, pack, driver}) => driver && !runtime.packs.has(id) &&
+        (pack.boards.includes('*') || pack.boards.includes(boardId)))
+    .map(bundled => ({
+        entry: Object.assign({}, bundled, {driverModule: driverModuleName(bundled.pack.driver)}),
+        driver: bundled.driver
+    }));
+
+/**
  * The drivers to upload with a program: one per registered pack (for the board) whose driver module the
  * program imports, or that another of these drivers imports (a MakeCode extension's driver calls the drivers of
- * the extensions it depends on).
+ * the extensions it depends on); after them those of the editor's own packs that such a driver cannot do without.
  * @param {Runtime} runtime - the runtime (its pack registry)
  * @param {string} boardId - the board the program targets
  * @param {string} code - the program
@@ -132,15 +149,20 @@ const driversForProgram = (runtime, boardId, code) => {
     const imports = (candidate, text) =>
         (candidate.driver && candidate.entry.driverModule && programImports(text, candidate.entry.driverModule)) ||
         (candidate.entry.fetchModules || []).some(module => programImports(text, module));
+    const others = otherBundledDrivers(runtime, boardId);
     const needed = new Set();
     const pending = [String(code)];
+    const need = candidate => {
+        needed.add(candidate);
+        if (!candidate.driver) return;
+        pending.push(candidate.driver);
+        const always = candidate.driver.replace(/^[ \t].*$/gm, '');
+        others.filter(other => !needed.has(other) && imports(other, always)).forEach(need);
+    };
     while (pending.length) {
         const text = pending.pop();
         for (const candidate of candidates) {
-            if (!needed.has(candidate) && imports(candidate, text)) {
-                needed.add(candidate);
-                if (candidate.driver) pending.push(candidate.driver);
-            }
+            if (!needed.has(candidate) && imports(candidate, text)) need(candidate);
         }
     }
     const manifest = boardManifest(runtime, boardId);
@@ -152,7 +174,7 @@ const driversForProgram = (runtime, boardId, code) => {
         written.add(item.path);
         return [item];
     };
-    return candidates
+    return candidates.concat(others)
         .filter(candidate => needed.has(candidate))
         .flatMap(({entry, driver}) => {
             const fetched = entry.pack.fetch ? (entry.pack.fetch.compat || [])

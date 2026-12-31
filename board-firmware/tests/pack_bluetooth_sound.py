@@ -3,7 +3,8 @@
 import sys
 import time
 
-sys.path.append(__file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/bluetooth-sound")
+for pack in ("bluetooth-sound", "drv-i2s-speaker"):
+    sys.path.append(__file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/" + pack)
 now = [0]
 
 
@@ -15,6 +16,9 @@ time.ticks_ms = lambda: now[0]
 time.sleep_ms = sleep_ms
 import bluetooth_sound as bt
 import makerblocks
+import makerblocks_engines as engines
+
+WIRES = (1, 7, 15, 5, 4, 6)
 
 
 class Adapter:
@@ -88,10 +92,11 @@ def timed(what, fn, *args):
 timed("before setup", bt.search)
 timed("connected", bt.connected)
 it.silent = True
-timed("no answer", bt.setup, 1, 7, 15)
+timed("no answer", bt.setup, *WIRES)
 it.silent = False
 it.out.append((0, b"\xff\xfe\x00garbage"))
-timed("set up", bt.setup, 1, 7, 15)
+timed("set up", bt.setup, *WIRES)
+print(engines.sound_output_name(), engines.engines())
 timed("search", bt.search)
 print([bt.device(i) for i in range(5)], bt.count())
 it.refuse = 1
@@ -116,7 +121,7 @@ it.say("bluetooth-adapter 0.1")  # its power was off for a moment
 now[0] += 10
 print(bt.connected(), repr(bt.name()))
 it.state = ["state ready volume 60 frames 5820", "connected 02:00:00:00:00:01 Boom", "ready"]
-timed("set up, the program started again", bt.setup, 1, 7, 15)
+timed("set up, the program started again", bt.setup, *WIRES)
 print(bt.connected(), bt.name(), bt.connect("Boom"))
 bt.disconnect()
 print(bt.connected())
@@ -126,3 +131,7 @@ bt.forget("Boom")
 print(it.asked[-1])
 it.refuse = 9
 timed("never", bt.connect, "Boom")
+import makerblocks_i2s
+
+timed("a speaker beside it", makerblocks_i2s.setup, 1, 18, 10, 11)
+timed("a pin twice", bt.setup, 1, 7, 15, 5, 4, 5)

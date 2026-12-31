@@ -284,8 +284,8 @@ const firmwareText = (firmware, installed) => {
     if (installed && firmware.kind === 'bluetoothAdapter') {
         return (
             <FormattedMessage
-                defaultMessage="Connect it to your other board with these six wires, and add the extensions “Bluetooth sound” and “Speaker” to that board's project." // eslint-disable-line @stylistic/max-len
-                description="Firmware install window once the board is a Bluetooth adapter; below it is the table with the wires. Bluetooth sound and Speaker are the names of extensions." // eslint-disable-line @stylistic/max-len
+                defaultMessage="Connect it to your other board with these six wires, and add the extension “Bluetooth sound” to that board's project." // eslint-disable-line @stylistic/max-len
+                description="Firmware install window once the board is a Bluetooth adapter; below it is the table with the wires. Bluetooth sound is the name of an extension." // eslint-disable-line @stylistic/max-len
                 id="gui.uploadProgress.firmware.text.installedAdapter"
             />
         );

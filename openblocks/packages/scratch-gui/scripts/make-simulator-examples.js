@@ -134,6 +134,21 @@ const isTalking = `<block type="${D}_sensor_buttonIsPressed">${field('KEY', 'a')
 const calculate = (operation, a, b) => `<block type="operator_${operation}">${value('NUM1', number(0) + a)}${
     value('NUM2', number(0) + b)}</block>`;
 const pixels = (what, more = '') => [`${D}_pixels_${what}`, field('N', 1) + more];
+/** The blocks of a Bluetooth adapter: the speaker from last time, or else the first one a search finds. */
+const bluetooth = (what, more = '') => [`${D}_bluetoothSound_${what}`, more];
+const connects = [
+    bluetooth('setup', field('N', 1) + field('TX', 5) + field('RX', 4) + field('LRC', 6) + field('BCLK', 7) +
+        field('DIN', 15)),
+    bluetooth('connectLast'),
+    ['control_if', `${value('CONDITION', `<block type="operator_not">${
+        value('OPERAND', `<block type="${D}_bluetoothSound_connected"></block>`)}</block>`)
+    }<statement name="SUBSTACK">${stack([
+        bluetooth('search'),
+        bluetooth('connect', value('NAME', text('') +
+            `<block type="${D}_bluetoothSound_device">${value('NUMBER', number(1))}</block>`))
+    ])}</statement>`],
+    bluetooth('volume', value('PERCENT', number(50)))
+];
 const LIGHTS = 8;
 /** Whether the light with the number in `light` is one of those the loudness reaches, and what it then shows. */
 const isReached = `<block type="operator_gt">${value('OPERAND1', text('') + loudness(1))}${
@@ -171,6 +186,26 @@ const EXAMPLES = {
             ['bracket+1', 'bracket', 'plate-15x9+1', 'top3.11', [0, Math.SQRT1_2, 0, Math.SQRT1_2]],
             ['ssd1306', 'ssd1306', 'bracket+1', 'side.2', [Math.SQRT1_2, 0, 0, Math.SQRT1_2]],
             ['max98357a', 'max98357a', 'plate-15x9+1', 'top7.11']
+        ]
+    },
+    // Internet radio on a Bluetooth speaker, by way of a second board; a headset's button stops it and lets it go on.
+    'radio-on-bluetooth': {
+        packs: ['bluetooth-sound', 'audio-streams'],
+        parts: 2,
+        blocks: stack([
+            [`event_when${D}begin`, ''],
+            ...connects,
+            stream('openWeb', 1, value('URL', text('http://stream.radioparadise.com/mp3-128'))),
+            stream('play', 1)
+        ]).replace('<block ', '<block x="40" y="40" ') + stack([
+            ['event_bluetoothSound_button', field('BUTTON', 'play')],
+            either(`<block type="${D}_audioStreams_playing">${field('N', 1)}</block>`,
+                [stream('pause', 1)], [stream('goOn', 1)])
+        ]).replace('<block ', '<block x="40" y="560" '),
+        build: [
+            ['plate-15x9+1', 'plate-15x9'],
+            ['board', 'esp32-s3-devkitc-1', 'plate-15x9+1', 'top5.4'],
+            ['bluetooth-adapter', 'bluetooth-adapter', 'plate-15x9+1', 'top5.12']
         ]
     },
     // As many lights as the music is loud, in a colour that follows its loudest pitch.

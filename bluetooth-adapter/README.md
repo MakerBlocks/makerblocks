@@ -5,19 +5,21 @@ Bluetooth speakers and headphones need classic Bluetooth, which the ESP32-S3, C3
 I2S and its commands over a UART; the adapter pairs, connects and plays.
 
 In MakerBlocks: **Settings > Board settings > Firmware > Make it a Bluetooth adapter**. Connecting to an adapter offers the MakerBlocks firmware
-again. Files on the board, and the speakers it is paired with, stay through both. The other board's blocks are the extensions
-*Bluetooth sound* (`openblocks/packages/makerblocks-boards/packs/bluetooth-sound/`) and *Speaker*.
+again. Files on the board, and the speakers it is paired with, stay through both. The other board's blocks are the extension
+*Bluetooth sound* (`openblocks/packages/makerblocks-boards/packs/bluetooth-sound/`).
 
 ## Wires
 
 | Adapter | Other board |
 |---|---|
-| IO32 (its TX) | the RX pin of "set up Bluetooth adapter" |
-| IO33 (its RX) | the TX pin of "set up Bluetooth adapter" |
-| IO25 | LRC of "set up speaker" |
-| IO26 | BCLK of "set up speaker" |
-| IO27 | DIN of "set up speaker" |
+| IO32 (its TX) | RX |
+| IO33 (its RX) | TX |
+| IO25 | LRC |
+| IO26 | BCLK |
+| IO27 | DIN |
 | GND | GND |
+
+RX, TX, LRC, BCLK and DIN are the pins chosen in the block "set up Bluetooth adapter".
 
 Each board has its own USB cable; 5V and 3V3 are not connected. The LED on IO2, where a board has one: a short flash every two seconds while
 it waits, quick blinking while it searches or connects, on while something is connected.

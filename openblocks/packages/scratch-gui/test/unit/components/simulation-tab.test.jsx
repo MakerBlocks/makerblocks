@@ -435,6 +435,19 @@ describe('the Simulation tab', () => {
         expect(phone.handlers.onFeed).toHaveBeenLastCalledWith('it-1', {say: 'on\n'});
         phone.unmount();
 
+        const headset = part('bluetooth-adapter', 'bluetooth-adapter',
+            {connected: 'Headset', doing: null, hasButtons: true, volume: 50, why: null});
+        expect(headset.getByTestId('simulation-bluetooth').textContent).toBe('Connected: Headset, volume 50 %');
+        fireEvent.click(headset.getByLabelText('Button of the headset: next'));
+        expect(headset.handlers.onFeed).toHaveBeenLastCalledWith('it-1', {press: 'next'});
+        headset.unmount();
+        const free = part('bluetooth-adapter', 'bluetooth-adapter',
+            {connected: null, doing: 'finds', hasButtons: false, volume: 50, why: 'unwired'});
+        expect(free.getByTestId('simulation-bluetooth').textContent).toBe('Searches for speakers and headsets');
+        expect(free.queryByLabelText('Button of the headset: next')).toBe(null);
+        expect(free.container.textContent).toContain('LRC, BCLK and DIN must be connected');
+        free.unmount();
+
         const text = (...what) => {
             const shown = part(...what);
             const said = shown.container.textContent;

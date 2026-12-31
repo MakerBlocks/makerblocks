@@ -84,6 +84,7 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
     expect(packs.map((pack) => pack.id)).toEqual([
       'arrays',
       'audio-streams',
+      'bluetooth-sound',
       'board-link',
       'c3-header-bmp280-aht20',
       'c3-header-buzzer',
