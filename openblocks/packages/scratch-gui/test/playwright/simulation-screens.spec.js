@@ -35,7 +35,7 @@ test('the C3 MiniTV: its screen shows what is drawn, and a side button is presse
     await typeProgram(page, PROGRAM);
     await openTab(page, 'simulation');
     // the buttons at its underside have controls of their own
-    const button = card(page, 'board/k1').getByRole('button', {name: 'K1'});
+    const button = card(page, 'board/k1').getByRole('button', {name: 'K1', exact: true});
     await expect(card(page, 'board/boot')).toBeVisible();
     await page.getByTestId('simulation-run').click();
     await expect.poll(() => colourAt(page, 10, 10).catch(() => null), {timeout: 30000}).toEqual([255, 255, 0, 255]);
@@ -79,7 +79,7 @@ test('the C3 board with an OLED: its screen, its BOOT button and its blue LED', 
     // the light of its LED is blue
     await expect(board.locator('circle[fill="#3f8cff"]')).toHaveCount(2);
     await page.screenshot({path: test.info().outputPath('oled-flat.png')});
-    const button = board.getByRole('button', {name: 'BOOT'});
+    const button = board.getByRole('button', {name: 'BOOT', exact: true});
     await button.focus();
     await page.keyboard.down(' ');
     await expect.poll(lit).toBe(72 * 40);
@@ -111,7 +111,7 @@ test('the round box: a finger on its touch screen, flat and in 3D, and its batte
     ]);
     await openTab(page, 'simulation');
     const board = card(page, 'board');
-    const panel = board.getByRole('button', {name: 'Touch screen'});
+    const panel = board.getByRole('button', {name: 'Touch screen', exact: true});
     const said = page.getByTestId('simulation-console');
     await page.getByTestId('simulation-run').click();
     await expect.poll(() => colourAt(page, 60, 180).catch(() => null), {timeout: 30000}).toEqual([0, 0, 255, 255]);
@@ -184,7 +184,7 @@ test('a watch: its clock, its crown, how it is tilted and shaken', async ({page}
     await motion.getByTestId('simulation-shake').click();
     await expect(said).toHaveText('tilted\nshaken\n');
     await page.screenshot({path: test.info().outputPath('watch-flat.png'), fullPage: true});
-    await card(page, 'board/crown').getByRole('button')
+    await card(page, 'board/crown').getByRole('button', {name: 'Crown and battery', exact: true})
         .focus();
     await page.keyboard.press('Enter', {delay: 100});
     await expect(card(page, 'board/vibration')).toContainText('Vibrates at');
