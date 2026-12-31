@@ -25,7 +25,10 @@ try:
     while largest() > 20 * 1024:
         kept.append(bytearray(1024))
 except MemoryError:
-    pass
+    # The original ESP32 has memory only native code can use, so the program filled all of its own: loading a module
+    # needs some of that too, for the file.
+    del kept[-16:]
+    gc.collect()
 R("kept_kb", len(kept))
 R("system_after", largest())
 try:
