@@ -4,10 +4,15 @@ import type { DeviceState } from './types'
 const MOMENTARY = ['pressed', 'touch', 'gesture', 'keys', 'stick']
 /** What a program tells apart by its edges, which it wants some way from each other. */
 const SWITCHED = ['pressed', 'keys']
-/** Simulated milliseconds: between two edges, from the program's first look to the first, and until none is waited for. */
+/** Simulated milliseconds between two edges, and from the program's first look to the first of them. */
 const APART = 120
 const AFTER_LOOK = 100
-const LONGEST = 3000
+/**
+ * Simulated milliseconds of the program: how long a touch is still one of the start, and how long the program has to
+ * look. On a slow computer, whose time goes on while it works, it may look late.
+ */
+const KEPT = 3000
+const LONGEST = 10000
 
 interface Touch {
   device: string
@@ -22,7 +27,7 @@ interface Touch {
  */
 export class EarlyTouches {
   readonly #waiting = new Map<string, Touch[]>()
-  readonly #next = new Map<string, { due: number; made: number }>()
+  readonly #next = new Map<string, { due: number; made: number | null }>()
 
   /**
    * Keep a change for later, if it is one to keep.
@@ -35,7 +40,7 @@ export class EarlyTouches {
   keep(device: string, change: DeviceState, now: number | null, isHeeded: boolean): boolean {
     if (!MOMENTARY.some((key) => key in change)) return false
     const waiting = this.#waiting.get(device)
-    if (now !== null && (isHeeded || now >= LONGEST) && !waiting) return false
+    if (now !== null && (isHeeded || now >= KEPT) && !waiting) return false
     this.#waiting.set(device, [...(waiting ?? []), { device, change, at: performance.now() }])
     return true
   }
@@ -56,15 +61,14 @@ export class EarlyTouches {
     for (const [device, waiting] of this.#waiting) {
       if (!this.#next.has(device)) {
         if (!isHeeded(device) && now < LONGEST) continue
-        this.#next.set(device, { due: now + AFTER_LOOK, made: waiting[0].at })
+        this.#next.set(device, { due: now + AFTER_LOOK, made: null })
       }
       const next = this.#next.get(device)
       while (next && waiting.length > 0) {
         const [touch] = waiting
         const isSwitched = SWITCHED.some((key) => key in touch.change)
-        const due =
-          touch.at === next.made ? next.due : next.due + Math.max(touch.at - next.made, isSwitched ? APART : 0)
-        if (now < due) break
+        const apart = next.made === null ? 0 : Math.max(touch.at - next.made, isSwitched ? APART : 0)
+        if (now < next.due + apart) break
         found.push(touch)
         waiting.shift()
         Object.assign(next, { due: now, made: touch.at })

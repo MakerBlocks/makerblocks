@@ -729,8 +729,8 @@ away from others that ask for it, so `K1 pressed? and K2 pressed?` is not a way 
 ### A press while the program starts
 
 The simulator loads for a second or two before the program runs, and a press in that time was lost. It is now kept until the program first looks at that
-button or screen, and then given on at the pace it was made. After three seconds of the program nothing is kept back any more. A real board has no such
-wait.
+button or screen, and then given on at the pace it was made. This holds for the first three seconds of the program, and the program has ten to look: on a
+slow computer it looks late. A real board has no such wait.
 
 ### Turned down and put off
 

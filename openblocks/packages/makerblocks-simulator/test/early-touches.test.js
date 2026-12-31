@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { EarlyTouches } from '../src/early-touches'
 import { circuitWith, gpio, run, volts } from './helpers.js'
 
 const button = { id: 'b', is: 'switch', pins: { A: gpio(4), B: volts(0) } }
@@ -29,6 +30,30 @@ describe('what a person does while a program starts', () => {
     })
     expect(end.error).toBe(null)
     expect(printed).toEqual(['1'])
+  })
+
+  test('a program that takes long to look, as on a slow computer, gets the press too', async () => {
+    const { printed } = await run(circuitWith([button]), COUNTS.replace('sleep_ms(400)', 'sleep_ms(6000)'), {
+      speed: 10,
+      act: (send, message) => {
+        if (message.is === 'running') press(send, true, false)
+      },
+    })
+    expect(printed).toEqual(['1'])
+  })
+
+  test('a press and its end that come in the same moment are still a press', () => {
+    const { now } = performance
+    performance.now = () => 5
+    try {
+      const touches = new EarlyTouches()
+      for (const pressed of [true, false]) touches.keep('b', { pressed }, null, false)
+      const seen = [10, 109, 110, 229, 230].map((t) => touches.due(t, () => true).map(({ change }) => change.pressed))
+      expect(seen).toEqual([[], [], [true], [], [false]])
+      expect(touches.isEmpty).toBe(true)
+    } finally {
+      performance.now = now
+    }
   })
 
   test('two quick presses stay two', async () => {
