@@ -255,11 +255,11 @@ Unlike the old generator, a program keeps what is typed as it was typed until so
 which variables, lists and arguments of a workspace may hold a text that is a number (`007`, something joined) or a colour.
 A handler asks for its inputs with:
 
-| Method | Gives |
-| --- | --- |
-| `gen.numberToCode(block, name, order)` | the input, as `to_number(…)` where it may be such a text |
-| `gen.colourToCode(block, name, order)` | the same with `to_color(…)` |
-| `gen.help_(name)` | puts a helper (`to_number`, `compare_values`, `place_in_list`, `to_color`, `rgb_color`) into the program |
+| Method                                 | Gives                                                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `gen.numberToCode(block, name, order)` | the input, as `to_number(…)` where it may be such a text                                                 |
+| `gen.colourToCode(block, name, order)` | the same with `to_color(…)`                                                                              |
+| `gen.help_(name)`                      | puts a helper (`to_number`, `compare_values`, `place_in_list`, `to_color`, `rgb_color`) into the program |
 
 Arguments of the types `number`, `angle` and `color` in a `blocks.json` are asked for this way by themselves.
 
