@@ -1,7 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: the hands and devices around simulated input parts (docs/design-simulation.md): what turns
- * a rotary encoder click by click, the remote control of an infrared receiver, and the phone at a Bluetooth serial
- * module.
+ * a rotary encoder click by click, the remote control of an infrared receiver, the phone at a Bluetooth serial
+ * module, and the speaker or headset at a Bluetooth adapter.
  */
 import PropTypes from 'prop-types';
 import React, {useCallback, useState} from 'react';
@@ -54,6 +54,41 @@ const messages = defineMessages({
         id: 'gui.simulation.radio.off',
         defaultMessage: 'The radio is off',
         description: 'In place of the input for a text that is sent by radio, while the program has the radio off'
+    },
+    adapterFinds: {
+        id: 'gui.simulation.adapter.finds',
+        defaultMessage: 'Searches for speakers and headsets',
+        description: 'What a simulated Bluetooth adapter does now'
+    },
+    adapterConnects: {
+        id: 'gui.simulation.adapter.connects',
+        defaultMessage: 'Connects',
+        description: 'What a simulated Bluetooth adapter does now: it is about to be connected to a speaker'
+    },
+    adapterFree: {
+        id: 'gui.simulation.adapter.free',
+        defaultMessage: 'Not connected',
+        description: 'State of a simulated Bluetooth adapter to which no speaker is connected'
+    },
+    adapterConnected: {
+        id: 'gui.simulation.adapter.connected',
+        defaultMessage: 'Connected: {device}, volume {volume} %',
+        description: 'State of a simulated Bluetooth adapter. device: the name of a speaker or headset'
+    },
+    adapterPrevious: {
+        id: 'gui.simulation.adapter.previous',
+        defaultMessage: 'Button of the headset: previous',
+        description: 'Accessibility label of a button of the headset that is connected to a simulated Bluetooth adapter'
+    },
+    adapterPlay: {
+        id: 'gui.simulation.adapter.play',
+        defaultMessage: 'Button of the headset: play or pause',
+        description: 'Accessibility label of a button of the headset that is connected to a simulated Bluetooth adapter'
+    },
+    adapterNext: {
+        id: 'gui.simulation.adapter.next',
+        defaultMessage: 'Button of the headset: next',
+        description: 'Accessibility label of a button of the headset that is connected to a simulated Bluetooth adapter'
     }
 });
 
@@ -225,4 +260,63 @@ SerialCard.propTypes = {
     state: PropTypes.objectOf(PropTypes.any).isRequired
 };
 
-export {EncoderCard, RemoteCard, SerialCard};
+const HEADSET = [['previous', '⏮', messages.adapterPrevious], ['play', '⏯', messages.adapterPlay],
+    ['next', '⏭', messages.adapterNext]];
+
+const HeadsetKey = ({button, label, name, onPress}) => {
+    const handleClick = useCallback(() => onPress(button), [button, onPress]);
+    return (
+        <button
+            aria-label={name}
+            className={styles.key}
+            title={name}
+            type="button"
+            onClick={handleClick}
+        >
+            {label}
+        </button>
+    );
+};
+HeadsetKey.propTypes = {
+    button: PropTypes.string.isRequired,
+    label: PropTypes.string.isRequired,
+    name: PropTypes.string.isRequired,
+    onPress: PropTypes.func.isRequired
+};
+
+/** What a Bluetooth adapter does, and the buttons of the headset it is connected to. */
+const BluetoothCard = ({device, state, onFeed}) => {
+    const intl = useIntl();
+    const {connected, doing, hasButtons, volume} = state;
+    const handlePress = useCallback(press => onFeed(device.id, {press}), [device.id, onFeed]);
+    const now = {finds: messages.adapterFinds, connects: messages.adapterConnects}[doing] ||
+        (connected ? messages.adapterConnected : messages.adapterFree);
+    return (
+        <React.Fragment>
+            <span data-testid="simulation-bluetooth">
+                {intl.formatMessage(now, {device: connected, volume: intl.formatNumber(volume || 0)})}
+            </span>
+            {hasButtons ? (
+                <div className={styles.turnButtons}>
+                    {HEADSET.map(([button, label, message]) => (
+                        <HeadsetKey
+                            button={button}
+                            key={button}
+                            label={label}
+                            name={intl.formatMessage(message)}
+                            onPress={handlePress}
+                        />
+                    ))}
+                </div>
+            ) : null}
+        </React.Fragment>
+    );
+};
+BluetoothCard.propTypes = {
+    device: DEVICE.isRequired,
+    /** Gives the device something that lasts a moment */
+    onFeed: PropTypes.func.isRequired,
+    state: PropTypes.objectOf(PropTypes.any).isRequired
+};
+
+export {BluetoothCard, EncoderCard, RemoteCard, SerialCard};

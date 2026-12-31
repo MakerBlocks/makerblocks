@@ -88,12 +88,13 @@ const imageNote = (info, api, expected) => {
  * Classify a probed board.
  * @param {object} found - what the link found: `info` (device-link `BoardInfo`, null when no REPL answered),
  * `api` (the parsed `api.json`, null when the build has none), `error` (the probe / api error text, if any),
- * `diagnosis` (device-link's recovery diagnosis when the probe could not be recovered: `unreadable-port`, `port-gone`)
+ * `diagnosis` (device-link's recovery diagnosis when the probe could not be recovered: `unreadable-port`, `port-gone`),
+ * `bluetoothAdapter` (the version of the Bluetooth adapter's firmware, when the board runs that)
  * @param {?object} descriptor - the firmware descriptor of the manifest (`version`, `apiVersion`, `board`), or null
  * @param {?object} link - the manifest's link descriptor (`toLinkDescriptor`: `board`, `name`, `identity`,
  * `bannerPrefix`, `firmwareBoard`), or null for a board that answers `makerblocks_board.info()`
  * @returns {object} `{state, reason, action, boardId, boardName, built, boardApi, manifestApi, firmwareVersion,
- * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, firmwareType, api}`
+ * expectedVersion, updateAvailable, boardNewer, uploadBlocked, features, firmwareType, bluetoothAdapter, api}`
  */
 const classifyBoard = (found, descriptor, link = null) => {
     const info = found.info || null;
@@ -117,6 +118,7 @@ const classifyBoard = (found, descriptor, link = null) => {
         expectedVersion,
         features: info ? info.features || [] : [],
         firmwareType: type ? type.id : null,
+        bluetoothAdapter: found.bluetoothAdapter || null,
         machine: info ? info.machine : null,
         api,
         updateAvailable: false,
@@ -162,6 +164,15 @@ const classifyBoard = (found, descriptor, link = null) => {
     const reflash = expected ?
         {tail: 'Reflash it to use it with this editor?', action: 'reflash', actionLabel: 'Reflash'} :
         {tail: 'This editor has no firmware for this board yet.', action: null, actionLabel: null};
+    if (!info && found.bluetoothAdapter) {
+        return Object.assign(base, {
+            state: 'no-firmware',
+            reason: `This board is a Bluetooth adapter (version ${found.bluetoothAdapter}): it runs no programs.`,
+            action: reflash.action,
+            actionLabel: reflash.actionLabel,
+            uploadBlocked: true
+        });
+    }
     if (!info) {
         return Object.assign(base, {
             state: 'no-firmware',

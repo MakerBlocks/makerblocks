@@ -13,7 +13,7 @@ import BatterySlider from './battery-slider.jsx';
 import CameraCard from './camera-card.jsx';
 import CircuitNotes from './circuit-notes.jsx';
 import ownDevices, {pinName} from './device-names';
-import {EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
+import {BluetoothCard, EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import PartReadout, {DOING, LevelSlider, QuantitySliders} from './part-card.jsx';
@@ -49,8 +49,8 @@ const messages = defineMessages({
     },
     limits: {
         id: 'gui.simulation.limits',
-        defaultMessage: 'Bluetooth does nothing here, there are no other boards, and only some web addresses answer. ' +
-            'A real board is slower and has less memory.',
+        defaultMessage: 'The board\'s own Bluetooth does nothing here, there are no other boards, ' +
+            'and only some web addresses answer. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
     },
     close: {
@@ -312,6 +312,11 @@ const DeviceCard = props => {
                     onSet={onSet}
                 /> : null}
                 {['radio', 'serial-radio'].includes(device.is) ? <SerialCard
+                    device={device}
+                    state={state}
+                    onFeed={onFeed}
+                /> : null}
+                {device.is === 'bluetooth-adapter' ? <BluetoothCard
                     device={device}
                     state={state}
                     onFeed={onFeed}

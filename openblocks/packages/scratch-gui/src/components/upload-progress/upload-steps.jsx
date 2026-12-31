@@ -18,6 +18,8 @@ import {
     FoldOut,
     Verdict
 } from '../connection-modal/board-steps.jsx';
+import AdapterWires from '../change-firmware/adapter-wires.jsx';
+import wireStyles from '../change-firmware/adapter-wires.css';
 import InstalledStep from '../connection-test/installed-step.jsx';
 import {useBoardLink} from '../../lib/board-link';
 import styles from '../connection-modal/connection-modal.css';
@@ -225,6 +227,21 @@ const firmwareTitle = (firmware, installed) => {
             />
         );
     }
+    if (firmware.kind === 'bluetoothAdapter') {
+        return installed ? (
+            <FormattedMessage
+                defaultMessage="This board is now a Bluetooth adapter"
+                description="Heading of the firmware install window once the Bluetooth adapter's firmware is on the board" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.title.installedAdapter"
+            />
+        ) : (
+            <FormattedMessage
+                defaultMessage="Making this board a Bluetooth adapter"
+                description="Heading of the firmware install window while the Bluetooth adapter's firmware is written"
+                id="gui.uploadProgress.firmware.title.installingAdapter"
+            />
+        );
+    }
     if (firmware.kind === 'micropython') {
         return installed ? (
             <FormattedMessage
@@ -259,11 +276,20 @@ const firmwareTitle = (firmware, installed) => {
 
 /**
  * The firmware window's sentence under the heading, while installing and once installed.
- * @param {{erases: boolean}} firmware - the install (`firmwareInstallOf`)
+ * @param {{erases: boolean, kind: string}} firmware - the install (`firmwareInstallOf`)
  * @param {boolean} installed - once installed
  * @returns {React.ReactElement} the sentence
  */
 const firmwareText = (firmware, installed) => {
+    if (installed && firmware.kind === 'bluetoothAdapter') {
+        return (
+            <FormattedMessage
+                defaultMessage="Connect it to your other board with these six wires, and add the extension “Bluetooth sound” to that board's project." // eslint-disable-line @stylistic/max-len
+                description="Firmware install window once the board is a Bluetooth adapter; below it is the table with the wires. Bluetooth sound is the name of an extension." // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.text.installedAdapter"
+            />
+        );
+    }
     if (firmware.erases) {
         return installed ? (
             <FormattedMessage
@@ -429,6 +455,27 @@ const VERDICTS = {
     }
 };
 
+/** What a board that just became a Bluetooth adapter needs, what its light says, and the way back. */
+const AdapterReady = () => (
+    <div>
+        <AdapterWires />
+        <p className={wireStyles.note}>
+            <FormattedMessage
+                defaultMessage="Its blue light flashes every two seconds while it waits, blinks fast while it searches or connects, and stays on while a speaker is connected." // eslint-disable-line @stylistic/max-len
+                description="Firmware install window once the board is a Bluetooth adapter: what the LED on the board means" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.text.adapterLight"
+            />
+        </p>
+        <p className={wireStyles.note}>
+            <FormattedMessage
+                defaultMessage="To program this board again, connect it here and install the MakerBlocks firmware."
+                description="Firmware install window once the board is a Bluetooth adapter: how it becomes a board for programs again" // eslint-disable-line @stylistic/max-len
+                id="gui.uploadProgress.firmware.text.adapterBack"
+            />
+        </p>
+    </div>
+);
+
 /**
  * The firmware window's body: the upload window's frame, the install's words and stages.
  * @param {object} props - `firmware` (`firmwareInstallOf`), `phase`, `flashStage` (0-3, 4 once installed),
@@ -486,7 +533,7 @@ const FirmwareStep = props => {
         );
     }
     // a board that can be programmed without its cable: how it is found, and a test of its Wi-Fi
-    if (installed && link) {
+    if (installed && link && props.firmware.kind !== 'bluetoothAdapter') {
         return (
             <InstalledStep
                 boardName={props.boardName}
@@ -508,12 +555,14 @@ const FirmwareStep = props => {
                 title={failed ? FIRMWARE_FAILED_TITLE : firmwareTitle(props.firmware, installed)}
                 tone={failed ? 'blocked' : (installed ? 'ok' : 'plain')}
             />
-            <FlashStages
-                current={stage}
-                failed={failed}
-                testId="upload-stages"
-            />
-            {failed ? null : (
+            {installed && props.firmware.kind === 'bluetoothAdapter' ? <AdapterReady /> : (
+                <FlashStages
+                    current={stage}
+                    failed={failed}
+                    testId="upload-stages"
+                />
+            )}
+            {failed || (installed && props.firmware.kind === 'bluetoothAdapter') ? null : (
                 <UploadBar
                     ariaLabel="Installing the firmware"
                     label={installed ? null : FLASH_STAGE_LABELS[stage]}

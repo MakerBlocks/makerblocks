@@ -7,7 +7,7 @@ import {usePreference} from '../wiring/preferences';
 import SimulationSound from './sound';
 
 /** The behaviours of devices that make a sound. */
-const SOUNDING = ['amplifier', 'sounder'];
+const SOUNDING = ['amplifier', 'bluetooth-adapter', 'sounder'];
 
 /**
  * @returns {object} `player` (a SimulationSound, the same one always), `isMuted`, `onMute(isMuted)` and

@@ -12,7 +12,7 @@ test.beforeEach(async ({page}) => {
     });
 });
 
-for (const {deviceId, name, pins, hasColour, says} of [
+for (const {deviceId, name, pins, hasColour, says, isTried} of [
     {
         deviceId: 'xiaoesp32s3',
         name: 'XIAO ESP32-S3',
@@ -32,7 +32,8 @@ for (const {deviceId, name, pins, hasColour, says} of [
         name: 'Freenove ESP32 WROOM',
         pins: {digital: 20, adc: 6, touch: 10},
         hasColour: true,
-        says: null
+        says: null,
+        isTried: true
     }
 ]) {
     test(`the ${name}: its card, its categories, its program and its pins`, async ({page}) => {
@@ -48,8 +49,8 @@ for (const {deviceId, name, pins, hasColour, says} of [
         await page.waitForTimeout(500);
         await page.screenshot({path: test.info().outputPath(`${deviceId}-library.png`)});
         await card.click();
-        // nobody has tried these boards yet: the editor says so
-        await page.getByTestId('untested-board-understood').click();
+        // the editor says so when nobody has tried a board yet
+        if (!isTried) await page.getByTestId('untested-board-understood').click();
         await expect(page.locator('.cm-editor').first()).toBeVisible({timeout: 15000});
         const labels = page.locator('.blocklyToolboxCategoryLabel');
         for (const category of ['Pins', 'Engines', 'LED', 'Sensor', 'Network']) {

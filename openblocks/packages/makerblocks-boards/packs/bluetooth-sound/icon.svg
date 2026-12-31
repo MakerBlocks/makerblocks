@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Bluetooth sound</title>
+  <rect width="300" height="186" rx="12" fill="#22407a"/>
+  <g fill="#122338" stroke="rgba(255,255,255,0.75)" stroke-width="3"><rect x="26" y="52" width="66" height="88" rx="8"/></g>
+  <rect x="41" y="64" width="36" height="28" rx="3" fill="#c1ccda"/>
+  <g fill="none" stroke="#9fc4ff" stroke-width="5" stroke-linecap="round"><path d="M112 82Q120 96 112 110"/><path d="M126 70Q142 96 126 122"/><path d="M140 58Q164 96 140 134"/></g>
+  <path d="M186 104V92a38 38 0 0 1 76 0v12" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#ffce65"><rect x="176" y="98" width="22" height="42" rx="9"/><rect x="250" y="98" width="22" height="42" rx="9"/></g>
+</svg>

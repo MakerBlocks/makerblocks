@@ -18,6 +18,8 @@ tmp.js
 .tools/pxt-headers/
 **/.tap/
 
+bluetooth-adapter/build/
+
 # firmware images are published as GitHub releases, not kept in git (docs/design-repo-migration.md 4-7);
 # `make stage-<BOARD>` puts the local build at boards/<id>/firmware/<version>/ for the dev server
 openblocks/packages/makerblocks-boards/boards/*/firmware/

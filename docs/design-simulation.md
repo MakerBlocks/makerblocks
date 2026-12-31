@@ -612,6 +612,17 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Estimated:** the board's size (19.4 x 17.8 mm) and the places of its parts are after the common board, the loudspeaker is one of
   28 mm.
 
+## Built: the Bluetooth adapter (2026-12-31)
+
+- **The part** `bluetooth-adapter` is a second board with the firmware in `bluetooth-adapter/`, for the pack `packs/bluetooth-sound`. That
+  firmware does not run here: `src/bluetooth.ts` answers its commands on the serial line in the same words, and plays what comes over I2S
+  while something is connected, as loud as `volume` says.
+- **A speaker and a headset** that only exist in the simulator are always found, in this order. The card under the board says what the adapter
+  does, and has the headset's buttons. The board's blue light shows it as the real one does.
+- **Times** for connecting and pairing are about those of a small speaker on 2026-12-31. A search takes as long as the program asks for.
+- **Left out:** pairings are gone when the program starts again, no connection fails or breaks off, `play`, `wire` and `test`, and the
+  speaker's own volume.
+
 ## Built: the ESP32-P4 board and the camera (2026-12-29)
 
 - **The board** (Waveshare ESP32-P4-WIFI6-DEV-KIT): its 23 pins, BOOT, the microphone and a loudspeaker at the SPK socket (its ES8311),

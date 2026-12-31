@@ -9,6 +9,15 @@ describe('modules', () => {
     expect(MODULES['esp32-s3-devkitc-1'].modules.boot.name).toBe('BOOT')
   })
 
+  test('the size of a spot is a width and a height, also where the file gives one number', () => {
+    for (const { spots } of Object.values(MODULES)) {
+      for (const { size } of Object.values(spots)) {
+        if (size !== undefined) expect(size).toEqual([expect.any(Number), expect.any(Number)])
+      }
+    }
+    expect(MODULES.relay.spots.light.size).toEqual([3.2, 3.2])
+  })
+
   test('a mistake in a file is named', () => {
     expect(() => parseModule('x', 'size: [1, 1, 1]')).toThrow('module x: "module: 1" is missing')
     expect(() => parseModule('x', 'module: 1\nsize: [1, 1]')).toThrow('"size" must be three numbers')

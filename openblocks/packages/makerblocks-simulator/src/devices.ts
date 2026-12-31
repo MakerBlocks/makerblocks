@@ -12,6 +12,7 @@ import {
   makeTransistor,
 } from './basics'
 import { makeBattery } from './battery'
+import { makeBluetoothAdapter } from './bluetooth'
 import { makeBusSwitch, makeExpander, makeLevelShifter } from './bus-parts'
 import { makeCamera } from './camera'
 import { gpioOf } from './chip'
@@ -484,6 +485,7 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   'infrared-receiver': makeInfraredReceiver,
   stepper: makeStepper,
   'serial-radio': makeSerialRadio,
+  'bluetooth-adapter': makeBluetoothAdapter,
   'sd-card': makeSdCard,
   'card-slot': makeCardSlot,
   'dsi-screen': makeDsiScreen,

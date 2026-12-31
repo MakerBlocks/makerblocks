@@ -208,8 +208,8 @@ const nameOf = (intl, id, name) => {
 
 /** What has nothing to press or to see where it sits, or more to say than what is seen there. */
 const UNSEEN = [
-    'accelerometer', 'amplifier', 'battery', 'card-slot', 'chip-thermometer', 'clock-chip', 'compass',
-    'infrared-receiver', 'level-microphone', 'light-sensor', 'line-sensor', 'microbit-motion', 'microphone',
+    'accelerometer', 'amplifier', 'battery', 'bluetooth-adapter', 'card-slot', 'chip-thermometer', 'clock-chip',
+    'compass', 'infrared-receiver', 'level-microphone', 'light-sensor', 'line-sensor', 'microbit-motion', 'microphone',
     'pybit-chip', 'radio', 'servo', 'sonar', 'sounder', 'vibration'
 ];
 

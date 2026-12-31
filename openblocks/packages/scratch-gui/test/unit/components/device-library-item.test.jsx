@@ -42,7 +42,7 @@ describe('a work-in-progress board on its device library card (manifest status "
         const wip = loadBundledBoards().filter(board => catalogueEntry(board).wip)
             .map(board => board.id);
         expect(wip).toEqual(
-            ['esp32-wroom-32e', 'freenove-esp32-wroom', 'lilygo-t-watch-2020-v3', 'lilygo-t-watch-s3',
-                'siyeenove-earm', 'waveshare-s3-touch-lcd-169', 'xiao-esp32s3']);
+            ['esp32-wroom-32e', 'lilygo-t-watch-2020-v3', 'lilygo-t-watch-s3', 'siyeenove-earm',
+                'waveshare-s3-touch-lcd-169', 'xiao-esp32s3']);
     });
 });

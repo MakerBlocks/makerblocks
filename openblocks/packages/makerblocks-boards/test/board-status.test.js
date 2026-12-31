@@ -39,7 +39,6 @@ describe('manifest.status', () => {
     const wip = loadBundledBoards().filter((board) => board.manifest.status === 'wip')
     expect(wip.map((board) => board.id).sort()).toEqual([
       'esp32-wroom-32e',
-      'freenove-esp32-wroom',
       'lilygo-t-watch-2020-v3',
       'lilygo-t-watch-s3',
       'siyeenove-earm',

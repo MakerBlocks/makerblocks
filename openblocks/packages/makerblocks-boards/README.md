@@ -595,6 +595,19 @@ these also in the background.
   one of the two. The INMP441 microphone has controller 1.
 - **Tried** on an AI Dog, whose amplifier is an NS4168; not yet with a MAX98357A.
 
+### The Bluetooth sound pack
+
+**`bluetooth-sound`** (`bluetooth_sound.py`): Bluetooth speakers and headsets for boards whose own Bluetooth cannot reach them.
+That takes a second board, an ESP32-WROOM with the firmware in `bluetooth-adapter/` (repository root); its README has the wires and
+the commands. In the wiring diagram it is the part `bluetooth-adapter`.
+
+- **One setup block for all wires:** the commands go over a UART, the sound over I2S. The driver takes the I2S output from
+  `makerblocks_i2s.py`, so that one goes to the board with it even when the project has no Speaker pack (`driversForProgram` in
+  scratch-vm), and the Sound blocks play on `bluetooth #1`.
+- **The adapter or a speaker on the board's own pins**, not both: they need the same I2S controller.
+- **Tried** with an ESP32-S3 N8R2 board, a Freenove ESP32 WROOM as the adapter and a small speaker on 2026-12-31. The buttons of a
+  headset are not tried on a real one yet.
+
 ### The Pybit pack (docs/design-kits.md)
 
 `packs/pybit` drives Siyeenove's Pybit robot car on the micro:bit, written by hand from Siyeenove's MIT-licensed

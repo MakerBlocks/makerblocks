@@ -9,7 +9,8 @@ like, and send it somewhere.
 | web address, file, folder, microphone, another board, two mixed streams | volume, bass and treble, filters, echo, robot voice, limiter | the speaker, a file, another board, other devices in the network |
 
 The boards need a speaker for playing: one of their own (1.28 BOX, 1.43 AMOLED, ESP32-P4, AI Dog, watches) or an amplifier
-from the **Speaker (I2S amplifier)** pack. Boards with an ESP32-C3 cannot use this pack.
+from the **Speaker (I2S amplifier)** pack. [Bluetooth speakers](Bluetooth-speakers) work too, with a second board.
+Boards with an ESP32-C3 cannot use this pack.
 
 ## Internet radio
 

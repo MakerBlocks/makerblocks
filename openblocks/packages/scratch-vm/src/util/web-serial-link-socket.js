@@ -922,7 +922,7 @@ class WebSerialLinkSocket {
      * @returns {Promise<{info: ?object, name: string}>} what the probe found and the peripheral name
      */
     async _classifyBoard (signal) {
-        const {boardApi, Capabilities} = deviceLink();
+        const {bluetoothAdapterVersion, boardApi, Capabilities} = deviceLink();
         const {classifyBoard} = require('../devices/board-compatibility');
         const firmware = this._firmware;
         if (!this._capabilities) this._capabilities = new Capabilities(firmware && firmware.recovery);
@@ -930,6 +930,7 @@ class WebSerialLinkSocket {
         let api = null;
         let error = null;
         let diagnosis = null;
+        let bluetoothAdapter = null;
         try {
             info = await this._probeBoard(signal);
         } catch (e) {
@@ -940,6 +941,9 @@ class WebSerialLinkSocket {
             // A stop the ladder could do nothing about, or a ladder that ended on the ROM download banner: the
             // verdict names the cause instead of "no firmware".
             diagnosis = e.name === 'UnrecoverableError' || e.diagnosis === 'rom-download' ? e.diagnosis : null;
+            if (diagnosis === 'bluetooth-adapter') {
+                bluetoothAdapter = bluetoothAdapterVersion(this._session.recentText());
+            }
             log.warn(`WebSerialLinkSocket: no MicroPython REPL: ${e.message}`);
             this._uploadStdout(`[link] ${diagnosis ? e.message : `no MicroPython REPL: ${e.message}`}\n`);
         }
@@ -954,8 +958,9 @@ class WebSerialLinkSocket {
         const modules = info ? await this._probeModules(signal) : null;
         // Leave the board in the friendly REPL so the console shows a prompt.
         if (info) await this._repl.exitRaw();
-        const name = info ? info.machine : 'Unknown device (no MicroPython)';
-        this._compatibility = classifyBoard({info, api, error, diagnosis}, firmware, this._link);
+        const name = info ? info.machine :
+            (bluetoothAdapter ? 'Bluetooth adapter' : 'Unknown device (no MicroPython)');
+        this._compatibility = classifyBoard({info, api, error, diagnosis, bluetoothAdapter}, firmware, this._link);
         if (modules) this._compatibility.modules = modules;
         this._mpyFormat = void 0;
         return {info, name};

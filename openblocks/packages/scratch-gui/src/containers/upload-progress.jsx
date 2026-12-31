@@ -251,6 +251,10 @@ class UploadProgress extends React.Component {
             if (this.state.phase === PHASES.error) return;
             clearTimeout(this.uploadTimeout);
             this.setState({phase: PHASES.success, autoCloseCount: 0, flashStage: 4, flashPercent: 100});
+            // it runs no programs now: nothing to be connected to
+            if (this.props.firmware.kind === 'bluetoothAdapter') {
+                this.props.vm.disconnectPeripheral(this.props.deviceId);
+            }
             return;
         }
         // if aborted, don't show the success alert.

@@ -393,6 +393,33 @@ describe('a part with a pin that chooses how it works: the I2S microphone', () =
     });
 });
 
+describe('another board as a part: the Bluetooth adapter', () => {
+    const devkit = getBundledBoard('esp32-s3-devkitc-1');
+    const pack = getBundledPack('bluetooth-sound');
+    const [adapter] = linksOf([{id: pack.id, blocks: pack.blocks}], devkit.manifest.deviceId);
+    const empty = {version: 1, parts: [{id: 'board', part: devkit.id, name: 'Board', x: 0, y: 0}], wires: []};
+    const on = {
+        catalogue: bundledPartsFor(devkit.manifest), manifest: devkit.manifest, enabledI2c: {}, graveyard: new Map()
+    };
+    const block = {
+        id: 'a1', link: adapter, active: true, values: {N: '1', TX: '5', RX: '4', LRC: '6', BCLK: '7', DIN: '15'}
+    };
+
+    test('its setup block places it with six wires, none of them for power; a wire moved by hand reaches the block', () => {
+        const next = diagramForBlocks(empty, on, new Map(), [block]);
+        const {id, part} = next.parts.find(p => p.block === 'a1');
+        expect(part).toBe('bluetooth-adapter');
+        expect(wiresOf(next, id)).toEqual([
+            `${id}:IO32 board:IO4`, `${id}:IO33 board:IO5`, `${id}:IO25 board:IO6`, `${id}:IO26 board:IO7`,
+            `${id}:IO27 board:IO15`, `${id}:GND board:GND`
+        ].sort());
+        const moved = Object.assign({}, next, {wires: next.wires.map(w => JSON.parse(
+            JSON.stringify(w).replace('"board:IO15"', '"board:IO16"')))});
+        expect(blockChangesForDiagram(next, moved, on, [adapter], [block]))
+            .toEqual([{type: 'set', block: 'a1', values: {DIN: '16'}}]);
+    });
+});
+
 describe('the distance sensor and the colour sensor', () => {
     const s3 = getBundledBoard('esp32-s3-devkitc-1');
     const linkOf = id => linksOf([{id, blocks: getBundledPack(id).blocks}], s3.manifest.deviceId)[0];

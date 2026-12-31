@@ -51,6 +51,11 @@ const soundMessages = defineMessages({
         defaultMessage: '{name} is silent: both of its ends must be connected.',
         description: 'Note on the Simulation tab about a buzzer or loudspeaker'
     },
+    wires: {
+        id: 'gui.simulation.sound.wires',
+        defaultMessage: '{name} gets no sound: its wires LRC, BCLK and DIN must be connected.',
+        description: 'Note on the Simulation tab about an I2S amplifier or a Bluetooth adapter'
+    },
     current: {
         id: 'gui.simulation.sound.current',
         defaultMessage: '{name} takes more current than a pin can give: a real pin would be damaged. ' +
@@ -330,7 +335,7 @@ const CircuitNotes = ({camera, circuit, microphone, speed, view}) => {
     circuit.devices.forEach(({id, is, name, pins, settings}) => {
         const state = view.states[id];
         if (SOUNDING.includes(is) && state && state.why && view.status !== 'stopped') {
-            notes.push(intl.formatMessage(soundMessages[state.why], {name}));
+            notes.push(intl.formatMessage(soundMessages[is === 'sounder' ? state.why : 'wires'], {name}));
         }
         const reason = view.status === 'stopped' ? null : deviceReason(is, state && state.why);
         if (reason) {

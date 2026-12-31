@@ -216,6 +216,13 @@ const FAILED = {
             id="gui.connection.panel.noFirmware"
         />
     ),
+    adapter: () => (
+        <FormattedMessage
+            defaultMessage="This is a Bluetooth adapter for another board, so it runs no programs. To program it again, install the MakerBlocks firmware." // eslint-disable-line @stylistic/max-len
+            description="Connection panel: the board on USB is a Bluetooth adapter; the button beside it is Reflash board" // eslint-disable-line @stylistic/max-len
+            id="gui.connection.panel.adapter"
+        />
+    ),
     bootloader: () => (
         <FormattedMessage
             defaultMessage="The board waits in its start-up (BOOT) mode. Unplug it, plug it back in without holding BOOT and try again. If that does not help, install the firmware." // eslint-disable-line @stylistic/max-len

@@ -2,6 +2,9 @@
  * OpenBlock / MakerBlocks: what a firmware install started from the editor writes, for the upload window's firmware
  * mode (lib/boards/firmware-install.js).
  */
+import {loadBundledBoards} from '@makerblocks/boards';
+
+import {adapterDiffers, bluetoothAdapterOf} from '../../../src/lib/boards/alternative-firmware';
 import {firmwareInstallOf, layoutChanges, startFirmwareInstall} from '../../../src/lib/boards/firmware-install';
 import reducer, {openUploadProgress, closeUploadProgress, openFileManager} from '../../../src/reducers/modals';
 
@@ -44,6 +47,20 @@ describe('firmwareInstallOf', () => {
         expect(install).toMatchObject({kind: 'makerblocksMicrobit', version: '2.1.2_makerblocks1', erases: true});
         expect(install.descriptor.images.map(image => image.url))
             .toEqual(['static/boards/bbc-microbit/firmware/2.1.2_makerblocks1/makerblocks.hex']);
+    });
+    test('the Bluetooth adapter for a board with an ESP32: the files stay, the images are the sharing board\'s', () => {
+        const [board] = loadBundledBoards().filter(({id}) => id === 'freenove-esp32-wroom');
+        const adapter = bluetoothAdapterOf(board);
+        const install = firmwareInstallOf(Object.assign({baseUrl: 'static/boards/freenove-esp32-wroom/'}, board), adapter);
+        expect(install).toMatchObject({kind: 'bluetoothAdapter', version: adapter.version, erases: false});
+        expect(install.descriptor).toMatchObject({chip: 'esp32', version: adapter.version});
+        const {bootloader, partitionTable, app} = install.descriptor;
+        expect([bootloader, partitionTable, app].map(({addr}) => addr)).toEqual([0x1000, 0x8000, 0x10000]);
+        expect(app.url).toMatch(/boards\/esp32-wroom-32e\/firmware\/\d[\d.]*_bluetooth\//);
+        expect(adapterDiffers(adapter, '0.1')).toBe(true);
+        expect(adapterDiffers(adapter, adapter.version.split('_')[0])).toBe(false);
+        expect(adapterDiffers(null, '0.1')).toBe(false);
+        expect(bluetoothAdapterOf(C3)).toBeNull();
     });
     test('the micro:bit\'s own firmware is MicroPython, written through the USB interface: the files go', () => {
         expect(firmwareInstallOf(MICROBIT)).toEqual({

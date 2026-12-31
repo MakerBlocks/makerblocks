@@ -261,15 +261,18 @@ class I2sOutput:
         return size
 
 
-def setup(n, din, bclk, lrc):
-    """Speaker #n: an amplifier on three header pins, as an output of the Sound blocks."""
+def setup(n, din, bclk, lrc, kind="speaker"):
+    """Speaker #n: an amplifier on three header pins, as an output of the Sound blocks. The Bluetooth sound pack has an
+    adapter there, another kind of output."""
     n = int(n)
-    if any(kind == "pdm" for kind, _, _ in makerblocks_engines.engines()):
-        raise RuntimeError("speaker #%d: the PDM output has the sound hardware; use one of the two" % n)
+    name = makerblocks_engines._label
+    for other, i, _ in makerblocks_engines.engines():
+        if other in ("pdm", "speaker", "bluetooth") and (other, i) != (kind, n):
+            raise RuntimeError("%s: %s has the sound hardware; use one of the two" % (name(kind, n), name(other, i)))
     pins = [makerblocks_engines.pin_gpio(pin) for pin in (din, bclk, lrc)]
-    makerblocks_engines.disable("speaker", n)
-    makerblocks_engines._claim(tuple(zip(pins, ("DIN", "BCLK", "LRC"))), "speaker", n)
-    return makerblocks_engines.register_sound_output("speaker", n, I2sOutput(pins[1], pins[2], pins[0]))
+    makerblocks_engines.disable(kind, n)
+    makerblocks_engines._claim(tuple(zip(pins, ("DIN", "BCLK", "LRC"))), kind, n)
+    return makerblocks_engines.register_sound_output(kind, n, I2sOutput(pins[1], pins[2], pins[0]))
 
 
 def wav_info(f):

@@ -517,8 +517,9 @@ def enable_pdm(n, pin, clk=None):
     if hw is None:
         count = len(HW.get("pdm", ()))
         raise RuntimeError("%s: this board has %s" % (_label("pdm", n), ("PDM output #1..#%d" % count) if count else "no PDM output"))
-    if any(kind == "speaker" for kind, _, _ in engines()):  # the pack drv-i2s-speaker
-        raise RuntimeError("%s: the I2S speaker has the sound hardware; use one of the two" % _label("pdm", n))
+    for kind, i, _ in engines():
+        if kind in ("speaker", "bluetooth"):  # the packs drv-i2s-speaker and bluetooth-sound
+            raise RuntimeError("%s: %s has the sound hardware; use one of the two" % (_label("pdm", n), _label(kind, i)))
     gpio = pin_gpio(pin)
     clk = None if clk in (None, "", "none", "None") else pin_gpio(clk)
     pins = [(gpio, "DATA")]

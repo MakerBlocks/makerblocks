@@ -340,7 +340,10 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
         const version = c.string(`${path}.version`, alt.version, true, /^[^-/]+$/, "may not hold '-' or '/'")
         const release = c.string(`${path}.release`, alt.release)
         if (release !== null && version !== null && typeof m.id === 'string') {
-          const expected = `fw-${m.id}-${version}`
+          // a board that shares another's images names that board's release
+          const url = (alt.images as { url?: unknown }[] | undefined)?.[0]?.url
+          const owner = typeof url === 'string' ? /^\.\.\/([^/]+)\/firmware\//.exec(url)?.[1] : undefined
+          const expected = `fw-${owner ?? m.id}-${version}`
           if (release !== expected) c.fail(`${path}.release`, `expected "${expected}" (fw-<board id>-<version>)`)
           if (release === fw.release) c.fail(`${path}.release`, "the default firmware's release")
         }
@@ -360,7 +363,11 @@ export function validateManifest(input: unknown): ValidationResult<BoardManifest
           if (daplink) checkHexImage(imagePath, image, boardIds)
           else checkImage(imagePath, image, true)
           const url = (image as { url?: unknown } | null)?.url
-          if (version !== null && typeof url === 'string' && !url.startsWith(`firmware/${version}/`))
+          if (
+            version !== null &&
+            typeof url === 'string' &&
+            !url.replace(/^\.\.\/[^/]+\//, '').startsWith(`firmware/${version}/`)
+          )
             c.fail(`${imagePath}.url`, `expected a file in firmware/${version}/, where the release's files go`)
         })
       })

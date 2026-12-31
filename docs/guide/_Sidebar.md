@@ -6,6 +6,7 @@
 - [Programming without the cable](Without-the-cable)
 - [Boards talking to each other](Boards-talking-to-each-other)
 - [Audio streams](Audio-streams)
+- [Bluetooth speakers and headsets](Bluetooth-speakers)
 - [Files and SD cards](Files-and-SD-cards)
 
 [The editor](https://makerblocks.github.io/) · [Source](https://github.com/MakerBlocks/makerblocks)

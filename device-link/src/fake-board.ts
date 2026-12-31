@@ -46,6 +46,11 @@ export interface FakeBoardOptions {
    * fires and only its own deadline ends an attempt. Ignored when `micropython` is true.
    */
   chatter?: string
+  /**
+   * The board runs the Bluetooth adapter's firmware of this version instead of MicroPython: it says so when it starts and
+   * at every Ctrl-C.
+   */
+  bluetoothAdapter?: string | null
   /** Period of `chatter` in milliseconds. Default 100. */
   chatterMs?: number
   /** `true`: raw-paste supported; `false`: an old raw REPL that ignores `\x05`; `'refused'`: answers `R\x00`. */
@@ -183,6 +188,8 @@ export class FakeBoard {
   /** Accepts writes, answers nothing (see FakeBoardOptions.deaf). */
   deaf: boolean
   readonly deafForever: boolean
+  /** The version of the Bluetooth adapter's firmware on the board, or null. */
+  bluetoothAdapter: string | null
   /** In the ROM's download mode (see FakeBoardOptions.romDownload); null once the firmware boots. */
   romDownload: 'until-reset' | 'stuck' | null
   readonly bootBanner: string
@@ -232,6 +239,7 @@ export class FakeBoard {
     this.flat = options.flat ?? false
     this.deafForever = options.deafForever ?? false
     this.deaf = options.deaf ?? this.deafForever
+    this.bluetoothAdapter = options.bluetoothAdapter ?? null
     this.romDownload = options.romDownload ?? null
     if (this.romDownload) this.mode = 'bootloader'
     this.bootBanner = options.bootBanner ?? `\r\nMicroPython ${this.version}; ${this.machine}\r\n>>> `
@@ -319,14 +327,29 @@ export class FakeBoard {
     this.lastByte = -1
     this.helpersInstalled = false
     this.openWrite = null
-    if (!this.deaf && this.micropython) this.output(encoder.encode(this.bootBanner))
+    if (this.bluetoothAdapter) this.introduceAdapter()
+    else if (!this.deaf && this.micropython) this.output(encoder.encode(this.bootBanner))
   }
 
   /** MicroPython was installed (through the board's interface chip): the board restarts and answers as one. */
   installMicropython(): void {
     this.micropython = true
+    this.bluetoothAdapter = null
     this.chatter = null
     this.reset()
+  }
+
+  /**
+   * The Bluetooth adapter's firmware was installed: the board restarts as one.
+   * @param version Its version.
+   */
+  installBluetoothAdapter(version: string): void {
+    this.bluetoothAdapter = version
+    this.reset()
+  }
+
+  private introduceAdapter(): void {
+    this.output(encoder.encode(`bluetooth-adapter ${this.bluetoothAdapter} free 133988\r\n`))
   }
 
   /** The port was opened: a chip in download mode shows its ROM banner, as the open's line transitions reset it. */
@@ -335,6 +358,10 @@ export class FakeBoard {
   }
 
   receive(bytes: Uint8Array): void {
+    if (this.bluetoothAdapter) {
+      for (const byte of bytes) if (byte === 0x03) this.introduceAdapter()
+      return
+    }
     if (!this.micropython || this.deaf) return
     for (const byte of bytes) {
       this.receiveByte(byte)

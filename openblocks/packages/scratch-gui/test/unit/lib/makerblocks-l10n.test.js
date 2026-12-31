@@ -272,6 +272,7 @@ describe('the language packs', () => {
                 classifyBoard({info: null, error: 'x', diagnosis: 'unreadable-port'}, null),
                 classifyBoard({info: null, error: 'x', diagnosis: 'port-gone'}, null),
                 classifyBoard({info: null, diagnosis: 'rom-download'}, null),
+                classifyBoard({info: null, diagnosis: 'bluetooth-adapter', bluetoothAdapter: '0.2'}, null),
                 classifyBoard({info: null}, null),
                 classifyBoard({info: null, error: 'timeout'}, null),
                 classifyBoard({info, api: null}, null),

@@ -1,0 +1,25 @@
+@import "../../css/colors.css";
+
+.wires {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    text-align: start;
+}
+
+.wires th,
+.wires td {
+    padding: 0.3rem 0.6rem;
+    border-bottom: 1px solid $ui-black-transparent;
+    text-align: start;
+}
+
+.wires td:first-child {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.note {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+}

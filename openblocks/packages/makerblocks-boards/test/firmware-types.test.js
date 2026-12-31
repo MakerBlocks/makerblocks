@@ -60,6 +60,14 @@ describe('firmware types of one board (variantKind "firmware")', () => {
     expect(errorsOf(kindless)).toEqual(['manifest.variants[0].firmware: only with "variantKind": "firmware"'])
   })
 
+  test("a board that shares another's images names that board's release", () => {
+    const { manifest } = getBundledBoard('freenove-esp32-wroom')
+    expect(errorsOf(manifest)).toEqual([])
+    const other = clone(manifest)
+    other.firmware.alternatives[0].release = `fw-${other.id}-${other.firmware.alternatives[0].version}`
+    expect(errorsOf(other).join()).toContain('expected "fw-esp32-wroom-32e-')
+  })
+
   test('the first released type is the one to start with', () => {
     expect(boardVariant(mini.manifest, null).id).toBe('standard')
     expect(boardVariant(released(), null).id).toBe('wireless')

@@ -142,10 +142,11 @@ export function resolveBindings(diagram: Diagram, catalogue: Catalogue): WiringB
     const sda = at('i2c.sda')
     const scl = at('i2c.scl')
     if (sda && scl) join('i2c', { sda, scl }, instance.id)
-    // The module's TX lands on the board pin that receives, and the other way round.
+    // The module's TX lands on the board pin that receives, and the other way round. A UART is for one part: when that has a pack,
+    // its setup block opens it.
     const rx = at('uart.tx')
     const tx = at('uart.rx')
-    if (rx && tx) join('uart', { tx, rx }, instance.id)
+    if (rx && tx && !part.pack) join('uart', { tx, rx }, instance.id)
     // Every part of an SPI bus shares the clock and the line the board sends on; a display has no line back.
     const clk = at('spi.sck')
     const mosi = at('spi.mosi')

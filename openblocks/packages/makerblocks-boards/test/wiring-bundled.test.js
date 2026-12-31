@@ -8,6 +8,8 @@ import {
   checkConnection,
   checkDiagram,
   codeWiring,
+  getBundledBoard,
+  getBundledPack,
   layoutPart,
   loadBundledBoards,
   loadBundledPacks,
@@ -37,6 +39,7 @@ describe('bundled parts', () => {
       'battery-cr2032',
       'battery-lipo-1s',
       'bbc-microbit',
+      'bluetooth-adapter',
       'bme280',
       'bmp280-aht20',
       'breadboard',
@@ -357,6 +360,27 @@ describe('parts the pin blocks drive', () => {
     expect(powered('3V3')).toEqual([])
     expect(powered('5V')).toEqual([])
     expect(powered('3V3', 'IO34', 'esp32-wroom-32e')).not.toEqual([])
+  })
+
+  test('the Bluetooth adapter: six wires and no supply, on every board its pack is for', () => {
+    const { pack, blocks } = getBundledPack('bluetooth-sound')
+    const [{ part, pins }] = blocks.parts
+    const free = (board) => {
+      const { manifest } = getBundledBoard(board)
+      return manifest.pins.filter((pin) => pin.capabilities.includes('uart')).map((pin) => pin.name)
+    }
+    const wired = (board) => {
+      const names = free(board)
+      const wires = Object.values(pins).map((pin, i) => [`p:${pin}`, `board:${names[i]}`])
+      return onBoard(part, null, wires, board, ['', 'GND'])
+    }
+    expect(parts[part].pack).toBe(pack.id)
+    for (const board of pack.boards) {
+      const diagram = wired(board)
+      expect([board, found(diagram).filter((code) => code !== 'BOOT-PIN')]).toEqual([board, []])
+      // its setup block opens the UART: a second "enable UART" would close it
+      expect(codeWiring(diagram, parts, rules).buses).toEqual([])
+    }
   })
 
   test('the ultrasonic sensor: from 3.3 V it is wired straight, and fed 5 V its ECHO warns', () => {

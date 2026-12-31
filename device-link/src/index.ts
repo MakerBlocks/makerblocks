@@ -275,6 +275,7 @@ export { FakeSerialPort, type FakeSerialPortOptions } from './fake-port'
 export { parsePyArgs, pyBytes, pyStr, unescapePy } from './py'
 
 export {
+  bluetoothAdapterVersion,
   Capabilities,
   diagnose,
   isDeviceLost,

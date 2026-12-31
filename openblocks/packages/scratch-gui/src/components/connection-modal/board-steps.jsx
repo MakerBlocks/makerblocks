@@ -13,6 +13,7 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import Box from '../box/box.jsx';
+import AdapterWires from '../change-firmware/adapter-wires.jsx';
 import {translateText} from '../../lib/makerblocks-l10n';
 import backIcon from './icons/back.svg';
 import flashIcon from './icons/flash-chip.svg'; // the chip with an arrow down into it (the user's design)
@@ -745,8 +746,84 @@ InstallMicroPythonStep.propTypes = {
     makerblocksFirmware: PropTypes.shape({version: PropTypes.string})
 };
 
+/**
+ * The board is a Bluetooth adapter for another board: how it is wired, and the way back to a board for programs.
+ * @param {object} props - `adapterUpdate` (the editor has another version of its firmware), `canFlash`, `onCancel`,
+ * `onFlash`, `onUpdateAdapter`
+ * @returns {React.ReactElement} the step
+ */
+const AdapterStep = props => (
+    <BoardStep
+        footer={(
+            <React.Fragment>
+                <StayOfflineButton onClick={props.onCancel} />
+                {props.adapterUpdate ? (
+                    <ActionButton
+                        testId="connect-update-adapter"
+                        variant="secondary"
+                        onClick={props.onUpdateAdapter}
+                    >
+                        <FormattedMessage
+                            defaultMessage="Update the adapter"
+                            description="Button that installs the editor's version of the Bluetooth adapter's firmware on an adapter" // eslint-disable-line @stylistic/max-len
+                            id="gui.connection.adapter.update"
+                        />
+                    </ActionButton>
+                ) : null}
+                <ActionButton
+                    disabled={!props.canFlash}
+                    testId="connect-flash"
+                    variant="primary"
+                    onClick={props.onFlash}
+                >
+                    {INSTALL_LABEL}
+                </ActionButton>
+            </React.Fragment>
+        )}
+    >
+        <Verdict
+            glyph="chip"
+            outcome="bluetoothAdapter"
+            text={(
+                <FormattedMessage
+                    defaultMessage="It plays the sound of another board on Bluetooth speakers and runs no programs. To program it again, install the MakerBlocks firmware: that takes about a minute, and the files on it stay." // eslint-disable-line @stylistic/max-len
+                    description="Explanation in the connection dialog for a board that is a Bluetooth adapter"
+                    id="gui.connection.adapter.text"
+                />
+            )}
+            title={(
+                <FormattedMessage
+                    defaultMessage="This board is a Bluetooth adapter"
+                    description="Heading in the connection dialog for a board that is a Bluetooth adapter"
+                    id="gui.connection.adapter.title"
+                />
+            )}
+            tone="plain"
+        />
+        <AdapterWires />
+    </BoardStep>
+);
+AdapterStep.propTypes = {
+    adapterUpdate: PropTypes.bool,
+    canFlash: PropTypes.bool,
+    onCancel: PropTypes.func.isRequired,
+    onFlash: PropTypes.func.isRequired,
+    onUpdateAdapter: PropTypes.func
+};
+
 /** Nothing that answers like our firmware: offer the selected board's image (decision 18). */
 const UnknownSoftwareStep = props => {
+    if (props.compatibility && props.compatibility.bluetoothAdapter) {
+        return (
+            <AdapterStep
+                adapterUpdate={props.adapterUpdate}
+                canFlash={props.canFlash}
+                onCancel={props.onCancel}
+                onFlash={props.onFlash}
+                onUpdateAdapter={props.onUpdateAdapter}
+            />
+        );
+    }
     // another MicroPython board than the selected one: installing the selected board's MicroPython is no answer
     const anotherBoard = props.stock && props.compatibility && props.compatibility.state === 'unknown-build';
     if (!props.canFlash || anotherBoard) {
@@ -814,6 +891,7 @@ const UnknownSoftwareStep = props => {
     );
 };
 UnknownSoftwareStep.propTypes = {
+    adapterUpdate: PropTypes.bool,
     canFlash: PropTypes.bool,
     compatibility: PropTypes.object,
     detail: PropTypes.string,
@@ -822,6 +900,7 @@ UnknownSoftwareStep.propTypes = {
     onFlash: PropTypes.func.isRequired,
     onFlashMakerBlocks: PropTypes.func,
     makerblocksFirmware: PropTypes.shape({version: PropTypes.string}),
+    onUpdateAdapter: PropTypes.func,
     stock: PropTypes.bool
 };
 

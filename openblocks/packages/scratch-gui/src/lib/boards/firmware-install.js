@@ -3,7 +3,7 @@
  * Reflash / Update, the alert's Upload firmware), shown in the upload window in its firmware mode: what is
  * installed, whether the board's files go with it, and the descriptor to install again with.
  */
-import {alternativeDescriptor} from './alternative-firmware';
+import {BLUETOOTH_ADAPTER, alternativeDescriptor} from './alternative-firmware';
 
 /**
  * Whether the editor's firmware for a board divides the flash differently from the one the board runs: one of them has
@@ -23,14 +23,14 @@ const layoutChanges = (board, compatibility) => {
 /**
  * What an install writes, for the upload window.
  * @param {?object} board - the board registry entry (`manifest`, `baseUrl`)
- * @param {?object} [alternative] - an entry of `firmware.alternatives` (the MakerBlocks micro:bit firmware) to install
- * instead of the board's own firmware
+ * @param {?object} [alternative] - an entry of `firmware.alternatives` (the MakerBlocks micro:bit firmware, the
+ * Bluetooth adapter's) to install instead of the board's own firmware
  * @param {?object} [compatibility] - the connected board's verdict
  * @returns {{kind: string, version: ?string, erases: boolean, descriptor: ?object}} `kind`: `makerblocksMicrobit`
- * (the alternative), `micropython` (the board's maker's own MicroPython, the micro:bit) or `makerblocks` (MakerBlocks
- * Blocks firmware); `erases`: the install wipes the board's files (an image written through the board's USB
- * interface chip replaces the whole flash; esptool writes the bootloader, the partition table and the app, and
- * leaves the filesystem where it is, unless `layoutChanges`);
+ * or `bluetoothAdapter` (the alternatives), `micropython` (the board's maker's own MicroPython, the micro:bit) or
+ * `makerblocks` (MakerBlocks firmware); `erases`: the install wipes the board's files (an image written through the
+ * board's USB interface chip replaces the whole flash; esptool writes the bootloader, the partition table and the app,
+ * and leaves the filesystem where it is, unless `layoutChanges`);
  * `descriptor`: the flasher's descriptor, null for the board's own (the VM has it)
  */
 const firmwareInstallOf = (board, alternative = null, compatibility = null) => {
@@ -39,7 +39,7 @@ const firmwareInstallOf = (board, alternative = null, compatibility = null) => {
     const erases = own.flasher === 'daplink' || layoutChanges(board, compatibility);
     if (alternative && board) {
         return {
-            kind: 'makerblocksMicrobit',
+            kind: alternative.id === BLUETOOTH_ADAPTER ? 'bluetoothAdapter' : 'makerblocksMicrobit',
             version: alternative.version || own.version || null,
             erases,
             descriptor: alternativeDescriptor(board, alternative)

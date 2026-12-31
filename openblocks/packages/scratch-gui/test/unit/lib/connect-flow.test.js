@@ -132,6 +132,7 @@ describe('why no board was connected (decision 43)', () => {
     test('the verdict of a board that could not be told', () => {
         expect(causeOfVerdict(OUTCOMES.unknownSoftware, {state: 'no-firmware'})).toBe(CAUSES.silent);
         expect(causeOfVerdict(OUTCOMES.unknownSoftware, {state: 'unknown-build'})).toBe(CAUSES.noFirmware);
+        expect(causeOfVerdict(OUTCOMES.unknownSoftware, {state: 'no-firmware', bluetoothAdapter: '0.2'})).toBe(CAUSES.adapter);
         expect(causeOfVerdict(OUTCOMES.inBootloader, {state: 'in-bootloader'})).toBe(CAUSES.bootloader);
         expect(causeOfVerdict(OUTCOMES.error, {state: 'board-gone'})).toBe(CAUSES.other);
     });

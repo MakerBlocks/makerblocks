@@ -19,7 +19,7 @@ The block palette changes with the board: each one shows the categories of what 
 - **Program mode:** programs are uploaded to the board. None of the boards has another mode yet.
 
 **Work in progress:** the device library marks the Waveshare 1.69 LCD, the T-Watch S3, the T-Watch 2020 V3, the eArm, the XIAO
-ESP32-S3, the ESP32 DevKit and the Freenove ESP32 WROOM with these words. Nobody has tested MakerBlocks on these boards yet. You can
+ESP32-S3 and the ESP32 DevKit with these words. Nobody has tested MakerBlocks on these boards yet. You can
 use their blocks and install their firmware, but both may contain mistakes, and you use them at your own risk. The editor says so when you choose one. Tell us if you tried one.
 
 ## C3 MiniTV (SpotPear C3-1.44)
@@ -267,7 +267,8 @@ original ESP32, not one of its successors.
 - If the editor cannot start the installation, hold BOOT while it connects.
 - Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware, and programming over Bluetooth, are not
   possible without the cable.
-- Nobody has run this firmware on a board yet.
+- This firmware is tested on the Freenove board below, which has the same module. Nobody has run it on another ESP32 DevKit yet.
+- It can also be a **Bluetooth adapter** that plays another board's sound on a Bluetooth speaker: [Bluetooth speakers](Bluetooth-speakers).
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
   with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
@@ -287,9 +288,9 @@ Freenove's board with an ESP32-WROOM-32E module. It runs the firmware of the ESP
 - If the editor cannot start the installation, hold BOOT while it connects.
 - Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware, and programming over Bluetooth, are not
   possible without the cable.
+- It can also be a **Bluetooth adapter** that plays another board's sound on a Bluetooth speaker: [Bluetooth speakers](Bluetooth-speakers).
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
   with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
-- Nobody has run this firmware on a board yet.
 
 ## Waveshare ESP32-S3-Touch-LCD-1.69
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import {act, fireEvent} from '@testing-library/react';
+import {act, cleanup, fireEvent} from '@testing-library/react';
 import EventEmitter from 'events';
 import {loadBundledBoards} from '@makerblocks/boards';
 
@@ -185,6 +185,21 @@ describe('the Firmware window, of a board with one firmware', () => {
         const unable = show(c3(), {connection, modules: {}});
         expect(unable.getByTestId('connect-needs-cable')).toBeTruthy();
         expect(unable.getByTestId('firmware-reinstall').disabled).toBe(true);
+    });
+
+    test('a board with an ESP32 can become a Bluetooth adapter, with the cable', () => {
+        const {baseUrl, id, manifest} = loadBundledBoards().find(entry => entry.id === 'esp32-wroom-32e');
+        const entry = {id, deviceId: DEVICE, written: manifest, manifest, baseUrl: baseUrl || null};
+        const {getByTestId, onOpenUploadProgress, vm} = show(entry, {});
+        fireEvent.click(getByTestId('install-bluetooth-adapter'));
+        expect(onOpenUploadProgress).toHaveBeenCalledWith(expect.objectContaining({kind: 'bluetoothAdapter'}));
+        expect(vm.uploadFirmwareToPeripheral.mock.calls[0][2].version)
+            .toBe(manifest.firmware.alternatives[0].version);
+        cleanup();
+        const wireless = show(entry, {connection: {transport: 'wifi', wifi: {host: 'x'}}, modules: {}});
+        expect(wireless.getByTestId('install-bluetooth-adapter').disabled).toBe(true);
+        cleanup();
+        expect(show(c3(), {}).queryByTestId('install-bluetooth-adapter')).toBeNull();
     });
 
     test('a board without a released firmware has nothing to install', () => {
