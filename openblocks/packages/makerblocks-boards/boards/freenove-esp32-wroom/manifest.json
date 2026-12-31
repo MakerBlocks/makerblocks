@@ -351,7 +351,7 @@
   ],
   "status": "wip",
   "firmware": {
-    "version": "9f5de97704",
+    "version": "34764a1e80",
     "built": "2026-12-31",
     "apiVersion": "1.12.0",
     "chip": "esp32",
@@ -362,26 +362,26 @@
       {
         "name": "bootloader",
         "addr": "0x1000",
-        "url": "../esp32-wroom-32e/firmware/9f5de97704/bootloader.bin",
+        "url": "../esp32-wroom-32e/firmware/34764a1e80/bootloader.bin",
         "size": 22768,
         "sha256": "3d42b009fd64f902ba60365d5118b7cddd75674ef5b165d5dd8b3853e1d928a6"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "../esp32-wroom-32e/firmware/9f5de97704/partition-table.bin",
+        "url": "../esp32-wroom-32e/firmware/34764a1e80/partition-table.bin",
         "size": 3072,
         "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "../esp32-wroom-32e/firmware/9f5de97704/micropython.bin",
-        "size": 1945328,
-        "sha256": "7ab0e2dca57d602fd3c0206c721c8916d87ace411345a90f621cc39beb85a063"
+        "url": "../esp32-wroom-32e/firmware/34764a1e80/micropython.bin",
+        "size": 1945312,
+        "sha256": "eed4f37901aaed54abcdce8c79e0ba9488ec5c7338c634a76986836af52c7c92"
       }
     ],
-    "release": "fw-esp32-wroom-32e-1.12.0-9f5de97704",
+    "release": "fw-esp32-wroom-32e-1.12.0-34764a1e80",
     "alternatives": [
       {
         "id": "bluetooth-adapter",
@@ -408,7 +408,7 @@
             "addr": "0x10000",
             "url": "../esp32-wroom-32e/firmware/0.2_bluetooth/makerblocks_bluetooth.bin",
             "size": 699024,
-            "sha256": "e53d2325b613990ca96ee310d1132dc5b99e9aa1e82c5bb8e05c066312ef49e2"
+            "sha256": "c4bd460892b6f088010f353ada0e032305a572ce9d1abec9427935333585542f"
           }
         ]
       }
