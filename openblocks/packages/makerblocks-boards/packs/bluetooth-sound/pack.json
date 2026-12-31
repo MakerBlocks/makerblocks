@@ -1,0 +1,25 @@
+{
+  "packVersion": 2,
+  "id": "bluetooth-sound",
+  "name": "Bluetooth sound",
+  "description": "Plays on Bluetooth speakers and headsets: find them, pair and connect, set the volume and react to their buttons. It needs a second board as the Bluetooth adapter; the sound goes there with the Speaker extension.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "xiao-esp32s3",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-wroom-32e",
+    "freenove-esp32-wroom"
+  ],
+  "requires": {
+    "api": ">=1.12",
+    "features": ["uart", "i2s"]
+  },
+  "driver": "bluetooth_sound.py",
+  "blocks": "blocks.json"
+}

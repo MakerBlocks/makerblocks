@@ -13,6 +13,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "nvs.h"
 #include "adapter.h"
 
 #define MOST 16 // devices kept from a search
@@ -37,6 +38,50 @@ static int volume = 50;
 static const char *hex(const uint8_t *a, char *out) {
     sprintf(out, "%02x:%02x:%02x:%02x:%02x:%02x", a[0], a[1], a[2], a[3], a[4], a[5]);
     return out;
+}
+
+// The names of paired devices: the Bluetooth stack keeps their addresses only.
+static void name_key(const uint8_t *a, char *key) {
+    sprintf(key, "%02x%02x%02x%02x%02x%02x", a[0], a[1], a[2], a[3], a[4], a[5]);
+}
+
+static void keep_name(const device_t *d) {
+    nvs_handle_t h;
+    char key[13], old[sizeof(d->name)] = "";
+    size_t size = sizeof(old);
+    if (d->name[0] && nvs_open("names", NVS_READWRITE, &h) == ESP_OK) {
+        name_key(d->address, key);
+        if (nvs_get_str(h, key, old, &size) != ESP_OK || strcmp(old, d->name)) {
+            nvs_set_str(h, key, d->name);
+            nvs_commit(h);
+        }
+        nvs_close(h);
+    }
+}
+
+static void kept_name(device_t *d) {
+    nvs_handle_t h;
+    char key[13];
+    size_t size = sizeof(d->name);
+    if (nvs_open("names", NVS_READONLY, &h) == ESP_OK) {
+        name_key(d->address, key);
+        if (nvs_get_str(h, key, d->name, &size) != ESP_OK) {
+            d->name[0] = 0;
+        }
+        nvs_close(h);
+    }
+}
+
+static void forget_one(const uint8_t *address) {
+    nvs_handle_t h;
+    char key[13];
+    esp_bt_gap_remove_bond_device((uint8_t *)address);
+    if (nvs_open("names", NVS_READWRITE, &h) == ESP_OK) {
+        name_key(address, key);
+        nvs_erase_key(h, key);
+        nvs_commit(h);
+        nvs_close(h);
+    }
 }
 
 // What a device says it is; NULL: nothing that plays sound.
@@ -224,6 +269,10 @@ static void on_a2dp(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *p) {
                 peer = (device_t) {0};
                 memcpy(peer.address, p->conn_stat.remote_bda, 6);
             }
+            if (!peer.name[0]) {
+                kept_name(&peer);
+            }
+            keep_name(&peer);
             state = CONNECTED;
             say("connected %s %s", hex(peer.address, a), peer.name);
             sound_connected(true);
@@ -369,9 +418,11 @@ static bool look_up(const char *who, device_t *out) {
     }
     for (int i = 0; i < count; i++) {
         char a[18];
-        if (!*who || !strcasecmp(hex(known[i], a), who)) {
-            *out = (device_t) {0};
-            memcpy(out->address, known[i], 6);
+        device_t d = {0};
+        memcpy(d.address, known[i], 6);
+        kept_name(&d);
+        if (!*who || !strcasecmp(hex(known[i], a), who) || (d.name[0] && !strncasecmp(d.name, who, strlen(who)))) {
+            *out = d;
             return true;
         }
     }
@@ -414,12 +465,12 @@ void bluetooth_forget(const char *who) {
     if (!strcmp(who, "all")) {
         if (esp_bt_gap_get_bond_device_list(&count, known) == ESP_OK) {
             for (int i = 0; i < count; i++) {
-                esp_bt_gap_remove_bond_device(known[i]);
+                forget_one(known[i]);
             }
         }
         say("forgotten");
     } else if (*who && look_up(who, &d)) {
-        esp_bt_gap_remove_bond_device(d.address);
+        forget_one(d.address);
         say("forgotten");
     } else {
         say("unknown %s", who);
@@ -434,7 +485,10 @@ void bluetooth_known(void) {
         count = 0;
     }
     for (int i = 0; i < count; i++) {
-        say("known %s", hex(known[i], a));
+        device_t d = {0};
+        memcpy(d.address, known[i], 6);
+        kept_name(&d);
+        say("known %s %s", hex(known[i], a), d.name);
     }
     say("knows %d", count);
 }

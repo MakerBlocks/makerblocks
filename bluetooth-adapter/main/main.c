@@ -8,6 +8,7 @@
 #include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_heap_caps.h"
+#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -115,6 +116,7 @@ static void open_port(uart_port_t uart, int tx, int rx) {
 }
 
 void app_main(void) {
+    esp_log_level_set("*", ESP_LOG_NONE); // the USB port carries the commands
     saying = xSemaphoreCreateMutex();
     esp_err_t e = nvs_flash_init(); // holds the paired devices
     if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {

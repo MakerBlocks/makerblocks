@@ -1,0 +1,220 @@
+{
+  "categories": [
+    {
+      "id": "bluetoothSound",
+      "name": "Bluetooth sound",
+      "color1": "#3B6FD4",
+      "color2": "#315EB5",
+      "color3": "#274C94",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up Bluetooth adapter on UART #[N] TX [TX] RX [RX]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uarts",
+              "default": "1"
+            },
+            "TX": {
+              "type": "string",
+              "menu": "pins",
+              "default": "17"
+            },
+            "RX": {
+              "type": "string",
+              "menu": "pins",
+              "default": "18"
+            }
+          },
+          "python": {
+            "code": "bluetooth_sound.setup(${N:field}, ${TX:field}, ${RX:field})\n",
+            "imports": ["import bluetooth_sound"],
+            "hoist": "engines"
+          }
+        },
+        "---",
+        {
+          "opcode": "search",
+          "blockType": "command",
+          "text": "search for Bluetooth speakers and headsets",
+          "python": {
+            "code": "bluetooth_sound.search()\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "count",
+          "blockType": "reporter",
+          "text": "number of Bluetooth devices found",
+          "python": {
+            "code": "bluetooth_sound.count()",
+            "imports": ["import bluetooth_sound"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "device",
+          "blockType": "reporter",
+          "text": "name of Bluetooth device [NUMBER]",
+          "arguments": {
+            "NUMBER": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          "python": {
+            "code": "bluetooth_sound.device(${NUMBER=1})",
+            "imports": ["import bluetooth_sound"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "connect",
+          "blockType": "command",
+          "text": "connect to Bluetooth device [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "speaker"
+            }
+          },
+          "python": {
+            "code": "bluetooth_sound.connect(${NAME=\"\"})\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "connectLast",
+          "blockType": "command",
+          "text": "connect to the last Bluetooth device again",
+          "python": {
+            "code": "bluetooth_sound.connect()\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "disconnect",
+          "blockType": "command",
+          "text": "disconnect from the Bluetooth device",
+          "python": {
+            "code": "bluetooth_sound.disconnect()\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "connected",
+          "blockType": "boolean",
+          "text": "Bluetooth device connected?",
+          "python": {
+            "code": "bluetooth_sound.connected()",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "name",
+          "blockType": "reporter",
+          "text": "name of the connected Bluetooth device",
+          "python": {
+            "code": "bluetooth_sound.name()",
+            "imports": ["import bluetooth_sound"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "volume",
+          "blockType": "command",
+          "text": "set volume of the Bluetooth device to [PERCENT] %",
+          "arguments": {
+            "PERCENT": {
+              "type": "number",
+              "default": 50
+            }
+          },
+          "python": {
+            "code": "bluetooth_sound.volume(${PERCENT=50})\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        "---",
+        {
+          "opcode": "forget",
+          "blockType": "command",
+          "text": "forget Bluetooth device [NAME]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "speaker"
+            }
+          },
+          "python": {
+            "code": "bluetooth_sound.forget(${NAME=\"\"})\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        },
+        {
+          "opcode": "forgetAll",
+          "blockType": "command",
+          "text": "forget all Bluetooth devices",
+          "python": {
+            "code": "bluetooth_sound.forget()\n",
+            "imports": ["import bluetooth_sound"]
+          }
+        }
+      ],
+      "menus": {
+        "uarts": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins:uart"
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_bluetoothSound_button",
+      "blockType": "hat",
+      "text": "when [BUTTON] is pressed on the Bluetooth device",
+      "arguments": {
+        "BUTTON": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "play or pause",
+              "value": "play"
+            },
+            {
+              "text": "next",
+              "value": "next"
+            },
+            {
+              "text": "previous",
+              "value": "previous"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_bluetooth_${BUTTON:field}",
+          "condition": "bluetooth_sound.pressed(\"${BUTTON:field}\")"
+        },
+        "imports": ["import bluetooth_sound"]
+      }
+    }
+  ]
+}
