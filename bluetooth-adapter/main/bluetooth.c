@@ -32,7 +32,7 @@ static int asking = -1;             // the device whose name is being asked for
 static enum { FREE, CONNECTING, CONNECTED, PLAYING } state;
 static device_t peer;
 static bool own_volume; // the headset changes its volume itself
-static int volume = 40;
+static int volume = 50;
 
 static const char *hex(const uint8_t *a, char *out) {
     sprintf(out, "%02x:%02x:%02x:%02x:%02x:%02x", a[0], a[1], a[2], a[3], a[4], a[5]);
@@ -449,5 +449,6 @@ void bluetooth_volume(int percent) {
 
 void bluetooth_state(void) {
     static const char *const NAMES[] = {"free", "connecting", "connected", "ready"};
-    say("state %s%s volume %d%s", NAMES[state], finding ? " finding" : "", volume, own_volume ? " own" : "");
+    say("state %s%s volume %d%s frames %u", NAMES[state], finding ? " finding" : "", volume, own_volume ? " own" : "",
+        (unsigned)sound_asked());
 }

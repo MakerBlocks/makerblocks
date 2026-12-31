@@ -20,6 +20,7 @@ void bluetooth_state(void);
 
 // sound.c: 44100 Hz, 16 bits, two channels
 void sound_fill(int16_t *out, size_t frames);
-bool sound_play(const char *what); // "melody", "tone [Hz] [ms]", "off"; false: not understood
+bool sound_play(const char *what); // "melody", "tune", "tone [Hz] [ms]", "off"; false: not understood
 void sound_gain(int percent);      // for a headset that cannot change its own volume
 void sound_connected(bool yes);
+uint32_t sound_asked(void); // frames played so far: 44100 a second while connected
