@@ -304,8 +304,8 @@
     }
   ],
   "firmware": {
-    "version": "9a7669b980",
-    "built": "2026-12-30",
+    "version": "9f5de97704",
+    "built": "2026-12-31",
     "apiVersion": "1.12.0",
     "chip": "esp32",
     "flashSize": "16MB",
@@ -315,32 +315,32 @@
       {
         "name": "bootloader",
         "addr": "0x1000",
-        "url": "firmware/9a7669b980/bootloader.bin",
+        "url": "firmware/9f5de97704/bootloader.bin",
         "size": 22736,
         "sha256": "eca1c33c3fa301e2657699a65302cbeaae0dd99682e4adf8ed83bff3dfca24ab"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/9a7669b980/partition-table.bin",
+        "url": "firmware/9f5de97704/partition-table.bin",
         "size": 3072,
         "sha256": "4f956739436b4666e7f34818ec2de8d2b44ed23eb70e047f15a513b8d8d231f8"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "url": "firmware/9f5de97704/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/9a7669b980/micropython.bin",
-        "size": 2481008,
-        "sha256": "1455a2dd0cfd14bc7d245537c5b9f20d949aad00e5f53e6f259a8fae34de74f0"
+        "url": "firmware/9f5de97704/micropython.bin",
+        "size": 2484672,
+        "sha256": "ef05027b84e2fa351a6a5e2b0a64990fbe04556d7ac557a8afe6f06aec68fdeb"
       }
     ],
-    "release": "fw-lilygo-t-watch-2020-v3-1.12.0-9a7669b980"
+    "release": "fw-lilygo-t-watch-2020-v3-1.12.0-9f5de97704"
   }
 }

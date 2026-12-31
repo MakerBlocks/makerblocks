@@ -46,9 +46,7 @@ describe('manifest.status', () => {
       'waveshare-s3-touch-lcd-169',
       'xiao-esp32s3',
     ])
-    // these wait for the first release of a firmware that knows them
-    const waiting = ['esp32-wroom-32e', 'freenove-esp32-wroom', 'xiao-esp32s3']
-    for (const board of wip.filter(({ id }) => !waiting.includes(id)))
+    for (const board of wip)
       expect(toFirmwareDescriptor(board.manifest, `/static/boards/${board.id}/`), board.id).not.toBeNull()
   })
 })

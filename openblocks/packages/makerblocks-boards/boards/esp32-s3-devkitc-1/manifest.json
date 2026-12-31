@@ -422,9 +422,9 @@
     }
   ],
   "firmware": {
-    "version": "9a7669b980",
-    "built": "2026-12-30",
-    "apiVersion": "1.12.0",
+    "version": "9f5de97704",
+    "built": "2026-12-31",
+    "apiVersion": "1.13.0",
     "chip": "esp32s3",
     "flashSize": "8MB",
     "flashMode": "dio",
@@ -433,32 +433,39 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/9a7669b980/bootloader.bin",
-        "size": 19296,
-        "sha256": "2c774a0dbc6529bdace57bee121b116d31d9646c2adfeb547fe084fb22770885"
+        "url": "firmware/9f5de97704/bootloader.bin",
+        "size": 19520,
+        "sha256": "0bcea44a2b8a1d35c501045d1b72c18c44655a85c2835094799ac64c69ccc294"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/9a7669b980/partition-table.bin",
+        "url": "firmware/9f5de97704/partition-table.bin",
         "size": 3072,
         "sha256": "29ae65d7dcc54bc96ca80058733de75ed77ee65fa4567bfa7a35950496e753b8"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "url": "firmware/9f5de97704/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
+        "name": "boardRecord",
+        "addr": "0xf000",
+        "url": "firmware/9f5de97704/board-esp32-s3-devkitc-1.bin",
+        "size": 44,
+        "sha256": "176ea28dafbe67df08b5bc31f863a50f98b1e5e1157f37c166adc07da0fc2943"
+      },
+      {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/9a7669b980/micropython.bin",
-        "size": 1938080,
-        "sha256": "32a15b7e939dfbcbdae7064a3751524f8bb53bdb4d35a8762457823a3ec8509e"
+        "url": "firmware/9f5de97704/micropython.bin",
+        "size": 1942112,
+        "sha256": "5287e599134abac130269796ec3ec0d7b12d592abb66c483ebb07c22d9a84483"
       }
     ],
-    "release": "fw-esp32-s3-devkitc-1-1.12.0-9a7669b980"
+    "release": "fw-esp32-s3-devkitc-1-1.13.0-9f5de97704"
   }
 }

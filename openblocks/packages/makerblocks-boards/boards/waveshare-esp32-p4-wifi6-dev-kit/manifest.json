@@ -394,8 +394,8 @@
     }
   ],
   "firmware": {
-    "version": "9a7669b980",
-    "built": "2026-12-30",
+    "version": "9f5de97704",
+    "built": "2026-12-31",
     "apiVersion": "1.12.0",
     "chip": "esp32p4",
     "flashSize": "16MB",
@@ -405,25 +405,25 @@
       {
         "name": "bootloader",
         "addr": "0x2000",
-        "url": "firmware/9a7669b980/bootloader.bin",
+        "url": "firmware/9f5de97704/bootloader.bin",
         "size": 20688,
         "sha256": "26c3743ffdf155634838632d4e939fef419a34be8b36f360a7a7b6ebca8b6f7a"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/9a7669b980/partition-table.bin",
+        "url": "firmware/9f5de97704/partition-table.bin",
         "size": 3072,
         "sha256": "a78f924d8cbf867789126ecba2dc6d70e8bf51bedba1b6f4bb9641bfbb5c2a42"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/9a7669b980/micropython.bin",
-        "size": 5611136,
-        "sha256": "0255f14fc835404dc277592476e1ded6c915ea13da1629d18704d1c1fcf775a9"
+        "url": "firmware/9f5de97704/micropython.bin",
+        "size": 5614736,
+        "sha256": "790a40634c014ed027a6e2d94fe1a7b4161726ebbb0cee63fe3bb757b5892a0e"
       }
     ],
-    "release": "fw-waveshare-esp32-p4-wifi6-dev-kit-1.12.0-9a7669b980"
+    "release": "fw-waveshare-esp32-p4-wifi6-dev-kit-1.12.0-9f5de97704"
   }
 }
