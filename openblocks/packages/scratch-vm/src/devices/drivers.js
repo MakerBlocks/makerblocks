@@ -10,8 +10,8 @@
  * One of the editor's own packs may bring native modules too (`pack.modules`), a file for each processor: the one for
  * the board's (`manifest.mcu`) goes with the driver; they need nothing of the firmware but MicroPython's own loader.
  * A driver may import the driver of another of the editor's own packs, which goes with it even when the project does
- * not have that pack (the Bluetooth sound pack plays through the driver of the Speaker pack). An import inside one of its
- * functions does not count: the sound streams have those for parts a project may or may not have.
+ * not have that pack (the Bluetooth sound pack plays through the driver of the Speaker pack). An import inside one of
+ * its functions does not count: the sound streams have those for parts a project may or may not have.
  *
  * A pack may instead fetch its driver from the driver's own repository (`pack.fetch`, docs/design-driver-import.md):
  * a program that imports one of its modules gets every fetched file at `/lib/<as>` (folders included), preceded by
