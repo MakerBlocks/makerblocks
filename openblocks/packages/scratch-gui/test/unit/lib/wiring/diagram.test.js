@@ -20,7 +20,8 @@ import {
     renamePart,
     rotatePart,
     setPinFunction,
-    wireColorFor
+    wireColorFor,
+    withoutBoard
 } from '../../../../src/lib/wiring/diagram';
 import {wirePath} from '../../../../src/lib/wiring/wire-path';
 
@@ -62,6 +63,38 @@ describe('ensureBoard', () => {
     test('keeps a name the user gave the board', () => {
         const diagram = renamePart(withBoard(), BOARD_INSTANCE, 'My robot');
         expect(ensureBoard(diagram, catalogue, S3, rules).parts[0].name).toBe('My robot');
+    });
+});
+
+describe('withoutBoard', () => {
+    test('the board and what is wired to it are gone, the parts and the wires between them stay', () => {
+        let diagram = addPart(withBoard(), catalogue, 'servo').diagram;
+        diagram = addPart(diagram, catalogue, 'servo').diagram;
+        diagram = addWire(diagram, 'board:IO6', 'servo-1:SIG', '#f5b700').diagram;
+        diagram = addWire(diagram, 'servo-1:GND', 'board:GND', '#2b2b2b').diagram;
+        diagram = addWire(diagram, 'servo-1:V+', 'servo-2:V+', '#e0392b').diagram;
+        const left = withoutBoard(diagram);
+        expect(left.parts).toEqual(diagram.parts.slice(1));
+        expect(left.wires.map(({from, to}) => [from, to])).toEqual([['servo-1:V+', 'servo-2:V+']]);
+        // the project's own diagram is as it was: the board chosen before may come back
+        expect(diagram.parts[0].id).toBe(BOARD_INSTANCE);
+        expect(diagram.wires).toHaveLength(3);
+    });
+    test('what is plugged or put into the board comes off it', () => {
+        const parts = [{id: BOARD_INSTANCE, part: MICROBIT}, {id: 'base-1', part: 'base'}, {id: 'top-1', part: 'top'}];
+        const own = {part: 'top-1', header: 'A', into: {part: 'base-1', header: 'A'}};
+        const seat = {part: 'top-1', into: 'base-1'};
+        expect(withoutBoard({
+            version: 1,
+            parts,
+            wires: [],
+            plugs: [{part: BOARD_INSTANCE, header: 'EDGE', into: {part: 'base-1', header: 'EDGE'}}, own],
+            seats: [{part: BOARD_INSTANCE, into: 'base-1'}, seat]
+        })).toEqual({version: 1, parts: parts.slice(1), wires: [], plugs: [own], seats: [seat]});
+    });
+    test('a diagram without a board is left alone', () => {
+        const diagram = addPart(emptyDiagram(), catalogue, 'servo').diagram;
+        expect(withoutBoard(diagram)).toBe(diagram);
     });
 });
 
