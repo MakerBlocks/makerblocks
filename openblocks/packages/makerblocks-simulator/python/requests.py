@@ -1,6 +1,8 @@
 # The simulator's `requests`: only getting what is at an address, over its `socket`.
 import socket
 
+import _web
+
 
 class Response:
     def __init__(self, sock):
@@ -50,3 +52,12 @@ def get(url, headers=None, timeout=None, **kwargs):
     except OSError:
         sock.close()
         raise
+
+
+def _send(url, *args, **kwargs):
+    host = url.partition("://")[2].partition("/")[0]
+    _web.refuse(host, "sending")
+    raise OSError(111, "ECONNREFUSED")
+
+
+post = put = patch = delete = _send

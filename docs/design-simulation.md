@@ -655,14 +655,38 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   does not say of them that they cannot run.
 - **The web:** the board is in a Wi-Fi network from the start. `python/socket.py` takes the request a program writes to a web server and
   the browser fetches it (`src/web.ts`); `http` is tried as `https` when the page may not read `http`. No cookies and no referrer go
-  along. A server has to let web pages read it (CORS); where one does not, the console says so. The web blocks work by the same way
+  along. A server has to let web pages read it (CORS); where one does not, the tab says so and why. The web blocks work by the same way
   (`python/requests.py`). Nobody can visit the board, so a shared stream has no listeners.
+- **Why a site gives nothing** (2027-01-01): a browser does not tell a page. `src/web.ts` asks a second time without wanting to read
+  the answer (`no-cors`, `HEAD`): if that comes back, the site is there and refuses; else nothing answers, or not over https. Names and
+  addresses of a home network, a computer that is offline, connections that are not for web pages, and sending are known without asking.
+  The message `blocked` brings host and reason to the page (`web-notes.jsx`), once each. Not planned: a relay server, visitors of
+  the simulated board, messages between simulated boards; such programs are tried on a real board.
 - **The radio blocks** run again: the boards' own `espnow.py` had taken the place of the stand-in and stopped them with an error.
 - **Card modules:** `machine.SDCard` with pins finds the card module that is wired to these pins.
 - **Examples:** `listen-to-the-radio`, `music-lights` and `walkie-talkie` in `docs/examples/simulator`; the browser test runs them.
 - **Tried:** MP3 over a playlist, a real station for 8 s (its position kept up with the clock), a recording of the microphone onto the card
   and back. **Not simulated:** the other board of a link, metadata inside a stream (the browser would have to ask for it with a header most
   servers refuse).
+
+## Built: keys, gestures and several fingers (2027-01-01)
+
+A mouse presses one thing at a time, so K1 and K2 of the C3 MiniTV could not be pressed together.
+
+- **Keys** (`lib/simulation/keys.js`, `use-keys.js`, `components/simulation-tab/key-field.jsx`). A target is what one key does: `button-1`, or
+  `keypad-1:5`, `joystick-1:left`, `board/touch:swipe-up` for a device that has several. Only the choices of the person are saved, as `keys` beside the
+  assembly: `{target: code}`, null for none; the code is the key's place on the keyboard (`KeyQ`), so an input method does not matter, and the label is
+  the letter of the person's own layout. Without a choice, the devices with a single button get `Digit1` to `Digit9` in their order, except a digit
+  that was given to something else. Keys are no step to undo, and changing one does not reset a running world.
+- They are heard while the program runs and the tab is open, not in a field, not with Ctrl, Alt or Cmd, and not while building. Leaving the window lets everything go.
+- **Gestures** (`gesture-card.jsx`, `TOUCH_GESTURES` and `Finger` in `src/touch.ts`): `{gesture: 'swipe-up'}` sets a finger going in simulated time; the
+  chip makes a gesture of its way as of a person's. A touch by hand ends it. The CST816 tells of a gesture for about 50 ms, as a real one did
+  ([design-events.md](design-events.md)); it used to do so until the next touch.
+- **Several fingers in 3D:** `world-view.jsx` keeps what each pointer holds.
+- **Turning** (`turnTo` in `world-scene.js`): a click on a name below the view tries turns around the board, then from lower and higher, and takes the smallest from which
+  at least three quarters of the best view of the button is seen. Nothing moves if it is seen well already.
+- **A register is read in one go** (`i2c_read_mem`). Before, a timer that read the same chip could come in between, and the program got zeros.
+- **Not built:** pinching (one finger per chip so far), and a list of movements for the micro:bit.
 
 ## Order of work
 

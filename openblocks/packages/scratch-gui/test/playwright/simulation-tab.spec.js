@@ -143,7 +143,7 @@ test.describe('MakerBlocks: the Simulation tab', () => {
             .fill('100');
         await expect(device(page, 'servo-1').getByTestId('simulation-readout')).toHaveText('180°');
         await expect(device(page, 'led-1')).toContainText('Put a resistor in its line');
-        await page.getByRole('button', {name: 'BOOT'}).click({delay: 100});
+        await page.getByRole('button', {name: 'BOOT', exact: true}).click({delay: 100});
         await expect(printed).toContainText('pressed');
         // paused, the time stands still
         await page.getByTestId('simulation-pause').click();

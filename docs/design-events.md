@@ -2,6 +2,9 @@
 
 **Status: proposed 2026-12-13, waiting for the user's approval. Nothing here is built yet.**
 
+**Since 2027-01-01, in the generated program:** a gesture hat runs once per gesture (`gesture_made()`), and hats that wait for the same button all
+see a press. A script that is still running, or a slow lap, can still miss both: that is what the decisions below are for.
+
 ## What the bench showed
 
 - **Buttons (TODO 113).** A "when button clicked" script waits for the main loop. The generator puts every hat's

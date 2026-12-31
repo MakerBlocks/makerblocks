@@ -66,6 +66,23 @@ function itemMaps(block: BoardBlock, category: BoardCategory | null): Record<str
 }
 
 /**
+ * What the arguments of a block are wanted as. One that chooses from numbers only (the level of a pin) wants a number.
+ * @param block - its entry in the catalogue
+ * @param category - the enclosing category, for its menus
+ * @returns argument name -> a number or a colour, for those that are one
+ */
+function wantedOf(block: BoardBlock, category: BoardCategory): Record<string, 'number' | 'colour'> {
+  const wanted: Record<string, 'number' | 'colour'> = {}
+  for (const [name, { type, menu }] of Object.entries(block.arguments ?? {})) {
+    const items = menu === undefined ? [] : (category.menus?.[menu]?.items ?? [])
+    const isOfNumbers = items.length > 0 && items.every(({ value }) => /^-?\d+$/.test(value))
+    if (type === 'number' || type === 'angle' || isOfNumbers) wanted[name] = 'number'
+    if (type === 'color') wanted[name] = 'colour'
+  }
+  return wanted
+}
+
+/**
  * The argument of a block that selects an engine (`#n`): the first one whose menu has an `engines:` source.
  * @param block - the catalogue entry whose arguments are searched
  * @param category - the enclosing category, whose menus say what each argument lists
@@ -95,6 +112,7 @@ function argumentText(block: Block, name: string, gen: PythonGenerator): string 
 function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHandler {
   const python = block.python
   const items = itemMaps(block, category)
+  const wanted = wantedOf(block, category)
   const imports = python.imports
   // Definitions are templates too, name and code: `on_timer_trigger_timer${TIMER:field} = None` (TODO 101).
   const definitions = Object.entries(python.definitions ?? {}).map(
@@ -135,7 +153,7 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
       }
     }
     addImports(gen, imports)
-    const ctx = { block: blockInstance, gen, argOrder, items, names: {} as Record<string, string> }
+    const ctx = { block: blockInstance, gen, argOrder, items, wanted, names: {} as Record<string, string> }
     for (const [name, code] of definitions)
       gen.customFunctions_[renderTemplate(name, ctx)] = renderTemplate(code, ctx)
     if (builtin) return builtin(blockInstance, gen)
@@ -255,7 +273,11 @@ function hatHandler(hat: BoardBlock, spec: BoardHatPython, options: DefineBoardB
     const i = freeSuffix(gen, key)
     const fullName = `${baseName}${i}`
     if (condition) {
-      gen.loops_[`${key}${i}`] = `if ${renderTemplate(condition, ctx)}:\n${gen.INDENT}${gen.INDENT}${fullName}()`
+      const asked = renderTemplate(condition, ctx)
+      gen.loops_[`${key}${i}`] = `if ${asked}:\n${gen.INDENT}${gen.INDENT}${fullName}()`
+      for (const [helper, code] of Object.entries(hat.python.definitions ?? {})) {
+        if (asked.includes(`${helper}(`)) gen.customFunctions_[helper] = code
+      }
     }
     gen.libraries_[`def ${fullName}`] = `def ${fullName}(${params}):\n${hatBody(block, gen)}`
     return null

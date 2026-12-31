@@ -137,7 +137,13 @@ describe('checkCapabilities, static', () => {
       version: c3.manifest.firmware.version,
     })
     expect(setPin.requirements).toEqual([])
-    expect(report.blocks.event_whenmakerblocksbuttonpressed.calls.map((c) => c.name)).toEqual(['get_button'])
+    expect(report.blocks.event_whenmakerblocksbuttonpressed.calls.map((c) => c.name)).toEqual([
+      'get_button',
+      'both_buttons',
+      'time.ticks_ms',
+      'machine.Pin',
+      'time.ticks_diff',
+    ])
     expect(Object.keys(report.blocks)).toContain('event_whenmakerblocksbegin')
   })
 

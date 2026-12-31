@@ -11,6 +11,7 @@ import * as DefaultBlockly from 'blockly/core'
 import { registerCoreBlocks, registerLegacyMakerBlocksBlocks } from './blocks/index'
 import { defineBoardBlocks } from './board/define-board-blocks'
 import { ORDER_ALIASES, type OrderAliases, PyOrder } from './order'
+import { addHelper, HELPER_NAMES, type HelperName, type Reading, TextValues } from './text-values'
 
 /**
  * The Blockly namespace a generator is built on: `blockly/core`, or scratch-blocks 2.x, which re-exports it from its
@@ -94,6 +95,13 @@ export interface PythonGenerator extends CodeGenerator, OrderAliases {
    * (the default) when every block is the board's.
    */
   otherBoard: ((block: Block) => string | null) | null
+  /**
+   * Says of a block that only the stage has why a board leaves it out; null (the default) for the generator's own
+   * words.
+   */
+  stageOnly: ((block: Block) => string) | null
+  /** Which values of the program may be texts that have to be read as a number or a colour. */
+  texts_: TextValues
   /** The Blockly namespace this generator was built against. */
   Blockly: BlocklyNamespace
   /** The order enum, for convenience. */
@@ -136,6 +144,27 @@ export interface PythonGenerator extends CodeGenerator, OrderAliases {
    * @returns the Python string literal
    */
   quote_(string: string): string
+  /**
+   * The code of an input that wants a number.
+   * @param block - block whose value input to generate
+   * @param name - name of the value input
+   * @param outerOrder - precedence of the surrounding expression
+   * @returns the input's code, read as a number where it may be a text; '' when it is empty
+   */
+  numberToCode(block: Block, name: string, outerOrder: number): string
+  /**
+   * The code of an input that wants a colour.
+   * @param block - block whose value input to generate
+   * @param name - name of the value input
+   * @param outerOrder - precedence of the surrounding expression
+   * @returns the input's code, read as a colour where it may be a text; '' when it is empty
+   */
+  colourToCode(block: Block, name: string, outerOrder: number): string
+  /**
+   * Puts a helper of text-values.ts into the program.
+   * @param name - which one
+   */
+  help_(name: HelperName): void
   /**
    * Whether a block belongs to a program tree (see `check_` in the class for the rules).
    * @param block - block to check
@@ -202,6 +231,57 @@ export const UNUSED_REASON = 'makerblocks-unused'
  */
 function greyedValue(block: Block): string {
   return block.outputConnection?.getCheck()?.includes('Boolean') ? 'False' : '0'
+}
+
+/**
+ * The hats of `repeat()`, with each condition asked once: `get_button(1)` and many others give an event out a single
+ * time, so of two hats with the same condition only one would see it.
+ * @param loops - what `repeat()` does, each `if <condition>:` and the call under it
+ * @returns the same, with the calls of one condition under one `if`
+ */
+function sameConditionOnce(loops: string[]): string[] {
+  const calls = new Map<string, string[]>()
+  for (const loop of loops) {
+    const end = loop.indexOf('\n')
+    const condition = loop.slice(0, end)
+    calls.set(condition, [...(calls.get(condition) ?? []), loop.slice(end + 1)])
+  }
+  return [...calls].map(([condition, called]) => [condition, ...called].join('\n'))
+}
+
+/**
+ * A block that only the stage has: the program goes on without it. A value is 0 or False, a statement does nothing
+ * (`pass`, as it may be all there is under an `if`), a hat's script is left out.
+ * @param gen - the generator
+ * @param block - a block without a handler
+ * @param thisOnly - true to generate code for only this statement
+ * @returns its code, with a comment that says so
+ */
+function leaveOut(gen: PythonGenerator, block: Block, thisOnly?: boolean): string | [string, number] {
+  const comment = `# ✗ ${block.type}: ${gen.stageOnly?.(block) ?? 'a block of the stage, a board leaves it out'}`
+  if (block.outputConnection) {
+    gen.setups_[`leftOut_${block.type}`] = comment
+    return [greyedValue(block), PyOrder.ATOMIC]
+  }
+  if (block.previousConnection === null) return gen.scrub_(block, `${comment}\n`, true)
+  return gen.scrub_(block, `pass  ${comment}\n`, thisOnly)
+}
+
+/**
+ * The code of an input that wants something else than a text.
+ * @param gen - the generator
+ * @param block - block whose value input to generate
+ * @param name - name of the value input
+ * @param outerOrder - precedence of the surrounding expression
+ * @param as - what it wants
+ * @returns the input's code, read as that where it may be a text; '' when it is empty
+ */
+function readToCode(gen: PythonGenerator, block: Block, name: string, outerOrder: number, as: Reading): string {
+  if (!block.getInput(name)) return ''
+  if (!gen.texts_.mayHold(block.getInputTargetBlock(name), as)) return gen.valueToCode(block, name, outerOrder)
+  const helper = as === 'number' ? 'to_number' : 'to_color'
+  gen.help_(helper)
+  return `${helper}(${gen.valueToCode(block, name, PyOrder.NONE)})`
 }
 
 const LIST_VARIABLE_TYPE = 'list'
@@ -298,6 +378,8 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
     declare beginHatTypes: Set<string>
     wiring: GeneratorWiring | null = null
     otherBoard: ((block: Block) => string | null) | null = null
+    stageOnly: ((block: Block) => string) | null = null
+    declare texts_: TextValues
     declare nameDB_: Names
     declare imports_: Bucket
     declare customFunctions_: Bucket
@@ -317,6 +399,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
       /** The hand-written C3 hat is always a begin hat; boards add theirs in `defineBoardBlocks`. */
       this.beginHatTypes = new Set(['event_whenmakerblocksbegin'])
       this.addReservedWords(RESERVED_WORDS)
+      this.addReservedWords(HELPER_NAMES.join(','))
       // ORDER_ATOMIC, ORDER_FUNCTION_CALL, ... for old-style handler code.
       Object.assign(this, ORDER_ALIASES)
       /** The Blockly namespace this generator was built against. */
@@ -367,6 +450,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
       this.setups_ = Object.create(null) as Bucket
       // Create a dictionary of loops to be printed after code.
       this.loops_ = Object.create(null) as Bucket
+      this.texts_ = new TextValues(workspace)
 
       // `CodeGenerator` declares `nameDB_` optional: the first init() creates it, later ones only reset it.
       const nameDB = this.nameDB_ as Names | undefined
@@ -417,7 +501,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
       const libraries = Object.values(this.libraries_)
       const variables = Object.values(this.variables_)
       const setups = Object.values(this.engines_).concat(Object.values(this.setups_))
-      const loops = Object.values(this.loops_)
+      const loops = sameConditionOnce(Object.values(this.loops_))
 
       let ret = '# generated by OpenBlock\n'
       // imports
@@ -509,6 +593,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
         }
         return this.scrub_(block, comment, block.previousConnection === null ? true : thisOnly)
       }
+      if (block && !(block.type in this.forBlock)) return leaveOut(this, block, thisOnly)
       return super.blockToCode(block, thisOnly)
     }
 
@@ -526,6 +611,18 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
         return ''
       }
       return super.valueToCode(block, name, outerOrder)
+    }
+
+    numberToCode(block: Block, name: string, outerOrder: number): string {
+      return readToCode(this, block, name, outerOrder, 'number')
+    }
+
+    colourToCode(block: Block, name: string, outerOrder: number): string {
+      return readToCode(this, block, name, outerOrder, 'colour')
+    }
+
+    help_(name: HelperName): void {
+      addHelper(this.customFunctions_, name)
     }
 
     /**

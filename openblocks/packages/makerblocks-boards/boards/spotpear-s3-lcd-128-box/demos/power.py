@@ -2,6 +2,16 @@
 from makerblocks import *
 import power
 
+def gesture_made(which, seen=[0, 0]):
+  now = touch_get()[3]
+  if now != seen[0]:
+    seen[0] = now
+    seen[1] = now or seen[1]
+  if seen[1] != which:
+    return False
+  seen[1] = 0
+  return True
+
 def on_button_3():
   power.lightsleep(int(5 * 1000))
 
@@ -20,7 +30,7 @@ def repeat():
     on_button_3()
   if get_button(2):
     on_button_2()
-  if touch_get()[3] == 2:
+  if gesture_made(2):
     on_gesture_2()
 
 import random

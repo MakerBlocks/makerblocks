@@ -39,6 +39,7 @@ describe.each(Object.entries(PLAIN))('%s', (id, { boot, led }) => {
   test('its firmware lights its LED and reads its BOOT button', async () => {
     const program = `${start}
 set_led(1)
+time.sleep(0.1)  # in the first 50 ms of the clock the firmware takes every press for a bounce
 print(get_button(1, 'pressed'))
 while not get_button(1, 'pressed'):
     time.sleep(0.01)

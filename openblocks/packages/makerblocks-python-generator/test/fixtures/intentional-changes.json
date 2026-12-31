@@ -9,7 +9,7 @@
     { "opcode": "makerblocks_pin_readAnalogPin", "reason": "new block, read_analog(pin); the OLD generator has no equivalent" },
     { "opcode": "makerblocks_pin_pinTouched", "reason": "pin0.is_touched() -> pin_touched(pin)" },
     { "opcode": "makerblocks_sensor_buttonIsPressed", "reason": "button_a.is_pressed() -> get_button(1, 'pressed'); the menu keeps a/b, the item maps to the button number; the EVENT dropdown (pressed | released) is a debounced change of state, API 1.7.0" },
-    { "opcode": "event_whenmakerblocksbuttonpressed", "reason": "the poll condition button_a.is_pressed() -> get_button(1) (A+B: get_button(1) and get_button(2)); function names on_button_a stay" },
+    { "opcode": "event_whenmakerblocksbuttonpressed", "reason": "the poll condition button_a.is_pressed() -> get_button(1) (A+B: both_buttons(), a helper that reads the two pads: get_button gives a press out once, and the hats of A and B need it); function names on_button_a stay" },
     { "opcode": "makerblocks_wireless_openWirelessCommunication", "reason": "import radio; radio.on() -> radio_on() (ESP-NOW in makerblocks.py, no import)" },
     { "opcode": "makerblocks_wireless_closeWirelessCommunication", "reason": "radio.off() -> radio_off()" },
     { "opcode": "makerblocks_wireless_resetWirelessCommunication", "reason": "radio.reset() -> radio_off() then radio_on()" },

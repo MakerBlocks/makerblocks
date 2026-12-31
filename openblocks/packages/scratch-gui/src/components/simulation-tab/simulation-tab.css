@@ -558,6 +558,136 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     text-align: center;
 }
 
+.key-field {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+}
+
+.key-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: $form-radius;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.key-button:hover,
+.key-button:focus-visible {
+    border-color: $motion-primary;
+}
+
+.key-button[data-asking="true"] {
+    border-color: $motion-primary;
+    color: $motion-primary;
+    font-weight: bold;
+}
+
+.key-button kbd,
+.open-card kbd {
+    min-width: 1.3rem;
+    padding: 0.05rem 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-bottom-width: 2px;
+    border-radius: 0.2rem;
+    background: $ui-white;
+    font-family: inherit;
+    font-weight: bold;
+    text-align: center;
+}
+
+.open-card kbd {
+    margin-inline-start: 0.35rem;
+    font-size: 0.7rem;
+}
+
+.key-note {
+    flex-basis: 100%;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.key-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem;
+    margin-top: 0.3rem;
+}
+
+.key-choice {
+    padding: 0.2rem 0.5rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.key-choice:hover {
+    border-color: $motion-primary;
+}
+
+.key-list {
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+}
+
+.key-list summary {
+    cursor: pointer;
+}
+
+.key-list ul {
+    max-height: 12rem;
+    margin: 0.2rem 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.key-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.key-list .key-field {
+    margin-top: 0;
+}
+
+.gesture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.gesture select {
+    padding: 0.3rem;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    color: inherit;
+    font: inherit;
+}
+
+.gesture .button {
+    min-width: 0;
+}
+
 .slider {
     width: 8rem;
 }
@@ -643,6 +773,13 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     background: $ui-alert-orange;
     font-size: 0.75rem;
     line-height: 1.4;
+}
+
+.note p {
+    margin: 0 0 0.25rem;
+    font-size: inherit;
+    line-height: inherit;
+    overflow-wrap: anywhere;
 }
 
 .note ul,

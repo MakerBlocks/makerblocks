@@ -117,7 +117,7 @@ raise SystemExit`
     expect(printed).toEqual([
       expect.stringMatching(/^stream #1: the server of .* answered 404/),
       'True',
-      expect.stringMatching(/^simulator: the browser got nothing from 127\.0\.0\.1:1\./),
+      expect.stringMatching(/^simulator: nothing from 127\.0\.0\.1:1: the browser does not let/),
     ])
   })
 

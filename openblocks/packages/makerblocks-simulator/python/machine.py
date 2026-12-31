@@ -289,8 +289,11 @@ class I2C:
         self.writevto(addr, (reg.to_bytes(addrsize // 8, "big"), buf))
 
     def readfrom_mem(self, addr, reg, n, *, addrsize=8):
-        self.writeto(addr, reg.to_bytes(addrsize // 8, "big"), False)
-        return self.readfrom(addr, n)
+        register = hexlify(reg.to_bytes(addrsize // 8, "big")).decode()
+        data = _sim.i2c_read_mem(self._pins[0], self._pins[1], addr, register, n)
+        if data is None:
+            raise OSError(_ENODEV, "ENODEV")
+        return unhexlify(data)
 
     def readfrom_mem_into(self, addr, reg, buf, *, addrsize=8):
         buf[:] = self.readfrom_mem(addr, reg, len(buf), addrsize=addrsize)

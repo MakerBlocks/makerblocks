@@ -79,7 +79,8 @@ describe('data-driven C3 equals the hand-written handlers', () => {
 /**
  * Builds a workspace that uses every C3 block: commands go under the begin hat, reporters into a print, booleans
  * into an if; a button hat and a timer hat get their own stacks. `expressions` replaces the shadow of each first
- * value input with an operator block so paren-stripping / hex / rgb paths run on non-literal operands.
+ * value input with an operator block so paren-stripping / hex paths run on non-literal operands (a colour made of
+ * other than typed parts is new: generator.test.js).
  * @param {boolean} expressions - use operator expressions instead of shadow literals
  * @returns {string} workspace XML
  */
@@ -92,7 +93,7 @@ function everyBlockWorkspace(expressions) {
     `<value name="STRING2"><shadow type="text"><field name="TEXT">b</field></shadow></value></block>`
   const rgb = () =>
     `<block type="makerblocks_display_rgb">` +
-    `<value name="RED"><shadow type="math_uint8_number"><field name="NUM">1</field></shadow>${expressions ? opAdd(1, 2) : ''}</value>` +
+    `<value name="RED"><shadow type="math_uint8_number"><field name="NUM">1</field></shadow></value>` +
     `<value name="GREEN"><shadow type="math_uint8_number"><field name="NUM">2</field></shadow></value>` +
     `<value name="BLUE"><shadow type="math_uint8_number"><field name="NUM">300</field></shadow></value></block>`
 
@@ -331,9 +332,12 @@ describe('C3 blocks retargeted to the board API (intentional changes)', () => {
     expect(code).toContain('def on_button_a1():\n  pass\n')
     expect(code).toContain('def on_button_ab():\n  radio_send(str(radio_receive()))\n')
     expect(code).toContain(
-      'def repeat():\n  if get_button(1):\n    on_button_a()\n  if get_button(1):\n    on_button_a1()\n  if get_button(1) and get_button(2):\n    on_button_ab()\n',
+      'def repeat():\n  if get_button(1):\n    on_button_a()\n    on_button_a1()\n  if both_buttons():\n    on_button_ab()\n',
     )
     expect(code).not.toContain('is_pressed')
+    // the helper of K1+K2 comes with that choice only
+    expect(code).toContain('def both_buttons(')
+    expect(generate(dataGenerator(), program.replace('>ab<', '>b<'))).not.toContain('both_buttons')
   })
 })
 

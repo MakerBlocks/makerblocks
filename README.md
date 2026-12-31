@@ -10,6 +10,7 @@ siyeenove eArm, the Waveshare ESP32-S3-Touch-LCD-1.69, the BBC micro:bit and the
 - The user guide: https://github.com/MakerBlocks/makerblocks.github.io/wiki (made from `docs/guide`)
 - How the repositories, releases, sites and guide fit together, and how to change them:
   [`README.CONTRIBUTING.md`](README.CONTRIBUTING.md)
+- What each part has to do and why it was decided so: [`README.DesignSpecification.md`](README.DesignSpecification.md)
 
 ## The four workstreams
 

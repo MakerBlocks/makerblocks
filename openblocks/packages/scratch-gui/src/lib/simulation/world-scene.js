@@ -368,9 +368,20 @@ const drawSpots = (module, group, draw, arms) => Object.values(module.spots).fla
         const target = new Mesh(faceGeometry(spot.size, spot.corner), new MeshBasicMaterial());
         target.visible = false;
         Object.assign(target.userData, {spot: spot.kind, size: spot.size});
-        place.add(target);
+        // where the finger is, seen through what else is drawn there
+        const finger = new Mesh(new CircleGeometry(Math.min(...spot.size) / 14, 24),
+            new MeshBasicMaterial({color: '#ffffff', depthTest: false, opacity: 0.5, transparent: true}));
+        finger.renderOrder = 1;
+        finger.visible = false;
+        // it is under the hand, not something to take hold of
+        finger.raycast = () => {};
+        place.add(target, finger);
         group.add(place);
-        return [];
+        return [state => {
+            finger.visible = Array.isArray(state.touch);
+            if (!finger.visible) return;
+            finger.position.set((state.touch[0] - 0.5) * spot.size[0], (0.5 - state.touch[1]) * spot.size[1], 0.2);
+        }];
     }
     if (spot.kind === 'knob' || spot.kind === 'spindle') {
         const place = spotGroup(spot);
@@ -407,6 +418,9 @@ const dispose = object => object.traverse(node => {
     }
     if (node.isInstancedMesh || node.isLight) node.dispose();
 });
+
+/** Where a thing in the picture is looked at to tell how much of it is seen: shares of its width and height. */
+const GRID = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap(up => [0.1, 0.3, 0.5, 0.7, 0.9].map(across => [across, up]));
 
 /** What belongs to one drawing of an own model; its shapes and pictures are those of the file, for all of them. */
 const paintsOf = object => {
@@ -1066,6 +1080,63 @@ class WorldScene {
             .length() < 1) return;
         this.camera.position.copy(this.controls.target).add(offset);
         this.controls.update();
+    }
+
+    /**
+     * How to turn the camera so that something that is pressed or touched is seen well: as little as that needs.
+     * @param {string} device - what it belongs to
+     * @returns {?Array<number>} radians to the right and up, as `orbit` takes them; null when it is seen well, or
+     *   cannot be seen
+     */
+    turnTo (device) {
+        this.scene.updateMatrixWorld();
+        const spots = [];
+        this.scene.traverse(object => {
+            if (!object.userData.spot) return;
+            let group = object;
+            while (group && !group.userData.device) group = group.parent;
+            if (group && group.userData.device === device) spots.push(new Box3().setFromObject(object));
+        });
+        if (!spots.length) return null;
+        const {width, height} = this.canvas.getBoundingClientRect();
+        const {x, y, z} = this.camera.position;
+        /** How much of the picture a spot fills, as far as nothing stands before it. */
+        const sizeOf = ({min, max}) => {
+            const corners = Array.from({length: 8}, (_, i) => (
+                new Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(this.camera)));
+            if (corners.some(at => at.z > 1 || Math.abs(at.x) > 0.95 || Math.abs(at.y) > 0.95)) return 0;
+            const [left, right] = [Math.min, Math.max].map(end => end(...corners.map(at => at.x)));
+            const [low, high] = [Math.min, Math.max].map(end => end(...corners.map(at => at.y)));
+            const isOpen = (across, up) => {
+                const hit = this.pick((left + (across * (right - left)) + 1) * width / 2,
+                    (1 - low - (up * (high - low))) * height / 2);
+                return Boolean(hit) && hit.device === device && hit.spot !== null;
+            };
+            // most ways see nothing of it: its middle tells
+            if (!isOpen(0.5, 0.5)) return 0;
+            const open = GRID.filter(([across, up]) => isOpen(across, up)).length;
+            return (right - left) * (high - low) * open / GRID.length;
+        };
+        const {enabled} = this.controls;
+        this.controls.enabled = false;
+        const ways = [0, -0.25, 0.3, -0.5].flatMap(up => (
+            Array.from({length: 24}, (_, i) => [(i - 11) * Math.PI / 12, up])))
+            // around the board rather than above or below it
+            .sort((a, b) => Math.hypot(a[0], 3 * a[1]) - Math.hypot(b[0], 3 * b[1]))
+            .map(way => {
+                this.orbit(...way);
+                this.camera.updateMatrixWorld();
+                const size = Math.max(...spots.map(sizeOf));
+                this.camera.position.set(x, y, z);
+                this.controls.update();
+                return {way, size};
+            });
+        this.camera.updateMatrixWorld();
+        this.controls.enabled = enabled;
+        const most = Math.max(...ways.map(({size}) => size));
+        // the first one is to stay
+        const best = ways.findIndex(({size}) => size > 0 && size >= 0.75 * most);
+        return best > 0 ? ways[best].way : null;
     }
 
     render () {

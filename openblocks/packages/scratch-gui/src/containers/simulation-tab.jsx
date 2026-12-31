@@ -39,7 +39,7 @@ import useSound from '../lib/simulation/use-sound';
 import {ensureBoard, layoutOf, withoutBoard} from '../lib/wiring/diagram';
 import {CATALOGUES_KEY, buildLibrary} from '../lib/wiring/library';
 import {usePreference} from '../lib/wiring/preferences';
-import {changeAssembly, redoAssembly, undoAssembly} from '../reducers/assembly';
+import {changeAssembly, changeKeys, redoAssembly, undoAssembly} from '../reducers/assembly';
 import {openDeviceLibrary} from '../reducers/modals';
 
 const SUPPORTED = SIMULATED_BOARDS.map(id => getBundledBoard(id).manifest.name);
@@ -61,8 +61,8 @@ const boxOf = part => {
 };
 
 const SimulationTab = props => {
-    const {assembly, canRedo, canUndo, code, deviceId, diagram, isRealtimeMode, onAssembly, onChooseBoard, onRedo,
-        onUndo, source, vm} = props;
+    const {assembly, canRedo, canUndo, code, deviceId, diagram, isRealtimeMode, keys, onAssembly, onChooseBoard,
+        onKeys, onRedo, onUndo, source, vm} = props;
     const intl = useIntl();
     const [catalogues] = usePreference(CATALOGUES_KEY, NONE);
     const {variant} = useBoardVariant(vm, deviceId);
@@ -122,9 +122,11 @@ const SimulationTab = props => {
         moduleOf: things.moduleOf,
         nameOf: things.nameOf
     }), [assembly, canRedo, canUndo, things]);
+    const saved = useMemo(() => (Object.keys(keys).length ? Object.assign({}, assembly, {keys}) : assembly),
+        [assembly, keys]);
     useEffect(() => {
-        if (source === 'user' && vm.runtime.assembly !== assembly) vm.setAssembly(assembly);
-    }, [assembly, source, vm]);
+        if (source === 'user' && vm.runtime.assembly !== saved) vm.setAssembly(saved);
+    }, [saved, source, vm]);
     const [isIn3d, setIsIn3d] = usePreference('simulation3d', true);
     const [left, setLeft] = useState({missing: NONE, outdated: NONE});
     const [refused, setRefused] = useState(null);
@@ -182,6 +184,7 @@ const SimulationTab = props => {
             isIn3d={isIn3d}
             isOlderVersion={variant === 'v1'}
             isRealtimeMode={isRealtimeMode}
+            keys={keys}
             microphone={microphone}
             missing={left.missing}
             outdated={left.outdated}
@@ -197,6 +200,7 @@ const SimulationTab = props => {
             onChooseBoard={onChooseBoard}
             onFeed={feed}
             onIn3d={setIsIn3d}
+            onKeys={onKeys}
             onPause={pause}
             onRedo={onRedo}
             onRun={handleRun}
@@ -224,8 +228,10 @@ SimulationTab.propTypes = {
         wires: PropTypes.arrayOf(PropTypes.object)
     }).isRequired,
     isRealtimeMode: PropTypes.bool,
+    keys: PropTypes.objectOf(PropTypes.string).isRequired,
     onAssembly: PropTypes.func.isRequired,
     onChooseBoard: PropTypes.func.isRequired,
+    onKeys: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     source: PropTypes.string.isRequired,
@@ -240,12 +246,14 @@ const mapStateToProps = state => ({
     deviceId: state.scratchGui.device.deviceId,
     diagram: state.scratchGui.wiring.diagram,
     isRealtimeMode: state.scratchGui.programMode ? state.scratchGui.programMode.isRealtimeMode : false,
+    keys: state.scratchGui.assembly.keys,
     source: state.scratchGui.assembly.source
 });
 
 const mapDispatchToProps = dispatch => ({
     onAssembly: assembly => dispatch(changeAssembly(assembly)),
     onChooseBoard: () => dispatch(openDeviceLibrary()),
+    onKeys: keys => dispatch(changeKeys(keys)),
     onRedo: () => dispatch(redoAssembly()),
     onUndo: () => dispatch(undoAssembly())
 });

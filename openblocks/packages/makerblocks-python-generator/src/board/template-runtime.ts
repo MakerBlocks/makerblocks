@@ -10,6 +10,8 @@ export interface RenderContext {
   /** Precedence passed to `valueToCode` for `${NAME}` placeholders. */
   argOrder: number
   /** `${NAME:item}`: per argument, the `python` text of each menu item by value (the value itself when absent). */
+  /** What the values of arguments are wanted as, where a text will not do. */
+  wanted?: Readonly<Record<string, 'number' | 'colour'>>
   items?: Readonly<Record<string, Readonly<Record<string, string>>>>
   /** Names the template may use that are not arguments (`${INSTANCE}`: a pack block's driver object). */
   names?: Readonly<Record<string, string>>
@@ -86,7 +88,9 @@ export function renderTemplate(segments: CompiledTemplate, ctx: RenderContext): 
         value = gen.INDENT
         break
       case 'value':
-        value = gen.valueToCode(block, segment.name, ctx.argOrder)
+        if (ctx.wanted?.[segment.name] === 'number') value = gen.numberToCode(block, segment.name, ctx.argOrder)
+        else if (ctx.wanted?.[segment.name] === 'colour') value = gen.colourToCode(block, segment.name, ctx.argOrder)
+        else value = gen.valueToCode(block, segment.name, ctx.argOrder)
         break
       case 'matrix':
         value = gen.valueToCode(block, segment.name, PyOrder.ATOMIC)

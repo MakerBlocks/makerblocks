@@ -2,7 +2,7 @@ import { loadMicroPython } from '../wasm/load.mjs'
 import boards from './boards.json'
 import { Machine } from './machine'
 import { Native, type NativeModule } from './native'
-import type { Circuit } from './types'
+import type { Circuit, WebBlock } from './types'
 import { Web } from './web'
 
 /** How a program ended. */
@@ -39,6 +39,7 @@ const firmwareFiles: Partial<Record<string, () => Promise<unknown>>> = import.me
  * @param options.natives - the C++ of extensions: the name of the Python module -> what was built of it
  * @param options.settings - the board's settings its modules read
  * @param options.onPrint - called with what the program prints, piece by piece
+ * @param options.onBlocked - called with each server the program gets nothing from, and why
  * @returns how it ended
  */
 export async function runProgram(
@@ -50,6 +51,7 @@ export async function runProgram(
     natives?: Record<string, NativeModule>
     settings?: Record<string, string>
     onPrint: (text: string) => void
+    onBlocked: (host: string, why: WebBlock) => void
   },
 ): Promise<RunResult> {
   const load = firmwareFiles[`./generated/firmware/${firmwareOf[options.board] ?? ''}.json`]
@@ -75,7 +77,7 @@ export async function runProgram(
   micropython.registerJsModule('_mic', machine.ears.python)
   const native = new Native(machine, options.natives ?? {}, options.onPrint)
   micropython.registerJsModule('_native', native.python)
-  const web = new Web(options.onPrint)
+  const web = new Web(options.onPrint, options.onBlocked)
   micropython.registerJsModule('_web', web.python)
   const files = { ...board, ...native.files(), ...options.files, 'main.py': options.program }
   for (const [name, text] of Object.entries(files)) {
@@ -97,6 +99,7 @@ export async function runProgram(
       'import time, _sim, sim_screen\nsim_screen.finish()\nwhile _sim.moving():\n  time.sleep_ms(10)',
     )
   machine.clock.restart()
+  machine.hasBegun = true
   try {
     if (boot) await micropython.runPythonAsync(boot)
     await micropython.runPythonAsync(start)

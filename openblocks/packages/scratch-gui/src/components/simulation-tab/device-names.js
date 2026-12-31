@@ -249,10 +249,29 @@ const ownDevices = (intl, circuit, host) => {
 };
 
 /**
+ * Everything there is, with what sits in it: each thing, then its inner modules.
+ * @param {object} intl - react-intl's
+ * @param {Array<{id: string, module: string, name: string}>} things - what has a card
+ * @returns {Array<{id: string, module: string, name: string, card: string}>} `card` is the thing on whose card it is
+ */
+const devicesInside = (intl, things) => {
+    const cards = new Set(things.map(({id}) => id));
+    return things.flatMap(({id: card, module, name}) => [
+        {id: card, module, name, card},
+        ...(MODULES[module] ? insideOf(MODULES[module]) : [])
+            .map(({path, use, name: inner}) => {
+                const id = innerDevice(card, path);
+                return {id, module: use, name: nameOf(intl, id, inner), card};
+            })
+            .filter(({id}) => !cards.has(id))
+    ]);
+};
+
+/**
  * @param {string} board - the board's id
  * @param {number} gpio - one of its pins, as the simulator counts them
  * @returns {string} as it is printed on the board
  */
 const pinName = (board, gpio) => `${board === 'bbc-microbit' ? 'P' : 'IO'}${gpio}`;
 
-export {ownDevices as default, nameOf, pinName};
+export {ownDevices as default, devicesInside, nameOf, pinName};

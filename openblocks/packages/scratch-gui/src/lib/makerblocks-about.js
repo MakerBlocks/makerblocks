@@ -34,6 +34,9 @@ export const editorVersion = build => {
     return {kind: 'development', version: build.commit || '?', notes: `${REPO}/commits/${build.commit || 'main'}`};
 };
 
+/** The guide, page by page. */
+export const GUIDE = 'https://github.com/MakerBlocks/makerblocks.github.io/wiki';
+
 /**
  * The About box's links for a build of the editor.
  * @param {{tag: ?string, ahead: number, commit: ?string}} build - what the editor was built from
@@ -42,7 +45,7 @@ export const editorVersion = build => {
 export const aboutLinks = build => ({
     source: REPO,
     releaseNotes: editorVersion(build).notes,
-    guide: 'https://github.com/MakerBlocks/makerblocks.github.io/wiki',
+    guide: GUIDE,
     issues: `${REPO}/issues/new/choose`
 });
 

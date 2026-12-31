@@ -8,6 +8,7 @@
 import {defineBoardBlocks, requireApiVersion} from '@makerblocks/python-generator';
 import {wiringForGenerator} from './makerblocks-pin-plan';
 import {DeviceType} from './device';
+import {setBlockNote} from './makerblocks-block-notes';
 
 let pythonGenerator = null;
 let factory = null;
@@ -110,6 +111,20 @@ const otherBoardComment = (vm, deviceId) => {
     };
 };
 
+/** Said of a block of the stage in the program of a board, in the comment in its place and in its tooltip. */
+const STAGE_ONLY = 'This block only works on the stage. A board leaves it out.';
+
+/**
+ * What the generator writes in place of a block that no board has, such as "when flag clicked".
+ * @param {?object} vm - the VM, whose `sayText` says it in the app's language
+ * @returns {function(object): string} block -> the comment's text; the block's tooltip says it too
+ */
+const stageOnlyComment = vm => block => {
+    const text = vm && vm.runtime.sayText ? vm.runtime.sayText(STAGE_ONLY) : STAGE_ONLY;
+    setBlockNote(block, 'stage', text);
+    return text;
+};
+
 /**
  * Generate code for the workspace of the current device.
  * @param {object} ScratchBlocks - scratch-blocks module
@@ -128,6 +143,7 @@ const workspaceToCode = (ScratchBlocks, workspace, deviceType, vm = null, device
             // The wiring diagram: the pin behind every part a block names, the buses the wires imply.
             gen.wiring = vm ? wiringForGenerator(workspace, vm) : null;
             gen.otherBoard = vm ? otherBoardComment(vm, deviceId) : null;
+            gen.stageOnly = stageOnlyComment(vm);
             return gen.workspaceToCode(workspace);
         }
         return '# Python generator not available in this build\n';

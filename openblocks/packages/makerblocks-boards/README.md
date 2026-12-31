@@ -383,6 +383,11 @@ hats with the same fields are numbered (`on_button_a`, `on_button_a1`); `suffixK
 numbering key (the C3 shares one key between its button and timer hats to keep its historic
 output). Every hat adds the manifest's `python.imports`, or its own `imports`.
 
+Many conditions give an event out once: `get_button(1)` is true for the first that asks after a press. So `repeat()` asks each condition
+once and starts all hats that wait for it. Two conditions that look at the same event would still take it from each other: give such a hat a
+helper of its own in `python.definitions` (`both_buttons()` of the C3, `gesture_made()` of the boards with a touch screen). Only the helpers that the
+condition calls are written into the program.
+
 ## Shared block sets
 
 `boards/common/blocks.json` holds the categories both SpotPear boards share: **Pins** (`set_pin`, `set_pwm`,

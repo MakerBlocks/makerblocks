@@ -966,12 +966,15 @@
           ]
         }
       },
-      "notes": "Gesture numbers as on the other boards with a touch screen: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
+      "notes": "Once per gesture (gesture_made): the driver reports one for 250 ms, many laps of a fast loop, and whichever hat reads it first keeps it for the hat it is meant for. Gesture numbers as on the other boards with a touch screen: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
       "python": {
         "hat": {
           "kind": "poll",
           "name": "on_gesture_${GESTURE_OPTION:field}",
-          "condition": "touch_get()[3] == ${GESTURE_OPTION:field}"
+          "condition": "gesture_made(${GESTURE_OPTION:field})"
+        },
+        "definitions": {
+          "gesture_made": "def gesture_made(which, seen=[0, 0]):\n  now = touch_get()[3]\n  if now != seen[0]:\n    seen[0] = now\n    seen[1] = now or seen[1]\n  if seen[1] != which:\n    return False\n  seen[1] = 0\n  return True\n"
         }
       }
     },

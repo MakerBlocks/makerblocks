@@ -1,5 +1,6 @@
+import { getBundledBoard } from '@makerblocks/boards'
 import { describe, expect, test } from 'vitest'
-import { buildCircuit } from '../src/index'
+import { buildCircuit, TOUCH_GESTURES } from '../src/index'
 import { run } from './helpers.js'
 
 const RED = 0xf800
@@ -89,6 +90,104 @@ raise SystemExit`
       const [x, y] = [Math.floor(width / 4), Math.floor((height * 3) / 4)]
       expect(printed[1]).toBe(`(True, ${x}, ${y})`)
       expect(printed[2]).toBe(`(False, ${Math.floor((width * 3) / 4)}, ${y}, 4)`)
+    })
+
+    test.runIf(hasTouch).each([1, Infinity])(
+      'a finger that makes the gestures by itself, at speed %s',
+      async (speed) => {
+        const program = `from makerblocks import *
+init_display()
+for _ in range(${TOUCH_GESTURES.length}):
+    print('ready')
+    while not touch_get()[0]:
+        time.sleep(0.005)
+    made = 0
+    left = time.ticks_ms()
+    while time.ticks_diff(time.ticks_ms(), left) < 400:
+        pressed, x, y, gesture = touch_get()
+        if pressed:
+            left = time.ticks_ms()
+        made = gesture or made
+        time.sleep(0.005)
+    print(made)
+raise SystemExit`
+        const left = [...TOUCH_GESTURES]
+        const { printed, end } = await run(circuit, program, {
+          speed,
+          act: (send, message) => {
+            if (message.is !== 'print' || !message.text.includes('ready')) return
+            send({ do: 'set', device: 'board/touch', change: { gesture: left.shift() } })
+          },
+        })
+        expect(end.error).toBe(null)
+        expect(printed.filter((line) => /\d/.test(line))).toEqual(['1', '2', '3', '4', '5', '11', '12'])
+      },
+    )
+
+    test.runIf(hasTouch)('a hat of a gesture runs once for each', async () => {
+      const { hats } = getBundledBoard(id).blocks
+      const { gesture_made: helper } = hats.find(({ opcode }) => opcode.endsWith('gesture')).python.definitions
+      const program = `from makerblocks import *
+${helper}
+init_display()
+times = [0, 0]
+print('ready')
+begun = time.ticks_ms()
+while time.ticks_diff(time.ticks_ms(), begun) < 4000:
+  if gesture_made(4): times[0] += 1
+  if gesture_made(1): times[1] += 1
+  time.sleep(0.005)
+print(times)
+raise SystemExit`
+      const { printed, end } = await run(circuit, program, {
+        speed: 2,
+        act: (send, message) => {
+          if (message.is !== 'print' || !message.text.includes('ready')) return
+          const swipe = (gesture) => send({ do: 'set', device: 'board/touch', change: { gesture } })
+          ;['swipe-right', 'swipe-right', 'swipe-up'].forEach((gesture, i) =>
+            setTimeout(swipe, 50 + i * 400, gesture),
+          )
+        },
+      })
+      expect(end.error).toBe(null)
+      expect(printed).toEqual(['ready', '[2, 1]'])
+    })
+
+    test.runIf(hasTouch)(
+      'a timer that reads the touch chip does not come between a register and its value',
+      async () => {
+        const program = `import makerblocks, machine, time
+makerblocks.init_display()
+touch = makerblocks._touch
+timer = machine.Timer(1, period=2, callback=lambda timer: touch.read())
+seen = set()
+begun = time.ticks_ms()
+while time.ticks_diff(time.ticks_ms(), begun) < 1500:
+  seen.add(touch.i2c.readfrom_mem(touch.addr, ${id.startsWith('lilygo') ? '0xA3' : '0xA7'}, 1)[0])
+timer.deinit()
+print(len(seen))
+raise SystemExit`
+        const { printed, end } = await run(circuit, program, { speed: 1 })
+        expect(end.error).toBe(null)
+        expect(printed).toEqual(['1'])
+      },
+    )
+
+    test.runIf(hasTouch)('a gesture that is told of once reaches its hat, whichever hat looks first', async () => {
+      const { hats } = getBundledBoard(id).blocks
+      const { gesture_made: helper } = hats.find(({ opcode }) => opcode.endsWith('gesture')).python.definitions
+      const program = `told = [0, 3, 0, 0, 0, 0, 1, 1, 1, 0, 3, 3, 0, 5, 0, 0]
+def touch_get():
+  return (False, 0, 0, told.pop(0) if told else 0)
+${helper}
+made = []
+for _ in range(12):
+  for which in (1, 3):
+    if gesture_made(which): made.append(which)
+print(made)`
+      const { printed, end } = await run(circuit, program)
+      expect(end.error).toBe(null)
+      expect(printed).toEqual(['[3, 1, 3]'])
     })
 
     test.runIf(volts)('its battery', async () => {

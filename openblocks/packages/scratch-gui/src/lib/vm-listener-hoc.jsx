@@ -370,7 +370,10 @@ const vmListenerHOC = function (WrappedComponent) {
         // OpenBlock / MakerBlocks: a loaded project brings its wiring diagram, or none (docs/design-wiring.md)
         onWiringLoaded: diagram => dispatch(loadWiring(diagram)),
         // OpenBlock / MakerBlocks: and what was built around its parts, read with the simulator's own check
-        onAssemblyLoaded: assembly => dispatch(loadAssembly(assembly && readAssembly(assembly))),
+        onAssemblyLoaded: assembly => dispatch(
+            // the keys that press the parts are the editor's own, and are checked by themselves
+            loadAssembly(assembly && readAssembly(assembly), assembly && assembly.keys)
+        ),
         onSetRealtimeMode: () => dispatch(setRealtimeMode()),
         onSetUploadMode: () => dispatch(setUploadMode()),
         onClearPeripheralName: () => dispatch(clearConnectionModalPeripheralName()),
