@@ -1,0 +1,27 @@
+LED strips on the original ESP32 (machine.bitstream over the RMT) got wrong bits and up to 64 bits too many: a frame of
+more than 64 bits is refilled by an interrupt that has 40 us, and the first one after other code came later than that.
+Counted on an ESP32-WROOM-32E with its pulse counter (2026-12-31): 10 of 10 frames of 5 LEDs or more after ordinary
+Python code were wrong, none with four of the eight memory blocks (160 us). The ESP32-S3 sent every frame right as it
+was. A candidate for upstream.
+
+diff --git a/ports/esp32/machine_bitstream.c b/ports/esp32/machine_bitstream.c
+--- a/ports/esp32/machine_bitstream.c
++++ b/ports/esp32/machine_bitstream.c
+@@ -109,7 +109,17 @@ static bool machine_bitstream_high_low_rmt(mp_hal_pin_obj_t pin, uint32_t *timin
+         .resolution_hz = APB_CLK_FREQ / clock_div,
+         .trans_queue_depth = 1,
+     };
++    #if CONFIG_IDF_TARGET_ESP32
++    // MakerBlocks: one block of 64 symbols gives the interrupt that refills it 40us of WS2812 bits, and the first one
++    // after other code (nothing in the flash cache) takes longer: two of them became one, every later refill came
++    // half a block late, with wrong bits, and the end mark was missed. Four of the eight blocks give it 160us.
++    tx_chan_config.mem_block_symbols = 4 * SOC_RMT_MEM_WORDS_PER_CHANNEL;
+     if (rmt_new_tx_channel(&tx_chan_config, &channel) != ESP_OK) {
++        // Not as many free next to each other.
++        tx_chan_config.mem_block_symbols = SOC_RMT_MEM_WORDS_PER_CHANNEL;
++    }
++    #endif
++    if (channel == NULL && rmt_new_tx_channel(&tx_chan_config, &channel) != ESP_OK) {
+         return false;
+     }
+     check_esp_err(rmt_enable(channel));
