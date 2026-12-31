@@ -1,7 +1,7 @@
 /**
  * OpenBlock / MakerBlocks: what a simulated program needs beside itself (docs/design-simulation.md).
  */
-import {NATIVE_ABI} from '@makerblocks/simulator';
+import {BUILT_IN_MODULES, NATIVE_ABI} from '@makerblocks/simulator';
 
 /**
  * The drivers of a program for the simulator.
@@ -31,7 +31,7 @@ const simulationFiles = (drivers, packs) => {
         });
     });
     drivers.forEach(({module, text}) => {
-        if (typeof text !== 'string' && !natives[module]) missing.push(module);
+        if (typeof text !== 'string' && !natives[module] && !BUILT_IN_MODULES.includes(module)) missing.push(module);
     });
     return {files, natives, missing, outdated};
 };

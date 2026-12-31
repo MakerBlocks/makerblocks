@@ -1,4 +1,5 @@
 // @ts-check
+const fs = require('fs');
 const path = require('path');
 const {test, expect} = require('@playwright/test');
 const {card, openEditor, openTab, pitchPlayed, recordSound, serveBuild} = require('../helpers/simulation-page');
@@ -182,6 +183,70 @@ test('watch the ball: the display of the ESP32-P4 shows how the camera sees it r
     await expect.poll(ball, {timeout: 60000, intervals: [100]}).toBeGreaterThan(0.6);
     await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
     await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('listen to the radio: the station plays, with its loudness on the OLED', async ({page}) => {
+    test.setTimeout(60000);
+    await recordSound(page);
+    const errors = await openEditor(page, server);
+    // three seconds of 500 Hz in place of the station
+    const station = fs.readFileSync(path.resolve(EXAMPLES, '../../../board-firmware/tests/data/tone.mp3'));
+    await page.route('http://stream.radioparadise.com/**', route => route.fulfill({
+        status: 200,
+        headers: {
+            'access-control-allow-origin': '*',
+            'access-control-expose-headers': 'icy-name',
+            'content-type': 'audio/mpeg',
+            'icy-name': 'Test station'
+        },
+        body: station
+    }));
+    await load(page, 'listen-to-the-radio.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('streams.open_web(1, ', {timeout: 20000});
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    await expect(card(page, 'max98357a-1')).toContainText('Plays a sound', {timeout: 20000});
+    await expect.poll(() => pitchPlayed(page, 500), {timeout: 10000}).toBeGreaterThan(0.05);
+    // the name and the bar
+    await expect.poll(() => page.evaluate(() =>
+        document.querySelector('[data-testid="simulated-screen"]').getAttribute('d').length)).toBeGreaterThan(200);
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('music lights: more lights the louder it is', async ({page}) => {
+    test.setTimeout(60000);
+    const errors = await openEditor(page, server);
+    await load(page, 'music-lights.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('streams.open_microphone(1)', {timeout: 20000});
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    const lit = () => card(page, 'neopixel-1').locator('[class*=glow]')
+        .count();
+    // the test tone swells and fades
+    await expect.poll(lit, {timeout: 20000, intervals: [50]}).toBeGreaterThan(4);
+    await expect.poll(lit, {timeout: 10000, intervals: [50]}).toBeLessThan(3);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await page.getByTestId('simulation-stop').click();
+    expect(errors).toEqual([]);
+});
+
+test('walkie-talkie: it listens until BOOT is held', async ({page}) => {
+    test.setTimeout(60000);
+    const errors = await openEditor(page, server);
+    await load(page, 'walkie-talkie.sb3');
+    await expect(page.locator('.cm-content').first()).toContainText('streams.to_link(2, 1, 20)', {timeout: 20000});
+    expect(await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.capabilities.uploadBlock().opcodes))
+        .toEqual([]);
+    await openTab(page, 'simulation');
+    await page.getByTestId('simulation-run').click();
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('simulation-console')).toHaveText('');
+    await expect(page.getByTestId('simulation-stop')).toBeVisible();
     await page.getByTestId('simulation-stop').click();
     expect(errors).toEqual([]);
 });

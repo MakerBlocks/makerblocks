@@ -62,7 +62,7 @@ export {
   type Spot,
 } from './modules'
 export { hullOf, type Hull } from './hull'
-export { doubtsOf, NATIVE_ABI, type Doubts } from './native-names'
+export { BUILT_IN_MODULES, doubtsOf, NATIVE_ABI, type Doubts } from './native-names'
 export { outlineOf, type Drawn, type Lump } from './outline'
 export { drawPicture, PICTURES, type Picture } from './pictures'
 export { QUANTITIES, type Quantity } from './quantities'

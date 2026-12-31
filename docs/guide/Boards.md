@@ -271,6 +271,26 @@ original ESP32, not one of its successors.
 - Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
   with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
 
+## Freenove ESP32 WROOM (FNK0090)
+
+Freenove's board with an ESP32-WROOM-32E module. It runs the firmware of the ESP32 DevKit above.
+
+- The colour of the board says how much flash it has: black 4 MB, blue 8 MB, red 16 MB. The firmware uses 4 MB on all of them.
+- **Do not mix it up with the ESP32-S3 WROOM Lite**, which has "ESP32-S3" on it and other pins.
+- An RGB LED on IO16 for the LED blocks, a blue LED on IO2, the BOOT button (IO0) and a reset button (**EN**).
+- Twenty-four pins: IO0, IO2, IO4, IO5, IO12 to IO19, IO21 to IO23, IO25 to IO27, IO32 to IO36 and IO39. There are three more
+  3.3 V pins, two for 5 V and five extra GND pins at the USB end.
+  - **IO34, IO35, IO36 (VP) and IO39 (VN) only read analog.** They cannot switch anything on and have no pull-up.
+  - IO0, IO2 and IO12 decide how the board starts. **The board does not start while something holds IO12 high.**
+- I2C is on IO21 (SDA) and IO22 (SCL); it can go to any other pins.
+- The USB-C socket goes through a CH340 serial chip, which needs a driver on some computers.
+- If the editor cannot start the installation, hold BOOT while it connects.
+- Wi-Fi, Bluetooth, ESP-NOW. Programs can go to the board over Wi-Fi; new firmware, and programming over Bluetooth, are not
+  possible without the cable.
+- Blocks: Pins, Engines (I2C, UART, SPI, PWM, buzzer), Timers, LED, Sound (a buzzer on a pin, or a loudspeaker
+  with the extension "Speaker (I2S amplifier)"), Sensor (the BOOT button), Wireless, Network, Messages, JSON, Console.
+- Nobody has run this firmware on a board yet.
+
 ## Waveshare ESP32-S3-Touch-LCD-1.69
 
 A small touch screen with round corners and a board on its back, in the shape of a watch.

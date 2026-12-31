@@ -7,6 +7,8 @@
 #
 # Hardware access only through the machine.I2C object passed in (readfrom_mem / writeto_mem) and an
 # optional pa(bool) callable for the amplifier enable, so the driver runs against fakes.
+from math import log10
+
 from micropython import const
 
 ADDR = const(0x18)
@@ -84,12 +86,12 @@ def volume_db_to_reg(db):
 
 
 def volume_percent_to_db(percent):
-    """esp_codec_dev default curve: 0 -> -50 dB, 100 -> 0 dB, linear."""
+    """The curve of makerblocks_engines.gain(): 100 -> 0 dB, 50 -> -10 dB, 10 -> -33 dB."""
     if percent <= 0:
-        return -50.0
+        return VOL_MIN_DB
     if percent >= 100:
         return 0.0
-    return -50.0 + percent * 0.5
+    return 33.2 * log10(percent / 100)
 
 
 def volume_reg(percent, hw_gain_db=DEFAULT_HW_GAIN_DB):

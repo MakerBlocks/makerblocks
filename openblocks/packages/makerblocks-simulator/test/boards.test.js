@@ -11,6 +11,7 @@ const PLAIN = {
   'yd-esp32-s3': { boot: 0, led: 'colour' },
   'xiao-esp32s3': { boot: 0, led: 'orange' },
   'esp32-wroom-32e': { boot: 0, led: 'colour' },
+  'freenove-esp32-wroom': { boot: 0, led: 'colour' },
   'esp32-c6-devkitc-1': { boot: 9, led: 'colour' },
   'nanoesp32-c6': { boot: 9, led: 'colour' },
   'makergo-esp32c3-supermini': { boot: 9, led: 'blue' },

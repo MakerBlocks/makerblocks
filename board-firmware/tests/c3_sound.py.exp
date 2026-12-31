@@ -13,14 +13,14 @@ pdm #2 RuntimeError: PDM output #2: this board has PDM output #1..#1
 pdm on the buzzer pin RuntimeError: IO6 is the pin of buzzer #1
 pdm PdmOutput 1 None sampled True output buzzer #1 [('buzzer', 1, {'pin': 'IO6'}), ('pdm', 1, {'DATA': 'IO1'})]
 not started yet False []
-tone [('start', 1, 16000, -1), ('tone_start', 440), ('tone_stop',)] rate 16000 volume 60
+tone [('start', 1, 16000, -1), ('tone_start', 440), ('tone_stop',)] rate 16000 volume 43
 note + held [('tone_start', 262), ('tone_stop',), ('tone_start', 880), ('tone_stop',)] still active True
 play [('tone_stop',)] handler True rate 16000 queued 2020 playing True
 drained 2020 playing False handler kept True
 stream matches the decoder True 2020
 pcm wait [('tone_stop',), ('stop',)] written 4000 playing False
 pcm bytes True
-pcm at 50 (-5000, -4950, -4900, -4850) (-10000, -9900, -9800, -9700)
+pcm at 50 (-3200, -3168, -3136, -3104) (-10000, -9900, -9800, -9700)
 tone over sound: stopped first [('tone_stop',), ('stop',)] playing False
 replaced 8000 playing True
 stop all False False None

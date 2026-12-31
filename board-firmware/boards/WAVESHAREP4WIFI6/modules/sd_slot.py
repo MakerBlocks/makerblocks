@@ -4,4 +4,6 @@ import makerblocks_c6  # on the same SD/MMC controller: keeps its messages about
 
 
 def card():
-    return SDCard()  # 4 bits wide; the firmware knows its pins and power
+    # The firmware knows its pins and power. One data line of the four: with all of them some contents could not be written at more
+    # than 2 MHz on the board tried, and MicroPython is not faster with four.
+    return SDCard(width=1)

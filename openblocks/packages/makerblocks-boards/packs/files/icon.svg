@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 186" width="300" height="186">
+  <title>Files and folders</title>
+  <rect width="300" height="186" rx="12" fill="#5b3c0a"/>
+  <path d="M30 52a8 8 0 0 1 8-8h38l12 14h64a8 8 0 0 1 8 8v70a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z" fill="#e0a83a"/>
+  <path d="M30 78h130v58a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z" fill="#f4c55f"/>
+  <path d="M196 40h48l22 24v78a8 8 0 0 1-8 8h-62a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8z" fill="#20242e"/>
+  <g fill="#d9b24c"><rect x="200" y="50" width="7" height="20" rx="1.5"/><rect x="211" y="50" width="7" height="20" rx="1.5"/><rect x="222" y="50" width="7" height="20" rx="1.5"/><rect x="233" y="50" width="7" height="20" rx="1.5"/></g>
+  <rect x="200" y="86" width="54" height="50" rx="4" fill="#e8ecf3"/>
+  <g stroke="#8b94a5" stroke-width="4" stroke-linecap="round"><path d="M208 99h38"/><path d="M208 111h38"/><path d="M208 123h22"/></g>
+</svg>

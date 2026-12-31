@@ -1,0 +1,9 @@
+== no password | no password
+True True
+3.0 s lost 0 damaged 0 | rounds in a second 500 | level near 7000 | at most waiting True
+== secret | secret
+True True
+3.0 s lost 0 damaged 0 | rounds in a second 500 | level near 7000 | at most waiting True
+== secret | other
+True True
+0.0 s lost 0 damaged 0 | rounds in a second 0 | level near 0 | at most waiting True

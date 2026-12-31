@@ -1,0 +1,61 @@
+{
+  "packVersion": 2,
+  "id": "audio-streams",
+  "name": "Audio streams",
+  "description": "Sound that keeps flowing while your program goes on: internet radio, MP3 and WAV files, the microphone, or the voice from another board. Mix streams, change how they sound, record them, share them in the network, and react to claps, notes and loudness.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "esp32-c6-devkitc-1",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "esp32-wroom-32e",
+    "freenove-esp32-s3-wroom-lite",
+    "freenove-esp32-wroom",
+    "lilygo-t-watch-2020-v3",
+    "lilygo-t-watch-s3",
+    "nanoesp32-c6",
+    "spotpear-s3-ai-dog",
+    "spotpear-s3-amoled-143",
+    "spotpear-s3-lcd-128-box",
+    "waveshare-esp32-p4-wifi6-dev-kit",
+    "xiao-esp32s3",
+    "yd-esp32-s3"
+  ],
+  "requires": {
+    "api": ">=1.12"
+  },
+  "driver": "streams.py",
+  "modules": [
+    {
+      "module": "makerblocks_dsp",
+      "files": {
+        "ESP32": "makerblocks_dsp_xtensa.mpy",
+        "ESP32-S3": "makerblocks_dsp_xtensa.mpy",
+        "ESP32-C6": "makerblocks_dsp_rv32.mpy",
+        "ESP32-P4": "makerblocks_dsp_rv32.mpy"
+      }
+    },
+    {
+      "module": "makerblocks_mp3",
+      "files": {
+        "ESP32": "makerblocks_mp3_xtensa.mpy",
+        "ESP32-S3": "makerblocks_mp3_xtensa.mpy",
+        "ESP32-P4": "makerblocks_mp3_rv32f.mpy"
+      }
+    }
+  ],
+  "blocks": "blocks.json",
+  "targets": {
+    "lilygo-t-watch-2020-v3": {
+      "unavailable": {
+        "openMicrophone": "This board has no microphone."
+      }
+    },
+    "lilygo-t-watch-s3": {
+      "unavailable": {
+        "openMicrophone": "This board has no microphone."
+      }
+    }
+  }
+}

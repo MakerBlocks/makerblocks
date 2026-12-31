@@ -44,6 +44,7 @@ describe('the Pybit extension (siyeenove/pxt_pybit)', async () => {
         'yd-esp32-s3',
         'xiao-esp32s3',
         'esp32-wroom-32e',
+        'freenove-esp32-wroom',
         'waveshare-s3-touch-lcd-169',
         'lilygo-t-watch-s3',
         'lilygo-t-watch-2020-v3',

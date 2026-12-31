@@ -7,7 +7,8 @@
 # scripts/micropython/simulator.patch changes the webassembly port: the simulator's clock and events stand behind sleep and
 # the interpreter's poll, and the loader takes a compiled module. It also lets viper code run as bytecode (modules/sim_viper).
 # LVGL, its binding, our fonts and our picture type are those of the firmware: the same commits, patches and settings. The
-# QR codes are read by the library the firmware has, quirc. The results go to wasm/, with wasm/SHA256SUMS and the licences of
+# QR codes are read by the library the firmware has, quirc. The native modules of the packs (board-firmware/natmods) are built
+# in (modules/sim_natmods). The results go to wasm/, with wasm/SHA256SUMS and the licences of
 # what is in them.
 #
 # Needs: git, make, python3, awk, a C compiler, and the Emscripten SDK that makerblocks-mpy-cross/scripts/build-wasm.sh installs.
@@ -84,7 +85,8 @@ mkdir -p "$OUT"
 build() {
   rm -rf "$WORK/build"
   make -C "$TREE/ports/webassembly" -j"$JOBS" BUILD="$WORK/build" VARIANT_DIR="$HERE/micropython/$1" \
-    USER_C_MODULES="$3" MICROPY_MANIFEST_LV_BINDING_DIR="$LVB" QUIRC_DIR="$WORK/quirc" >/dev/null
+    USER_C_MODULES="$3" MICROPY_MANIFEST_LV_BINDING_DIR="$LVB" QUIRC_DIR="$WORK/quirc" \
+    NATMODS_DIR="$FIRMWARE/natmods" >/dev/null
   cp "$WORK/build/micropython.mjs" "$OUT/$2.mjs"
   cp "$WORK/build/micropython.wasm" "$OUT/$2.wasm"
   chmod 644 "$OUT/$2".*
@@ -95,9 +97,10 @@ build variant-lvgl micropython-lvgl "$HERE/micropython/modules $HERE/micropython
 LIBS=$LVB/lvgl/src/libs
 FONTS=$LVB/lvgl/scripts/built_in_font/font_license
 {
-  echo "micropython.wasm and micropython-lvgl.wasm contain MicroPython; micropython-lvgl.wasm also contains LVGL with"
-  echo "libraries and fonts that come with it, LVGL's binding for MicroPython, and quirc. Their licences:"
-  for entry in "MicroPython=$TREE/LICENSE" "LVGL binding for MicroPython=$LVB/LICENSE" "LVGL=$LVB/lvgl/LICENCE.txt" \
+  echo "micropython.wasm and micropython-lvgl.wasm contain MicroPython and minimp3; micropython-lvgl.wasm also contains LVGL"
+  echo "with libraries and fonts that come with it, LVGL's binding for MicroPython, and quirc. Their licences:"
+  for entry in "MicroPython=$TREE/LICENSE" "minimp3=$FIRMWARE/natmods/mp3/LICENSE.minimp3" \
+    "LVGL binding for MicroPython=$LVB/LICENSE" "LVGL=$LVB/lvgl/LICENCE.txt" \
     "LodePNG=$LIBS/lodepng/LICENSE.txt" "TJpgDec=$LIBS/tjpgd/LICENSE.txt" "gifdec=$LIBS/gif/LICENSE.txt" \
     "QR Code generator=$LIBS/qrcode/LICENSE.txt" "code128=$LIBS/barcode/LICENSE.txt" \
     "printf=$LVB/lvgl/src/stdlib/builtin/LICENSE_SPRINTF.txt" "Montserrat=$FONTS/Montserrat/OFL.txt" \

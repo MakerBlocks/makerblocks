@@ -3,6 +3,7 @@ import boards from './boards.json'
 import { Machine } from './machine'
 import { Native, type NativeModule } from './native'
 import type { Circuit } from './types'
+import { Web } from './web'
 
 /** How a program ended. */
 export interface RunResult {
@@ -74,6 +75,8 @@ export async function runProgram(
   micropython.registerJsModule('_mic', machine.ears.python)
   const native = new Native(machine, options.natives ?? {}, options.onPrint)
   micropython.registerJsModule('_native', native.python)
+  const web = new Web(options.onPrint)
+  micropython.registerJsModule('_web', web.python)
   const files = { ...board, ...native.files(), ...options.files, 'main.py': options.program }
   for (const [name, text] of Object.entries(files)) {
     const folder = name.split('/').slice(0, -1).join('/')
@@ -108,5 +111,7 @@ export async function runProgram(
     await arrive()
     if (/(^|\n)SystemExit\b/.test(text)) return { error: null, reset: machine.resetAsked }
     return { error: text.replace(/\n\s*File "<stdin>", line \d+, in <module>/, ''), reset: false }
+  } finally {
+    web.close()
   }
 }

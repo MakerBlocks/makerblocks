@@ -80,6 +80,9 @@ your board, your browser and what you see.
 
 ## Also
 
+- [Boards talking to each other](Boards-talking-to-each-other): messages from board to board, by radio or by wire.
+- [Audio streams](Audio-streams): internet radio, MP3 files, the microphone, effects, and sound from board to board.
+- [Files and SD cards](Files-and-SD-cards): folders, reading and writing files, and a card module on four pins.
 - [Programming in Python](Programming-in-Python): the board runs MicroPython; you can program it directly.
 - [For teachers and makers](https://github.com/MakerBlocks/makerblocks): the source of the
   editor, the board software and the BLE bridge.

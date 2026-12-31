@@ -21,10 +21,10 @@ RuntimeError: I2C #1 is not enabled
 RuntimeError: PWM #1: this board has PWM #1..#0
 sound speaker #1 26 25 33 16000
 volume 100 20000
-volume 50 10000
+volume 50 6400
 volume 0 0
 wav 8 (1000, -1000, 2000, -32768) 8000
-wav 8 (500, -500, 1000, -16384) 8000
+wav 8 (320, -320, 640, -10486) 8000
 muted 0x6 0xe
 vibrates 4 1 drive 0 300 stopped 0 strength 0 0
 battery 3965 73 True

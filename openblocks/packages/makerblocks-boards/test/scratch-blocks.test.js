@@ -3,6 +3,7 @@ import {
   BADGE_FIELD,
   badgeStateOf,
   getBundledBoard,
+  getBundledPack,
   hatTexts,
   makeTranslator,
   toHatToolboxXml,
@@ -87,6 +88,14 @@ describe('toScratchBlockDefinitions', () => {
     expect(items.map(([text]) => text)).toEqual(expect.arrayContaining(['langes Drücken', 'click']))
     const english = toScratchBlockDefinitions(box.blocks, { badge: false }).find((d) => d.type === button.type)
     expect(items.map(([, value]) => value)).toEqual(english.json.args0[0].options.map(([, value]) => value))
+  })
+
+  test('a hat has a field to type in for a string without options', () => {
+    const { blocks } = getBundledPack('board-link')
+    const { json } = toScratchBlockDefinitions(blocks, { badge: false })[0]
+    expect(json.message0).toBe('when message %1 arrives on link #%2')
+    expect(json.args0[0]).toEqual({ type: 'field_input', name: 'NAME', text: 'speed' })
+    expect(json.args0[1].type).toBe('field_dropdown')
   })
 
   test('example-blink needs only its hats', () => {

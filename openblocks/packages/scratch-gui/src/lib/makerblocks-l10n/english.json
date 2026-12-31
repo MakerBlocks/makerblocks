@@ -79,6 +79,7 @@
         "{pin} ⚠",
         "{board} does not have this",
         "Not on the {board}: this block is from the {other}. Replace it or delete it.",
+        "Not on this board: {why}",
         "This board says it is \"{machine}\", which is not a {board}.",
         "{machine}, MicroPython {version}.",
         "Needs the MakerBlocks micro:bit firmware (V2, MakerBlocks ABI {abi}): this block runs the extension's C++.",

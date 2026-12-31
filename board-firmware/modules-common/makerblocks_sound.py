@@ -170,7 +170,7 @@ def _read_chunk(st):
     left = st["end"] - f.tell()
     if left <= 0:
         return None
-    gain = makerblocks_engines.volume()
+    gain = makerblocks_engines.gain(makerblocks_engines.volume())
     if gain and getattr(st["out"], "own_volume", False):
         gain = 100
     if st["fmt"] == WAVE_IMA_ADPCM:

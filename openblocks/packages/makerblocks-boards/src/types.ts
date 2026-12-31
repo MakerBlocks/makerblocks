@@ -475,7 +475,7 @@ export interface BoardArgument {
   type: BoardArgumentType
   /** Name of a menu in the category's `menus` (blocks) or inline `options` (hats). */
   menu?: string
-  /** Inline menu items, for hats (which have no category). */
+  /** Inline menu items, for hats (which have no category). A hat's `string` without them is a text to type in. */
   options?: BoardMenuItem[]
   default?: string | number
   /** Bounded number: lower limit; with `max` selects a bounded number shadow (0..255, 0..1023, ...). */
@@ -852,6 +852,11 @@ export interface BlockPack {
   peripherals?: PackPeripheral[]
   /** A MicroPython driver uploaded to `/lib/` with the program, relative to `pack.json`. */
   driver?: string
+  /**
+   * Native modules the driver imports, machine code built from C (board-firmware/natmods): uploaded to `/lib/` with it.
+   * The editor's own packs only.
+   */
+  modules?: PackModule[]
   /** `blocks.json` location, relative to `pack.json` unless absolute. */
   blocks: string
   /**
@@ -876,6 +881,14 @@ export interface BlockPack {
    * (docs/design-driver-import.md); its files are never part of the pack.
    */
   fetch?: PackFetch
+}
+
+/** A native module of `pack.modules`: one file for each processor it was built for. */
+export interface PackModule {
+  /** The name the driver imports it by. */
+  module: string
+  /** The processor, as a board's `mcu` names it (`ESP32-S3`) -> its `.mpy` file, in the pack's folder. */
+  files: Record<string, string>
 }
 
 /** `pack.fetch`: the files of a driver that lives in another repository. */
@@ -931,6 +944,12 @@ export interface PackIndex {
   packs: { id: string; url: string }[]
 }
 
+/** A native module of a bundled pack. */
+export interface BundledModule {
+  module: string
+  files: Record<string, string>
+}
+
 /** One bundled pack: the folder's files, loaded at build time. */
 export interface BundledPack {
   id: string
@@ -940,6 +959,8 @@ export interface BundledPack {
   icon: string | null
   /** The driver's text (`driver.py`), or null. */
   driver: string | null
+  /** The files of `pack.modules`: the module's name, and for each processor its bytes in base64. */
+  modules: BundledModule[]
 }
 
 /** A validation problem with the JSON path of the offending value. */

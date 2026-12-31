@@ -363,6 +363,23 @@ test('driversForProgram: a driver brings the native modules it imports, as bytes
     t.end();
 });
 
+test('driversForProgram: a pack of the editor brings its native modules for the board\'s processor', async t => {
+    const vm = await loadC3();
+    const sensors = sensorPack();
+    vm.addBlockPack(sensors.pack, sensors.blocks, {
+        driver: sensors.driver,
+        modules: [
+            {module: 'fast', files: {'ESP32-C3': btoa('M\x06\x00\xff'), 'ESP32-S3': btoa('other')}},
+            {module: 'mp3', files: {'ESP32-S3': btoa('other')}}
+        ]
+    });
+    t.same(driversForProgram(vm.runtime, C3, 'import sensors\n'), [
+        {path: '/lib/sensors.py', module: 'sensors', pack: 'test-sensors', text: sensors.driver},
+        {path: '/lib/fast.mpy', module: 'fast', pack: 'test-sensors', bytes: new Uint8Array([77, 6, 0, 255])}
+    ]);
+    t.end();
+});
+
 test('blocks that reach C++ are ✗ until a board with the MakerBlocks firmware they were built for is connected',
     async t => {
         const vm = await loadC3();

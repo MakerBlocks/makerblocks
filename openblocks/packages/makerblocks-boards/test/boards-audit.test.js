@@ -33,6 +33,7 @@ const SHARED_FIRMWARE = {
   'freenove-esp32-s3-wroom-lite': 'esp32-s3-devkitc-1',
   'yd-esp32-s3': 'esp32-s3-devkitc-1',
   'xiao-esp32s3': 'esp32-s3-devkitc-1',
+  'freenove-esp32-wroom': 'esp32-wroom-32e',
 }
 /** Boards whose api.json describes a MicroPython that is not MakerBlocks', written by hand. */
 const WRITTEN_BY_HAND = ['bbc-microbit']

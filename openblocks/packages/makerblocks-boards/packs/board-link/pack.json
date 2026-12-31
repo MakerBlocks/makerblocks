@@ -1,0 +1,88 @@
+{
+  "packVersion": 2,
+  "id": "board-link",
+  "name": "Board link",
+  "description": "Messages between boards, over two wires or by radio, with a block that starts when one arrives. It also reads the lines and packets that other devices send, a GPS module for example.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "esp32-wroom-32e",
+    "freenove-esp32-s3-wroom-lite",
+    "freenove-esp32-wroom",
+    "lilygo-t-dongle-s3",
+    "lilygo-t-watch-2020-v3",
+    "lilygo-t-watch-s3",
+    "makergo-esp32c3-supermini",
+    "nanoesp32-c6",
+    "siyeenove-earm",
+    "spotpear-c3-minitv-144",
+    "spotpear-s3-ai-dog",
+    "spotpear-s3-amoled-143",
+    "spotpear-s3-lcd-128-box",
+    "waveshare-esp32-p4-wifi6-dev-kit",
+    "waveshare-s3-touch-lcd-169",
+    "xiao-esp32s3",
+    "yd-esp32-s3"
+  ],
+  "driver": "board_link.py",
+  "blocks": "blocks.json",
+  "targets": {
+    "lilygo-t-watch-2020-v3": {
+      "unavailable": {
+        "setupWire": "This board has no free pins for a UART: use a wireless link.",
+        "packets": "This board has no free pins for a UART: use a wireless link.",
+        "packetsWithLength": "This board has no free pins for a UART: use a wireless link.",
+        "packet": "This board has no free pins for a UART: use a wireless link.",
+        "numberAt": "This board has no free pins for a UART: use a wireless link.",
+        "line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_packet": "This board has no free pins for a UART: use a wireless link."
+      }
+    },
+    "lilygo-t-watch-s3": {
+      "unavailable": {
+        "setupWire": "This board has no free pins for a UART: use a wireless link.",
+        "packets": "This board has no free pins for a UART: use a wireless link.",
+        "packetsWithLength": "This board has no free pins for a UART: use a wireless link.",
+        "packet": "This board has no free pins for a UART: use a wireless link.",
+        "numberAt": "This board has no free pins for a UART: use a wireless link.",
+        "line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_packet": "This board has no free pins for a UART: use a wireless link."
+      }
+    },
+    "spotpear-s3-ai-dog": {
+      "unavailable": {
+        "setupWire": "This board has no free pins for a UART: use a wireless link.",
+        "packets": "This board has no free pins for a UART: use a wireless link.",
+        "packetsWithLength": "This board has no free pins for a UART: use a wireless link.",
+        "packet": "This board has no free pins for a UART: use a wireless link.",
+        "numberAt": "This board has no free pins for a UART: use a wireless link.",
+        "line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_packet": "This board has no free pins for a UART: use a wireless link."
+      }
+    },
+    "spotpear-s3-amoled-143": {
+      "unavailable": {
+        "setupWire": "This board has no free pins for a UART: use a wireless link.",
+        "packets": "This board has no free pins for a UART: use a wireless link.",
+        "packetsWithLength": "This board has no free pins for a UART: use a wireless link.",
+        "packet": "This board has no free pins for a UART: use a wireless link.",
+        "numberAt": "This board has no free pins for a UART: use a wireless link.",
+        "line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_line": "This board has no free pins for a UART: use a wireless link.",
+        "event_boardLink_packet": "This board has no free pins for a UART: use a wireless link."
+      }
+    },
+    "waveshare-esp32-p4-wifi6-dev-kit": {
+      "unavailable": {
+        "setupRadio": "This board has no radio for links: use two wires."
+      }
+    }
+  }
+}

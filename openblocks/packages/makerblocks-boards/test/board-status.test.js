@@ -39,14 +39,15 @@ describe('manifest.status', () => {
     const wip = loadBundledBoards().filter((board) => board.manifest.status === 'wip')
     expect(wip.map((board) => board.id).sort()).toEqual([
       'esp32-wroom-32e',
+      'freenove-esp32-wroom',
       'lilygo-t-watch-2020-v3',
       'lilygo-t-watch-s3',
       'siyeenove-earm',
       'waveshare-s3-touch-lcd-169',
       'xiao-esp32s3',
     ])
-    // these two wait for the first release of a firmware that knows them
-    const waiting = ['esp32-wroom-32e', 'xiao-esp32s3']
+    // these wait for the first release of a firmware that knows them
+    const waiting = ['esp32-wroom-32e', 'freenove-esp32-wroom', 'xiao-esp32s3']
     for (const board of wip.filter(({ id }) => !waiting.includes(id)))
       expect(toFirmwareDescriptor(board.manifest, `/static/boards/${board.id}/`), board.id).not.toBeNull()
   })

@@ -1,0 +1,502 @@
+{
+  "categories": [
+    {
+      "id": "boardLink",
+      "name": "Board link",
+      "color1": "#2F8F9D",
+      "color2": "#277884",
+      "color3": "#1F616B",
+      "blocks": [
+        {
+          "opcode": "setupWire",
+          "blockType": "command",
+          "text": "set up link #[N] TX [TX] RX [RX]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uarts",
+              "default": "1"
+            },
+            "TX": {
+              "type": "string",
+              "menu": "pins",
+              "default": "17"
+            },
+            "RX": {
+              "type": "string",
+              "menu": "pins",
+              "default": "18"
+            }
+          },
+          "python": {
+            "code": "board_link.setup_wire(${N:field}, ${TX:field}, ${RX:field})\n",
+            "imports": ["import board_link"],
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "setupRadio",
+          "blockType": "command",
+          "text": "set up wireless link #[N] in group [GROUP]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            },
+            "GROUP": {
+              "type": "number",
+              "min": 0,
+              "max": 255,
+              "default": 1
+            }
+          },
+          "python": {
+            "code": "board_link.setup_radio(${N:field}, ${GROUP=1})\n",
+            "imports": ["import board_link"],
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "protect",
+          "blockType": "command",
+          "text": "protect link #[N] with password [PASSWORD]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            },
+            "PASSWORD": {
+              "type": "string",
+              "default": "secret"
+            }
+          },
+          "python": {
+            "code": "board_link.protect(${N:field}, ${PASSWORD=\"\"})\n",
+            "imports": ["import board_link"]
+          }
+        },
+        "---",
+        {
+          "opcode": "send",
+          "blockType": "command",
+          "text": "send message [NAME] with [VALUE] on link #[N]",
+          "arguments": {
+            "NAME": {
+              "type": "string",
+              "default": "speed"
+            },
+            "VALUE": {
+              "type": "string",
+              "default": "50"
+            },
+            "N": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "board_link.send(${N:field}, ${NAME=\"\"}, ${VALUE=\"\"})\n",
+            "imports": ["import board_link"]
+          }
+        },
+        {
+          "opcode": "value",
+          "blockType": "reporter",
+          "text": "message value",
+          "python": {
+            "code": "board_link.value()",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "name",
+          "blockType": "reporter",
+          "text": "message name",
+          "python": {
+            "code": "board_link.name()",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "sender",
+          "blockType": "reporter",
+          "text": "message sender",
+          "python": {
+            "code": "board_link.sender()",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "connected",
+          "blockType": "boolean",
+          "text": "other board connected on link #[N]?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "links",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "board_link.connected(${N:field})",
+            "imports": ["import board_link"]
+          }
+        }
+      ],
+      "menus": {
+        "links": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            }
+          ]
+        },
+        "uarts": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins:uart"
+        }
+      }
+    },
+    {
+      "id": "otherDevices",
+      "name": "Other devices",
+      "color1": "#5B7F95",
+      "color2": "#4C6B7E",
+      "color3": "#3E5867",
+      "blocks": [
+        {
+          "opcode": "line",
+          "blockType": "reporter",
+          "text": "rest of the line",
+          "python": {
+            "code": "board_link.line()",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "part",
+          "blockType": "reporter",
+          "text": "part [NUMBER] of [TEXT] split at [SEPARATOR]",
+          "arguments": {
+            "NUMBER": {
+              "type": "number",
+              "default": 1
+            },
+            "TEXT": {
+              "type": "string",
+              "default": "a,b,c"
+            },
+            "SEPARATOR": {
+              "type": "string",
+              "default": ","
+            }
+          },
+          "python": {
+            "code": "board_link.part(${NUMBER=1}, ${TEXT=\"\"}, ${SEPARATOR=\"\"})",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "packets",
+          "blockType": "command",
+          "text": "packets on UART #[N] start with bytes [START] and have [SIZE] bytes",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uarts",
+              "default": "1"
+            },
+            "START": {
+              "type": "string",
+              "default": "0xAA 0x55"
+            },
+            "SIZE": {
+              "type": "number",
+              "default": 8
+            }
+          },
+          "python": {
+            "code": "board_link.packets(${N:field}, ${START=\"\"}, ${SIZE=8})\n",
+            "imports": ["import board_link"]
+          }
+        },
+        {
+          "opcode": "packetsWithLength",
+          "blockType": "command",
+          "text": "packets on UART #[N] start with bytes [START], length in byte [AT] plus [MORE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "uarts",
+              "default": "1"
+            },
+            "START": {
+              "type": "string",
+              "default": "0xAA 0x55"
+            },
+            "AT": {
+              "type": "number",
+              "default": 3
+            },
+            "MORE": {
+              "type": "number",
+              "default": 4
+            }
+          },
+          "python": {
+            "code": "board_link.packets(${N:field}, ${START=\"\"}, ${MORE=4}, ${AT=3})\n",
+            "imports": ["import board_link"]
+          }
+        },
+        {
+          "opcode": "packet",
+          "blockType": "reporter",
+          "text": "packet bytes",
+          "python": {
+            "code": "board_link.packet()",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "numberAt",
+          "blockType": "reporter",
+          "text": "number at byte [PLACE] of the packet as [KIND]",
+          "arguments": {
+            "PLACE": {
+              "type": "number",
+              "default": 3
+            },
+            "KIND": {
+              "type": "string",
+              "menu": "kinds",
+              "default": "B"
+            }
+          },
+          "python": {
+            "code": "board_link.number_at(${PLACE=1}, \"${KIND:field}\")",
+            "imports": ["import board_link"]
+          },
+          "disableMonitor": true
+        }
+      ],
+      "menus": {
+        "uarts": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        },
+        "kinds": {
+          "items": [
+            {
+              "text": "0 to 255",
+              "value": "B"
+            },
+            {
+              "text": "-128 to 127",
+              "value": "b"
+            },
+            {
+              "text": "16 bits, low byte first",
+              "value": "<H"
+            },
+            {
+              "text": "16 bits, high byte first",
+              "value": ">H"
+            },
+            {
+              "text": "16 bits with sign, low byte first",
+              "value": "<h"
+            },
+            {
+              "text": "16 bits with sign, high byte first",
+              "value": ">h"
+            },
+            {
+              "text": "32 bits with sign, low byte first",
+              "value": "<i"
+            },
+            {
+              "text": "32 bits with sign, high byte first",
+              "value": ">i"
+            },
+            {
+              "text": "decimal number, low byte first",
+              "value": "<f"
+            },
+            {
+              "text": "decimal number, high byte first",
+              "value": ">f"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_boardLink_message",
+      "blockType": "hat",
+      "text": "when message [NAME] arrives on link #[N]",
+      "arguments": {
+        "NAME": {
+          "type": "string",
+          "default": "speed"
+        },
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_message_link_${N:field}",
+          "condition": "board_link.arrived(${N:field}, ${NAME:field|quote})"
+        },
+        "imports": ["import board_link"]
+      }
+    },
+    {
+      "opcode": "event_boardLink_anyMessage",
+      "blockType": "hat",
+      "text": "when any message arrives on link #[N]",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_any_message_link_${N:field}",
+          "condition": "board_link.arrived(${N:field})"
+        },
+        "imports": ["import board_link"]
+      }
+    },
+    {
+      "opcode": "event_boardLink_line",
+      "blockType": "hat",
+      "text": "when a line starting with [START] arrives on UART #[N]",
+      "arguments": {
+        "START": {
+          "type": "string",
+          "default": "BT="
+        },
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_line_uart_${N:field}",
+          "condition": "board_link.line_arrived(${N:field}, ${START:field|quote})"
+        },
+        "imports": ["import board_link"]
+      }
+    },
+    {
+      "opcode": "event_boardLink_packet",
+      "blockType": "hat",
+      "text": "when a packet arrives on UART #[N]",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_packet_uart_${N:field}",
+          "condition": "board_link.packet_arrived(${N:field})"
+        },
+        "imports": ["import board_link"]
+      }
+    }
+  ]
+}

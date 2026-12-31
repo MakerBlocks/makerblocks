@@ -151,6 +151,28 @@
       "pattern": "(?:^|/)[A-Za-z_][A-Za-z0-9_]*\\.py$",
       "description": "a MicroPython module uploaded to /lib/ with the program (next to main.py on a board without folders); the blocks import it by its file name"
     },
+    "modules": {
+      "type": "array",
+      "description": "native modules the driver imports, machine code built from C (board-firmware/natmods), uploaded to /lib/ with it; the editor's own packs only",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["module", "files"],
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]*$",
+            "description": "the name the driver imports it by"
+          },
+          "files": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "the processor, as a board's mcu names it (ESP32-S3) -> its .mpy file in the pack's folder",
+            "additionalProperties": { "type": "string", "pattern": "^[a-z0-9_]+\\.mpy$" }
+          }
+        }
+      }
+    },
     "blocks": {
       "type": "string",
       "description": "blocks.json location, relative to pack.json unless absolute"

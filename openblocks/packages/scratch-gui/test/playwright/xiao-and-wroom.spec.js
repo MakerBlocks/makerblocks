@@ -26,6 +26,13 @@ for (const {deviceId, name, pins, hasColour, says} of [
         pins: {digital: 20, adc: 6, touch: 10},
         hasColour: true,
         says: null
+    },
+    {
+        deviceId: 'freenoveesp32wroom',
+        name: 'Freenove ESP32 WROOM',
+        pins: {digital: 20, adc: 6, touch: 10},
+        hasColour: true,
+        says: null
     }
 ]) {
     test(`the ${name}: its card, its categories, its program and its pins`, async ({page}) => {

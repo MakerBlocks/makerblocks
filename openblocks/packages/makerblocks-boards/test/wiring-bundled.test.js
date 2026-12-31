@@ -66,6 +66,7 @@ describe('bundled parts', () => {
       'flex-sensor',
       'force-sensing-resistor',
       'freenove-esp32-s3-wroom-lite',
+      'freenove-esp32-wroom',
       'hall-sensor-a3144',
       'hc-05-bluetooth',
       'hc-sr04',

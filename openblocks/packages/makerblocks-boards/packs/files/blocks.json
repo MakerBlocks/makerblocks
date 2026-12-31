@@ -1,0 +1,514 @@
+{
+  "categories": [
+    {
+      "id": "files",
+      "name": "Files and folders",
+      "color1": "#B9770E",
+      "color2": "#9C640C",
+      "color3": "#7E5109",
+      "blocks": [
+        {
+          "opcode": "setupCard",
+          "blockType": "command",
+          "text": "set up SD card module SCK [SCK] MOSI [MOSI] MISO [MISO] CS [CS]",
+          "arguments": {
+            "SCK": {
+              "type": "string",
+              "menu": "pins",
+              "default": "12"
+            },
+            "MOSI": {
+              "type": "string",
+              "menu": "pins",
+              "default": "11"
+            },
+            "MISO": {
+              "type": "string",
+              "menu": "pins",
+              "default": "13"
+            },
+            "CS": {
+              "type": "string",
+              "menu": "pins",
+              "default": "10"
+            }
+          },
+          "python": {
+            "code": "files.setup_card(${SCK:field}, ${MOSI:field}, ${MISO:field}, ${CS:field})\n",
+            "imports": ["import files"],
+            "hoist": "engines"
+          }
+        },
+        {
+          "opcode": "cardReady",
+          "blockType": "boolean",
+          "text": "SD card ready?",
+          "python": {
+            "code": "files.card_ready()",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "eject",
+          "blockType": "command",
+          "text": "finish with the SD card, so that it can be taken out",
+          "python": {
+            "code": "files.eject()\n",
+            "imports": ["import files"]
+          }
+        },
+        "---",
+        {
+          "opcode": "names",
+          "blockType": "reporter",
+          "text": "files in folder [FOLDER]",
+          "arguments": {
+            "FOLDER": {
+              "type": "string",
+              "default": "/sd/songs"
+            }
+          },
+          "python": {
+            "code": "files.names(${FOLDER=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "folders",
+          "blockType": "reporter",
+          "text": "folders in folder [FOLDER]",
+          "arguments": {
+            "FOLDER": {
+              "type": "string",
+              "default": "/sd"
+            }
+          },
+          "python": {
+            "code": "files.folders(${FOLDER=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "count",
+          "blockType": "reporter",
+          "text": "number of files in folder [FOLDER]",
+          "arguments": {
+            "FOLDER": {
+              "type": "string",
+              "default": "/sd/songs"
+            }
+          },
+          "python": {
+            "code": "files.count(${FOLDER=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "name",
+          "blockType": "reporter",
+          "text": "name of file [INDEX] in folder [FOLDER]",
+          "arguments": {
+            "INDEX": {
+              "type": "number",
+              "default": 1
+            },
+            "FOLDER": {
+              "type": "string",
+              "default": "/sd/songs"
+            }
+          },
+          "python": {
+            "code": "files.name(${INDEX=1}, ${FOLDER=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        "---",
+        {
+          "opcode": "exists",
+          "blockType": "boolean",
+          "text": "is there a file or folder [PATH]?",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.exists(${PATH=\"\"})",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "size",
+          "blockType": "reporter",
+          "text": "size of file [PATH] in bytes",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.size(${PATH=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "makeFolder",
+          "blockType": "command",
+          "text": "make folder [PATH]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/songs"
+            }
+          },
+          "python": {
+            "code": "files.make_folder(${PATH=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "rename",
+          "blockType": "command",
+          "text": "rename [PATH] to [NEW]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            },
+            "NEW": {
+              "type": "string",
+              "default": "old.txt"
+            }
+          },
+          "python": {
+            "code": "files.rename(${PATH=\"\"}, ${NEW=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "remove",
+          "blockType": "command",
+          "text": "delete file or empty folder [PATH]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.delete(${PATH=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "free",
+          "blockType": "reporter",
+          "text": "free space on [PLACE] in KB",
+          "arguments": {
+            "PLACE": {
+              "type": "string",
+              "menu": "places",
+              "default": "/sd"
+            }
+          },
+          "python": {
+            "code": "files.free(\"${PLACE:field}\")",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        }
+      ],
+      "menus": {
+        "pins": {
+          "source": "pins:digital"
+        },
+        "places": {
+          "items": [
+            {
+              "text": "the SD card",
+              "value": "/sd"
+            },
+            {
+              "text": "the board",
+              "value": "/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fileContents",
+      "name": "File contents",
+      "color1": "#A9652B",
+      "color2": "#8F5524",
+      "color3": "#74451D",
+      "blocks": [
+        {
+          "opcode": "text",
+          "blockType": "reporter",
+          "text": "text in file [PATH]",
+          "arguments": {
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.text(${PATH=\"\"})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "writeText",
+          "blockType": "command",
+          "text": "write text [TEXT] to file [PATH]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.write_text(${PATH=\"\"}, ${TEXT=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "addLine",
+          "blockType": "command",
+          "text": "add line [TEXT] to file [PATH]",
+          "arguments": {
+            "TEXT": {
+              "type": "string",
+              "default": "hello"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "/sd/notes.txt"
+            }
+          },
+          "python": {
+            "code": "files.add_line(${PATH=\"\"}, ${TEXT=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        "---",
+        {
+          "opcode": "open",
+          "blockType": "command",
+          "text": "open file #[N] [PATH] to [MODE]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            },
+            "PATH": {
+              "type": "string",
+              "default": "/sd/song.mp3"
+            },
+            "MODE": {
+              "type": "string",
+              "menu": "modes",
+              "default": "rb"
+            }
+          },
+          "python": {
+            "code": "files.open_file(${N:field}, ${PATH=\"\"}, \"${MODE:field}\")\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "read",
+          "blockType": "reporter",
+          "text": "read [COUNT] bytes from file #[N]",
+          "arguments": {
+            "COUNT": {
+              "type": "number",
+              "default": 1024
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.read(${N:field}, ${COUNT=0})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "readLine",
+          "blockType": "reporter",
+          "text": "read next line from file #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.read_line(${N:field})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "write",
+          "blockType": "command",
+          "text": "write [DATA] to file #[N]",
+          "arguments": {
+            "DATA": {
+              "type": "string",
+              "default": "hello"
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.write(${N:field}, ${DATA=\"\"})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "goTo",
+          "blockType": "command",
+          "text": "go to byte [PLACE] in file #[N]",
+          "arguments": {
+            "PLACE": {
+              "type": "number",
+              "default": 0
+            },
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.go_to(${N:field}, ${PLACE=0})\n",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "position",
+          "blockType": "reporter",
+          "text": "position in file #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.position(${N:field})",
+            "imports": ["import files"]
+          },
+          "disableMonitor": true
+        },
+        {
+          "opcode": "atEnd",
+          "blockType": "boolean",
+          "text": "at the end of file #[N]?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.at_end(${N:field})",
+            "imports": ["import files"]
+          }
+        },
+        {
+          "opcode": "close",
+          "blockType": "command",
+          "text": "close file #[N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "numbers",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "files.close(${N:field})\n",
+            "imports": ["import files"]
+          }
+        }
+      ],
+      "menus": {
+        "numbers": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "modes": {
+          "items": [
+            {
+              "text": "read",
+              "value": "rb"
+            },
+            {
+              "text": "write",
+              "value": "wb"
+            },
+            {
+              "text": "add at the end",
+              "value": "ab"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "files",
+      "setup": "setupCard",
+      "part": "sdcard",
+      "pins": {
+        "SCK": "SCK",
+        "MOSI": "MOSI",
+        "MISO": "MISO",
+        "CS": "CS"
+      }
+    }
+  ]
+}

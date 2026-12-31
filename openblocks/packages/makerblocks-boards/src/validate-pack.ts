@@ -20,6 +20,7 @@ const PACK_KEYS = [
   'requires',
   'peripherals',
   'driver',
+  'modules',
   'blocks',
   'parts',
   'provides',
@@ -28,6 +29,7 @@ const PACK_KEYS = [
   'fetch',
 ]
 const TARGET_KEYS = ['driver', 'unavailable', 'settings', 'api']
+const MODULE_KEYS = ['module', 'files']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -44,6 +46,8 @@ const HEX = /^0[xX][0-9a-fA-F]+$/
 export const LANGUAGE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/
 /** A driver is `<module>.py` (possibly in a sub-folder); the module name is what the blocks import. */
 export const DRIVER_FILE = /(?:^|\/)[A-Za-z_][A-Za-z0-9_]*\.py$/
+/** A native module is a `.mpy` file in the pack's folder. */
+const MODULE_FILE = /^[a-z0-9_]+\.mpy$/
 
 function checkAddress(c: Checker, path: string, value: unknown): void {
   if (typeof value === 'number') {
@@ -127,6 +131,19 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
     DRIVER_FILE,
     'expected a "<module>.py" file name (the module uploaded to /lib/)',
   )
+  c.array('pack.modules', p.modules, false)?.forEach((module, i) => {
+    const path = `pack.modules[${i}]`
+    const m = c.object(path, module)
+    if (!m) return
+    c.onlyKeys(path, m, MODULE_KEYS)
+    c.string(`${path}.module`, m.module, true, /^[a-z_][a-z0-9_]*$/, 'expected a module name')
+    const files = c.object(`${path}.files`, m.files)
+    if (!files) return
+    if (!Object.keys(files).length) c.fail(`${path}.files`, 'expected a file for at least one processor')
+    for (const [mcu, file] of Object.entries(files))
+      c.string(`${path}.files.${mcu}`, file, true, MODULE_FILE, 'expected a "<name>.mpy" file name')
+  })
+  if (p.modules !== undefined && p.driver === undefined) c.fail('pack.modules', 'needs a driver, which imports them')
   c.string('pack.blocks', p.blocks)
   c.array('pack.parts', p.parts, false)?.forEach((id, i) => {
     c.string(`pack.parts[${i}]`, id, true, KEBAB_ID, 'expected a part id (kebab-case)')

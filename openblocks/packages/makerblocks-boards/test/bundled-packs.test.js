@@ -30,6 +30,29 @@ describe('loadBundledPacks', () => {
     expect(loadBundledPacks().map((p) => p.id)).toEqual(folders)
   })
 
+  test('the Audio streams pack brings its native modules, a file for each processor', () => {
+    const { pack, modules } = getBundledPack('audio-streams')
+    expect(modules.map(({ module }) => module)).toEqual(['makerblocks_dsp', 'makerblocks_mp3'])
+    pack.modules.forEach(({ files }, i) => {
+      for (const [mcu, file] of Object.entries(files)) {
+        const bytes = Buffer.from(modules[i].files[mcu], 'base64')
+        expect(bytes.equals(fs.readFileSync(path.join(PACKS_DIR, 'audio-streams', file)))).toBe(true)
+        expect(String.fromCharCode(bytes[0])).toBe('M')
+      }
+    })
+    // One of each for the processor of every board the pack is for; only the ESP32-C6 has no MP3.
+    for (const id of pack.boards) {
+      const { mcu } = getBundledBoard(id).manifest
+      expect([id, 'makerblocks_dsp', Boolean(modules[0].files[mcu])]).toEqual([id, 'makerblocks_dsp', true])
+      expect([id, 'makerblocks_mp3', Boolean(modules[1].files[mcu])]).toEqual([
+        id,
+        'makerblocks_mp3',
+        mcu !== 'ESP32-C6',
+      ])
+    }
+    expect(getBundledPack('c3-header-neopixel').modules).toEqual([])
+  })
+
   test('the NeoPixel pack carries its pack.json, blocks, icon and driver', () => {
     const pack = getBundledPack('c3-header-neopixel')
     expect(pack.pack).toEqual(
@@ -187,6 +210,7 @@ describe('loadBundledPacks', () => {
       'yd-esp32-s3',
       'xiao-esp32s3',
       'esp32-wroom-32e',
+      'freenove-esp32-wroom',
     ]) {
       expect(pack.boards).toContain(id)
       const { manifest } = getBundledBoard(id)
