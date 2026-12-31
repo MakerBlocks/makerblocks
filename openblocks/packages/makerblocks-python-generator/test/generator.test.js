@@ -220,6 +220,20 @@ describe('data', () => {
     )
   })
 
+  test('a number typed into a list block is a number, other text stays text', () => {
+    const list = varField('LIST', 'l1', 'my list', 'list')
+    const add = (item, next = '') =>
+      `<block type="data_addtolist">${list}${txt('ITEM', item)}${next && `<next>${next}</next>`}</block>`
+    const program = xml(
+      `<variables><variable type="list" id="l1">my list</variable></variables>` +
+        begin(add('5', add('-0.5', add('007', add('#00ff00'))))),
+    )
+    expect(generate(createPythonGenerator(), program)).toBe(
+      `${HEADER}my_list = []\n\n${BEGIN}` +
+        `my_list.append(5)\nmy_list.append(-0.5)\nmy_list.append('007')\nmy_list.append('#00ff00')\n`,
+    )
+  })
+
   test('variable names are sanitised and de-duplicated like the old Names db', () => {
     const program = xml(
       `<variables><variable type="" id="a">1st value</variable><variable type="" id="b">print</variable>` +

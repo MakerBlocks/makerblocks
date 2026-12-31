@@ -9,6 +9,12 @@ export default function registerData(generator: PythonGenerator): void {
   const VARIABLE = generator.Blockly.Names.NameType.VARIABLE
   const varName = (gen: PythonGenerator, block: Block, field: string): string =>
     gen.nameDB_.getName(fieldValue(block, field), VARIABLE)
+  // A number typed into a block's text field is a number in the list, as it is in a variable: arithmetic works with it.
+  const itemCode = (block: Block, gen: PythonGenerator): string => {
+    const code = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const [, typed = ''] = /^['"](-?[\d.]+)['"]$/.exec(code) || []
+    return typed && String(Number(typed)) === typed ? typed : code
+  }
 
   forBlock.data_variable = function (block, gen) {
     return [varName(gen, block, 'VARIABLE'), PyOrder.ATOMIC]
@@ -52,7 +58,7 @@ export default function registerData(generator: PythonGenerator): void {
   }
 
   forBlock.data_addtolist = function (block, gen) {
-    const item = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const item = itemCode(block, gen)
     const name = varName(gen, block, 'LIST')
     if (name === 'unnamed') {
       return ''
@@ -78,7 +84,7 @@ export default function registerData(generator: PythonGenerator): void {
   }
 
   forBlock.data_insertatlist = function (block, gen) {
-    const item = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const item = itemCode(block, gen)
     const index = gen.valueToCode(block, 'INDEX', PyOrder.ADDITIVE) || '0'
     const name = varName(gen, block, 'LIST')
     if (name === 'unnamed') {
@@ -88,7 +94,7 @@ export default function registerData(generator: PythonGenerator): void {
   }
 
   forBlock.data_replaceitemoflist = function (block, gen) {
-    const item = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const item = itemCode(block, gen)
     const index = gen.valueToCode(block, 'INDEX', PyOrder.ADDITIVE) || '0'
     const name = varName(gen, block, 'LIST')
     if (name === 'unnamed') {
@@ -104,7 +110,7 @@ export default function registerData(generator: PythonGenerator): void {
   }
 
   forBlock.data_itemnumoflist = function (block, gen) {
-    const item = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const item = itemCode(block, gen)
     const name = varName(gen, block, 'LIST')
     return [`${name}.index(${item}) + 1`, PyOrder.UNARY_SIGN]
   }
@@ -115,7 +121,7 @@ export default function registerData(generator: PythonGenerator): void {
   }
 
   forBlock.data_listcontainsitem = function (block, gen) {
-    const item = gen.valueToCode(block, 'ITEM', PyOrder.ADDITIVE) || '0'
+    const item = itemCode(block, gen)
     const name = varName(gen, block, 'LIST')
     return [`${item} in ${name}`, PyOrder.RELATIONAL]
   }
