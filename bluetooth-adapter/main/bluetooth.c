@@ -502,7 +502,16 @@ void bluetooth_volume(int percent) {
 }
 
 void bluetooth_state(void) {
+    xSemaphoreTakeRecursive(lock, portMAX_DELAY);
     static const char *const NAMES[] = {"free", "connecting", "connected", "ready"};
     say("state %s%s volume %d%s frames %u", NAMES[state], finding ? " finding" : "", volume, own_volume ? " own" : "",
         (unsigned)sound_asked());
+    if (state == CONNECTED || state == PLAYING) { // for a board that started while the headset was connected
+        char a[18];
+        say("connected %s %s", hex(peer.address, a), peer.name);
+        if (state == PLAYING) {
+            say("ready");
+        }
+    }
+    xSemaphoreGiveRecursive(lock);
 }

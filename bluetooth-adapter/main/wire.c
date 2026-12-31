@@ -10,7 +10,7 @@
 
 #define BCLK 26
 #define WS 25
-#define DATA 22
+#define DATA 27
 #define FRAMES 240
 
 static i2s_chan_handle_t in, out;

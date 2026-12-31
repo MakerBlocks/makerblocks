@@ -22,7 +22,7 @@ _pressed = []
 
 
 def setup(n, tx, rx):
-    """The adapter on UART #n: TX goes to its pin 16, RX to its pin 17."""
+    """The adapter on UART #n: TX goes to its pin 33, RX to its pin 32."""
     global _uart, _part, _alive, _connected, _ready
     _uart = makerblocks.enable_uart(n, tx, rx, 115200)
     _part = b""
@@ -36,6 +36,7 @@ def setup(n, tx, rx):
         _send("")  # ends what noise on the wire may have begun
         _send("state")
         _wait(lambda: _alive, 500)
+    _wait(lambda: _ready, 100)  # it may be connected from before
 
 
 def _send(line):
@@ -49,9 +50,8 @@ def _heard(line):
     word, _, rest = line.partition(" ")
     if word == "state":
         _alive = True
-        _ready = rest.startswith("ready")
-        if rest.startswith("free"):
-            _connected = ""
+        _ready = False  # when a device is connected, "connected" and "ready" follow
+        _connected = ""
     elif word == "bluetooth-adapter":  # it (re)started
         _alive = True
         if " " not in rest:

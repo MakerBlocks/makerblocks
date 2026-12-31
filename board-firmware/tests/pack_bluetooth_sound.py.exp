@@ -3,7 +3,7 @@ connected              False after 0.0 s
 uart 1 7 15 115200
 no answer              'RuntimeError: the Bluetooth adapter does not answer: check its power and the wires between TX and RX' after 6.0 s
 uart 1 7 15 115200
-set up                 None after 0.5 s
+set up                 None after 0.6 s
 search                 3 after 11.0 s
 ['', 'Boom', '02:00:00:00:00:02', 'Möwe 2', ''] 3
 connect, refused once  True after 8.0 s
@@ -18,6 +18,10 @@ volume 100
 False
 connect                True after 3.0 s
 False ''
+uart 1 7 15 115200
+set up, the program started again None after 0.0 s
+True Boom True
+False
 forget all
 forget Boom
 never                  False after 15.0 s

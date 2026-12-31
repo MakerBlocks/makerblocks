@@ -25,6 +25,7 @@ class Adapter:
         self.asked = []
         self.silent = False
         self.refuse = 0
+        self.state = ["state free volume 50 frames 0"]
 
     def say(self, *lines):
         at = now[0]
@@ -41,7 +42,7 @@ class Adapter:
         self.asked.append(line)
         word, _, rest = line.partition(" ")
         if word == "state":
-            self.say(5, "state free volume 50 frames 0")
+            self.say(5, *self.state)
         elif word == "find":
             self.say(5, "finding", 900, "found 1 speaker -50 02:00:00:00:00:01 Boom", 100, "found 3 headset -70 02:00:00:00:00:03 M\u00f6we 2",
                      int(rest) * 1000, "found 2 headphones -81 02:00:00:00:00:02 ", 5, "searched 3")
@@ -114,6 +115,11 @@ timed("connect", bt.connect)
 it.say("bluetooth-adapter 0.1")  # its power was off for a moment
 now[0] += 10
 print(bt.connected(), repr(bt.name()))
+it.state = ["state ready volume 60 frames 5820", "connected 02:00:00:00:00:01 Boom", "ready"]
+timed("set up, the program started again", bt.setup, 1, 7, 15)
+print(bt.connected(), bt.name(), bt.connect("Boom"))
+bt.disconnect()
+print(bt.connected())
 bt.forget()
 print(it.asked[-1])
 bt.forget("Boom")

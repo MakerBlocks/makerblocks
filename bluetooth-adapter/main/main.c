@@ -18,8 +18,8 @@
 #define VERSION "0.1"
 #define USB UART_NUM_0
 #define WIRE UART_NUM_1
-#define WIRE_TX 17
-#define WIRE_RX 16
+#define WIRE_TX 32
+#define WIRE_RX 33
 
 static SemaphoreHandle_t saying;
 
