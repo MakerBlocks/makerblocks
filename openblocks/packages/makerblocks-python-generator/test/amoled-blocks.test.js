@@ -363,6 +363,8 @@ describe('AMOLED blocks with expression inputs', () => {
   })
 })
 
+const GESTURE_MADE = board.blocks.hats.find((hat) => hat.opcode.endsWith('gesture')).python.definitions.gesture_made
+
 describe('AMOLED hats', () => {
   const stack = `<block type="${DEVICE}_board_setLED"><field name="STATE">1</field></block>`
   const LIB_HEADER = `${HEADER}\n`
@@ -406,10 +408,10 @@ describe('AMOLED hats', () => {
         `<block type="event_when${DEVICE}gesture" x="0" y="600"><field name="GESTURE_OPTION">3</field></block>`,
     )
     expect(generate(boardGenerator(BOARD_ID), program)).toBe(
-      `${LIB_HEADER}def on_touch():\n  set_led(1)\n\n\n` +
+      `${LIB_HEADER}${GESTURE_MADE}\ndef on_touch():\n  set_led(1)\n\n\n` +
         `def on_gesture_3():\n  pass\n\n` +
         `def on_gesture_31():\n  pass\n\n\n` +
-        `def repeat():\n  if touch_get()[0]:\n    on_touch()\n  if touch_get()[3] == 3:\n    on_gesture_3()\n    on_gesture_31()\n\n` +
+        `def repeat():\n  if touch_get()[0]:\n    on_touch()\n  if gesture_made(3):\n    on_gesture_3()\n    on_gesture_31()\n\n` +
         `${SETUP}while True:\n  repeat()\n`,
     )
   })
@@ -417,7 +419,11 @@ describe('AMOLED hats', () => {
   test('the hat conditions call firmware functions', () => {
     for (const hat of board.blocks.hats) {
       const spec = hat.python.hat
-      if (spec.condition) expectCallsExist(spec.condition.replace(/\$\{[^}]+\}/g, '1'), {}, hat.opcode)
+      if (!spec.condition) continue
+      // what a hat asks through a helper of its own is in the helper
+      const helpers = Object.keys(hat.python.definitions ?? {})
+      const asked = spec.condition.replace(/\$\{[^}]+\}/g, '1')
+      if (!helpers.some((name) => asked.startsWith(`${name}(`))) expectCallsExist(asked, {}, hat.opcode)
     }
   })
 })

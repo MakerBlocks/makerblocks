@@ -3,6 +3,12 @@ from makerblocks import *
 
 on_timer_trigger_timer1 = None
 
+def gesture_made(which, seen={}):
+  is_there = touch_get()[3] == which
+  is_new = is_there and not seen.get(which)
+  seen[which] = is_there
+  return is_new
+
 def on_button_1():
   print('button')
 
@@ -27,7 +33,7 @@ def repeat():
     on_button_1()
   if touch_get()[0]:
     on_touch()
-  if touch_get()[3] == 1:
+  if gesture_made(1):
     on_gesture_1()
 
 import random

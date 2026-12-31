@@ -6,6 +6,12 @@ def touch_in(x, y, width, height):
   pressed, tx, ty, gesture = touch_get()
   return bool(pressed) and int(x) <= tx < int(x) + int(width) and int(y) <= ty < int(y) + int(height)
 
+def gesture_made(which, seen={}):
+  is_there = touch_get()[3] == which
+  is_new = is_there and not seen.get(which)
+  seen[which] = is_there
+  return is_new
+
 def on_touch():
   print((str('touch ') + str(str(touch_get()[1]) + str(str(',') + str(touch_get()[2])))))
 
@@ -23,9 +29,9 @@ def on_gesture_3():
 def repeat():
   if touch_get()[0]:
     on_touch()
-  if touch_get()[3] == 5:
+  if gesture_made(5):
     on_gesture_5()
-  if touch_get()[3] == 3:
+  if gesture_made(3):
     on_gesture_3()
 
 import random

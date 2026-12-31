@@ -1060,12 +1060,15 @@
           ]
         }
       },
-      "notes": "CST820 gesture ids: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
+      "notes": "Once per gesture (gesture_made): the touch chip keeps the last one until the next touch. CST820 gesture ids: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
       "python": {
         "hat": {
           "kind": "poll",
           "name": "on_gesture_${GESTURE_OPTION:field}",
-          "condition": "touch_get()[3] == ${GESTURE_OPTION:field}"
+          "condition": "gesture_made(${GESTURE_OPTION:field})"
+        },
+        "definitions": {
+          "gesture_made": "def gesture_made(which, seen={}):\n  is_there = touch_get()[3] == which\n  is_new = is_there and not seen.get(which)\n  seen[which] = is_there\n  return is_new\n"
         }
       }
     }
