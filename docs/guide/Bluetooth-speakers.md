@@ -63,6 +63,7 @@ speaker and a headset that only exist there.
 
 - **"the Bluetooth adapter does not answer":** check the adapter's power, the GND wire, and that RX goes to IO32 and TX to IO33.
 - **The speaker is not found:** it has to be in pairing mode, and not connected to a phone. Most speakers blink quickly then.
+- **It worked before, and now it does not connect:** many speakers switch themselves off after a while. Wake it up and start the program again.
 - **It is connected but silent:** check LRC, BCLK and DIN. Turn up **set volume of the Bluetooth device**, and the speaker itself.
 - **Only one of the two:** a program can use the adapter or an amplifier on the board's own pins (Speaker extension), not both at once.
 
