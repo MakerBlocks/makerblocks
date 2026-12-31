@@ -450,7 +450,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "{goal} 里：{things}",
         "gui.simulation.jointAngle": "关节角度",
-        "gui.simulation.limits": "蓝牙在这里不起作用，也没有其他开发板，只有部分网址能访问；真实的开发板速度更慢，内存也更少。",
+        "gui.simulation.limits": "开发板自带的蓝牙在这里不起作用，也没有其他开发板，只有部分网址能访问；真实的开发板速度更慢，内存也更少。",
         "gui.simulation.liveMode": "要在这里运行积木，请把编程模式设为“上传”。",
         "gui.simulation.material": "材料",
         "gui.simulation.material.foam": "泡沫",

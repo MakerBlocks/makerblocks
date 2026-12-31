@@ -450,7 +450,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "{goal} の中：{things}",
         "gui.simulation.jointAngle": "関節の角度",
-        "gui.simulation.limits": "ここではBluetoothは動かず、ほかのボードもありません。つながるWebアドレスも一部だけです。また、本物のボードはもっと遅く、メモリも少なめです。",
+        "gui.simulation.limits": "ここではボード自身のBluetoothは動かず、ほかのボードもありません。つながるWebアドレスも一部だけです。また、本物のボードはもっと遅く、メモリも少なめです。",
         "gui.simulation.liveMode": "ここでブロックを動かすには、プログラムモードを「アップロード」にしてください。",
         "gui.simulation.material": "材料",
         "gui.simulation.material.foam": "スポンジ",

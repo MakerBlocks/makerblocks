@@ -49,8 +49,8 @@ const messages = defineMessages({
     },
     limits: {
         id: 'gui.simulation.limits',
-        defaultMessage: 'Bluetooth does nothing here, there are no other boards, and only some web addresses answer. ' +
-            'A real board is slower and has less memory.',
+        defaultMessage: 'The board\'s own Bluetooth does nothing here, there are no other boards, ' +
+            'and only some web addresses answer. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
     },
     close: {

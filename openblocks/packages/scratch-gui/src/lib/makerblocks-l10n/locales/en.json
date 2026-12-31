@@ -803,7 +803,7 @@
         "gui.simulation.inGoal": "In {goal}: {things}",
         "gui.simulation.jointAngle": "Angle of the joint",
         "gui.simulation.layCourse": "Lay it",
-        "gui.simulation.limits": "Bluetooth does nothing here, there are no other boards, and only some web addresses answer. A real board is slower and has less memory.",
+        "gui.simulation.limits": "The board's own Bluetooth does nothing here, there are no other boards, and only some web addresses answer. A real board is slower and has less memory.",
         "gui.simulation.live.asking": "Allow the browser to use your microphone.",
         "gui.simulation.live.insecure": "Your microphone works on a page with https or on localhost only.",
         "gui.simulation.live.missing": "There is no microphone, or another program uses it.",

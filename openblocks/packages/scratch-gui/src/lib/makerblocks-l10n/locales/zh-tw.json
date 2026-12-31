@@ -450,7 +450,7 @@
         "gui.simulation.in3d": "3D",
         "gui.simulation.inGoal": "{goal} 裡：{things}",
         "gui.simulation.jointAngle": "關節角度",
-        "gui.simulation.limits": "藍牙在這裡沒有作用，也沒有其他開發板，只有部分網址能連上；真實的開發板速度較慢，記憶體也較少。",
+        "gui.simulation.limits": "開發板本身的藍牙在這裡沒有作用，也沒有其他開發板，只有部分網址能連上；真實的開發板速度較慢，記憶體也較少。",
         "gui.simulation.liveMode": "要在這裡執行積木，請把程式模式設為「上傳」。",
         "gui.simulation.material": "材料",
         "gui.simulation.material.foam": "泡棉",
