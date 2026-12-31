@@ -18,7 +18,7 @@ const LOCAL =
 /** What the console of the program says, for each reason. */
 const SAID: Record<WebBlock, string> = {
   refused: 'the site does not let web pages read it; a board can',
-  insecure: 'it does not answer over https, and this page may not use http; a board can',
+  insecure: 'it does not answer over https, and this page may not use http; a board may, if the address is right',
   local: 'the browser does not let this page read your own network; a board can',
   offline: 'this computer is offline',
   missing: 'nothing answers there',

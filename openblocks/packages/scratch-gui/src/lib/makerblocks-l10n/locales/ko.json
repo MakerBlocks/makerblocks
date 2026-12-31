@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "진동하지 않아요",
         "gui.simulation.wallHeight": "벽 높이 (mm)",
         "gui.simulation.web.guide": "시뮬레이션에서 되는 것",
-        "gui.simulation.web.insecure": "{host}이(가) 차단되었어요. 보안 연결(https)로 응답하지 않고, 브라우저는 이 페이지에서 일반 http를 허용하지 않아요. 실제 보드는 사용할 수 있어요.",
+        "gui.simulation.web.insecure": "{host}이(가) 차단되었어요. 보안 연결(https)로 응답하지 않고, 브라우저는 이 페이지에서 일반 http를 허용하지 않아요. 주소가 맞다면 실제 보드는 읽을 수 있어요.",
         "gui.simulation.web.local": "{host}이(가) 차단되었어요. 내 네트워크 안에 있고, 브라우저는 이 페이지가 그곳의 기기를 읽지 못하게 해요. 같은 네트워크의 실제 보드는 읽을 수 있어요.",
         "gui.simulation.web.missing": "{host}에서 응답이 없어요. 프로그램의 주소를 확인하세요.",
         "gui.simulation.web.offline": "프로그램이 웹에서 아무것도 받지 못해요. 이 컴퓨터는 오프라인이에요.",

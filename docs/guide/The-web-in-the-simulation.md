@@ -26,7 +26,7 @@ Under the simulation you see which site gave nothing, and the reason:
 | Reason | What it means |
 |---|---|
 | It does not allow other web pages to read it | The site is there. Browsers let a web page read another site only when that site agrees. This protects you: otherwise any page could read your mail or your bank with your login. Most news sites, shops and other ordinary websites do not agree. |
-| No secure answer (https) | The editor itself came over https, and then browsers block plain http. |
+| No secure answer (https) | The editor itself came over https, and then browsers block plain http. A wrong address looks the same. |
 | It is in your own network | Browsers do not let this page read your router, printer or another board. |
 | The connection is not for a web page | Chat servers, time servers and the like. A browser only speaks to web servers. |
 | Nothing was sent | The simulation gets pages. It does not send data to a site. |

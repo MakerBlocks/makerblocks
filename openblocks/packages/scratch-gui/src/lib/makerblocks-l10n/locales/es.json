@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "No vibra",
         "gui.simulation.wallHeight": "Paredes, altura (mm)",
         "gui.simulation.web.guide": "Qué funciona en la simulación",
-        "gui.simulation.web.insecure": "{host} está bloqueado: no responde de forma segura (https), y el navegador no permite a esta página usar http sin cifrar. Una placa de verdad sí puede.",
+        "gui.simulation.web.insecure": "{host} está bloqueado: no responde de forma segura (https), y el navegador no permite a esta página usar http sin cifrar. Si la dirección es correcta, una placa de verdad puede leerla.",
         "gui.simulation.web.local": "{host} está bloqueado: está en tu propia red, y el navegador no deja que esta página lea dispositivos de ella. Una placa de verdad en la misma red sí puede.",
         "gui.simulation.web.missing": "No responde nadie en {host}. Comprueba la dirección en el programa.",
         "gui.simulation.web.offline": "El programa no recibe nada de la web: este ordenador no tiene conexión.",

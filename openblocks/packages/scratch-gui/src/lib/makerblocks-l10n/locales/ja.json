@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "振動していません",
         "gui.simulation.wallHeight": "壁の高さ (mm)",
         "gui.simulation.web.guide": "シミュレーションでできること",
-        "gui.simulation.web.insecure": "{host}はブロックされています。安全な接続（https）で応答がなく、ブラウザーはこのページに普通のhttpを許可しません。本物のボードなら使えます。",
+        "gui.simulation.web.insecure": "{host}はブロックされています。安全な接続（https）で応答がなく、ブラウザーはこのページに普通のhttpを許可しません。アドレスが正しければ、本物のボードなら読めます。",
         "gui.simulation.web.local": "{host}はブロックされています。自分のネットワークの中にあり、ブラウザーはこのページにそこの機器を読ませません。同じネットワークの本物のボードなら読めます。",
         "gui.simulation.web.missing": "{host}から応答がありません。プログラムのアドレスを確認してください。",
         "gui.simulation.web.offline": "プログラムはWebから何も受け取れません。このコンピューターはオフラインです。",

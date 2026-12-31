@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "没有振动",
         "gui.simulation.wallHeight": "墙高 (mm)",
         "gui.simulation.web.guide": "仿真中可以使用什么",
-        "gui.simulation.web.insecure": "{host} 被阻止：它没有通过安全连接（https）应答，而浏览器不允许此页面使用普通 http。真实的开发板可以。",
+        "gui.simulation.web.insecure": "{host} 被阻止：它没有通过安全连接（https）应答，而浏览器不允许此页面使用普通 http。如果地址正确，真实的开发板可以读取。",
         "gui.simulation.web.local": "{host} 被阻止：它在你自己的网络中，而浏览器不允许此页面读取那里的设备。同一网络中的真实开发板可以。",
         "gui.simulation.web.missing": "{host} 没有应答。请检查程序中的地址。",
         "gui.simulation.web.offline": "程序无法从网络获取任何内容：这台电脑处于离线状态。",

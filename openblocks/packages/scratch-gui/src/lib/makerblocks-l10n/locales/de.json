@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "Vibriert nicht",
         "gui.simulation.wallHeight": "Wände, Höhe (mm)",
         "gui.simulation.web.guide": "Was in der Simulation funktioniert",
-        "gui.simulation.web.insecure": "{host} ist gesperrt: Es antwortet nicht verschlüsselt (https), und der Browser erlaubt dieser Seite kein einfaches http. Ein echtes Board kann es.",
+        "gui.simulation.web.insecure": "{host} ist gesperrt: Es antwortet nicht verschlüsselt (https), und der Browser erlaubt dieser Seite kein einfaches http. Wenn die Adresse stimmt, kann ein echtes Board sie lesen.",
         "gui.simulation.web.local": "{host} ist gesperrt: Es ist in deinem eigenen Netzwerk, und der Browser lässt diese Seite dort keine Geräte lesen. Ein echtes Board im selben Netzwerk kann es.",
         "gui.simulation.web.missing": "Unter {host} antwortet niemand. Prüfe die Adresse im Programm.",
         "gui.simulation.web.offline": "Das Programm bekommt nichts aus dem Internet: Dieser Computer ist offline.",

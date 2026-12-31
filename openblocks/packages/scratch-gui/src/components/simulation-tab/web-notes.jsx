@@ -19,7 +19,7 @@ const messages = defineMessages({
     insecure: {
         id: 'gui.simulation.web.insecure',
         defaultMessage: '{host} is blocked: it gives no secure answer (https), and the browser does not allow this ' +
-            'page to use plain http. A real board can.',
+            'page to use plain http. If the address is right, a real board can read it.',
         description: 'Note on the Simulation tab: why the program gets nothing from a web server. host: its name'
     },
     local: {

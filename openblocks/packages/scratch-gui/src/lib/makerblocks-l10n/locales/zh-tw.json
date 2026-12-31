@@ -1336,7 +1336,7 @@
         "gui.simulation.vibratesNot": "沒有振動",
         "gui.simulation.wallHeight": "牆高 (mm)",
         "gui.simulation.web.guide": "模擬中可以使用什麼",
-        "gui.simulation.web.insecure": "{host} 被封鎖：它沒有透過安全連線（https）回應，而瀏覽器不允許此頁面使用一般 http。真實的開發板可以。",
+        "gui.simulation.web.insecure": "{host} 被封鎖：它沒有透過安全連線（https）回應，而瀏覽器不允許此頁面使用一般 http。如果位址正確，真實的開發板可以讀取。",
         "gui.simulation.web.local": "{host} 被封鎖：它在你自己的網路中，而瀏覽器不允許此頁面讀取那裡的裝置。同一網路中的真實開發板可以。",
         "gui.simulation.web.missing": "{host} 沒有回應。請檢查程式中的位址。",
         "gui.simulation.web.offline": "程式無法從網路取得任何內容：這台電腦處於離線狀態。",
