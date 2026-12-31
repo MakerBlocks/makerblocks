@@ -248,6 +248,23 @@ None intended in the generated text. Structural differences of the port:
   `Blockly.Arduino.INDENT` (also two spaces).
 - Not ported: the micro:bit generators (`microbit.js`, `event_whenmicrobit*`).
 
+## Typed values
+
+Unlike the old generator, a program keeps what is typed as it was typed until something calculates or compares with it
+(`src/text-values.ts`; the rule and its reasons are in chapter 19 of `README.DesignSpecification.md`). `TextValues` finds out
+which variables, lists and arguments of a workspace may hold a text that is a number (`007`, something joined) or a colour.
+A handler asks for its inputs with:
+
+| Method | Gives |
+| --- | --- |
+| `gen.numberToCode(block, name, order)` | the input, as `to_number(…)` where it may be such a text |
+| `gen.colourToCode(block, name, order)` | the same with `to_color(…)` |
+| `gen.help_(name)` | puts a helper (`to_number`, `compare_values`, `place_in_list`, `to_color`, `rgb_color`) into the program |
+
+Arguments of the types `number`, `angle` and `color` in a `blocks.json` are asked for this way by themselves.
+
+A block without a handler is one of the stage: it is left out with a comment, whose text `gen.stageOnly(block)` gives.
+
 ## Old-generator quirks preserved (golden truth)
 
 All of these are reproduced on purpose and marked `LEGACY` in the source:
@@ -260,10 +277,6 @@ All of these are reproduced on purpose and marked `LEGACY` in the source:
   `procedures_call` ends with `;`; `%n`/`%s`/`%b` become `N`/`S`/`B` in the
   function name (`blink_N_times`); a missing boolean argument is the lowercase
   `false`. Argument names share the `PROCEDURE` namespace with function names.
-- **`makerblocks_display_rgb` is folded at generation time** with JavaScript bit
-  shifts on the operand _code strings_: literals are clamped to 0..255
-  (`255,128,0` -> `16744448`), non-literals are paren-stripped and then coerced
-  to 0 by `<<` (`r,300,7` -> `65287`).
 - The **paren-stripping regex** `.replace(/^\((.*)\)$/, "$1")` (where applied,
   see the variant table) removes one pair of outer parentheses that
   `valueToCode` added; the **`y` sticky-flag replace** `color.replace(/#/y, '0x')`
@@ -278,10 +291,8 @@ All of these are reproduced on purpose and marked `LEGACY` in the source:
 - `control_forever`/`control_wait_until`/`control_repeat_until` only emit
   `repeat()` when their root block is `event_whenmakerblocksbegin`; `wait_until`
   elsewhere yields a body-less `while not …:`.
-- `data_setvariableto` and `operator_equals/gt/lt` strip the first and last
-  character of an operand (meant for the quotes of a `text` shadow) and, if the
-  remainder parses as a number, use that: `'0'` -> `0`, but a bare `123` from a
-  math reporter becomes `2`; an empty text operand in a comparison becomes `0`.
+- An empty text operand in a comparison becomes `0` (when nothing in it may be a
+  text that is a number, see [Typed values](#typed-values)).
 - `operator_not` defaults to lowercase `false`; `operator_random` does not add
   `import random`; `operator_mathop` `acos` emits `math.acosh`.
 - `event_whenmakerblockstimerexpires` probes `loops_` with the button hat's key

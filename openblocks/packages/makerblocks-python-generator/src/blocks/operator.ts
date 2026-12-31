@@ -1,10 +1,28 @@
 // Ported from openblock-blocks/generators/python/operator.js
+import type { Block } from 'blockly/core'
 import type { PythonBlockHandler, PythonGenerator } from '../generator'
 import { PyOrder } from '../order'
+import { isNumeric, keptAs, literalText } from '../text-values'
 import { fieldValue, isNumberCode } from './helpers'
+
+/** Blocks that give a text, or a list, whose length is that of its items. */
+const ALWAYS_TEXT = ['text', 'operator_join', 'operator_letter_of', 'data_listcontents']
 
 export default function registerOperator(generator: PythonGenerator): void {
   const forBlock = generator.forBlock
+
+  /**
+   * The text whose letters are asked for. What is not known to be one may be a number, which has none in Python.
+   * @param block - a block with a `STRING`
+   * @param gen - the generator
+   * @param order - precedence of what is done with it
+   * @returns its code
+   */
+  const textCode = (block: Block, gen: PythonGenerator, order: number): string => {
+    const value = block.getInputTargetBlock('STRING')
+    if (!value || ALWAYS_TEXT.includes(value.type)) return gen.valueToCode(block, 'STRING', order) || "''"
+    return `str(${gen.valueToCode(block, 'STRING', PyOrder.NONE)})`
+  }
 
   const arithmetic: PythonBlockHandler = function (block, gen) {
     const oplist: Record<string, [string, number]> = {
@@ -15,8 +33,8 @@ export default function registerOperator(generator: PythonGenerator): void {
     }
     const [op, order] = oplist[block.type]
     // Numeric value.
-    const argument0 = gen.valueToCode(block, 'NUM1', order) || '0'
-    const argument1 = gen.valueToCode(block, 'NUM2', order) || '0'
+    const argument0 = gen.numberToCode(block, 'NUM1', order) || '0'
+    const argument1 = gen.numberToCode(block, 'NUM2', order) || '0'
     const code = argument0 + op + argument1
     return [code, order]
   }
@@ -28,8 +46,8 @@ export default function registerOperator(generator: PythonGenerator): void {
 
   forBlock.operator_random = function (block, gen) {
     // NOTE: the old handler does not add `import random` to imports_. Preserved.
-    const arg0 = gen.valueToCode(block, 'FROM', PyOrder.FUNCTION_CALL) || '0'
-    const arg1 = gen.valueToCode(block, 'TO', PyOrder.FUNCTION_CALL) || '0'
+    const arg0 = gen.numberToCode(block, 'FROM', PyOrder.FUNCTION_CALL) || '0'
+    const arg1 = gen.numberToCode(block, 'TO', PyOrder.FUNCTION_CALL) || '0'
     const code = `random.randint(${arg0}, ${arg1})`
     return [code, PyOrder.FUNCTION_CALL]
   }
@@ -40,25 +58,32 @@ export default function registerOperator(generator: PythonGenerator): void {
       operator_equals: ' == ',
       operator_lt: ' < ',
     }
-    const order = PyOrder.RELATIONAL
-    let arg0 = gen.valueToCode(block, 'OPERAND1', order)
-    let arg1 = gen.valueToCode(block, 'OPERAND2', order)
-    // LEGACY: same first/last-character stripping hack as data_setvariableto.
-    if (isNumberCode(arg0.slice(1, -1))) {
-      // Arg is a number
-      arg0 = parseFloat(arg0.slice(1, -1)).toString()
-    } else if (arg0 === "''") {
-      // Arg is a empty string
-      arg0 = '0'
-    }
-    if (isNumberCode(arg1.slice(1, -1))) {
-      arg1 = parseFloat(arg1.slice(1, -1)).toString()
-    } else if (arg1 === "''") {
-      arg1 = '0'
-    }
     const op = oplist[block.type]
-    const code = arg0 + op + arg1
-    return [code, order]
+    const order = PyOrder.RELATIONAL
+    const sides = ['OPERAND1', 'OPERAND2']
+    const typedOf = (name: string): string | null => {
+      const value = block.getInputTargetBlock(name)
+      return value?.type === 'text' ? fieldValue(value, 'TEXT') : null
+    }
+    const mayBeText = (name: string) =>
+      typedOf(name) === null && gen.texts_.mayHold(block.getInputTargetBlock(name), 'number')
+    // A word is only ever compared as a text, which Python does by itself.
+    const isWord = (name: string) => {
+      const text = typedOf(name)
+      return text !== null && text !== '' && !isNumeric(text)
+    }
+    if (sides.some(mayBeText) && !sides.some(isWord)) {
+      const [a, b] = sides.map((name) => keptAs(gen.valueToCode(block, name, PyOrder.NONE) || "''"))
+      gen.help_('compare_values')
+      return [`compare_values(${a}, ${b})${op}0`, order]
+    }
+    const [arg0, arg1] = sides.map((name) => {
+      const code = gen.valueToCode(block, name, order)
+      const text = literalText(code)
+      if (text === '') return '0'
+      return text !== null && isNumeric(text) ? String(Number(text)) : code
+    })
+    return [arg0 + op + arg1, order]
   }
   forBlock.operator_compare = compare
   forBlock.operator_gt = compare
@@ -100,8 +125,8 @@ export default function registerOperator(generator: PythonGenerator): void {
   }
 
   forBlock.operator_letter_of = function (block, gen) {
-    const arg0 = gen.valueToCode(block, 'STRING', PyOrder.UNARY_SIGN) || "''"
-    let arg1: string | number = gen.valueToCode(block, 'LETTER', PyOrder.MEMBER) || '0'
+    const arg0 = textCode(block, gen, PyOrder.UNARY_SIGN)
+    let arg1: string | number = gen.numberToCode(block, 'LETTER', PyOrder.MEMBER) || '0'
     // Arg is a number
     if (isNumberCode(arg1)) {
       arg1 = Number(arg1) - 1
@@ -113,7 +138,7 @@ export default function registerOperator(generator: PythonGenerator): void {
   }
 
   forBlock.operator_length = function (block, gen) {
-    const arg0 = gen.valueToCode(block, 'STRING', PyOrder.FUNCTION_CALL) || "''"
+    const arg0 = textCode(block, gen, PyOrder.FUNCTION_CALL)
     const code = `len(${arg0})`
     return [code, PyOrder.FUNCTION_CALL]
   }
@@ -128,8 +153,8 @@ export default function registerOperator(generator: PythonGenerator): void {
 
   forBlock.operator_mod = function (block, gen) {
     const order = PyOrder.MULTIPLICATIVE
-    const arg0 = gen.valueToCode(block, 'NUM1', order) || '0'
-    const arg1 = gen.valueToCode(block, 'NUM2', order) || '0'
+    const arg0 = gen.numberToCode(block, 'NUM1', order) || '0'
+    const arg1 = gen.numberToCode(block, 'NUM2', order) || '0'
     const code = `${arg0} % ${arg1}`
     return [code, order]
   }
@@ -137,14 +162,14 @@ export default function registerOperator(generator: PythonGenerator): void {
   forBlock.operator_round = function (block, gen) {
     // Old code: Blockly.Python.ORDER_UNARY_POSTFIX (undefined) -> see PyOrder.LEGACY_UNDEFINED
     const order = PyOrder.LEGACY_UNDEFINED
-    const arg0 = gen.valueToCode(block, 'NUM', order) || '0'
+    const arg0 = gen.numberToCode(block, 'NUM', order) || '0'
     const code = `round(${arg0})`
     return [code, PyOrder.FUNCTION_CALL]
   }
 
   forBlock.operator_mathop = function (block, gen) {
     const mode = fieldValue(block, 'OPERATOR')
-    const arg0 = gen.valueToCode(block, 'NUM', PyOrder.FUNCTION_CALL) || '0'
+    const arg0 = gen.numberToCode(block, 'NUM', PyOrder.FUNCTION_CALL) || '0'
     gen.imports_.math = 'import math'
     let code = ''
     let order: number = PyOrder.FUNCTION_CALL

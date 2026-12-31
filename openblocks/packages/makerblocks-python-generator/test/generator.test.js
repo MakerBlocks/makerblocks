@@ -247,8 +247,7 @@ describe('data', () => {
     )
   })
 
-  test('setvariableto LEGACY quote-stripping hack on a bare number', () => {
-    // arg "123" -> slice(1,-1) "2" -> parses as number -> becomes "2".
+  test('a variable set to a number that a block gives keeps all of its digits', () => {
     const program = xml(
       `<variables><variable type="" id="v">x</variable></variables>` +
         begin(
@@ -264,7 +263,7 @@ describe('data', () => {
             `<block type="math_number"><field name="NUM">123</field></block></value></block>`,
         ),
     )
-    expect(generate(createPythonGenerator(), program2)).toBe(`${HEADER}x = 0\n\n${BEGIN}x = 2\n`)
+    expect(generate(createPythonGenerator(), program2)).toBe(`${HEADER}x = 0\n\n${BEGIN}x = 123\n`)
   })
 })
 
@@ -341,7 +340,7 @@ describe('operators', () => {
 })
 
 describe('makerblocks', () => {
-  test('rgb reporter with a non-literal operand folds to a garbage constant (LEGACY)', () => {
+  test('a colour made of a variable is worked out by the program', () => {
     const program = xml(
       `<variables><variable type="" id="v">r</variable></variables>` +
         begin(
@@ -350,8 +349,9 @@ describe('makerblocks', () => {
             `<block type="data_variable">${varField('VARIABLE', 'v', 'r')}</block></value>${num('GREEN', 300, 'math_uint8_number')}${num('BLUE', 7, 'math_uint8_number')}</block></value></block>`,
         ),
     )
-    // ('r' << 16) = 0, 300 clamps to 255 -> 255 << 8 = 65280, + 7 = 65287.
-    expect(generate(createPythonGenerator(), program)).toBe(`${HEADER}r = 0\n\n${BEGIN}draw_pixel(1, 2, 65287)\n`)
+    const code = generate(createPythonGenerator(), program)
+    expect(code).toContain('def rgb_color(red, green, blue):')
+    expect(code).toContain(`${BEGIN}draw_pixel(1, 2, rgb_color(r, 300, 7))\n`)
   })
 
   // The show block's FONT dropdown (Montserrat-24 here) generates its size and family from the C3 data; the ff3a7402

@@ -10,13 +10,13 @@ export default function registerControl(generator: PythonGenerator): void {
   const forBlock = generator.forBlock
 
   forBlock.control_wait = function (block, gen) {
-    const arg0 = gen.valueToCode(block, 'DURATION', PyOrder.FUNCTION_CALL)
+    const arg0 = gen.numberToCode(block, 'DURATION', PyOrder.FUNCTION_CALL)
     const code = `sleep(${arg0} * 1000)\n`
     return code
   }
 
   forBlock.control_repeat = function (block, gen) {
-    const repeats = gen.valueToCode(block, 'TIMES', PyOrder.FUNCTION_CALL)
+    const repeats = gen.numberToCode(block, 'TIMES', PyOrder.FUNCTION_CALL)
     let branch = gen.statementToCode(block, 'SUBSTACK')
     branch = gen.addLoopTrap(branch, block)
     let code = `for count in range(${repeats}):\n`

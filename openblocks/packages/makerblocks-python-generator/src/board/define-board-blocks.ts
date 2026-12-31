@@ -66,6 +66,20 @@ function itemMaps(block: BoardBlock, category: BoardCategory | null): Record<str
 }
 
 /**
+ * What the arguments of a block are wanted as.
+ * @param block - its entry in the catalogue
+ * @returns argument name -> a number or a colour, for those that are one
+ */
+function wantedOf(block: BoardBlock): Record<string, 'number' | 'colour'> {
+  const wanted: Record<string, 'number' | 'colour'> = {}
+  for (const [name, { type }] of Object.entries(block.arguments ?? {})) {
+    if (type === 'number' || type === 'angle') wanted[name] = 'number'
+    if (type === 'color') wanted[name] = 'colour'
+  }
+  return wanted
+}
+
+/**
  * The argument of a block that selects an engine (`#n`): the first one whose menu has an `engines:` source.
  * @param block - the catalogue entry whose arguments are searched
  * @param category - the enclosing category, whose menus say what each argument lists
@@ -95,6 +109,7 @@ function argumentText(block: Block, name: string, gen: PythonGenerator): string 
 function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHandler {
   const python = block.python
   const items = itemMaps(block, category)
+  const wanted = wantedOf(block)
   const imports = python.imports
   // Definitions are templates too, name and code: `on_timer_trigger_timer${TIMER:field} = None` (TODO 101).
   const definitions = Object.entries(python.definitions ?? {}).map(
@@ -135,7 +150,7 @@ function blockHandler(block: BoardBlock, category: BoardCategory): PythonBlockHa
       }
     }
     addImports(gen, imports)
-    const ctx = { block: blockInstance, gen, argOrder, items, names: {} as Record<string, string> }
+    const ctx = { block: blockInstance, gen, argOrder, items, wanted, names: {} as Record<string, string> }
     for (const [name, code] of definitions)
       gen.customFunctions_[renderTemplate(name, ctx)] = renderTemplate(code, ctx)
     if (builtin) return builtin(blockInstance, gen)
