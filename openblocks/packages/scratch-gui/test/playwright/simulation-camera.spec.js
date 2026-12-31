@@ -14,6 +14,8 @@ test.beforeAll(async () => {
     server = await serveBuild();
 });
 test.afterAll(() => new Promise(resolve => server.close(resolve)));
+// drawing the 3D world without a graphics card takes its time
+test.beforeEach(() => test.setTimeout(90000));
 
 test.use({launchOptions: {args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}});
 

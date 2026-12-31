@@ -441,9 +441,9 @@
     }
   ],
   "firmware": {
-    "version": "9a7669b980",
-    "built": "2026-12-30",
-    "apiVersion": "1.12.0",
+    "version": "9f5de97704",
+    "built": "2026-12-31",
+    "apiVersion": "1.13.0",
     "chip": "esp32s3",
     "flashSize": "8MB",
     "flashMode": "dio",
@@ -452,32 +452,39 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/9a7669b980/bootloader.bin",
-        "size": 19296,
-        "sha256": "2c774a0dbc6529bdace57bee121b116d31d9646c2adfeb547fe084fb22770885"
+        "url": "firmware/9f5de97704/bootloader.bin",
+        "size": 19520,
+        "sha256": "0bcea44a2b8a1d35c501045d1b72c18c44655a85c2835094799ac64c69ccc294"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/9a7669b980/partition-table.bin",
+        "url": "firmware/9f5de97704/partition-table.bin",
         "size": 3072,
         "sha256": "29ae65d7dcc54bc96ca80058733de75ed77ee65fa4567bfa7a35950496e753b8"
       },
       {
         "name": "otaData",
         "addr": "0xd000",
-        "url": "firmware/9a7669b980/ota_data_initial.bin",
+        "url": "firmware/9f5de97704/ota_data_initial.bin",
         "size": 8192,
         "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
       },
       {
+        "name": "boardRecord",
+        "addr": "0xf000",
+        "url": "firmware/9f5de97704/board-esp32-s3-n8r2.bin",
+        "size": 44,
+        "sha256": "d4dbe7a2c7e7cdfca6bd0d159b703d3333bde5e74d43cab9858495487204b78e"
+      },
+      {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/9a7669b980/micropython.bin",
-        "size": 1934608,
-        "sha256": "1f7495aa5c27cbfa0665eb3e08a9baeeefdf0dcd6c4965e15bdfb86ff23dc6d1"
+        "url": "firmware/9f5de97704/micropython.bin",
+        "size": 1938640,
+        "sha256": "ee6e4bf5dda3415e21829cb124293c79451a7d799b626bc2ad0c7902c0778a49"
       }
     ],
-    "release": "fw-esp32-s3-n8r2-1.12.0-9a7669b980"
+    "release": "fw-esp32-s3-n8r2-1.13.0-9f5de97704"
   }
 }

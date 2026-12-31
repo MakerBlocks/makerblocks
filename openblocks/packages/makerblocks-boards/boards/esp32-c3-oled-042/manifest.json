@@ -369,8 +369,8 @@
     }
   ],
   "firmware": {
-    "version": "9a7669b980",
-    "built": "2026-12-30",
+    "version": "9f5de97704",
+    "built": "2026-12-31",
     "apiVersion": "1.12.0",
     "chip": "esp32c3",
     "flashSize": "4MB",
@@ -380,25 +380,25 @@
       {
         "name": "bootloader",
         "addr": "0x0",
-        "url": "firmware/9a7669b980/bootloader.bin",
+        "url": "firmware/9f5de97704/bootloader.bin",
         "size": 17648,
         "sha256": "6e783e31df5ab399f41e2ac7d69d5c3971be6e7df8b7eeccaa80f50c312b116c"
       },
       {
         "name": "partitionTable",
         "addr": "0x8000",
-        "url": "firmware/9a7669b980/partition-table.bin",
+        "url": "firmware/9f5de97704/partition-table.bin",
         "size": 3072,
         "sha256": "b19931a704dc157dfcc3b0649acf6ec018db1d93bd1192e370e40f26cb5fb277"
       },
       {
         "name": "app",
         "addr": "0x10000",
-        "url": "firmware/9a7669b980/micropython.bin",
-        "size": 2912544,
-        "sha256": "69c8d56eb1ed876cae0c21c21624157a5ebcb605aa277acdb3da10a0c7aef23a"
+        "url": "firmware/9f5de97704/micropython.bin",
+        "size": 2912944,
+        "sha256": "593149cd454f63afa5c1f7007c442485ebed5d3c991adc3c8d5e80b0f0aa1adf"
       }
     ],
-    "release": "fw-esp32-c3-oled-042-1.12.0-9a7669b980"
+    "release": "fw-esp32-c3-oled-042-1.12.0-9f5de97704"
   }
 }

@@ -1,7 +1,7 @@
 # Design: the Simulation tab (2026-12-28)
 
 A tab where a program runs without the board: robots move, sensors can be turned and set, displays show what the program draws.
-Status: built up to "The world moves" below; the rest is design. Not released.
+Status: built up to "The world moves" below, and released since v1.4.0; the rest is design.
 
 ## Decisions (2026-12-28, the user)
 
