@@ -643,83 +643,87 @@ exactly the same files have just passed.
 
 ## 18. Input in the simulation
 
-**State:** agreed 2027-01-01, being built.
+**State:** decided and built 2027-01-01, not released. The guide's page is
+[docs/guide/Keys-and-gestures-in-the-simulation.md](docs/guide/Keys-and-gestures-in-the-simulation.md).
 
 ### Why
 
-A mouse presses one thing at a time, so K1 and K2 of the C3 MiniTV cannot be pressed together. Swiping with a mouse on a small simulated screen works, but is fiddly.
-Today:
+A mouse presses one thing at a time, so K1 and K2 of the C3 MiniTV could not be pressed together. Swiping with a mouse on a small simulated screen
+works, but is fiddly. Before:
 
 | Way | Two buttons at once? |
 |---|---|
 | Two fingers, flat view | yes |
 | Mouse | no |
 | Space bar on one, mouse on the other | no: the click lets go of the first |
-| 3D view | no: it follows one press at a time |
+| 3D view | no: it followed one press at a time |
 
 ### Keys for buttons
 
-- **Assigning.** The card of each button has a small label with its key. A click on it says "Press a key…", and the next key is taken. Escape cancels. A key can
-  also be removed.
-- **From the start** the buttons have the keys 1, 2, 3 and so on, in their order. K1 is 1 and K2 is 2.
+- **Assigning.** The card of each button has a small label with its key. A click on it says "Press a key…", and the next key is taken. Escape cancels, and *No
+  key* takes the key away.
+- **From the start** the devices with a single button have the keys 1 to 9, in their order. K1 is 1 and K2 is 2. Keypads, joysticks and gestures have no key
+  until the person chooses one: a keypad would use up all digits.
 - **A key that is already assigned** is not taken over silently. The card says what it does ("1 already presses K1") and offers:
 
   | Choice | Result |
   |---|---|
   | Move it here | the other button has no key any more |
-  | Use for both | the key presses both, for example K1 and K2 together |
+  | Use it for both | the key presses both, for example K1 and K2 together |
   | Cancel | nothing changes |
 
-- **Reserved keys** are refused, with the reason:
+- **Allowed** are letters, digits and punctuation marks. Everything else is refused, with the reason:
 
   | Keys | Used for |
   |---|---|
   | Tab, Enter, space, Escape | moving through the page and working its controls |
-  | anything with Ctrl or Cmd | the browser and the editor |
+  | anything with Ctrl, Alt or Cmd | the browser and the editor |
   | arrows, +, -, = | turning and zooming the 3D view |
-  | D, Delete, Backspace | building |
 
-- **When they work:** while a program runs and the Simulation tab is open, in the flat view and in 3D. Never while the person types in a field.
+- **When they work:** while a program runs and the Simulation tab is open, in the flat view and in 3D. Never while the person types in a field, and not
+  while building. The letter D, which puts a thing down while building, can therefore be a key.
 - **Nothing gets stuck:** all buttons are let go when the window or the tab is left, and when the program stops.
-- **Saved in the project,** by the place of the key on the keyboard and not by its letter. An input method for Japanese, Korean or Chinese so does not get in the way.
-- Touch pads and joysticks get keys in the same way.
+- **Saved in the project,** by the place of the key on the keyboard and not by its letter. An input method for Japanese, Korean or Chinese does not get in the
+  way. A new key is no step to undo and does not reset the running world.
 
 ### Gestures on touch screens
 
-The card of a touch screen has a list of gestures and a **Do it** button. A visible dot makes the movement on the screen, in simulated time, and the simulated touch
-chip recognises it as it would a finger's. So the program gets it by the usual way.
-
-The list has only what the board can report:
+The card of a touch screen has a list of gestures and a **Do it** button. A visible dot makes the movement on the screen, in simulated time, and the
+simulated touch chip recognises it as it would a finger's. So the program gets it by the usual way. A gesture can have a key, too.
 
 | Boards | Gestures |
 |---|---|
 | 1.28 BOX, 1.43 AMOLED, Waveshare 1.69, both watches | swipe up, down, left and right; tap; double tap; long press |
 | ESP32-P4 with a large display | the same movements. Its touch chip reports fingers, not gestures, so the program has to work them out |
 
-A gesture can have a key, too.
+**A gesture hat runs once per gesture, on real boards as well.** The chip reports a gesture for about 50 ms (250 ms on the watches), and a fast program
+looks many times in that time: one swipe started the block again and again. The generated program now remembers what it has seen. What one hat reads is
+kept for the hat it is meant for.
 
-### Two fingers
+### Two fingers, and finding a button in 3D
 
-Two fingers on a touch screen of the computer press two buttons, in 3D as they already do in the flat view.
-
-### Finding a button in 3D
-
-A click on the name of a part below the 3D view opens its card and also turns the view so that the part is seen. K1 and K2 are on the far
-side of the MiniTV at first; the two buttons in front are BOOT and RESET.
+- Two fingers on a touch screen of the computer press two buttons, in 3D as in the flat view.
+- A click on the name of a part below the 3D view opens its card and turns the board until the part is seen well, by the smallest turn that does it. K1 and
+  K2 are on the far side of the MiniTV at first; the two buttons in front are BOOT and RESET.
 
 ### K1, K2 and K1+K2
 
 **The fault, on real boards as well.** The firmware reports each press once: `get_button(1)` gives it to the first that asks. The hat *when button K1+K2
-pressed* asks for both, one after the other, and so takes the press away from *when button K1 pressed*. In a test with all three hats K1 was noticed
+pressed* asked for both, one after the other, and so took the press away from *when button K1 pressed*. In a test with all three hats K1 was noticed
 2 times out of 6, and K1+K2 never. K1+K2 alone could start when K2 was pressed and K1 much later.
 
 **Specification.**
 
-- **Every block sees each press.** Any number of hats and *button … ?* blocks may ask for the same button.
-- **K1+K2 starts once when both are down,** however far apart they were pressed. It starts again only after one of them was let go.
+- **Every hat sees each press.** The program asks once and starts all hats that wait for the same thing.
+- **K1+K2 starts once when both are down,** however far apart they were pressed. It starts again only after they were not both down for 50 ms.
 - **K1 and K2 on their own start as well** when both are pressed. Two fingers never land at the same moment, so a board cannot know that a second
   press will follow.
-- It should work with the firmware people have, by a change in the generated program.
+- It works with the firmware people have: only the generated program changed.
+
+**Limits.** K1+K2 is missed when both are pressed and let go while another block's script is busy. The *button … pressed?* block still takes a press
+away from others that ask for it, so `K1 pressed? and K2 pressed?` is not a way to ask for both.
+
+**Tried** in the simulation only, not on a real board yet.
 
 ### Turned down and put off
 
@@ -733,6 +737,10 @@ pressed* asks for both, one after the other, and so takes the press away from *w
 
 ## 19. Open points
 
+- **Touch without a start block.** On the BOX, the AMOLED, the Waveshare 1.69 and the watches the touch chip starts with the screen. A program without *when
+  board starts* or a drawing block never notices a touch. `touch_get()` should start the screen itself, as on the P4. This needs new firmware for five boards.
+- **How long a gesture is reported** was measured once, for one swipe on the BOX. Whether the chip forgets it with the first reading is not known.
+- A block that says whether a button **is held down**, beside the one that reports a press: an idea, not decided.
 - The AMOLED's firmware and the YD-ESP32-S3 were never tried on the real board, but carry no *Work in progress* mark. By the rule in
   [chapter 2](#boards-nobody-has-tested-decided-2026-12-30) they should.
 - The simulation was never compared with real boards. The AI Dog's steps and weight are the first thing to measure.

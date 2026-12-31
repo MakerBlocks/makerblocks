@@ -669,6 +669,25 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   and back. **Not simulated:** the other board of a link, metadata inside a stream (the browser would have to ask for it with a header most
   servers refuse).
 
+## Built: keys, gestures and several fingers (2027-01-01)
+
+A mouse presses one thing at a time, so K1 and K2 of the C3 MiniTV could not be pressed together.
+
+- **Keys** (`lib/simulation/keys.js`, `use-keys.js`, `components/simulation-tab/key-field.jsx`). A target is what one key does: `button-1`, or
+  `keypad-1:5`, `joystick-1:left`, `board/touch:swipe-up` for a device that has several. Only the choices of the person are saved, as `keys` beside the
+  assembly: `{target: code}`, null for none; the code is the key's place on the keyboard (`KeyQ`), so an input method does not matter, and the label is
+  the letter of the person's own layout. Without a choice, the devices with a single button get `Digit1` to `Digit9` in their order, except a digit
+  that was given to something else. Keys are no step to undo, and changing one does not reset a running world.
+- They are heard while the program runs and the tab is open, not in a field, not with Ctrl, Alt or Cmd, and not while building. Leaving the window lets everything go.
+- **Gestures** (`gesture-card.jsx`, `TOUCH_GESTURES` and `Finger` in `src/touch.ts`): `{gesture: 'swipe-up'}` sets a finger going in simulated time; the
+  chip makes a gesture of its way as of a person's. A touch by hand ends it. The CST816 tells of a gesture for about 50 ms, as a real one did
+  ([design-events.md](design-events.md)); it used to do so until the next touch.
+- **Several fingers in 3D:** `world-view.jsx` keeps what each pointer holds.
+- **Turning** (`turnTo` in `world-scene.js`): a click on a name below the view tries turns around the board, then from lower and higher, and takes the smallest from which
+  at least three quarters of the best view of the button is seen. Nothing moves if it is seen well already.
+- **A register is read in one go** (`i2c_read_mem`). Before, a timer that read the same chip could come in between, and the program got zeros.
+- **Not built:** pinching (one finger per chip so far), and a list of movements for the micro:bit.
+
 ## Order of work
 
 1. The module format; the run, its clock and controls; pins, buttons, LEDs, potentiometers, servos and an I2C screen as 2D controls
