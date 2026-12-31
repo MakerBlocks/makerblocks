@@ -3915,6 +3915,7 @@
         "no output for sounds: add a PDM output block (a buzzer plays notes only)": "no output for sounds: add a PDM output block (a buzzer plays notes only)",
         "✗ Cannot upload:": "✗ Cannot upload:",
         "⚠ Check the pins:": "⚠ Check the pins:",
+        "This block only works on the stage. A board leaves it out.": "This block only works on the stage. A board leaves it out.",
         "This board is in its ROM download mode (the BOOT0 emergency / reflash mode, boot:0x2): its BOOT0 key is held down or GPIO0 is tied low, so it did not start its firmware. The editor reset it once and it came back the same way. Release the key and try again to boot normally, or reflash it and then release it.": "This board is in its ROM download mode (the BOOT0 emergency / reflash mode, boot:0x2): its BOOT0 key is held down or GPIO0 is tied low, so it did not start its firmware. The editor reset it once and it came back the same way. Release the key and try again to boot normally, or reflash it and then release it.",
         "This board does not answer like a board with MicroPython installed. Reflash it to use it with this editor?": "This board does not answer like a board with MicroPython installed. Reflash it to use it with this editor?",
         "Python found but not a compatible API: this MicroPython has no makerblocks_board.api().": "Python found but not a compatible API: this MicroPython has no makerblocks_board.api().",

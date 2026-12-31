@@ -1,14 +1,14 @@
 /**
  * OpenBlock / MakerBlocks: notes shown in a block's tooltip in place of its own, from more than one source: why it
  * is greyed out (lib/wiring/part-sync-controller.js), its pin problems (lib/makerblocks-pin-plan.js), what it
- * does to programming without the cable (lib/ota-advice.js) and what it may not do in the simulation
- * (lib/makerblocks-badges.js). Each source sets or clears its own note; the tooltip shows the notes in a fixed order,
+ * does to programming without the cable (lib/ota-advice.js), that only the stage has it (lib/code-generator.js) and
+ * what it may not do in the simulation (lib/makerblocks-badges.js). Each source sets or clears its own note; the tooltip shows the notes in a fixed order,
  * and the block's own tooltip comes back once it has none. The note about the simulation does not take its place: it
  * follows it.
  */
 
 /** The sources, in the order their notes are shown. */
-const NOTE_ORDER = ['unused', 'pins', 'ota', 'simulation'];
+const NOTE_ORDER = ['unused', 'pins', 'ota', 'stage', 'simulation'];
 
 /** Per block: its own tooltip and its notes by source. */
 const blockNotes = new WeakMap();

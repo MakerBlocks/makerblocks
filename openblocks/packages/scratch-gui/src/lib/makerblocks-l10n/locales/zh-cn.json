@@ -2251,6 +2251,7 @@
         "This board has no free pins for a card module.": "此开发板没有空闲引脚可接卡模块。",
         "The display uses this board's only SPI controller.": "显示屏占用了此开发板唯一的 SPI 控制器。",
         "⚠ Check the pins:": "⚠ 请检查引脚：",
+        "This block only works on the stage. A board leaves it out.": "此积木只能在舞台上使用，开发板会跳过它。",
         "power hold": "电源保持",
         "Button A pulls this pin low while it is pressed.": "按下按钮 A 时，这个引脚会被拉低。",
         "Button B pulls this pin low while it is pressed.": "按下按钮 B 时，这个引脚会被拉低。",

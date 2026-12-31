@@ -2251,6 +2251,7 @@
         "This board has no free pins for a card module.": "此開發板沒有空閒腳位可接卡模組。",
         "The display uses this board's only SPI controller.": "顯示器佔用了此開發板唯一的 SPI 控制器。",
         "⚠ Check the pins:": "⚠ 請檢查腳位：",
+        "This block only works on the stage. A board leaves it out.": "此積木只能在舞台上使用，開發板會略過它。",
         "power hold": "電源保持",
         "Button A pulls this pin low while it is pressed.": "按下按鈕 A 時，這個腳位會被拉低。",
         "Button B pulls this pin low while it is pressed.": "按下按鈕 B 時，這個腳位會被拉低。",

@@ -2251,6 +2251,7 @@
         "This board has no free pins for a card module.": "이 보드에는 카드 모듈을 연결할 빈 핀이 없어요.",
         "The display uses this board's only SPI controller.": "디스플레이가 이 보드의 하나뿐인 SPI 컨트롤러를 쓰고 있어요.",
         "⚠ Check the pins:": "⚠ 핀을 확인하세요:",
+        "This block only works on the stage. A board leaves it out.": "이 블록은 무대에서만 작동해요. 보드에서는 건너뛰어요.",
         "power hold": "전원 유지",
         "Button A pulls this pin low while it is pressed.": "버튼 A를 누르고 있는 동안 이 핀은 LOW가 돼요.",
         "Button B pulls this pin low while it is pressed.": "버튼 B를 누르고 있는 동안 이 핀은 LOW가 돼요.",
