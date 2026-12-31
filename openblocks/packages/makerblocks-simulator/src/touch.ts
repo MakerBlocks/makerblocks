@@ -71,6 +71,103 @@ class Gestures {
   }
 }
 
+/** What a finger can be told to do by itself. */
+export const TOUCH_GESTURES = [
+  'swipe-up',
+  'swipe-down',
+  'swipe-left',
+  'swipe-right',
+  'tap',
+  'double-tap',
+  'long-press',
+] as const
+export type TouchGesture = (typeof TOUCH_GESTURES)[number]
+/** Where a swipe begins and ends, as a share of the screen, how long it takes and how often the finger is somewhere else. */
+const SWIPE = { from: 0.2, to: 0.8, ms: 240, every: 20 }
+const SWIPES: Partial<Record<TouchGesture, (way: number) => Point>> = {
+  'swipe-up': (way) => [0.5, 1 - way],
+  'swipe-down': (way) => [0.5, way],
+  'swipe-left': (way) => [1 - way, 0.5],
+  'swipe-right': (way) => [way, 0.5],
+}
+/** When the finger comes and leaves in the middle of the screen, in milliseconds. */
+const TAPS: Partial<Record<TouchGesture, [number, number][]>> = {
+  tap: [[0, 80]],
+  'double-tap': [
+    [0, 80],
+    [200, 280],
+  ],
+  'long-press': [[0, 1200]],
+}
+
+/** A step of a finger that moves by itself: when, and where it is then; null when it leaves. */
+interface Step {
+  t: number
+  at: Point | null
+}
+
+const stepsOf = (gesture: TouchGesture, now: number): Step[] => {
+  const place = SWIPES[gesture]
+  if (!place)
+    return (TAPS[gesture] ?? []).flatMap(([on, off]) => [
+      { t: now + on, at: [0.5, 0.5] as Point },
+      { t: now + off, at: null },
+    ])
+  const count = SWIPE.ms / SWIPE.every
+  const way = Array.from({ length: count + 1 }, (_, i) => SWIPE.from + ((SWIPE.to - SWIPE.from) * i) / count)
+  return [
+    ...way.map((share, i) => ({ t: now + i * SWIPE.every, at: place(share) })),
+    { t: now + SWIPE.ms + SWIPE.every, at: null },
+  ]
+}
+
+/** A finger that makes a gesture in the simulated time: as fast on a slow or paused clock as the program expects it. */
+class Finger {
+  #steps: Step[] = []
+  readonly #wires: Wires
+  readonly #touch: (at: Point | null, t: number) => void
+
+  /**
+   * @param wires - the time
+   * @param touch - gets where the finger is from a moment on
+   */
+  constructor(wires: Wires, touch: (at: Point | null, t: number) => void) {
+    this.#wires = wires
+    this.#touch = touch
+  }
+
+  /**
+   * A change by the person.
+   * @param change - `gesture` begins one, `touch` is a hand of their own and ends it
+   */
+  set(change: DeviceState): void {
+    const { gesture, touch } = change
+    this.advance()
+    const now = this.#wires.now()
+    if (TOUCH_GESTURES.includes(gesture as TouchGesture)) {
+      if (this.#steps.length > 0) this.#touch(null, now)
+      this.#steps = stepsOf(gesture as TouchGesture, now)
+      this.advance()
+    } else if (isPoint(touch) || touch === null) {
+      this.#steps = []
+      this.#touch(touch && (touch.map((n) => Math.min(1, Math.max(0, n))) as Point), now)
+    }
+  }
+
+  /** Does what is due by now. */
+  advance(): void {
+    while (this.due() <= this.#wires.now()) {
+      const [{ t, at }] = this.#steps.splice(0, 1)
+      this.#touch(at, t)
+    }
+  }
+
+  /** @returns when it does something next; Infinity when it does not */
+  due(): number {
+    return this.#steps[0]?.t ?? Infinity
+  }
+}
+
 /** The registers of a GT9271, which have two bytes to their number: its name, its size, its state, and the fingers behind that. */
 const GOODIX = { address: 0x5d, name: 0x8140, size: 0x8048, status: 0x814e, points: 0x814f }
 /** The bit of its state for a new reading, the most fingers it can tell, and how large one is to it. */
@@ -93,7 +190,12 @@ function makeTabletTouch(spec: DeviceSpec, wires: Wires): Device {
   /** The reading that is there to be fetched: where the finger is, or that there is none. */
   let reading: { finger: Point | null } | null = null
   let hasLeft = false
+  const finger = new Finger(wires, (at) => {
+    if (!at && state.touch) hasLeft = true
+    if (at || state.touch) state = { touch: at }
+  })
   const look = () => {
+    finger.advance()
     if (reading || wires.now() - readAt < EVERY) return
     if (isPoint(state.touch))
       reading = { finger: state.touch.map((n, i) => Math.min(size[i] - 1, Math.floor(n * size[i]))) as Point }
@@ -116,15 +218,10 @@ function makeTabletTouch(spec: DeviceSpec, wires: Wires): Device {
   }
   return {
     get state() {
+      finger.advance()
       return state
     },
-    set: ({ touch }) => {
-      if (isPoint(touch)) state = { touch: touch.map((n) => Math.min(1, Math.max(0, n))) }
-      else if (touch === null && state.touch) {
-        state = { touch: null }
-        hasLeft = true
-      }
-    },
+    set: (change) => finger.set(change),
     i2c: {
       address: GOODIX.address,
       isOn: () => wires.isPowered(),
@@ -172,27 +269,30 @@ export function makeTouch(spec: DeviceSpec, wires: Wires): Device {
   const own: Record<number, number> = {}
   const isCst = spec.settings.chip !== 'ft6336'
   const identity = isCst ? { at: 0xa7, is: 0xb7 } : { at: 0xa3, is: 0x64 }
+  const finger = new Finger(wires, (at, t) => {
+    if (at) {
+      if (!state.touch) hasBegun = false
+      state = { touch: at }
+      const seen = at.map((n, i) => Math.min(size[i] - 1, Math.floor(n * size[i]))) as Point
+      gestures.move(seen, t)
+      pixel = spec.settings.mirrored === true ? (seen.map((n, i) => size[i] - n) as Point) : seen
+    } else if (state.touch) {
+      state = { touch: null }
+      gestures.move(null, t)
+    } else return
+    edge ??= { at: t, level: 0 }
+  })
   return {
     get state() {
+      finger.advance()
       return state
     },
-    set: ({ touch }) => {
-      const now = wires.now()
-      if (isPoint(touch)) {
-        const place = touch.map((n) => Math.min(1, Math.max(0, n))) as Point
-        if (!state.touch) hasBegun = false
-        state = { touch: place }
-        const seen = place.map((n, i) => Math.min(size[i] - 1, Math.floor(n * size[i]))) as Point
-        gestures.move(seen, now)
-        pixel = spec.settings.mirrored === true ? (seen.map((n, i) => size[i] - n) as Point) : seen
-      } else if (touch === null && state.touch) {
-        state = { touch: null }
-        gestures.move(null, now)
-      } else return
-      edge ??= { at: now, level: 0 }
-    },
+    set: (change) => finger.set(change),
     volts: (pin) => (pin === 'INT' ? line * 3.3 : null),
-    due: () => edge?.at ?? Infinity,
+    due: () => {
+      finger.advance()
+      return Math.min(edge?.at ?? Infinity, finger.due())
+    },
     takeEdge: () => {
       const { at, level } = edge ?? { at: wires.now(), level: line }
       line = level
@@ -204,6 +304,7 @@ export function makeTouch(spec: DeviceSpec, wires: Wires): Device {
     },
     i2c: registerBus(spec, isCst ? 0x15 : 0x38, {
       read: (register) => {
+        finger.advance()
         if (register === 1 && isCst) return gestures.now(wires.now())
         if (register >= 2 && register <= 6) return reading(register)
         return register === identity.at ? identity.is : (own[register] ?? 0)
