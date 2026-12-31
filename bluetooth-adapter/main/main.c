@@ -70,6 +70,10 @@ static void obey(char *line) {
         bluetooth_volume(atoi(rest));
     } else if (!strcmp(line, "state")) {
         bluetooth_state();
+    } else if (!strcmp(line, "wire")) {
+        wire_look();
+    } else if (!strcmp(line, "test")) {
+        wire_test(atoi(rest));
     } else if (!strcmp(line, "play") && sound_play(rest)) {
         say("playing %s", rest);
     } else {
@@ -121,6 +125,7 @@ void app_main(void) {
     open_port(USB, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
     open_port(WIRE, WIRE_TX, WIRE_RX);
     gpio_pullup_en(WIRE_RX); // nothing connected: no noise that looks like commands
+    wire_start();
     bluetooth_start();
     xTaskCreate(listen, "usb", 4096, (void *)(intptr_t)USB, 5, NULL);
     xTaskCreate(listen, "wire", 4096, (void *)(intptr_t)WIRE, 5, NULL);

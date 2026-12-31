@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "adapter.h"
+#include "stream.h"
 
 #define RATE 44100
 #define LEVEL 10000 // of 32767, at volume 100
@@ -81,6 +82,12 @@ void sound_fill(int16_t *out, size_t frames) {
         if (notes) {
             begin(0);
         }
+    }
+    if (!notes && stream_get(out, frames)) { // the other board's sound; a test sound goes before it
+        for (size_t i = 0; i < 2 * frames; i++) {
+            out[i] = out[i] * gain >> 8;
+        }
+        return;
     }
     for (size_t i = 0; i < frames; i++) {
         int32_t v = 0;

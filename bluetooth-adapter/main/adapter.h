@@ -24,3 +24,8 @@ bool sound_play(const char *what); // "melody", "tune", "tone [Hz] [ms]", "off";
 void sound_gain(int percent);      // for a headset that cannot change its own volume
 void sound_connected(bool yes);
 uint32_t sound_asked(void); // frames played so far: 44100 a second while connected
+
+// wire.c: the other board's sound (I2S; it gives the clock)
+void wire_start(void);
+void wire_test(int rate); // sends itself a 440 Hz tone at this speed over the same pins; 0: stop
+void wire_look(void);     // says what comes in
