@@ -145,6 +145,119 @@ const shapes = defineMessages({
     }
 });
 
+const tiles = defineMessages({
+    'tile-straight': {
+        id: 'gui.simulation.tile.straight',
+        defaultMessage: 'Straight',
+        description: 'A square tile with a line that a robot follows: straight on'
+    },
+    'tile-curve-left': {
+        id: 'gui.simulation.tile.curveLeft',
+        defaultMessage: 'Curve left',
+        description: 'A tile with a line that a robot follows: a round bend to the left'
+    },
+    'tile-curve-right': {
+        id: 'gui.simulation.tile.curveRight',
+        defaultMessage: 'Curve right',
+        description: 'A tile with a line that a robot follows: a round bend to the right'
+    },
+    'tile-wide-left': {
+        id: 'gui.simulation.tile.wideLeft',
+        defaultMessage: 'Wide curve left',
+        description: 'A tile with a line that a robot follows: a large round bend to the left'
+    },
+    'tile-wide-right': {
+        id: 'gui.simulation.tile.wideRight',
+        defaultMessage: 'Wide curve right',
+        description: 'A tile with a line that a robot follows: a large round bend to the right'
+    },
+    'tile-corner-left': {
+        id: 'gui.simulation.tile.cornerLeft',
+        defaultMessage: 'Right angle left',
+        description: 'A tile with a line that a robot follows: a sharp corner of 90 degrees to the left'
+    },
+    'tile-corner-right': {
+        id: 'gui.simulation.tile.cornerRight',
+        defaultMessage: 'Right angle right',
+        description: 'A tile with a line that a robot follows: a sharp corner of 90 degrees to the right'
+    },
+    'tile-branch-left': {
+        id: 'gui.simulation.tile.branchLeft',
+        defaultMessage: 'Branch left',
+        description: 'A tile with a line that a robot follows: straight on, and a second line to the left'
+    },
+    'tile-branch-right': {
+        id: 'gui.simulation.tile.branchRight',
+        defaultMessage: 'Branch right',
+        description: 'A tile with a line that a robot follows: straight on, and a second line to the right'
+    },
+    'tile-fork': {
+        id: 'gui.simulation.tile.fork',
+        defaultMessage: 'Left or right',
+        description: 'A tile with a line that a robot follows: it meets one to the left and to the right, like a T'
+    },
+    'tile-crossing': {
+        id: 'gui.simulation.tile.crossing',
+        defaultMessage: 'Crossing',
+        description: 'A tile with a line that a robot follows: two lines that cross'
+    },
+    'tile-roundabout': {
+        id: 'gui.simulation.tile.roundabout',
+        defaultMessage: 'Roundabout',
+        description: 'A tile with a line that a robot follows: a ring with a line to each side'
+    },
+    'tile-wave': {
+        id: 'gui.simulation.tile.wave',
+        defaultMessage: 'Wave',
+        description: 'A tile with a line that a robot follows: a wavy line'
+    },
+    'tile-zigzag': {
+        id: 'gui.simulation.tile.zigzag',
+        defaultMessage: 'Zigzag',
+        description: 'A tile with a line that a robot follows: a zigzag line'
+    },
+    'tile-gap': {
+        id: 'gui.simulation.tile.gap',
+        defaultMessage: 'Gap',
+        description: 'A tile with a line that a robot follows: a piece of the line is missing'
+    },
+    'tile-ramp': {
+        id: 'gui.simulation.tile.ramp',
+        defaultMessage: 'Ramp',
+        description: 'A tile with a line that a robot follows: the line goes up, or down when it comes from above'
+    },
+    'tile-bridge': {
+        id: 'gui.simulation.tile.bridge',
+        defaultMessage: 'Bridge',
+        description: 'A tile with a line that a robot follows: a line goes over another one'
+    },
+    'tile-colour': {
+        id: 'gui.simulation.tile.colour',
+        defaultMessage: 'Color field',
+        description: 'A tile with a line that a robot follows: the line goes over a colored square'
+    },
+    'tile-start': {
+        id: 'gui.simulation.tile.start',
+        defaultMessage: 'Start',
+        description: 'A tile with a line that a robot follows: a green square where the line begins'
+    },
+    'tile-finish': {
+        id: 'gui.simulation.tile.finish',
+        defaultMessage: 'Finish',
+        description: 'A tile with a line that a robot follows: the line ends in a black square'
+    },
+    'tile-end': {
+        id: 'gui.simulation.tile.end',
+        defaultMessage: 'Dead end',
+        description: 'A tile with a line that a robot follows: the line just ends'
+    },
+    'tile-blank': {
+        id: 'gui.simulation.tile.blank',
+        defaultMessage: 'Without a line',
+        description: 'A white tile with nothing on it, beside tiles with a line that a robot follows'
+    }
+});
+
 const things = defineMessages({
     'traffic-cone': {
         id: 'gui.simulation.thing.trafficCone',
@@ -221,7 +334,7 @@ const pieceName = (intl, use, number = null, models = {}) => {
     const thing = readThingUse(use);
     const [kind, size = ''] = use.split('-');
     let name;
-    if (shape) name = intl.formatMessage(shapes[shape.kind]);
+    if (shape) name = intl.formatMessage(shapes[shape.kind] || tiles[shape.kind]);
     else if (thing && thing.model) name = models[thing.model] ? models[thing.model].name : '';
     else if (thing) name = intl.formatMessage(things[thing.kind]);
     else name = intl.formatMessage(messages[use] || messages[kind], {size: size.replace('x', ' × ')});

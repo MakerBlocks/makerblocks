@@ -6,8 +6,8 @@
  * {from, way} into the world under a canvas point, `eye` its place, `size` the canvas {width, height}.
  */
 import {
-    add, after, allowedRoll, around, changeItem, cross, dot, facing, jointOf, measuresOf, moveItem, posesOf, raiseItem,
-    readShapeUse, readThingUse, roomOfGroup, scale, shapeUse, thingUse, turned, undo, unit, within
+    add, after, allowedRoll, around, changeItem, cross, dot, facing, isTile, jointOf, measuresOf, moveItem,
+    posesOf, raiseItem, readShapeUse, readThingUse, roomOfGroup, scale, shapeUse, thingUse, turned, undo, unit, within
 } from '@makerblocks/simulator';
 
 const UP = [0, 1, 0];
@@ -71,7 +71,8 @@ const growthOf = use => {
     const shape = readShapeUse(use);
     if (shape) {
         const measures = measuresOf(shape.kind);
-        if (!measures.length) return null;
+        // a tile is as large as its neighbours: the panel changes them all
+        if (!measures.length || isTile(shape.kind)) return null;
         return {measures: shape.kind === 'sphere' ? null : measures};
     }
     return readThingUse(use) ? {measures: null} : null;
@@ -148,7 +149,7 @@ const handlesOf = (assembly, id, moduleOf, view, {left: covered = 0} = {}) => {
         const axis = turned(turnsOn.turn, AXES.z);
         return [handle('turn:joint', Math.abs(axis[1]) > 0.7 ? places.bottom : places.right)];
     }
-    // a mat or a goal only lies flat; so nothing of it is lifted or tipped
+    // a mat, a tile or a goal only lies flat; so nothing of it is lifted or tipped
     const handles = [handle('turn:y', places.bottom)];
     if (!module.isZone) {
         // the end of each level axis that is turned to the camera: the one further to the right gets the right side

@@ -1,6 +1,6 @@
 import React from 'react';
-import {fireEvent, waitFor} from '@testing-library/react';
-import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith, raiseItem} from '@makerblocks/simulator';
+import {fireEvent, waitFor, within} from '@testing-library/react';
+import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith, nextTile, raiseItem} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
@@ -13,17 +13,19 @@ const moduleOf = modulesWith({});
 const FREE = {at: [0, 4, 0], turn: NO_TURN};
 const build = (...places) => places.reduce((made, [use, place]) => addPiece(made, use, place).assembly, EMPTY_ASSEMBLY);
 
-const show = (assembly, selected) => {
-    const handlers = Object.fromEntries(['onAdd', 'onChange', 'onDragPiece', 'onDropPiece', 'onEdit', 'onRedo',
-        'onSelect', 'onUndo'].map(name => [name, jest.fn()]));
+const show = (assembly, selected, more) => {
+    const handlers = Object.fromEntries(['onAdd', 'onChange', 'onCourse', 'onDragPiece', 'onDropPiece', 'onEdit', 'onRedo',
+        'onRoute', 'onSelect', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<BuildPanel
         assembly={assembly}
         canRedo={false}
         canUndo
+        isRoute={false}
         items={assembly.items.map(({id}) => ({id, name: id}))}
         moduleOf={moduleOf}
         selected={selected}
         {...handlers}
+        {...more}
     />), {handlers});
 };
 
@@ -110,6 +112,122 @@ describe('the constructor’s panel', () => {
         expect(free.handlers.onChange.mock.calls[0][0].items[0].scatter).toBe(120);
         free.unmount();
         expect(show(assembly, 'beam-5+1').queryByTestId('simulation-scatter')).toBeNull();
+    });
+
+    test('tiles with a line: each is offered; one becomes another, and its route goes along when it is asked to', () => {
+        const straight = 'tile-straight.300x1x300';
+        const {assembly: one, id} = addPiece(EMPTY_ASSEMBLY, straight, {at: [0, 0, 0], turn: NO_TURN});
+        const next = nextTile(one, straight, id);
+        const {assembly} = addPiece(one, next.use, next.place);
+        const alone = show(assembly, 'tile+1');
+        fireEvent.click(alone.getByTestId('simulation-tiles'));
+        expect(alone.getAllByRole('button', {name: /left|right/i}).map(({textContent}) => textContent)).toEqual([
+            'Curve left', 'Curve right', 'Wide curve left', 'Wide curve right',
+            'Right angle left', 'Right angle right', 'Branch left', 'Branch right', 'Left or right'
+        ]);
+        fireEvent.click(alone.getByRole('button', {name: 'Crossing'}));
+        expect(alone.handlers.onAdd).toHaveBeenCalledWith('tile-crossing.300x1x300');
+        const edited = () => alone.handlers.onEdit.mock.calls.pop()[0].items;
+        fireEvent.change(alone.getByTestId('simulation-tile'), {target: {value: 'tile-gap'}});
+        expect(edited().map(({use}) => use)).toEqual(['tile-gap.300x1x300', straight]);
+        fireEvent.change(alone.getByLabelText('Width (mm)'), {target: {value: '200'}});
+        expect(edited().map(({use, place}) => [use, place.at[2]])).toEqual([
+            ['tile-straight.200x1x200', 0], ['tile-straight.200x1x200', -200]
+        ]);
+        fireEvent.click(alone.getByRole('button', {name: 'Turn'}));
+        expect(edited()[1].place.at).toEqual([0, 0, -300]);
+        // it lies flat, and starts nowhere else
+        expect(alone.getByRole('button', {name: 'Tip over'}).disabled).toBe(true);
+        expect(alone.queryByTestId('simulation-scatter')).toBeNull();
+        fireEvent.click(alone.getByLabelText('Whole route (2 tiles)'));
+        expect(alone.handlers.onRoute).toHaveBeenCalledWith(true);
+        alone.unmount();
+        const whole = show(assembly, 'tile+1', {isRoute: true});
+        fireEvent.click(whole.getByRole('button', {name: 'Turn'}));
+        expect(whole.handlers.onEdit.mock.calls.pop()[0].items[1].place.at).toEqual([-300, 0, 0]);
+        fireEvent.click(whole.getByRole('button', {name: 'Remove'}));
+        expect(whole.handlers.onChange.mock.calls.pop()[0].items).toEqual([]);
+    });
+
+    test('how tiles look: line, road or walls, their colours, and a marker before a crossing', () => {
+        const start = {at: [0, 0, 0], turn: NO_TURN};
+        const {assembly: one, id} = addPiece(EMPTY_ASSEMBLY, 'tile-crossing.300x1x300', start);
+        const next = nextTile(one, 'tile-colour.300x1x300', id);
+        const {assembly} = addPiece(one, next.use, next.place);
+        const alone = show(assembly, 'tile+1');
+        const edited = () => alone.handlers.onEdit.mock.calls.pop()[0].items;
+        const look = alone.getByTestId('simulation-look');
+        expect(look.value).toBe('line');
+        fireEvent.change(look, {target: {value: 'walls'}});
+        expect(edited()[0]).toMatchObject({look: 'bare', use: 'tile-crossing.300x80x300'});
+        fireEvent.change(look, {target: {value: 'both'}});
+        const [both] = edited();
+        expect(both.use).toBe('tile-crossing.300x80x300');
+        expect(both.look).toBeUndefined();
+        const color = (panel, name, hex) => fireEvent.click(within(panel.getByRole('group', {name}))
+            .getByRole('button', {name: `Color ${hex}`}));
+        color(alone, 'Line color', '#e0443a');
+        expect(edited()[0].colors).toEqual({line: '#e0443a'});
+        fireEvent.click(alone.getByRole('button', {name: 'Swap the two colors'}));
+        expect(edited()[0].colors).toEqual({line: '#ffffff', ground: '#16181d'});
+        const [field] = within(alone.getByRole('group', {name: 'Ground color'})).getAllByLabelText('Another color…');
+        field.value = '#123456';
+        field.dispatchEvent(new Event('change'));
+        expect(edited()[0].colors).toEqual({ground: '#123456'});
+        const marker = alone.getByTestId('simulation-marker');
+        fireEvent.change(marker, {target: {value: 'left'}});
+        expect(edited()[0].marker).toBe('left');
+        fireEvent.change(marker, {target: {value: 'none'}});
+        expect(edited()[0]).not.toHaveProperty('marker');
+        // no walls yet, no square, and no robot to put there
+        expect(alone.queryByRole('group', {name: 'Wall color'})).toBeNull();
+        expect(alone.queryByRole('group', {name: 'Square color'})).toBeNull();
+        expect(alone.getByTestId('simulation-robot').disabled).toBe(true);
+        alone.unmount();
+        const items = assembly.items.map(item => ({...item, use: item.use.replace('x1x', 'x80x')}));
+        const walled = {...assembly, items};
+        const whole = show(walled, 'tile+2', {isRoute: true});
+        color(whole, 'Wall color', '#8b5cf6');
+        expect(whole.handlers.onEdit.mock.calls.pop()[0].items.map(({colors}) => colors)).toEqual([
+            {wall: '#8b5cf6'}, {wall: '#8b5cf6'}
+        ]);
+        fireEvent.change(whole.getByLabelText('Walls, height (mm)'), {target: {value: '120'}});
+        expect(whole.handlers.onEdit.mock.calls.pop()[0].items.map(({use}) => use)).toEqual([
+            'tile-crossing.300x120x300', 'tile-colour.300x120x300'
+        ]);
+        // the square is that of the one tile
+        color(whole, 'Square color', '#2f7de1');
+        expect(whole.handlers.onEdit.mock.calls.pop()[0].items.map(({color: own = null}) => own)).toEqual([
+            null, '#2f7de1'
+        ]);
+    });
+
+    test('a course takes the place of the tiles; the robot goes to its start', () => {
+        const car = {
+            version: 1,
+            items: [
+                {id: 'plate-15x9+1', use: 'plate-15x9', place: {at: [0, 40, 0], turn: NO_TURN}},
+                {
+                    id: 'motor',
+                    use: 'dc-motor',
+                    place: {to: 'plate-15x9+1', spot: 'bottom9.12', by: 'top.1', roll: 180}
+                },
+                {id: 'tile+1', use: 'tile-straight.200x1x200', place: {at: [0, 0, 0], turn: NO_TURN}}
+            ]
+        };
+        const {getByRole, getByTestId, handlers, queryByTestId} = show(car, null);
+        fireEvent.click(getByTestId('simulation-tiles'));
+        expect(queryByTestId('simulation-to-start')).toBeNull();
+        fireEvent.change(getByTestId('simulation-course'), {target: {value: 'maze'}});
+        fireEvent.change(getByTestId('simulation-course-look'), {target: {value: 'walls'}});
+        fireEvent.click(getByRole('button', {name: 'Replace the tiles by it'}));
+        const [{items}, first] = handlers.onCourse.mock.calls.pop();
+        const tiles = items.filter(({use}) => use.startsWith('tile-'));
+        expect(tiles).toHaveLength(25);
+        // as wide as those before
+        expect(tiles.every(({look, use}) => look === 'bare' && use.endsWith('.200x80x200'))).toBe(true);
+        expect(first).toBe('tile+1');
+        expect(items.find(({id}) => id === 'plate-15x9+1').place).not.toEqual(car.items[0].place);
     });
 
     test('a mat: one of the pictures, or the person’s own', async () => {

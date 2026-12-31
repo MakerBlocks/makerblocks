@@ -408,18 +408,25 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     font-weight: bold;
 }
 
-.goals {
+.results {
     position: absolute;
     top: 0.75rem;
     left: 50%;
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+.goals {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
     margin: 0;
     padding: 0;
-    transform: translateX(-50%);
     list-style: none;
-    pointer-events: none;
 }
 
 .goals li {
@@ -458,6 +465,35 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     font-size: 0.7rem;
     cursor: grab;
     touch-action: none;
+}
+
+.tools > * + * {
+    margin-top: 0.5rem;
+}
+
+.tools > summary {
+    cursor: pointer;
+}
+
+.color-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.own-color {
+    width: 2rem;
+    height: 1.4rem;
+    padding: 0;
+    border: 1px solid $ui-black-transparent;
+    border-radius: $form-radius;
+    background: $ui-white;
+    cursor: pointer;
+}
+
+.tileIcon {
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px $ui-black-transparent;
 }
 
 .piece:hover {

@@ -1,6 +1,7 @@
 import { volumeOf } from './bodies'
 import { MATERIALS } from './materials'
 import type { Body, Module, Spot } from './modules'
+import { cellsOf, FLAT, isTile, riseOf, TILE_LIMITS, TILE_SIZE, TILES, WALL_LIMITS } from './tiles'
 import type { Vector } from './vectors'
 
 /** A kind of world object: what it is made of at first, how large, and what shape. */
@@ -33,6 +34,46 @@ const LAMPS: Readonly<Record<string, Record<string, Spot>>> = {
 
 /** Millimetres between two attach points, as on the building pieces. */
 const PITCH = 8
+
+// Thin, and lying on the floor.
+const sheet = ([w, , d]: Vector, color: string): Body[] => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }]
+
+/** What a tile is made of under its picture. */
+const BOARD = '#c3ccd8'
+/** The thickness of the deck of a bridge, and of a tile that lies on nothing. */
+const DECK = 5
+const LEG = 8
+
+// A deck that ends at a height, on four legs.
+const deck = (side: number, top: number): Body[] => [
+  { box: [side, DECK, side], at: [0, top - DECK / 2, 0], color: BOARD, isPrinted: true },
+  ...[-1, 1].flatMap((x) =>
+    [-1, 1].map((z): Body => ({
+      box: [LEG, top - DECK, LEG],
+      at: [(x * (side - LEG)) / 2, (top - DECK) / 2, (z * (side - LEG)) / 2],
+      color: BOARD,
+    })),
+  ),
+]
+// What stands on the floor: walls, a ramp, a bridge.
+function tileBodies(kind: string, [side, high]: Vector): Body[] {
+  const rise = riseOf(side)
+  if (kind === 'tile-ramp') return [{ ramp: [side, rise, side], at: [0, rise / 2, 0], color: BOARD, isPrinted: true }]
+  if (kind === 'tile-bridge') return deck(side, rise)
+  return high > FLAT ? (TILES[kind].walls?.(side / cellsOf(kind), high) ?? []) : []
+}
+
+/**
+ * What carries a tile that does not lie on the floor.
+ * @param use - of the item
+ * @param above - how high it lies, in millimetres
+ * @returns a deck on legs, in the tile's own place; nothing for one on the floor and for anything else
+ */
+export function deckUnder(use: string, above: number): Body[] {
+  const shape = readShapeUse(use)
+  if (!shape || !isTile(shape.kind) || above < DECK) return []
+  return deck(shape.size[0], above).map((body) => ({ ...body, at: [body.at[0], body.at[1] - above, body.at[2]] }))
+}
 
 /** What can be put into the world, in the order it is offered. */
 export const SHAPES: Readonly<Record<string, ShapeKind>> = {
@@ -112,9 +153,23 @@ export const SHAPES: Readonly<Record<string, ShapeKind>> = {
     isFixed: true,
     isLoose: true,
     limits: [50, 2000],
-    bodies: ([w, , d], color) => [{ box: [w, 0.4, d], at: [0, 0.2, 0], color }],
+    bodies: sheet,
   },
   picture: { size: [160, 120, 6], material: 'wood', color: '#6b4a32', isFixed: true, isLoose: false, limits: [30, 2000], bodies: box },
+  ...Object.fromEntries(
+    Object.entries(TILES).map(([kind, { field }]): [string, ShapeKind] => [
+      kind,
+      {
+        size: [TILE_SIZE * cellsOf(kind), FLAT, TILE_SIZE * cellsOf(kind)],
+        material: 'wood',
+        color: field?.color ?? '#ffffff',
+        isFixed: true,
+        isLoose: true,
+        limits: TILE_LIMITS.map((n) => n * cellsOf(kind)) as [number, number],
+        bodies: (size) => tileBodies(kind, size),
+      },
+    ]),
+  ),
 } // prettier-ignore
 
 /** Those that come in one size only. */
@@ -122,6 +177,10 @@ const AS_MADE = new Set(['bulb', 'spotlight'])
 
 /** Round ones have one width, a ball one measure. */
 const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
+
+// What only lies on the floor: nothing pushes it.
+const isFlat = (kind: string, bodies: Body[]): boolean =>
+  kind === 'goal' || kind === 'mat' || (isTile(kind) && bodies.length === 0)
 
 /**
  * The measures of a kind that are its own.
@@ -131,7 +190,7 @@ const AS_WIDE = new Set(['sphere', 'cylinder', 'pole'])
 export const measuresOf = (kind: string): number[] =>
   AS_MADE.has(kind)
     ? []
-    : kind === 'sphere'
+    : kind === 'sphere' || isTile(kind)
       ? [0]
       : AS_WIDE.has(kind)
         ? [0, 1]
@@ -161,6 +220,12 @@ export const weightOf = (module: Module, material = module.material): number =>
 export function allowedSize(kind: string, size: Vector): Vector {
   if (AS_MADE.has(kind)) return SHAPES[kind].size
   const [least, most] = SHAPES[kind].limits
+  if (isTile(kind)) {
+    const side = Math.min(most, Math.max(least, Math.round(size[0])))
+    const [low, high] = WALL_LIMITS
+    const hasWalls = size[1] > FLAT && TILES[kind].walls !== undefined
+    return [side, hasWalls ? Math.min(high, Math.max(low, Math.round(size[1]))) : FLAT, side]
+  }
   const [w, h, d] = size.map((n) => Math.min(most, Math.max(least, Math.round(n)))) as Vector
   if (kind === 'sphere') return [w, w, w]
   if (AS_WIDE.has(kind)) return [w, h, w]
@@ -217,16 +282,18 @@ export function shapeModule(use: string): Module | undefined {
   if (!shape) return undefined
   const { kind, size } = shape
   const { bodies, color, isFixed, isLoose, material } = SHAPES[kind]
+  const shapes = bodies(size, color)
+  const isRaised = isTile(kind) && (TILES[kind].high ?? []).length > 0
   const module: Module = {
-    size,
-    shape: bodies(size, color),
+    size: isRaised ? [size[0], riseOf(size[0]), size[2]] : size,
+    shape: shapes,
     spots: kind === 'base' ? plateSpots(size) : (LAMPS[kind] ?? {}),
     modules: {},
     settings: {},
     material,
     isFixed,
     isLoose,
-    ...(kind === 'goal' || kind === 'mat' ? { isZone: true } : {}),
+    ...(isFlat(kind, shapes) ? { isZone: true } : {}),
   }
   made.set(use, module)
   return module

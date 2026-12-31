@@ -405,6 +405,71 @@ Goals.propTypes = {
     nameOf: PropTypes.func.isRequired
 };
 
+/** How the robot does on a course of tiles: its time, its laps, and whether it left the line. */
+const Race = ({race: {isFinished, laps, left, time}}) => {
+    const intl = useIntl();
+    const best = laps.length ? Math.min(...laps) : 0;
+    return (
+        <ul
+            className={styles.goals}
+            data-finished={isFinished}
+            data-testid="simulation-race"
+        >
+            <li>
+                {isFinished ? (
+                    <FormattedMessage
+                        defaultMessage="Finished in {time}"
+                        description="Over the 3D view: the robot came to the finish of its course of tiles"
+                        id="gui.simulation.race.finished"
+                        values={{time: formatSeconds(intl, time)}}
+                    />
+                ) : (
+                    <FormattedMessage
+                        defaultMessage="On the way for {time}"
+                        description="Over the 3D view: how long the robot has been driving on its course of tiles"
+                        id="gui.simulation.race.running"
+                        values={{time: formatSeconds(intl, time)}}
+                    />
+                )}
+                {left === null ? null : (
+                    <>
+                        {' · '}
+                        <FormattedMessage
+                            defaultMessage={'{count, plural, =0 {never left the line} one {left the line once} ' +
+                                'other {left the line # times}}'}
+                            description="After the robot's time on its course of tiles: how often it left the line"
+                            id="gui.simulation.race.left"
+                            values={{count: left}}
+                        />
+                    </>
+                )}
+            </li>
+            {laps.length ? (
+                <li>
+                    <FormattedMessage
+                        defaultMessage="Laps: {count} · last {last} · best {best}"
+                        description="Over the 3D view: how often the robot went round, the last time and the fastest"
+                        id="gui.simulation.race.laps"
+                        values={{
+                            count: laps.length,
+                            last: formatSeconds(intl, laps[laps.length - 1]),
+                            best: formatSeconds(intl, best)
+                        }}
+                    />
+                </li>
+            ) : null}
+        </ul>
+    );
+};
+Race.propTypes = {
+    race: PropTypes.shape({
+        isFinished: PropTypes.bool,
+        laps: PropTypes.arrayOf(PropTypes.number),
+        left: PropTypes.number,
+        time: PropTypes.number
+    }).isRequired
+};
+
 /** What blocks of the program may not do in the simulator. */
 const DOUBTS = PropTypes.arrayOf(PropTypes.shape({
     names: PropTypes.arrayOf(PropTypes.string),
@@ -861,10 +926,13 @@ const SimulationTab = props => {
                         onUnavailable={handleUnavailable}
                         onUndo={onUndo}
                     />
-                    {goals.length ? <Goals
-                        goals={goals}
-                        nameOf={world.nameOf}
-                    /> : null}
+                    <div className={styles.results}>
+                        {moved && moved.race ? <Race race={moved.race} /> : null}
+                        {goals.length ? <Goals
+                            goals={goals}
+                            nameOf={world.nameOf}
+                        /> : null}
+                    </div>
                     <div className={styles.cards}>
                         {things.filter(({id}) => open.includes(id)).map(device => (
                             <DeviceCard
@@ -1009,6 +1077,7 @@ SimulationTab.propTypes = {
         /** Where everything got to, when something can move */
         world: PropTypes.shape({
             goals: PropTypes.objectOf(PropTypes.objectOf(PropTypes.number)),
+            race: Race.propTypes.race,
             rate: PropTypes.number,
             turnings: PropTypes.objectOf(PropTypes.object)
         })

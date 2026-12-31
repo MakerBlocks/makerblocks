@@ -7,15 +7,18 @@ import React, {forwardRef, useCallback, useEffect, useRef, useState} from 'react
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
     LAMP_LIGHT, MATERIALS, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT, shownOn,
-    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, isFixed, jointsOf, measuresOf, moveItem,
-    posesOf, raiseItem, readShapeUse, readThingUse, removeItem, roomOfGroup, shapeUse, showPicture, takenJoints,
-    thingModule, thingUse, weightOf
+    SHAPES, THING_LIMITS, TILES, after, allowedRoll, around, changeItem, freePlace, isFixed, isTile, jointsOf,
+    linkedTiles, measuresOf, moveItem, moveRoute, posesOf, raiseItem, readShapeUse, readThingUse, removeItem,
+    removeRoute, resizeRoute, roomOfGroup, shapeUse, showPicture, takenJoints, thingModule, thingUse, weightOf
 } from '@makerblocks/simulator';
 
 import {readPicture, readVideo} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
+import {ABOVE, LONGEST, Measure, Swatch} from './panel-fields.jsx';
 import pieceName from './piece-names';
 import ThingIcon from './thing-icon.jsx';
+import TileIcon from './tile-icon.jsx';
+import {TileSettings, TileTools} from './tile-settings.jsx';
 import styles from './simulation-tab.css';
 
 const messages = defineMessages({
@@ -28,6 +31,11 @@ const messages = defineMessages({
         id: 'gui.simulation.objects',
         defaultMessage: 'World',
         description: 'Label of the list of objects (boxes, balls, walls) that can be put into the 3D world'
+    },
+    tiles: {
+        id: 'gui.simulation.tiles',
+        defaultMessage: 'Line tiles',
+        description: 'Label of the list of square tiles with a line that a robot follows; together they make a route'
     },
     selected: {
         id: 'gui.simulation.selected',
@@ -88,11 +96,6 @@ const messages = defineMessages({
         id: 'gui.simulation.readingModel',
         defaultMessage: 'Reading the model…',
         description: 'Shown on the button for an own 3D model while its file is read'
-    },
-    color: {
-        id: 'gui.simulation.pieceColor',
-        defaultMessage: 'Color {color}',
-        description: 'Accessibility label of a button that gives a building piece this color; {color} is its code'
     }
 });
 
@@ -225,36 +228,6 @@ const pictures = defineMessages({
     }
 });
 
-const measures = defineMessages({
-    width: {
-        id: 'gui.simulation.width',
-        defaultMessage: 'Width (mm)',
-        description: 'Label of the field for the width of an object of the 3D world'
-    },
-    height: {
-        id: 'gui.simulation.height',
-        defaultMessage: 'Height (mm)',
-        description: 'Label of the field for the height of an object of the 3D world'
-    },
-    depth: {
-        id: 'gui.simulation.depth',
-        defaultMessage: 'Depth (mm)',
-        description: 'Label of the field for the depth of an object of the 3D world'
-    },
-    longest: {
-        id: 'gui.simulation.longest',
-        defaultMessage: 'Longest side (mm)',
-        description: 'Label of the field for the size of an object of the 3D world: all of it grows with this side'
-    },
-    above: {
-        id: 'gui.simulation.above',
-        defaultMessage: 'Above the table (mm)',
-        description: 'Label of the field for how high the selected thing of the 3D world is above the table'
-    }
-});
-const MEASURES = [measures.width, measures.height, measures.depth, measures.longest, measures.above];
-const LONGEST = 3;
-const ABOVE = 4;
 /** As high as a thing can be lifted by its number, in millimetres. */
 const HEIGHTS = [0, 2000];
 
@@ -284,6 +257,8 @@ const LAMPS = new Set(['bulb', 'spotlight']);
 const COLORS = ['#f5b700', '#e0443a', '#2f7de1', '#0fa573', '#8b5cf6', '#f4f6f9', '#5b6b80', '#2b2f3a'];
 const TURN = 45;
 const TIP = 90;
+/** Tiles lie square to each other. */
+const QUARTER = 90;
 const nothing = {};
 const noTime = () => 0;
 const doNothing = () => {};
@@ -337,7 +312,8 @@ const Piece = ({models, use, onAdd, onDrag, onDrop}) => {
     const shape = readShapeUse(use);
     const thing = thingModule(use, models);
     let icon = <PieceIcon use={use} />;
-    if (shape) icon = <ShapeIcon kind={shape.kind} />;
+    if (shape && isTile(shape.kind)) icon = <TileIcon kind={shape.kind} />;
+    else if (shape) icon = <ShapeIcon kind={shape.kind} />;
     else if (thing) icon = <ThingIcon module={thing} />;
     const handlePointerDown = useCallback(event => {
         isDragged.current = false;
@@ -388,55 +364,6 @@ Piece.propTypes = {
     onDrag: PropTypes.func.isRequired,
     onDrop: PropTypes.func.isRequired,
     use: PropTypes.string.isRequired
-};
-
-const Swatch = ({color, isOn, onChoose}) => {
-    const intl = useIntl();
-    const handleClick = useCallback(() => onChoose(color), [color, onChoose]);
-    return (
-        <button
-            aria-label={intl.formatMessage(messages.color, {color})}
-            aria-pressed={isOn}
-            className={styles.swatch}
-            style={{background: color}}
-            type="button"
-            onClick={handleClick}
-        />
-    );
-};
-Swatch.propTypes = {color: PropTypes.string.isRequired, isOn: PropTypes.bool, onChoose: PropTypes.func.isRequired};
-
-/** A number that takes effect as soon as it can be meant. */
-const Measure = ({index, limits, value, onMeasure}) => {
-    const intl = useIntl();
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
-    const [least, most] = limits;
-    const handleChange = useCallback(event => {
-        setText(event.target.value);
-        const number = Number(event.target.value);
-        if (event.target.value !== '' && number >= least && number <= most) onMeasure(index, number);
-    }, [index, least, most, onMeasure]);
-    const handleBlur = useCallback(() => setText(String(value)), [value]);
-    return (
-        <label className={styles.measure}>
-            {intl.formatMessage(MEASURES[index])}
-            <input
-                max={most}
-                min={least}
-                type="number"
-                value={text}
-                onBlur={handleBlur}
-                onChange={handleChange}
-            />
-        </label>
-    );
-};
-Measure.propTypes = {
-    index: PropTypes.number.isRequired,
-    limits: PropTypes.arrayOf(PropTypes.number).isRequired,
-    onMeasure: PropTypes.func.isRequired,
-    value: PropTypes.number.isRequired
 };
 
 /** A slider with its value in words. */
@@ -740,17 +667,23 @@ ThingSettings.propTypes = {
 };
 
 /** What can be done with the selected thing. */
-const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
+const Selected = ({assembly, isRoute, item, moduleOf, onChange, onEdit, onRoute}) => {
     const intl = useIntl();
     const {id, place, use} = item;
     const isJoined = 'to' in place;
     const host = isJoined ? assembly.items.find(other => other.id === place.to) : null;
+    const shape = readShapeUse(use);
+    const isLine = Boolean(shape) && isTile(shape.kind);
     const joint = host ? jointsOf(moduleOf(host.use)).find(({name}) => name === place.spot) : null;
     const move = useCallback(to => onEdit(moveItem(assembly, id, to), id), [assembly, id, onEdit]);
     const handleTurn = useCallback(() => {
         if (isJoined) move(Object.assign({}, place, {roll: allowedRoll(joint, place.roll + TURN)}));
-        else move({at: place.at, turn: after(around([0, 1, 0], TURN), place.turn)});
-    }, [isJoined, joint, move, place]);
+        else {
+            const next = {at: place.at, turn: after(around([0, 1, 0], isLine ? QUARTER : TURN), place.turn)};
+            if (isLine && isRoute) onEdit(moveRoute(assembly, id, next), id);
+            else move(next);
+        }
+    }, [assembly, id, isJoined, isLine, isRoute, joint, move, onEdit, place]);
     const handleTip = useCallback(() => {
         if (!isJoined) {
             move({at: place.at, turn: after(around([1, 0, 0], TIP), place.turn)});
@@ -767,8 +700,9 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     }, [move, place]);
     const handleTakeOff = useCallback(() => move(freePlace(assembly, moduleOf, moduleOf(use))),
         [assembly, move, moduleOf, use]);
-    const handleRemove = useCallback(() => onChange(removeItem(assembly, id, moduleOf, posesOf(assembly, moduleOf))),
-        [assembly, id, moduleOf, onChange]);
+    const handleRemove = useCallback(() => onChange(isLine && isRoute ? removeRoute(assembly, id, moduleOf) :
+        removeItem(assembly, id, moduleOf, posesOf(assembly, moduleOf))),
+    [assembly, id, isLine, isRoute, moduleOf, onChange]);
     const handleColor = useCallback(color => onChange(changeItem(assembly, id, {color})), [assembly, id, onChange]);
     const handleChangeItem = useCallback(change => onEdit(changeItem(assembly, id, change), id),
         [assembly, id, onEdit]);
@@ -787,9 +721,9 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     const handleHeight = useCallback((_, height) => onEdit(raiseItem(assembly, id, height, moduleOf), id),
         [assembly, id, moduleOf, onEdit]);
     const {scatter = 0} = item;
-    const shape = readShapeUse(use);
     const module = moduleOf(use);
-    const canTip = !isJoined || jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1;
+    const canTip = isJoined ? jointsOf(moduleOf(use)).filter(({spot}) => spot.kind === 'anchor').length > 1 :
+        !module.isZone && !isLine;
     const own = item.color || (shape ? (MATERIALS[item.material] || nothing).color || SHAPES[shape.kind].color :
         (module.shape[0] || nothing).color);
     return (
@@ -867,7 +801,16 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                     {`${Math.round(place.roll)}°`}
                 </label>
             ) : null}
-            {shape ? <ShapeSettings
+            {isLine ? <TileSettings
+                assembly={assembly}
+                isRoute={isRoute}
+                item={item}
+                moduleOf={moduleOf}
+                onChange={onChange}
+                onEdit={onEdit}
+                onRoute={onRoute}
+            /> : null}
+            {shape && !isLine ? <ShapeSettings
                 item={item}
                 module={module}
                 onChangeItem={handleChangeItem}
@@ -878,7 +821,7 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
-            {isJoined || module.isZone ? null : <div className={styles.measures}>
+            {isJoined || module.isZone || isLine ? null : <div className={styles.measures}>
                 <Measure
                     index={ABOVE}
                     limits={HEIGHTS}
@@ -886,12 +829,12 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                     onMeasure={handleHeight}
                 />
             </div>}
-            {!module.movers && !module.isZone && (shape || readThingUse(use) || item.raised) ? <Stays
+            {!module.movers && !module.isZone && !isLine && (shape || readThingUse(use) || item.raised) ? <Stays
                 item={item}
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
-            {isJoined ? null : <Slider
+            {isJoined || isLine ? null : <Slider
                 label={intl.formatMessage(messages.scatter)}
                 max={MOST_SCATTER}
                 step={10}
@@ -900,7 +843,7 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 value={scatter}
                 onValue={handleScatter}
             />}
-            {id.includes('+') && !module.isPainted ? (
+            {id.includes('+') && !module.isPainted && !isLine ? (
                 <div className={styles.swatches}>
                     {COLORS.map(color => (
                         <Swatch
@@ -926,15 +869,42 @@ Selected.propTypes = {
         scatter: PropTypes.number,
         use: PropTypes.string
     }).isRequired,
+    isRoute: PropTypes.bool.isRequired,
     moduleOf: PropTypes.func.isRequired,
     onChange: PropTypes.func.isRequired,
-    onEdit: PropTypes.func.isRequired
+    onEdit: PropTypes.func.isRequired,
+    onRoute: PropTypes.func.isRequired
 };
 
 /** The ready-made objects, in the order they are offered. */
 const THINGS = ['traffic-cone', 'cup', 'can', 'bottle', 'book', 'crate', 'gate', 'bridge', 'stairs', 'table', 'tree',
     'house'].filter(kind => OBJECTS[kind]);
-const WORLD = [...Object.keys(SHAPES).map(kind => shapeUse(kind)), ...THINGS.map(kind => thingUse(kind))];
+const WORLD = [...Object.keys(SHAPES).filter(kind => !isTile(kind))
+    .map(kind => shapeUse(kind)),
+...THINGS.map(kind => thingUse(kind))];
+/** The lists to choose from; the World one also has the person's own models. */
+const LISTS = {pieces: PIECES, objects: WORLD, tiles: Object.keys(TILES).map(kind => shapeUse(kind))};
+
+const Tab = ({isOn, name, onChoose}) => {
+    const intl = useIntl();
+    const handleClick = useCallback(() => onChoose(name), [name, onChoose]);
+    return (
+        <button
+            aria-pressed={isOn}
+            className={styles.kind}
+            data-testid={`simulation-${name}`}
+            type="button"
+            onClick={handleClick}
+        >
+            {intl.formatMessage(messages[name])}
+        </button>
+    );
+};
+Tab.propTypes = {
+    isOn: PropTypes.bool.isRequired,
+    name: PropTypes.oneOf(Object.keys(LISTS)).isRequired,
+    onChoose: PropTypes.func.isRequired
+};
 
 /** Puts a 3D model from the computer into the world. What reads it is a chunk of its own. */
 const OwnModel = ({onModel}) => {
@@ -998,16 +968,16 @@ const OwnModel = ({onModel}) => {
 OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
 const BuildPanel = forwardRef((props, ref) => {
-    const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
-        onModel, onRedo, onSelect, onUndo, selected} = props;
+    const {assembly, canRedo, canUndo, isRoute, items, moduleOf, onAdd, onChange, onCourse, onDragPiece, onDropPiece,
+        onEdit, onModel, onRedo, onRoute, onSelect, onUndo, selected} = props;
     const intl = useIntl();
     const handleSelect = useCallback(event => onSelect(event.target.value || null), [onSelect]);
     const item = assembly.items.find(({id}) => id === selected);
-    const [isWorld, setIsWorld] = useState(false);
-    const handlePieces = useCallback(() => setIsWorld(false), []);
-    const handleWorld = useCallback(() => setIsWorld(true), []);
+    const [list, setList] = useState('pieces');
+    const isWorld = list === 'objects';
     const {light = ROOM_LIGHT, models} = assembly;
     const own = Object.keys(models || nothing).map(key => thingUse(`model-${key}`, null, models));
+    const offered = isWorld ? [...WORLD, ...own] : LISTS[list];
     const handleLight = useCallback(next => onChange(Object.assign({}, assembly, {light: next})), [assembly, onChange]);
     return (
         <div
@@ -1061,38 +1031,36 @@ const BuildPanel = forwardRef((props, ref) => {
             {item ? (
                 <Selected
                     assembly={assembly}
+                    isRoute={isRoute}
                     item={item}
                     moduleOf={moduleOf}
                     onChange={onChange}
                     onEdit={onEdit}
+                    onRoute={onRoute}
                 />
             ) : null}
             <p className={styles.buildHint}>
-                <FormattedMessage
+                {list === 'tiles' ? <FormattedMessage
+                    defaultMessage={'Click tiles one after the other: the line goes on from the selected tile. ' +
+                        'Dragged tiles snap together.'}
+                    description="How to make a route of tiles with a line in the 3D view of the Simulation tab"
+                    id="gui.simulation.tilesHint"
+                /> : <FormattedMessage
                     defaultMessage={'Drag pieces and parts. They snap together where a green ring shows. ' +
                         'With Shift they move in a straight line.'}
                     description="How to build in the 3D view of the Simulation tab"
                     id="gui.simulation.buildHint"
-                />
+                />}
             </p>
             <div className={styles.kinds}>
-                <button
-                    aria-pressed={!isWorld}
-                    className={styles.kind}
-                    type="button"
-                    onClick={handlePieces}
-                >
-                    {intl.formatMessage(messages.pieces)}
-                </button>
-                <button
-                    aria-pressed={isWorld}
-                    className={styles.kind}
-                    data-testid="simulation-objects"
-                    type="button"
-                    onClick={handleWorld}
-                >
-                    {intl.formatMessage(messages.objects)}
-                </button>
+                {Object.keys(LISTS).map(name => (
+                    <Tab
+                        isOn={list === name}
+                        key={name}
+                        name={name}
+                        onChoose={setList}
+                    />
+                ))}
             </div>
             {isWorld ? <Slider
                 label={intl.formatMessage(messages.room)}
@@ -1102,12 +1070,18 @@ const BuildPanel = forwardRef((props, ref) => {
                 value={light}
                 onValue={handleLight}
             /> : null}
+            {list === 'tiles' ? <TileTools
+                assembly={assembly}
+                moduleOf={moduleOf}
+                onChange={onChange}
+                onCourse={onCourse}
+            /> : null}
             <div
-                aria-label={intl.formatMessage(isWorld ? messages.objects : messages.pieces)}
+                aria-label={intl.formatMessage(messages[list])}
                 className={styles.pieces}
                 role="group"
             >
-                {(isWorld ? [...WORLD, ...own] : PIECES).map(use => (
+                {offered.map(use => (
                     <Piece
                         key={use}
                         models={models}
@@ -1132,10 +1106,14 @@ BuildPanel.propTypes = {
     }).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
+    /** Whether a tile takes its whole route along */
+    isRoute: PropTypes.bool.isRequired,
     items: PropTypes.arrayOf(PropTypes.shape({id: PropTypes.string, name: PropTypes.string})).isRequired,
     moduleOf: PropTypes.func.isRequired,
     onAdd: PropTypes.func.isRequired,
     onChange: PropTypes.func.isRequired,
+    /** A course was laid: the assembly and the id of its first tile */
+    onCourse: PropTypes.func.isRequired,
     onDragPiece: PropTypes.func.isRequired,
     onDropPiece: PropTypes.func.isRequired,
     /** Like onChange, for a change after which the item stands on the floor: the assembly and the item's id */
@@ -1143,6 +1121,7 @@ BuildPanel.propTypes = {
     /** A `Model` of @makerblocks/simulator was read from a file */
     onModel: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
+    onRoute: PropTypes.func.isRequired,
     onSelect: PropTypes.func.isRequired,
     onUndo: PropTypes.func.isRequired,
     selected: PropTypes.string

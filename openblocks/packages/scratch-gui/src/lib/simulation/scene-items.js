@@ -3,7 +3,7 @@
  * they are (docs/design-simulation.md).
  */
 import {
-    MATERIALS, insideOf, posesOf, readShapeUse, readThingUse, shownOn, turned, within
+    MATERIALS, deckUnder, insideOf, isTile, posesOf, printsOf, readShapeUse, readThingUse, shownOn, turned, within
 } from '@makerblocks/simulator';
 
 import {driveOf} from './drives';
@@ -26,16 +26,20 @@ const sceneItems = (assembly, moduleOf) => assembly.items.flatMap(item => {
     if (!module) return [];
     const {model} = readThingUse(use) || nothing;
     const {kind} = readShapeUse(use) || nothing;
+    const isLineTile = isTile(kind);
     const picture = kind === 'mat' || kind === 'picture' ? shownOn(item) : null;
     const [from, key] = picture ? picture.split('.') : [];
     return [{
         id,
         use,
-        color: item.color || (MATERIALS[material] || nothing).color,
+        // of a tile only the walls: the rest is its picture
+        color: isLineTile ? (item.colors || nothing).wall : item.color || (MATERIALS[material] || nothing).color,
         material,
         module,
         brightness,
         picture,
+        prints: isLineTile ? printsOf(item) : null,
+        under: isLineTile ? deckUnder(use, item.place.at[1]) : null,
         ownPicture: from === 'own' ? (assembly.pictures || nothing)[key] : null,
         video: from === 'video' ? (assembly.videos || nothing)[key] : null,
         isPiece: id.includes('+'),

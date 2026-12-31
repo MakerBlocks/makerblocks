@@ -329,6 +329,27 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
 - **Lamps:** a bulb and a spotlight with a colour and a brightness; the room's light goes from dark to twice the usual 300 lux.
 - **Mats** lie flat and have a picture: lines to follow (oval, eight, crossing), stripes, colour fields, shades of grey, a target, a
   grid of 5 cm, one colour, or a picture of the person's own (at most 512 points wide, saved in the project). Sensors see the picture.
+- **Tiles** make routes for line followers (`src/tiles.ts` draws them, `src/route.ts` says where they go): 30 cm squares with a line of 19 mm
+  that leaves in the middle of a side. There are straight ones, curves and right angles to the left and right, branches, "left or right",
+  a crossing, a roundabout, a wave, a zigzag, a gap, a colour field, start, finish, dead end and a white one, wide curves over two by two
+  tiles, a ramp and a bridge. A click in the list
+  continues the line from the selected tile, else from the nearest open end of its route; left and right are those of a robot that
+  drives along. A dragged tile snaps to the side of the nearest one; a new one turns so that the lines meet, one that lay there keeps
+  its way. "Whole route" moves, turns and removes all tiles that lie side by side; the width always changes all of them. Tiles stay
+  things of their own in the assembly: nothing joins them but their places. Sensors see them as they see a mat.
+  - *Looks:* each tile, or the whole route, is a line, a road with a dashed middle, walls without a line, or walls and a line. The colours
+    of the line, the ground, the walls and the square on start, finish and colour field are free, and "Swap the two colors" makes a white
+    line on black. Walls are 80 mm high, 20 to 300 on request. A new tile takes the look of the one it goes on from.
+  - *Markers:* a green square before a crossing says where to turn, as in the rescue contests: left, right, or both for turning back.
+  - *Ramp and bridge:* the ramp rises by a quarter of its width (75 mm at 30 cm, 14°). At a third (18°) a light car with its weight at the
+    back tips over. A route goes on up there, over the bridge and below it; raised tiles stand on four legs.
+  - *Courses* (`src/course.ts`): ring, figure eight with a bridge, a challenge, random ones (easy, medium, hard) and a random maze. A course
+    takes the place of the tiles, and Undo brings them back. "Put the robot on the start" (`src/robot.ts`) finds the robot by its motors
+    and its front by the sensors that look down; a robot without them drives towards its z side.
+  - *Timing* (`src/race.ts`): the time starts when the robot moves and ends when its sensors are on the finish; a round course counts laps.
+    The tab also says how often the robot lost the line; a gap does not count.
+  - *Paper:* the browser's print window gets every tile in real size on A4 or Letter, with a ruler to check that nothing was scaled. A tile
+    of up to 19 cm fits on one sheet, one of 30 cm takes four. Walls are dashed outlines to put blocks on.
 - **Materials** that matter to sensors: foam swallows sound, glass and ice let a laser through, magnets pull steel and each other.
 - **Motors:** a yellow gear motor (TT, 200 turns a minute and 0.8 kgf cm at 6 V) turns with the voltage its driver gives it: DRV8833,
   L298N (takes 2 V for itself), L293D or TB6612. Its strength falls with its speed. On a pin of the board it does not turn, and a
@@ -338,7 +359,7 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
   side; each Run draws lots again, so that a program does not only work once.
 - `machine.time_pulse_us` measures a simulated pulse exactly, also when the computer is busy.
 - **Tried:** with the real drivers of the VL53L0X, TCS34725 and HC-SR04; a car with two line sensors drives a lap of an oval mat of 120 by
-  80 cm in about 20 s of simulated time.
+  80 cm in about 20 s of simulated time, and rings of tiles with curves, waves and right angles.
 - **Not compared with real things:** ranges, cones, strengths and speeds are from data sheets, sellers' pages or estimates.
 
 ## Built: ready-made objects and own 3D models (2026-12-29)

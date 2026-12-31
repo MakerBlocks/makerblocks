@@ -62,6 +62,8 @@ describe('the handles of the 3D world', () => {
         expect(names(box, 'block+1')).toEqual(expect.arrayContaining([...turns, 'size:0,1,0', 'size:1,0,1', 'size:0,0,1']));
         // seen from the other side, left and right are as they are seen
         expect(names(box, 'block+1', viewFrom([-80, 200, 300])).slice(0, 4)).toEqual(['turn:y', 'lift', 'turn:x', 'turn:z']);
+        // a tile only turns
+        expect(names(worldOf([shapeUse('tile-wave'), free()]), 'tile+1')).toEqual(['turn:y']);
         // a cup grows as a whole, a lamp not at all, and a mat stays flat
         expect(names(worldOf(['cup.200', free()]), 'cup+1').filter(name => name.startsWith('size'))).toHaveLength(4);
         expect(names(worldOf([shapeUse('bulb'), free()]), 'bulb+1')).toEqual(turns);

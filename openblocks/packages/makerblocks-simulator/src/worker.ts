@@ -40,6 +40,7 @@ export function serveSimulator(port: Port): void {
         poses: physics.poses(),
         turnings: physics.turnings(),
         goals: physics.goals(),
+        race: physics.race(),
         drawn: physics.takeDrawn(),
         rate: mine.rate,
       })

@@ -3,8 +3,10 @@ import { isFixed, jointOf, joinedPose, posesOf, type AssemblyItem, type ModuleOf
 import { cornersOf, placeOf, plainOf } from './bodies'
 import { MATERIALS, PADS_GRIP, PART, PIECE, TABLE_GRIP, type Material } from './materials'
 import { colorOf, HORN, innerDevice, MODULES, ridersOf, type Body, type Module, type Spot } from './modules'
-import { readShapeUse } from './shapes'
+import { Race, type RaceState } from './race'
+import { deckUnder, readShapeUse } from './shapes'
 import { PATH_RATE } from './things'
+import { isTile } from './tiles'
 import type { DeviceState } from './types'
 import {
   add,
@@ -59,6 +61,8 @@ const PULL_REACH = 0.7
 /** A pen writes up to so far above the floor, and a line has a point about every so many millimetres. */
 const PEN_ABOVE = 0.4
 const PEN_STEP = 3
+/** So many steps after each other the robot on a route is looked at. */
+const RACE_STEPS = 5
 /** The colour of the table. */
 export const TABLE_COLOR = '#e5ecf6'
 const WHITE_TABLE: Material = { density: 0, grip: TABLE_GRIP }
@@ -104,12 +108,15 @@ export interface Hit {
   normal: Vector
   color: string
   material: Material
+  /** Whether it is where a picture lies on the item. */
+  isPrinted?: boolean
 }
 
 interface Surface {
   item: string | null
   color: string
   material: Material
+  isPrinted?: boolean
 }
 
 interface Hinge {
@@ -140,6 +147,9 @@ interface Fellow {
   isDrive: boolean
 }
 
+// The deck of a tile that lies above the floor.
+const carriesOf = ({ use, place: at }: AssemblyItem): Body[] => ('to' in at ? [] : deckUnder(use, at.at[1]))
+
 /** Writes MuJoCo's description of a world. */
 class Writer {
   readonly hinges: Hinge[] = []
@@ -157,7 +167,10 @@ class Writer {
 
   constructor(world: World) {
     this.#moduleOf = modulesWith(world.modules, world.assembly.models)
-    this.#items = world.assembly.items.filter(({ use }) => this.#moduleOf(use) && !this.#moduleOf(use)?.isZone)
+    this.#items = world.assembly.items.filter((item) => {
+      const module = this.#moduleOf(item.use)
+      return module && (!module.isZone || carriesOf(item).length > 0)
+    })
     this.#poses = posesOf(world.assembly, this.#moduleOf)
   }
 
@@ -238,12 +251,16 @@ ${[...bodies, ...this.#alone].join('\n')}
     // the colour it is drawn in: that of the material only where someone chose one
     const paint = {
       item: item.id,
-      color: item.color ?? (item.material ? MATERIALS[item.material].color : undefined),
+      color: isTile(readShapeUse(item.use)?.kind)
+        ? item.colors?.wall
+        : (item.color ?? (item.material ? MATERIALS[item.material].color : undefined)),
       material,
     }
     this.#movers(item, module, pose, paint)
-    const shape = this.#module(module, item.id, { at: [0, 0, 0], turn: NO_TURN }, paint, name, on, thing)
-    return `<body name="${name}" ${place(pose)}>${joint}${shape}${inside.join('')}</body>`
+    const here: Pose = { at: [0, 0, 0], turn: NO_TURN }
+    const shape = this.#module(module, item.id, here, paint, name, on, thing)
+    const under = carriesOf(item).map((body) => this.#geom(body, here, { item: item.id, material }, false))
+    return `<body name="${name}" ${place(pose)}>${joint}${shape}${under.join('')}${inside.join('')}</body>`
   }
 
   // Something on a hinge or turntable turns by hand: anything that pushes it does.
@@ -394,7 +411,7 @@ ${[...bodies, ...this.#alone].join('\n')}
     const { density, bounce } = material
     const grip = body.grip ?? material.grip
     const isDeciding = body.grip !== undefined || material.isDeciding
-    const name = `g${this.surfaces.push({ item, color: color ?? body.color, material }) - 1}`
+    const name = `g${this.surfaces.push({ item, color: color ?? body.color, material, isPrinted: body.isPrinted }) - 1}`
     const at = within(pose, placeOf(body))
     const isRound = isRolling && ('sphere' in body || 'cylinder' in body)
     const feel =
@@ -457,10 +474,12 @@ export class Physics {
   #drawn: Record<string, (Vector | null)[]> = {}
   /** goal id -> item id -> since when it is in it. */
   readonly #since = new Map<string, Map<string, number>>()
+  readonly #race: Race | null
   readonly #hitGeom: IntBuffer
   readonly #hitNormal: DoubleBuffer
   readonly #between: DoubleBuffer
   #still = 0
+  #steps = 0
 
   /**
    * @param engine - MuJoCo, from `loadPhysics`
@@ -491,6 +510,7 @@ export class Physics {
     })
     const moduleOf = modulesWith(world.modules, world.assembly.models)
     const poses = posesOf(world.assembly, moduleOf)
+    this.#race = Race.of(world.assembly, moduleOf)
     this.#goals = world.assembly.items.flatMap(({ id, use }) => {
       const [module, pose] = [moduleOf(use), poses.get(id)]
       return module && pose && readShapeUse(use)?.kind === 'goal' ? [{ id, pose, size: module.size }] : []
@@ -619,6 +639,7 @@ export class Physics {
     while (!this.isAtRest && this.time + STEP * 1000 <= until + 1e-6) {
       this.#step()
       this.time += STEP * 1000
+      if (++this.#steps % RACE_STEPS === 0) this.#race?.look(this.time, (id) => this.poseOf(id))
       if (performance.now() > end) return this.time
     }
     if (this.isAtRest) this.time = until
@@ -858,6 +879,14 @@ export class Physics {
         return [id, Object.fromEntries(since)]
       }),
     )
+  }
+
+  /**
+   * How the robot does on its tiles.
+   * @returns the times, null without a robot or tiles
+   */
+  race(): RaceState | null {
+    return this.#race?.state(this.time) ?? null
   }
 
   /** Give MuJoCo's memory back. */

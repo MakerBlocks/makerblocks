@@ -1,3 +1,17 @@
+import {
+  cellsOf,
+  GAP,
+  INK,
+  isTile,
+  LOOK_COLORS,
+  ROAD,
+  START,
+  TILES,
+  type TileColors,
+  type TileLook,
+  type TileMarker,
+} from './tiles'
+
 /** A picture as its points: `width` × `height`, four bytes each (red, green, blue, opacity), the back left first. */
 export interface Picture {
   width: number
@@ -6,7 +20,7 @@ export interface Picture {
 }
 
 const WHITE = '#ffffff'
-const BLACK = '#16181d'
+const BLACK = INK
 /** The width of a line to follow, in millimetres: electrical tape. */
 const LINE = 19
 /** From the edge of a mat to its line. */
@@ -73,6 +87,70 @@ const DRAWINGS: Readonly<Record<string, Drawing>> = {
   },
 }
 
+/** The side of the green square that says where to turn, as in rescue contests of school robots. */
+const MARKER = 25
+const EDGE = '#f4f6f9'
+/** Where a ramp and a bridge end at their sides: so wide, in millimetres. */
+const RIM = 5
+const RIM_COLOR = '#9aa9bd'
+
+/** What is drawn on a tile, apart from its kind and size. */
+export interface TilePaint {
+  look?: TileLook
+  colors?: TileColors
+  marker?: TileMarker
+  /** Of its coloured square, if it has one. */
+  color?: string
+}
+
+const isMarked = (marker: TileMarker | undefined, x: number, z: number): boolean => {
+  const [across, before] = [Math.abs(x) - LINE / 2, z - LINE / 2]
+  const isIn = across >= 0 && across < MARKER && before >= 0 && before < MARKER
+  return isIn && (marker === 'both' || marker === (x < 0 ? 'left' : 'right'))
+}
+
+// The markings of a road: a line at each edge, and a broken one in its middle.
+function roadColor(kind: string, x: number, z: number, whole: number, surface: string): string | null {
+  const { away, canMark, road = away } = TILES[kind]
+  const half = whole / cellsOf(kind)
+  const far = road(x, z, whole)
+  if (far >= ROAD * half) return null
+  // where the line has a gap, the road has no markings
+  if (kind === 'tile-gap' && Math.abs(z) < GAP * half) return surface
+  const thin = Math.max(4, half * 0.035)
+  if (far > ROAD * half - thin * 2 && far < ROAD * half - thin) return EDGE
+  const isDash = Math.floor((Math.abs(x) + Math.abs(z)) / (half * 0.2)) % 2 === 0
+  const isMeeting = canMark && Math.max(Math.abs(x), Math.abs(z)) < ROAD * half
+  return far < thin / 2 && isDash && !isMeeting ? EDGE : surface
+}
+
+/**
+ * What a tile shows from above.
+ * @param kind - one of `TILES`
+ * @param side - its side in millimetres
+ * @param paint - its look and colours
+ * @param isBelow - whether the floor under a bridge is meant
+ * @returns the picture, the same one each time
+ */
+export function drawTile(kind: string, side: number, paint: TilePaint = {}, isBelow = false): Picture {
+  const { look = 'line', colors = {}, marker, color } = paint
+  const { away, below = away, canMark, field, high } = TILES[kind]
+  const { line, ground } = { ...LOOK_COLORS[look], ...colors }
+  const half = side / cellsOf(kind) / 2
+  // of a tile of two by two, `half` is that of the whole
+  const whole = side / 2
+  const under = color ?? field?.color ?? ground
+  const drawing: Drawing = (x, z) => {
+    if (canMark && look === 'line' && isMarked(marker, x, z)) return START
+    if (isBelow) return isOn(below(x, z, whole)) && look === 'line' ? line : ground
+    if (high && Math.abs(x) > whole - RIM) return RIM_COLOR
+    if (look === 'line' && isOn(away(x, z, whole))) return line
+    if (field && Math.max(Math.abs(x), Math.abs(z)) < field.share * half) return under
+    return look === 'road' ? (roadColor(kind, x, z, whole, line) ?? ground) : ground
+  }
+  return painted(`${kind} ${side} ${look} ${line} ${ground} ${marker} ${under} ${isBelow}`, side, side, drawing)
+}
+
 /** The pictures that come with the simulator; a plain mat has the colour of its item. */
 export const PICTURES: readonly string[] = [...Object.keys(DRAWINGS), 'plain']
 
@@ -90,14 +168,18 @@ const drawn = new Map<string, Picture>()
 
 /**
  * One of the simulator's own pictures.
- * @param name - one of `PICTURES`
+ * @param name - one of `PICTURES`, or a tile
  * @param width - of the mat, in millimetres: a line keeps its width on a larger one
  * @param depth - of the mat
  * @returns the picture, the same one each time; undefined for `plain` and an unknown name
  */
 export function drawPicture(name: string, width: number, depth: number): Picture | undefined {
+  if (isTile(name)) return drawTile(name, width)
   if (!Object.hasOwn(DRAWINGS, name)) return undefined
-  const key = `${name} ${width} ${depth}`
+  return painted(`${name} ${width} ${depth}`, width, depth, DRAWINGS[name])
+}
+
+function painted(key: string, width: number, depth: number, drawing: Drawing): Picture {
   let picture = drawn.get(key)
   if (!picture) {
     const longest = Math.max(width, depth)
@@ -107,10 +189,10 @@ export function drawPicture(name: string, width: number, depth: number): Picture
     for (let i = 0; i < across * deep; i++) {
       const x = (((i % across) + 0.5) / across - 0.5) * width
       const z = ((Math.floor(i / across) + 0.5) / deep - 0.5) * depth
-      picture.data.set([...bytesOf(DRAWINGS[name](x, z, [width, depth])), 255], i * 4)
+      picture.data.set([...bytesOf(drawing(x, z, [width, depth])), 255], i * 4)
     }
     // sizes come and go while a mat is changed
-    if (drawn.size > 20) drawn.clear()
+    if (drawn.size > 80) drawn.clear()
     drawn.set(key, picture)
   }
   return picture

@@ -194,12 +194,13 @@ while not get_button(${number}, 'pressed'):
 print('pressed')
 raise SystemExit`
     const { printed, end } = await run(buildCircuit(id, null), program, {
-      speed: 10,
+      // not faster: a release that comes late would make it a long press
+      speed: 1,
       act: (send, message) => {
         if (message.is !== 'print' || !message.text.includes('ready')) return
         const press = (pressed) => send({ do: 'set', device: `board/${name}`, change: { pressed } })
         press(true)
-        setTimeout(() => press(false), 20)
+        setTimeout(() => press(false), 200)
       },
     })
     expect(end.error).toBe(null)

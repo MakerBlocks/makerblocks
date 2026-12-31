@@ -2,6 +2,7 @@ import { MATERIALS } from './materials'
 import { PIECES, type Module, type Spot } from './modules'
 import { readShapeUse } from './shapes'
 import { MODEL_FILES, PATH_RATE, readThingUse, thingUse, type Model } from './things'
+import { isTile, TILE_LOOKS, TILE_MARKERS, type TileColors, type TileLook, type TileMarker } from './tiles'
 import {
   add,
   after,
@@ -49,6 +50,12 @@ export interface AssemblyItem {
   picture?: string
   /** It starts somewhere else at each run: up to so many millimetres to each side, turned to any side. */
   scatter?: number
+  /** Of a tile: what is drawn on it, `line` when not given. Its walls are in its `use`: their height. */
+  look?: TileLook
+  /** Of a tile: its colours where they are not those of its look. The one of its coloured square is `color`. */
+  colors?: TileColors
+  /** Of a tile with a crossing. */
+  marker?: TileMarker
   /** It was lifted off what it stood on, and keeps that height when it is moved or turned. Only of what stands free. */
   raised?: boolean
   place: Place
@@ -71,12 +78,13 @@ export interface Assembly {
 export const ROOM_LIGHT = 50
 export const LAMP_LIGHT = 60
 /**
- * What a mat or a picture shows.
+ * What a mat, a picture or a tile shows.
  * @param item - which one
- * @returns as its `picture`
+ * @returns as its `picture`; the kind of a tile
  */
 export function shownOn(item: AssemblyItem): string {
-  return item.picture ?? (readShapeUse(item.use)?.kind === 'picture' ? 'landscape' : 'oval')
+  const kind = readShapeUse(item.use)?.kind ?? ''
+  return isTile(kind) ? kind : (item.picture ?? (kind === 'picture' ? 'landscape' : 'oval'))
 }
 /** The farthest a random start may be from the place given. */
 export const MOST_SCATTER = 500
@@ -469,7 +477,9 @@ export function addPiece(assembly: Assembly, use: string, place: Place): { assem
   let n = 1
   // "+" is in no part's id, so a part placed later cannot have the same one; a world object keeps its id when its size
   // changes
-  const [kind] = use.split('.')
+  const [name] = use.split('.')
+  // and a tile when it becomes another one
+  const kind = isTile(name) ? 'tile' : name
   while (ids.has(`${kind}+${n}`)) n++
   const id = `${kind}+${n}`
   return { assembly: withItems(assembly, [...assembly.items, { id, use, place }]), id }
@@ -661,6 +671,15 @@ const MOST_MOVERS = 32
 const MOST_SECONDS = 60
 
 const isColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+// The colours of a tile; those that are none are left out.
+function readColors(raw: unknown): TileColors {
+  const { line, ground, wall } = (raw ?? {}) as Record<string, unknown>
+  return {
+    ...(isColor(line) ? { line } : {}),
+    ...(isColor(ground) ? { ground } : {}),
+    ...(isColor(wall) ? { wall } : {}),
+  }
+}
 const isManyNumbers = (value: unknown, by: number, most: number): value is number[] =>
   Array.isArray(value) &&
   value.length % by === 0 &&
@@ -728,6 +747,9 @@ export function readAssembly(raw: unknown): Assembly | null {
   const hosts = new Map<string, string>()
   for (const item of list as (Partial<Record<keyof AssemblyItem, unknown>> | null)[]) {
     const { id, use, color, material, fixed, brightness, picture, scatter, raised } = item ?? {}
+    const colors = readColors(item?.colors)
+    const look = TILE_LOOKS.find((one) => one === item?.look)
+    const marker = TILE_MARKERS.find((one) => one === item?.marker)
     const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
     const own = {
@@ -737,6 +759,9 @@ export function readAssembly(raw: unknown): Assembly | null {
       ...(isWithin(brightness, 100) ? { brightness } : {}),
       ...(isName(picture) ? { picture } : {}),
       ...(isWithin(scatter, MOST_SCATTER) ? { scatter } : {}),
+      ...(look ? { look } : {}),
+      ...(marker ? { marker } : {}),
+      ...(Object.keys(colors).length > 0 ? { colors } : {}),
     }
     if ('to' in place) {
       const { to, spot, by, roll } = place

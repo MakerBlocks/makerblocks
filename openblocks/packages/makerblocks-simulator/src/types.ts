@@ -1,6 +1,7 @@
 import type { Netlist } from './electric'
 import type { NativeModule } from './native'
 import type { Turning } from './physics'
+import type { RaceState } from './race'
 import type { Pose, Vector } from './vectors'
 import type { World } from './world'
 
@@ -80,6 +81,8 @@ export type FromWorker =
       turnings: Record<string, Turning>
       /** goal id -> what is in it, each with the simulated time it came in */
       goals: Record<string, Record<string, number>>
+      /** How the robot does on its tiles, null without a robot or tiles. */
+      race: RaceState | null
       /** pen id -> what it drew on the floor since the last message, null where it was lifted */
       drawn: Record<string, (Vector | null)[]>
       rate: number
