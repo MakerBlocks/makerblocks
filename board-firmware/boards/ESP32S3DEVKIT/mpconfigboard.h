@@ -6,6 +6,9 @@
 // too, without its PSRAM; boards/ESP32S3DEVKITR2 is the image that uses it.) Pins: Espressif's and VCC-GND's schematics and
 // Freenove's pinout.
 //
+// Seeed Studio's XIAO ESP32S3 (8 MB flash, 8 MB octal PSRAM; one USB socket, the chip's own) runs it as well: its GPIO43 and GPIO44
+// are ordinary pins, which a program for it takes back from the console (makerblocks.use_board()).
+//
 // Not for the DevKitC-1 with the ESP32-S3-WROOM-2 module (N32R16V): its flash is octal and needs an image of its own.
 //
 // The version string is generated into makerblocks_version.h by `make version-ESP32S3DEVKIT` (from

@@ -61,6 +61,7 @@ describe('bundled parts', () => {
       'esp32-c6-devkitc-1',
       'esp32-s3-devkitc-1',
       'esp32-s3-n8r2',
+      'esp32-wroom-32e',
       'flame-sensor',
       'flex-sensor',
       'force-sensing-resistor',
@@ -150,6 +151,7 @@ describe('bundled parts', () => {
       'waveshare-epaper-driver-hat-rev2-2',
       'waveshare-esp32-p4-wifi6-dev-kit',
       'waveshare-s3-touch-lcd-169',
+      'xiao-esp32s3',
       'yd-esp32-s3',
       'zener-diode',
     ])

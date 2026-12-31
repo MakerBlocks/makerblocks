@@ -1,0 +1,8 @@
+# Boards with an ESP32-WROOM-32E module: one app partition and a 960 KB file area, which end at exactly 4 MB, the smallest flash the
+# module comes with. (The bootloader of this chip is at 0x1000.)
+#
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 0x300000,
+vfs,      data, fat,     0x310000, 0xF0000,

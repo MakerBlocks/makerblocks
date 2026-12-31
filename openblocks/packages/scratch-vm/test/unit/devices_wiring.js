@@ -285,6 +285,20 @@ test('a palette block starts on the placed part, and the palette is built again 
     t.end();
 });
 
+test('on a board without the pins a block declares, each of its menus starts on another free pin', async t => {
+    const vm = new VirtualMachine();
+    vm.attachStorage(makeTestStorage());
+    await vm.loadProject(readFileToBuffer(defaultProject));
+    await vm.extensionManager.loadDeviceURL('esp32wroom32e');
+    const epaper = getBundledPack('drv-epaper');
+    vm.addBlockPack(epaper.pack, epaper.blocks, {source: 'bundled'});
+    const {arguments: pins} = vm.extensionManager.loadedDeviceObject().getInfo()
+        .flatMap(category => category.blocks)
+        .find(block => block && block.arguments && block.arguments.BUSY);
+    t.same(['CS', 'DC', 'RST', 'BUSY'].map(name => pins[name].defaultValue), ['5', '4', '13', '14']);
+    t.end();
+});
+
 test('the expander address menu lists the placed expanders by name, and a new set-up block starts on one', async t => {
     const vm = await wiredVM();
     const expanderPack = getBundledPack('pxt-pca8574-pcf8574');

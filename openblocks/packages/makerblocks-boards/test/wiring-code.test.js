@@ -598,6 +598,15 @@ describe('the pin a new block starts on', () => {
     expect(wiringMenuDefault(wiringMenuItems(kept, manifest, PINS_MENU, null), declared)).toBe('2')
     expect(wiringMenuDefault(wiringMenuItems(kept, manifest, { source: 'pins:uart' }, null), declared)).toBe('1')
   })
+  test('a board without the declared pin: the first pin that has nothing else to do', () => {
+    const wroom = getBundledBoard('esp32-wroom-32e').manifest
+    const items = wiringMenuItems(codeWiring(null, parts, rules), wroom, PINS_MENU, 'c3-header-servo')
+    expect(items[0].value).toBe('0')
+    expect(wiringMenuDefault(items, declared, wroom.pins)).toBe('4')
+    expect(wiringMenuDefault(items, declared, wroom.pins, new Set(['4']))).toBe('5')
+    expect(wiringMenuDefault(items, '27', wroom.pins)).toBe('27')
+    expect(wiringMenuDefault(items.slice(0, 2), declared, wroom.pins)).toBe('0')
+  })
   test('a menu with nothing to offer leaves the block as it is declared', () => {
     expect(wiringMenuDefault([{ text: 'none', value: '' }], declared)).toBe('1')
     expect(wiringMenuDefault([], undefined)).toBeUndefined()

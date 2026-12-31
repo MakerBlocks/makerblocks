@@ -94,30 +94,63 @@ interface MenuContext {
 }
 
 /**
+ * An argument's menu when it lists the board's pins.
+ * @param arg - the argument as declared
+ * @param context - the category's menus
+ * @returns the menu, or undefined
+ */
+const pinMenuOf = (arg: BoardArgument, context: MenuContext) => {
+  const menu = arg.menu !== undefined ? context.menus[arg.menu] : undefined
+  return menu?.declared.source?.startsWith('pins') ? menu : undefined
+}
+
+/**
+ * The pin a block starts on when it cannot have the one it declares: the first of a menu that has no note
+ * (a BOOT button, a strapping pin) and that no other dropdown of the block starts on; without one, as near as there is.
+ * @param items - what the menu offers, at least one
+ * @param pins - the board's pins
+ * @param taken - the pins the block's other dropdowns start on
+ * @returns the item's value
+ */
+export function freePin(
+  items: readonly BoardMenuItem[],
+  pins: BoardManifest['pins'] = [],
+  taken: ReadonlySet<string> = new Set(),
+): string {
+  const plain = new Set(pins.filter((pin) => !pin.note).map((pin) => String(pin.id)))
+  const free = items.filter((item) => !taken.has(item.value))
+  return (free.find((item) => plain.has(item.value)) ?? free.at(0) ?? items[0]).value
+}
+
+/**
  * The palette default of an argument. A pin menu's declared default that is no pin of the board at all (the
- * common pin blocks declare "0", which no board has) becomes the menu's first pin, so a block dragged out
- * unchanged names a real pin (docs/design-project-upgrades.md decision 9). An empty default ("no pin"), a pin of
+ * common pin blocks declare "0", which few boards have) becomes a free pin of the menu (`freePin`), so a block dragged
+ * out unchanged names a real pin (docs/design-project-upgrades.md decision 9). An empty default ("no pin"), a pin of
  * the board (even one a capability filter leaves out of the menu: the pin plan flags those) and any value the
  * menu offers stay; so does any default of a menu with only its "none" placeholder.
  * @param arg - the argument as declared
  * @param context - the category's menus and the board's pin ids
+ * @param taken - the pins the block's other arguments start on
  * @returns the default, or undefined when none is declared
  */
-function argumentDefault(arg: BoardArgument, context: MenuContext): string | number | undefined {
-  const menu = arg.menu !== undefined ? context.menus[arg.menu] : undefined
-  const fromPins = menu?.declared.source?.startsWith('pins') === true
-  if (!menu || !fromPins || arg.default === undefined) return arg.default
+function argumentDefault(
+  arg: BoardArgument,
+  context: MenuContext,
+  taken: ReadonlySet<string>,
+): string | number | undefined {
+  const menu = pinMenuOf(arg, context)
+  if (!menu || arg.default === undefined) return arg.default
   const value = String(arg.default)
   // kept: "no pin" (empty, an optional pin such as SPI's CS), a pin of the board, any item the menu offers
   if (value === '' || context.pinIds.has(value) || menu.items.some((item) => item.value === value)) return arg.default
   const pins = menu.items.filter((item) => item.value !== '')
-  return pins.length ? pins[0].value : arg.default
+  return pins.length ? freePin(pins, context.manifest.pins, taken) : arg.default
 }
 
-function toArgumentInfo(arg: BoardArgument, context: MenuContext): DeviceArgumentInfo {
+function toArgumentInfo(arg: BoardArgument, context: MenuContext, taken: ReadonlySet<string>): DeviceArgumentInfo {
   const info: DeviceArgumentInfo = { type: vmArgumentType(arg) }
   if (arg.menu !== undefined) info.menu = arg.menu
-  const defaultValue = argumentDefault(arg, context)
+  const defaultValue = argumentDefault(arg, context, taken)
   if (defaultValue !== undefined) info.defaultValue = defaultValue
   return info
 }
@@ -130,8 +163,11 @@ function toBlockInfo(block: BoardBlock, context: MenuContext): DeviceBlockInfo {
   }
   if (block.arguments && Object.keys(block.arguments).length) {
     info.arguments = {}
+    const pinArguments = Object.entries(block.arguments).filter(([, arg]) => pinMenuOf(arg, context))
+    const taken = new Set(pinArguments.map(([, arg]) => String(arg.default)))
     for (const [name, arg] of Object.entries(block.arguments)) {
-      info.arguments[name] = toArgumentInfo(arg, context)
+      info.arguments[name] = toArgumentInfo(arg, context, taken)
+      if (pinMenuOf(arg, context)) taken.add(String(info.arguments[name].defaultValue))
     }
   }
   if (block.gives) info.outputType = ARGUMENT_TYPES[block.gives]

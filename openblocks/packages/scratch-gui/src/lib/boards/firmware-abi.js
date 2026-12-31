@@ -23,6 +23,7 @@ const ESP_BOARDS = {
     'esp32-c3-oled-042': {arch: 'rv32imc', chip: 'esp32c3', backend: 'riscv'},
     'esp32-c6-devkitc-1': {arch: 'rv32imc', chip: 'esp32c6', backend: 'riscv'},
     'esp32-s3-devkitc-1': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
+    'esp32-wroom-32e': {arch: 'xtensawin', chip: 'esp32', backend: 'xtensa'},
     'esp32-s3-n8r2': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'freenove-esp32-s3-wroom-lite': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'lilygo-t-dongle-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
@@ -37,6 +38,7 @@ const ESP_BOARDS = {
     'lilygo-t-watch-2020-v3': {arch: 'xtensawin', chip: 'esp32', backend: 'xtensa'},
     'lilygo-t-watch-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'waveshare-s3-touch-lcd-169': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
+    'xiao-esp32s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'},
     'yd-esp32-s3': {arch: 'xtensawin', chip: 'esp32s3', backend: 'xtensa'}
 };
 

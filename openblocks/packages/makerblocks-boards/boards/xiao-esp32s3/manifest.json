@@ -1,0 +1,296 @@
+{
+  "manifestVersion": 1,
+  "id": "xiao-esp32s3",
+  "deviceId": "xiaoesp32s3",
+  "name": "XIAO ESP32-S3",
+  "vendor": "Seeed Studio",
+  "description": "Seeed Studio's thumb-sized ESP32-S3 board: Wi-Fi and Bluetooth, 8 MB of extra memory, an LED, a socket for its antenna and 11 pins, and no screen.",
+  "mcu": "ESP32-S3",
+  "icon": "icon.svg",
+  "tags": ["microPython"],
+  "helpUrl": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+  "learnMoreUrl": "https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/",
+  "programMode": ["upload"],
+  "connection": {
+    "transport": "serial",
+    "baudRate": 115200,
+    "pnpIds": ["USB\\VID_303A&PID_1001", "USB\\VID_2886&PID_0056", "USB\\VID_2886&PID_8056"],
+    "probe": {
+      "bannerPrefix": "ESP32-S3-DevKitC-1 / Freenove ESP32-S3 WROOM Lite",
+      "board": "esp32-s3-devkitc-1"
+    },
+    "recovery": ["reset-pulse", "reacquire"]
+  },
+  "blocks": "blocks.json",
+  "blocksVersion": 1,
+  "python": {
+    "module": "makerblocks",
+    "imports": ["from makerblocks import *"],
+    "setup": "import random\nimport math\nimport machine\nuse_board(\"xiao-esp32s3\")\n\n"
+  },
+  "pins": [
+    {
+      "name": "D0",
+      "id": 1,
+      "gpio": 1,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D1",
+      "id": 2,
+      "gpio": 2,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D2",
+      "id": 3,
+      "gpio": 3,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"],
+      "note": "A strapping pin: nothing may hold it high or low while the board starts"
+    },
+    {
+      "name": "D3",
+      "id": 4,
+      "gpio": 4,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D4",
+      "function": "SDA",
+      "id": 5,
+      "gpio": 5,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D5",
+      "function": "SCL",
+      "id": 6,
+      "gpio": 6,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D6",
+      "function": "TX",
+      "id": 43,
+      "gpio": 43,
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"],
+      "note": "The chip prints a short text on this pin when the board is switched on or reset"
+    },
+    {
+      "name": "D7",
+      "function": "RX",
+      "id": 44,
+      "gpio": 44,
+      "capabilities": ["digital", "pwm", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D8",
+      "function": "SCK",
+      "id": 7,
+      "gpio": 7,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D9",
+      "function": "MISO",
+      "id": 8,
+      "gpio": 8,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    },
+    {
+      "name": "D10",
+      "function": "MOSI",
+      "id": 9,
+      "gpio": 9,
+      "capabilities": ["digital", "pwm", "adc", "touch", "i2c", "uart", "spi"]
+    }
+  ],
+  "features": [
+    "buttons-1",
+    "led",
+    "pins-11",
+    "gpio",
+    "pwm",
+    "adc",
+    "touch",
+    "i2c",
+    "uart",
+    "spi",
+    "i2s",
+    "onewire",
+    "wifi",
+    "wifi-direct",
+    "espnow",
+    "ble",
+    "ble-direct",
+    "ota",
+    "bootloader-cmd",
+    "fat-vfs",
+    "psram"
+  ],
+  "buses": {
+    "i2c": [
+      {
+        "bus": 0,
+        "sda": 5,
+        "scl": 6,
+        "freq": 100000,
+        "name": "header (SDA D4, SCL D5)"
+      }
+    ],
+    "onewire": {
+      "pins": [1, 2, 4, 5, 6, 44, 7, 8, 9]
+    }
+  },
+  "engines": {
+    "i2c": {
+      "count": 4,
+      "implicit": [1],
+      "soft": 3
+    },
+    "uart": {
+      "count": 2
+    },
+    "spi": {
+      "count": 3,
+      "soft": 3
+    },
+    "pwm": {
+      "count": 8
+    },
+    "buzzer": {
+      "count": 2,
+      "audio": true
+    },
+    "pdm": {
+      "count": 1,
+      "audio": true,
+      "sampled": true
+    }
+  },
+  "settings": [
+    {
+      "id": "ota-wifi",
+      "type": "choice",
+      "scope": "board",
+      "reads": "wifi",
+      "label": "Programming over Wi-Fi",
+      "description": "The board joins your Wi-Fi network when it starts, and the editor can upload programs and firmware without the cable.",
+      "default": "off",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board uses the network below.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "The board forgets the network and its password.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_wifi=\"off\", ssid=None, password=None)"
+        }
+      ]
+    },
+    {
+      "id": "ota-ssid",
+      "type": "text",
+      "scope": "computer",
+      "reads": "ssid",
+      "label": "Wi-Fi SSID",
+      "description": "The name of your Wi-Fi network. Only 2.4 GHz networks work.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(ssid=${value})"
+    },
+    {
+      "id": "ota-password",
+      "type": "text",
+      "scope": "computer",
+      "of": "ota-ssid",
+      "secret": true,
+      "label": "Wi-Fi Password",
+      "description": "Kept in this browser and in the file wifi.ini on the board, never in a project. Anyone who has the board can read it there.",
+      "when": {
+        "setting": "ota-wifi",
+        "value": "on"
+      },
+      "default": "",
+      "options": [],
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "python": "import makerblocks_net\nmakerblocks_net.save(password=${value})"
+    },
+    {
+      "id": "ota-bluetooth",
+      "type": "choice",
+      "scope": "board",
+      "reads": "bluetooth",
+      "label": "Programming over Bluetooth",
+      "description": "The board can be found over Bluetooth, and the editor can upload programs and firmware without the cable.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "On",
+          "description": "The board is visible to the editor whenever it runs.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"on\")"
+        },
+        {
+          "value": "off",
+          "label": "Off",
+          "description": "Bluetooth stays free for the program. In update mode the board can still be found.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_bluetooth=\"off\")"
+        }
+      ]
+    },
+    {
+      "id": "ota-code",
+      "type": "choice",
+      "scope": "board",
+      "reads": "codeAsked",
+      "label": "Code for programming without the cable",
+      "description": "Six letters and digits a computer must know before it can program the board without the cable. This browser learns them from the board; on another computer you type them in.",
+      "default": "on",
+      "requires": {
+        "module": "makerblocks_net"
+      },
+      "options": [
+        {
+          "value": "on",
+          "label": "Ask for a code",
+          "description": "The board makes up the code; you see it here and in the board information.",
+          "python": "from makerblocks_net import use_code\nuse_code(True)"
+        },
+        {
+          "value": "new",
+          "buttonOf": "on",
+          "label": "Make a new code",
+          "description": "The board makes up a new code when you save. Other computers must then type it in once.",
+          "python": "import makerblocks_net\nmakerblocks_net.save(ota_code=\"on\", code=None)"
+        },
+        {
+          "value": "off",
+          "label": "No code",
+          "description": "Anyone on the same network or near the board can program it.",
+          "python": "from makerblocks_net import use_code\nuse_code(False)"
+        }
+      ]
+    }
+  ],
+  "status": "wip"
+}

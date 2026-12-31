@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="186" viewBox="0 0 300 186"><title>XIAO ESP32-S3</title>
+  <rect x="62" y="18" width="176" height="150" rx="14" fill="#1b2029"/>
+  <g fill="#1b2029" stroke="#ffce65" stroke-width="1.8"><circle cx="84" cy="26" r="4.6"/><circle cx="84" cy="160" r="4.6"/><circle cx="106" cy="26" r="4.6"/><circle cx="106" cy="160" r="4.6"/><circle cx="128" cy="26" r="4.6"/><circle cx="128" cy="160" r="4.6"/><circle cx="150" cy="26" r="4.6"/><circle cx="150" cy="160" r="4.6"/><circle cx="172" cy="26" r="4.6"/><circle cx="172" cy="160" r="4.6"/><circle cx="194" cy="26" r="4.6"/><circle cx="194" cy="160" r="4.6"/><circle cx="216" cy="26" r="4.6"/><circle cx="216" cy="160" r="4.6"/></g>
+  <g font-family="sans-serif" font-size="9" fill="#ffffff" text-anchor="middle"><text x="84" y="40.5">5V</text><text x="106" y="40.5">GND</text><text x="128" y="40.5">3V3</text><text x="150" y="40.5">D10</text><text x="172" y="40.5">D9</text><text x="194" y="40.5">D8</text><text x="216" y="40.5">D7</text><text x="84" y="151.5">D0</text><text x="106" y="151.5">D1</text><text x="128" y="151.5">D2</text><text x="150" y="151.5">D3</text><text x="172" y="151.5">D4</text><text x="194" y="151.5">D5</text><text x="216" y="151.5">D6</text></g>
+  <rect x="50" y="64" width="52" height="58" rx="8" fill="#c4ccd6" stroke="#6d7783" stroke-width="1.5"/>
+  <rect x="74" y="48" width="17" height="11" rx="2" fill="#c4ccd6"/><circle cx="82.5" cy="53.5" r="3.4" fill="#22272f"/><rect x="74" y="127" width="17" height="11" rx="2" fill="#c4ccd6"/><circle cx="82.5" cy="132.5" r="3.4" fill="#22272f"/>
+  <rect x="110" y="50" width="88" height="86" rx="4" fill="#c4ccd6"/>
+  <text x="154" y="92" font-family="sans-serif" font-size="16" font-weight="bold" fill="#22272f" text-anchor="middle">XIAO</text>
+  <text x="154" y="107" font-family="sans-serif" font-size="11" fill="#22272f" text-anchor="middle">ESP32-S3</text>
+  <rect x="207" y="54" width="15" height="54" rx="2" fill="#0d1117" stroke="#5a6472" stroke-width="1"/>
+  <circle cx="215" cy="127" r="8" fill="none" stroke="#ffce65" stroke-width="2.5"/><circle cx="215" cy="127" r="2.2" fill="#ffce65"/>
+</svg>

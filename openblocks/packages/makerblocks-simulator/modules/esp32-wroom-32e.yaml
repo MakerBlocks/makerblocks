@@ -1,0 +1,101 @@
+# Espressif's ESP32-DevKitC V4 with an ESP32-WROOM-32E, its USB socket to the front (z) and its antenna to the back, and the two
+# LEDs that boards made like it have, of which the board setting picks one: a colour LED on IO16 and a blue one on IO2. The DevKitC
+# itself has neither. The BOOT button is on the board; EN and the light for the power are only drawn.
+# Sizes: the board, its pins and the places of what is on it from Espressif's drawing with measures; the two LEDs are placed by us.
+module: 1
+size: [27.94, 5.2, 55.2]
+shape:
+  - { box: [27.94, 1.6, 48.26], at: [0, 0.8, 2.57], color: '#101114' }
+  - { box: [18, 0.8, 25.5], at: [0, 2, -14.85], color: '#121417' }
+  - { box: [16, 2.3, 17.9], at: [0, 3.55, -12.1], color: '#a39e94' }
+  - { box: [7.9, 2.6, 5.6], at: [0, 2.9, 24.8], color: '#aeb1b5' }
+  - { box: [2.2, 0.9, 48.26], at: [-12.7, 2.05, 2.57], color: '#a9acaf' }
+  - { box: [2.2, 0.9, 48.26], at: [12.7, 2.05, 2.57], color: '#a9acaf' }
+look:
+  - { plate: [27.94, 1.6, 48.26], at: [0, 0.8, 2.57], corner: 1, color: '#101114', finish: satin }
+  - { use: esp32-wroom-32e, at: [0, 1.6, -14.85] }
+  - { use: micro-usb, at: [0, 1.6, 24.8] }
+  # the pins and their names
+  - { use: pin-soldered, at: [-12.7, 1.6, -20.29], count: 19, step: [0, 0, 2.54] }
+  - { use: pin-soldered, at: [12.7, 1.6, -20.29], count: 19, step: [0, 0, 2.54] }
+  - {
+      print:
+        [
+          '3V3',
+          'EN',
+          'VP',
+          'VN',
+          '34',
+          '35',
+          '32',
+          '33',
+          '25',
+          '26',
+          '27',
+          '14',
+          '12',
+          'GND',
+          '13',
+          'D2',
+          'D3',
+          'CMD',
+          '5V',
+        ],
+      height: 0.95,
+      at: [-11.05, 1.62, -20.29],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  - {
+      print:
+        [
+          'GND',
+          '23',
+          '22',
+          'TX',
+          'RX',
+          '21',
+          'GND',
+          '19',
+          '18',
+          '5',
+          '17',
+          '16',
+          '4',
+          '0',
+          '2',
+          '15',
+          'D1',
+          'D0',
+          'CLK',
+        ],
+      height: 0.95,
+      at: [11.05, 1.62, -20.29],
+      step: [0, 0, 2.54],
+      yaw: 90,
+      color: '#e8e8e8',
+    }
+  # the regulator, the chip of the USB socket, and what is around them
+  - { use: sot-223, at: [-0.4, 1.6, 7.55], yaw: -90 }
+  - { use: qfn-5x5, at: [0, 1.6, 14.45] }
+  - { use: sot-23, at: [7.6, 1.6, 7.2], yaw: 180 }
+  - { use: sot-23, at: [7.6, 1.6, 15.1], yaw: 180 }
+  - { use: capacitor-0603, at: [-7.8, 1.6, 5.7], yaw: 90, count: 2, step: [2.2, 0, 0] }
+  - { use: capacitor-0603, at: [-5.6, 1.6, 9.3], yaw: 90 }
+  - { use: resistor-0402, at: [-4.8, 1.6, 12.2], count: 5, step: [0, 0, 0.95] }
+  - { use: capacitor-0402, at: [4.5, 1.6, 12.4], yaw: 90 }
+  - { use: capacitor-0402, at: [4.5, 1.6, 16.8], yaw: 90 }
+  - { use: resistor-0402, at: [-1.5, 1.6, 18.9], yaw: 90, count: 3, step: [1.45, 0, 0] }
+  - { use: led-0603, at: [-7.8, 1.6, 9.9] }
+  - { print: 'EN', height: 0.95, at: [-8, 1.62, 19.2], color: '#e8e8e8' }
+  - { print: 'Boot', height: 0.95, at: [8, 1.62, 19.2], color: '#e8e8e8' }
+  - { print: '16', height: 0.95, at: [-8, 1.62, 12.2], color: '#e8e8e8' }
+  - { print: '2', height: 0.95, at: [7.6, 1.62, 11.3], color: '#e8e8e8' }
+  # EN, which is not simulated: only drawn
+  - { use: tact-button-drawn, at: [-8, 1.6, 22.8], yaw: 90 }
+settings: { led-pin: '16' }
+modules:
+  led: { use: rgb-led-3535, name: RGB LED, at: [-8, 1.6, 15.1], connect: { DIN: 16 } }
+  io2: { use: led-0603-blue, name: IO2 LED, at: [8.6, 1.6, 11.3], connect: { A: 2, K: gnd } }
+  boot: { use: tact-button, name: BOOT, at: [8, 1.6, 22.8], yaw: 90, connect: { A: 0, B: gnd } }

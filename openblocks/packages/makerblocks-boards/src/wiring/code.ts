@@ -5,7 +5,7 @@
  * the wires imply become engines without an enable block, and a pin given a function is kept out of the menus of
  * blocks that would use it for something else.
  */
-import { resolveMenuItems } from '../device-info'
+import { freePin, resolveMenuItems } from '../device-info'
 import { pinOfValue, wiredPinAdvice } from '../pin-advice'
 import { computePinPlan, engineLabel, type PinPlan, type PlanBlock, type PlanBlockMeta } from '../pin-plan'
 import type { BoardManifest, BoardMenu, BoardMenuItem, PinProvider } from '../types'
@@ -339,16 +339,24 @@ export const pinUsersText = (users: readonly CodePinUser[]): string =>
 /**
  * The pin a new block starts on. A placed part the menu offers comes first, so a servo block dragged out of
  * the palette names the servo on the diagram; else the pin the block declares, unless the diagram has that pin
- * spoken for, in which case the first pin that is free for this menu.
+ * spoken for, in which case another pin that is free for this menu (`freePin`).
  * @param items - the menu's items with the diagram taken into account (`wiringMenuItems`)
  * @param declared - the default the block declares
+ * @param pins - the board's pins, for what else they do
+ * @param taken - the pins the block's other dropdowns start on
  * @returns the value the block's dropdown starts with
  */
-export function wiringMenuDefault(items: readonly BoardMenuItem[], declared: string | undefined): string | undefined {
+export function wiringMenuDefault(
+  items: readonly BoardMenuItem[],
+  declared: string | undefined,
+  pins: BoardManifest['pins'] = [],
+  taken: ReadonlySet<string> = new Set(),
+): string | undefined {
   const first = items.at(0)
   if (!first || first.value === '') return declared
   if (parsePartReference(first.value)) return first.value
-  return declared !== undefined && items.some((item) => item.value === declared) ? declared : first.value
+  if (declared !== undefined && items.some((item) => item.value === declared)) return declared
+  return freePin(items, pins, taken)
 }
 
 export function wiringMenuItems(

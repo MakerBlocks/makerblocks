@@ -1,0 +1,9 @@
+# A tiny orange LED (1.6 x 0.8 mm) with its own resistor on a board.
+module: 1
+size: [0.8, 0.6, 1.6]
+shape:
+  - { box: [0.8, 0.6, 1.6], at: [0, 0.3, 0], color: '#f1e3c4' }
+look: [{ use: led-0603, at: [0, 0, 0] }]
+spots:
+  light: { kind: light, at: [0, 0.5, 0], size: [1.2, 1.2], color: '#ff9a2a' }
+behaviour: { is: led, volts: 2, full: 1, most: 30, ohms: 1000 }

@@ -12,7 +12,9 @@
     "esp32-s3-devkitc-1",
     "esp32-s3-n8r2",
     "freenove-esp32-s3-wroom-lite",
-    "yd-esp32-s3"
+    "yd-esp32-s3",
+    "xiao-esp32s3",
+    "esp32-wroom-32e"
   ],
   "parts": ["drv8833", "l298n", "l293d", "tb6612"],
   "requires": {

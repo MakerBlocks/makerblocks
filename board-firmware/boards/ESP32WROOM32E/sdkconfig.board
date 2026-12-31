@@ -1,0 +1,23 @@
+# ESP32-WROOM-32E: 4 MB flash (the modules with 8 or 16 MB leave the rest unused), DIO at 40 MHz, which every module of this family
+# takes; no PSRAM. 240 MHz (sdkconfig.240mhz), BLE (sdkconfig.ble).
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=
+
+# One 3 MB app partition and the user's files: see partitions.csv
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="boards/ESP32WROOM32E/partitions.csv"
+
+# BLE device name seen before a program renames the advertisement
+CONFIG_BT_NIMBLE_SVC_GAP_DEVICE_NAME="MakerBlocks"
+
+# No build time in the images (the app's and the bootloader's description structures): a published image must not
+# carry the clock time it was built at. MicroPython's banner keeps its build date (MICROPY_BUILD_DATE, a date only).
+CONFIG_APP_COMPILE_TIME_DATE=n
+CONFIG_BOOTLOADER_COMPILE_TIME_DATE=n
+
+# Newlib, not picolibc (ESP-IDF 6's default): the MakerBlocks function table hands newlib's functions to native
+# modules (as on the other boards).
+CONFIG_LIBC_NEWLIB=y

@@ -510,7 +510,7 @@ def test_app_slot_of_each_board():
             "SPOTPEARS3AMOLED143": ("ota_0", 0x300000), "LILYGOTDONGLES3": ("ota_0", 0x400000), "MAKERGOC3SUPERMINI": ("factory", 0x300000),
             "ESP32C3OLED042": ("factory", 0x300000), "SIYEENOVEEARM": ("factory", 0x300000),
             "ESP32C6DEVKIT": ("ota_0", 0x300000), "ESP32S3DEVKIT": ("ota_0", 0x300000),
-            "ESP32S3DEVKITR2": ("ota_0", 0x300000),
+            "ESP32S3DEVKITR2": ("ota_0", 0x300000), "ESP32WROOM32E": ("factory", 0x300000),
             "WAVESHARES3LCD169": ("ota_0", 0x400000),
             "LILYGOTWATCHS3": ("ota_0", 0x400000), "LILYGOTWATCH2020V3": ("ota_0", 0x400000),
             "WAVESHAREP4WIFI6": ("factory", 0x800000)}
@@ -542,7 +542,7 @@ def test_clean_checks_the_board_first():
 
 def test_native_module_with_a_full_heap_only_without_psram():
     assert [b for b, p in hwtest.BOARDS.items() if not p.get("psram", True)] == [
-        "c3", "dongle", "supermini", "oled", "c6"]
+        "c3", "dongle", "supermini", "oled", "c6", "wroom"]
 
 
 @pytest.mark.parametrize("answer, failed", [("loaded", 0), ("MemoryError: memory allocation failed, allocating 10324 bytes", 1)])

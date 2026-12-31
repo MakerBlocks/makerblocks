@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pre-release hardware tests for the SpotPear boards: one entry point, always through the board lock.
 #
-#   run.sh [options] <board> <suite>...     board: c3 | box | amoled | dongle | supermini | oled | c6 | s3 | s3r2 | ws169 | twatchs3 | twatch2020 | earm | p4 | microbit
+#   run.sh [options] <board> <suite>...     board: c3 | box | amoled | dongle | supermini | oled | c6 | s3 | s3r2 | wroom | ws169 | twatchs3 | twatch2020 | earm | p4 | microbit
 #                                           suite: info | abi | natmod | pixels | sound_led | sd | radio | media | bench | all | clean
 #   run.sh ports                            list the serial ports (touches no board)
 #

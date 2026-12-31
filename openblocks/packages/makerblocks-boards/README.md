@@ -74,6 +74,8 @@ Boards reach the editor two ways:
       { "name": "partitionTable", "addr": "0x8000", "url": "firmware/partition-table.bin" },
       { "name": "app", "addr": "0x10000", "url": "firmware/micropython.bin" },
     ],
+    // any further image is written too: boards that share a firmware have a "boardRecord" at 0xf000, which tells the
+    // bootloader and the firmware which board they are on (board-firmware/README.md, "One image, several boards")
     // the older shape {"bootloader": {addr, url}, "partitionTable": {...}, "app": {...}} is accepted too
     //
     // a board that takes a .hex through its DAPLink interface chip (the micro:bit) has instead:

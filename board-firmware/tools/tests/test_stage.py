@@ -6,6 +6,7 @@ import sys
 
 import pytest
 
+import board_record
 import stage
 
 
@@ -332,3 +333,28 @@ def test_two_slots_become_a_feature_of_the_board(tmp_path):
     for _ in range(2):
         assert run_stage(tmp_path, make_build(tmp_path, "abc1234567", ota=True), manifest=manifest) == 0
         assert json.loads(manifest.read_text())["features"] == ["led", "wifi", "ota"]
+
+
+def test_each_board_of_a_shared_image_gets_its_record(tmp_path):
+    manifest = make_manifest(tmp_path)
+    shared = tmp_path / "xiao" / "manifest.json"
+    shared.parent.mkdir()
+    shared.write_text(json.dumps({"id": "xiao", "firmware": {"images": []}}))
+    extra = ["--shared-by", str(shared), "--board-record", "0xF000", "--console-pins-free", "xiao"]
+    for _ in range(2):  # staging again does not name it twice
+        assert run_stage(tmp_path, make_build(tmp_path, "abc1234567", ota=True), manifest=manifest, extra=extra) == 0
+    for path, board, free in ((manifest, "spotpear-c3-minitv-144", False), (shared, "xiao", True)):
+        images = json.loads(path.read_text())["firmware"]["images"]
+        assert [i["name"] for i in images] == ["bootloader", "partitionTable", "otaData", "boardRecord", "app"]
+        image = images[3]
+        data = (path.parent / image["url"]).read_bytes()
+        assert data == board_record.record(board, free) and len(data) == image["size"] == 44
+        assert image["addr"] == "0xf000" and image["sha256"] == hashlib.sha256(data).hexdigest()
+
+
+def test_the_record_as_the_firmware_reads_it():
+    assert board_record.record("xiao-esp32s3", True) == b"MBBOARD1\x01\0\0\0xiao-esp32s3" + bytes(20)
+    assert board_record.record("a", False)[8:12] == bytes(4)
+    for board in ("", "x" * 32):
+        with pytest.raises(ValueError):
+            board_record.record(board, True)

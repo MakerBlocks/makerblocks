@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# The ESP32-DevKitC V4 and the boards made like it, with an ESP32-WROOM-32E module, as a wiring part. GPIO numbers, firmware pin ids
+# and capabilities of the IO pins come from manifest.json (pins of the same name); this file adds the electrical facts and the keys.
+#
+# Seen from the module's side with the USB socket at the bottom: two rows of nineteen pins in the DevKitC's order. Six of them
+# belong to the flash inside the module.
+#
+# The drawing is not to scale: the pins are two pitches apart so their names fit.
+part: 1
+id: esp32-wroom-32e
+name: ESP32 DevKit (ESP32-WROOM-32E)
+kind: board
+category: controllers
+art: art.svg
+layoutVerified: true
+outline: { shape: rect, width: 12, height: 40 }
+pinDefaults:
+  # ESP32 pins work at 3.3 V and are not 5 V tolerant (3.6 V absolute maximum).
+  io: { volts: 3.3, tolerates: 3.6 }
+  analog: { tolerates: 3.6 }
+headers:
+  - {
+      id: left,
+      side: left,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins:
+        [3V3, EN, IO36, IO39, IO34, IO35, IO32, IO33, IO25, IO26, IO27, IO14, IO12, GND, IO13, IO9, IO10, IO11, 5V],
+    }
+  - {
+      id: right,
+      side: right,
+      offset: 2,
+      step: 2,
+      inset: 1,
+      pins: [GND2, IO23, IO22, TX, RX, IO21, GND3, IO19, IO18, IO5, IO17, IO16, IO4, IO0, IO2, IO15, IO8, IO7, IO6],
+    }
+pins:
+  IO0: { type: io, silk: '0', tags: [strapping] }
+  IO2: { type: io, silk: '2', tags: [strapping] }
+  IO4: { type: io, silk: '4' }
+  IO5: { type: io, silk: '5' }
+  IO6: { type: nc, silk: CLK, note: 'Used by the memory inside the module.' }
+  IO7: { type: nc, silk: D0, note: 'Used by the memory inside the module.' }
+  IO8: { type: nc, silk: D1, note: 'Used by the memory inside the module.' }
+  IO9: { type: nc, silk: D2, note: 'Used by the memory inside the module.' }
+  IO10: { type: nc, silk: D3, note: 'Used by the memory inside the module.' }
+  IO11: { type: nc, silk: CMD, note: 'Used by the memory inside the module.' }
+  IO12: { type: io, silk: '12', tags: [strapping] }
+  IO13: { type: io, silk: '13' }
+  IO14: { type: io, silk: '14' }
+  IO15: { type: io, silk: '15' }
+  IO16: { type: io, silk: '16' }
+  IO17: { type: io, silk: '17' }
+  IO18: { type: io, silk: '18' }
+  IO19: { type: io, silk: '19' }
+  IO21: { type: io, silk: '21' }
+  IO22: { type: io, silk: '22' }
+  IO23: { type: io, silk: '23' }
+  IO25: { type: io, silk: '25' }
+  IO26: { type: io, silk: '26' }
+  IO27: { type: io, silk: '27' }
+  IO32: { type: io, silk: '32' }
+  IO33: { type: io, silk: '33' }
+  IO34: { type: analog, silk: '34' }
+  IO35: { type: analog, silk: '35' }
+  IO36: { type: analog, silk: VP }
+  IO39: { type: analog, silk: VN }
+  TX: { type: nc, note: 'The console (GPIO1), used by the serial chip of the USB socket.' }
+  RX: { type: nc, note: 'The console (GPIO3), used by the serial chip of the USB socket.' }
+  EN: { type: in, mustConnect: false, note: 'Low restarts the board; pulled up on the board.' }
+  3V3: { type: power-out, volts: 3.3 }
+  5V: { type: power-out, volts: 5, note: 'USB power: live only while USB is plugged in.' }
+  GND: { type: ground }
+  GND2: { type: ground, label: GND }
+  GND3: { type: ground, label: GND }
+internal:
+  - [GND, GND2, GND3]
+controls:
+  BOOT: { kind: button, at: [8.4, 34.6], gpio: 0, note: 'Held while the board starts: firmware download mode.' }
+  EN: { kind: button, at: [3.6, 34.6], note: 'Restarts the board.' }
+  LED: { kind: led, at: [6, 15.6], gpio: 16, note: 'The RGB LED of the boards that have one.' }

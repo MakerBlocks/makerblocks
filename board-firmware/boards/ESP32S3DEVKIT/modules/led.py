@@ -2,7 +2,7 @@
 # (the DevKitC-1 v1.1), which the board setting "led-pin" says: the chip cannot see where the LED is.
 #
 # Same set/on/off/toggle/value API as the other boards' single-colour LEDs, so set_led() behaves the
-# same; color() sets any RGB. The strip has one pixel; neopixel (micropython-lib, frozen) writes it
+# same; color() sets any RGB. use_plain() is for a board with an ordinary LED instead (the XIAO ESP32S3). The strip has one pixel; neopixel (micropython-lib, frozen) writes it
 # through machine.bitstream.
 import machine
 
@@ -13,6 +13,13 @@ OFF_COLOR = (0, 0, 0)
 _np = None
 _state = False
 _color = ON_COLOR
+_plain = None  # (GPIO, level that lights it) of an ordinary LED
+
+
+def use_plain(gpio, lit):
+    """The board has a one-colour LED on this GPIO, lit while the pin is at `lit`."""
+    global _plain
+    _plain = (gpio, lit)
 
 
 def pin():
@@ -38,13 +45,17 @@ def _get():
 def color(r, g, b):
     """Light the LED in an RGB colour (0..255 each); (0, 0, 0) switches it off."""
     global _state, _color
-    np = _get()
-    np[0] = (int(r) & 0xFF, int(g) & 0xFF, int(b) & 0xFF)
-    np.write()
-    _state = any(np[0])
+    c = (int(r) & 0xFF, int(g) & 0xFF, int(b) & 0xFF)
+    _state = any(c)
+    if _plain:
+        machine.Pin(_plain[0], machine.Pin.OUT, value=_plain[1] if _state else 1 - _plain[1])
+    else:
+        np = _get()
+        np[0] = c
+        np.write()
     if _state:
-        _color = np[0]
-    return np[0]
+        _color = c
+    return c
 
 
 def set(on):

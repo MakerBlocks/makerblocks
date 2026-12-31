@@ -13,8 +13,9 @@ the **1.30 preview**: MicroPython master at a pinned commit with ESP-IDF 6.1.1 a
 | `MAKERGOC3SUPERMINI` | `boards/MAKERGOC3SUPERMINI/` | ESP32-C3FN4 (4 MB flash in the package) | none (blue LED on GPIO8, BOOT button on GPIO9) | the C3 MiniTV's C build with its own Python modules (no display; one button; 13 header pads); host-tested, and the image ran the `supermini` hardware suites on a C3 MiniTV; **not yet run on a SuperMini** |
 | `ESP32C3OLED042` | `boards/ESP32C3OLED042/` | ESP32-C3FH4 (4 MB flash in the package) | SSD1306-type 72×40 mono OLED over I2C (`oled.py`, LVGL flushed to 1 bit) | the ESP32-C3 board with a 0.42" OLED (ABrobot): the SuperMini's pads, LED, button and partition table with the C3 MiniTV's drawing and sprites; other I2C devices share the screen's bus as I2C #1 |
 | `ESP32C6DEVKIT` | `boards/ESP32C6DEVKIT/` | ESP32-C6 (8 MB flash) | none (RGB LED on GPIO8, BOOT button on GPIO9) | one image for Espressif's ESP32-C6-DevKitC-1 and MuseLab's nanoESP32-C6, which differ in the order of their header pins: 19 pins, two firmware slots, both USB-C sockets work as the console; ran the `c6` hardware suites on a nanoESP32-C6 (2026-12-27); **not run on a DevKitC-1**, and not released yet |
-| `ESP32S3DEVKIT` | `boards/ESP32S3DEVKIT/` | ESP32-S3 (8 MB flash used, octal PSRAM where there is one) | none (RGB LED on GPIO48 or GPIO38, BOOT button on GPIO0) | one image for Espressif's ESP32-S3-DevKitC-1 (not the version with the WROOM-2 module), Freenove's ESP32-S3 WROOM Lite (FNK0099) and VCC-GND's YD-ESP32-S3: 29 pins, two firmware slots, both USB sockets work as the console; ran the `s3` hardware suites on a Freenove board (N16R8, 2026-12-27) and, without its PSRAM, on a board with an N8R2 module (2026-12-28); **not run on a DevKitC-1 or a YD-ESP32-S3 with an N16R8 module**, and not released yet |
+| `ESP32S3DEVKIT` | `boards/ESP32S3DEVKIT/` | ESP32-S3 (8 MB flash used, octal PSRAM where there is one) | none (RGB LED on GPIO48 or GPIO38, BOOT button on GPIO0) | one image for Espressif's ESP32-S3-DevKitC-1 (not the version with the WROOM-2 module), Freenove's ESP32-S3 WROOM Lite (FNK0099) and VCC-GND's YD-ESP32-S3: 29 pins, two firmware slots, both USB sockets work as the console; ran the `s3` hardware suites on a Freenove board (N16R8, 2026-12-27) and, without its PSRAM, on a board with an N8R2 module (2026-12-28); **not run on a DevKitC-1 or a YD-ESP32-S3 with an N16R8 module**, and not released yet; also Seeed Studio's XIAO ESP32S3, whose programs begin with `use_board("xiao-esp32s3")`: its own pin names and LED, and GPIO43 and 44 taken from the console ("One image, several boards" below; tried on an N8R2 board, **not on a XIAO yet**) |
 | `ESP32S3DEVKITR2` | `boards/ESP32S3DEVKITR2/` | ESP32-S3 (8 MB flash used, 2 MB quad PSRAM) | none (RGB LED on GPIO48 or GPIO38, BOOT button on GPIO0) | the same boards with an N8R2 module: ESP-IDF fixes the kind of PSRAM when the image is built, so they need an image of their own. All else is `ESP32S3DEVKIT`'s, but for GPIO35, 36 and 37, which this module leaves free (32 pins); ran the `s3r2` hardware suites on a board with a CH343 serial chip (2026-12-28), and not released yet |
+| `ESP32WROOM32E` | `boards/ESP32WROOM32E/` | the original ESP32 (4 MB flash used, no PSRAM) | none (the LED is a board setting: RGB on GPIO16, an ordinary one on GPIO2, or none; BOOT button on GPIO0) | the 38-pin development boards with an ESP32-WROOM-32E module, Espressif's ESP32-DevKitC V4 among them; one app partition, so new firmware needs the cable; the console is UART0 through a serial chip; GPIO34 to 36 and 39 are inputs only; **not run on a board yet**, and not released |
 | `LILYGOTDONGLES3` | `boards/LILYGOTDONGLES3/` | ESP32-S3 (16 MB flash, no PSRAM; 8 MB octal on the S3 Plus) | ST7735 160×80 over SPI (`cmodules/gc9a01` with its own set-up commands, `lcd160.py`), or none | LilyGO T-Dongle S3: one image for the versions with and without a screen and the S3 Plus; ran the `dongle` hardware suites, and a secure web request with the screen, Wi-Fi and Bluetooth on, on a stick with a screen (2026-12-27); `board_init.c` sets the flash back to full speed where ESP-IDF finds no PSRAM; **not run on the two other versions**, and not released yet |
 | `WAVESHARES3LCD169` | `boards/WAVESHARES3LCD169/` | ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM) | ST7789V2 240×280 over SPI (`cmodules/gc9a01` with its own set-up commands, `makerblocks_st7789.py`), CST816 touch | Waveshare ESP32-S3-Touch-LCD-1.69: QMI8658 motion sensor (`makerblocks_motion.py`), PCF85063 clock (`makerblocks_clock.py`), buzzer, battery with the power button in software (`power.py`), eight pins; for the board of schematic V2.1, the first boards have the power lines and the buzzer on pins the PSRAM needs; **not run on a board yet**, and not released |
 | `LILYGOTWATCHS3` | `boards/LILYGOTWATCHS3/` | ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM) | ST7789V 240×240 over SPI (`cmodules/gc9a01`, `makerblocks_st7789.py`), FT6336 touch (`ft6336.py`) | LilyGO T-Watch S3: AXP2101 power chip with the crown on it (`power.py`), BMA423 motion sensor, PCF8563 clock, DRV2605 vibration motor (`haptic.py`), MAX98357A speaker (`makerblocks_i2s.py`), no pins; its microphone, infrared LED and LoRa radio have no blocks; **not run on a watch yet**, and not released |
@@ -70,6 +71,9 @@ board-firmware/
   boards/ESP32S3DEVKITR2/   the same boards with an N8R2 module (quad PSRAM): links to ESP32S3DEVKIT's files, but for the kind of
                             PSRAM (mpconfigboard.cmake), the name (mpconfigboard.h, makerblocks_board.py) and the free pins
                             (modules/s3_module.py)
+  boards/ESP32WROOM32E/     the boards with an ESP32-WROOM-32E module (no display): sdkconfig.board (4 MB flash, no PSRAM),
+                            partitions.csv (one 3 MB app, 960 KB files), modules/ (makerblocks, led (which one the board has is the
+                            board setting "led-pin"), ...)
   boards/LILYGOTDONGLES3/   the LilyGO T-Dongle S3, one image for all its versions: the BOX's partition table and panel driver,
                             sdkconfig.board (no PSRAM needed: smaller caches, more in flash), modules/{makerblocks.py,
                             lcd160.py (ST7735 commands, backlight), led.py (APA102), sd_slot.py, button.py,
@@ -615,6 +619,24 @@ Flashing from the *editor* (esptool-js in the browser) never causes this; flashi
 machine always does. A board that has stopped answering altogether is a different fault: the
 USB-Serial-JTAG has gone quiet or the chip is held in reset, and a reset pulse revives it.
 
+### One image, several boards
+
+Boards with the same chip and memory can run one image even when their pins differ, as Espressif's ESP32-S3-DevKitC-1 and Seeed
+Studio's XIAO ESP32S3 do. The image cannot see which board it is on, so the flash holds a record of 44 bytes at 0xF000, the partition
+`phy_init`, which ESP-IDF does not use as it is configured here: a magic, flags, and the board's id (`tools/board_record.py`).
+
+- `make stage-<BOARD>` (`BOARD_RECORD_<BOARD>` in the Makefile) makes a record for every board that shares the image and adds it to
+  that board's manifest as one more image, so the editor writes it when it installs the firmware. Firmware sent without the cable
+  leaves it alone.
+- The bootloader reads it first (`boards/ESP32S3DEVKIT/bootloader/`). When the record says that the console's pins are on the
+  board's header, it takes GPIO43 and GPIO44 off UART0 there and then, and stops the text the chip itself prints after a restart
+  by the program or a deep sleep. After power-on or RESET that text (about 230 characters on GPIO43, in the first 30 ms) comes before
+  any firmware runs.
+- `modules/xiao.py` reads it too, and a program for the XIAO writes it when it is missing.
+
+Measured on a board with an N8R2 module, whose serial chip is on the two pins (2026-12-31): after the chip's own text nothing on
+GPIO43 before the program used it, and nothing at all after `machine.reset()`.
+
 ### Drawing (both boards)
 
 `modules-common/makerblocks_draw.py` is the only drawing code: `Canvas(parent, w, h)` owns a
@@ -830,6 +852,8 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `c6_board` | the ESP32-C6 boards (`# board: ESP32C6DEVKIT`): `info()` and features, the 19 pins with the analog ones, the colour of the RGB LED, BOOT as button 1, the one hardware I2C, SPI and UART, MakeCode's buttons |
 | `s3_board` | the ESP32-S3 development boards (`# board: ESP32S3DEVKIT`): `info()` and features with and without PSRAM, the 29 pins with the analog and touch ones, the RGB LED's two pins, BOOT as button 1, the two hardware I2C, SPI and UART, MakeCode's buttons |
 | `s3r2_board` | the ESP32-S3 boards with an N8R2 module (`# board: ESP32S3DEVKITR2`): the board's name, the 32 pins with GPIO35 to 37 among them |
+| `s3_xiao` | the XIAO ESP32S3 on the ESP32-S3 boards' firmware: what `use_board()` changes (pins, names, LED, I2C pins, GPIO43 and 44 off the console), and the record that names the board: read at the start, written by a program when it is missing, not written while a serial chip holds GPIO44 |
+| `wroom_board` | the boards with an ESP32-WROOM-32E module (`# board: ESP32WROOM32E`): `info()`, the 24 pins with the four that can only be read, ADC1, touch (this chip's readings fall), the LED by the board setting, BOOT as button 1, the engines |
 | `ws169_board` | the Waveshare ESP32-S3-Touch-LCD-1.69 (`# board: WAVESHARES3LCD169`): `info()`, the screen's wiring and its 20-row gap, the grid blocks on 240×280, the pins, the own I2C bus as I2C #1, the two buttons and the power button, the buzzer as the built-in sound output, the battery, the motion sensor's axes and states, the clock chip and the system clock |
 | `twatchs3_board` | the LilyGO T-Watch S3 (`# board: LILYGOTWATCHS3`): `info()`, what the power chip is told (supplies, 4.2 V charging, the crown), the screen's wiring and its 80-row gap, the touch panel and the gestures made from it, the speaker's tones, volume, WAV files and mute, the vibration motor, the battery, the crown's clicks, the motion sensor's axes, the clock chip, sleep and switching off |
 | `twatch2020_board` | the LilyGO T-Watch 2020 V3 (`# board: LILYGOTWATCH2020V3`): as `twatchs3_board`, for the AXP202 power chip (the ESP32's own supply stays on throughout), the pins without a pull-up and the motor that is on or off |

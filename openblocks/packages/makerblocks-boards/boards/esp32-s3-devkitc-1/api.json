@@ -1,5 +1,5 @@
 {
-  "apiVersion": "1.12.0",
+  "apiVersion": "1.13.0",
   "board": "esp32-s3-devkitc-1",
   "modules": {
     "makerblocks": {
@@ -69,6 +69,16 @@
           "params": [
             {
               "name": "color"
+            }
+          ],
+          "required": 1,
+          "varargs": false,
+          "kwargs": false
+        },
+        "use_board": {
+          "params": [
+            {
+              "name": "board"
             }
           ],
           "required": 1,
@@ -903,6 +913,19 @@
     },
     "led": {
       "functions": {
+        "use_plain": {
+          "params": [
+            {
+              "name": "gpio"
+            },
+            {
+              "name": "lit"
+            }
+          ],
+          "required": 2,
+          "varargs": false,
+          "kwargs": false
+        },
         "pin": {
           "params": [],
           "required": 0,

@@ -9,6 +9,8 @@ const PLAIN = {
   'esp32-s3-n8r2': { boot: 0, led: 'colour' },
   'freenove-esp32-s3-wroom-lite': { boot: 0, led: 'colour' },
   'yd-esp32-s3': { boot: 0, led: 'colour' },
+  'xiao-esp32s3': { boot: 0, led: 'orange' },
+  'esp32-wroom-32e': { boot: 0, led: 'colour' },
   'esp32-c6-devkitc-1': { boot: 9, led: 'colour' },
   'nanoesp32-c6': { boot: 9, led: 'colour' },
   'makergo-esp32c3-supermini': { boot: 9, led: 'blue' },
@@ -29,9 +31,11 @@ test('every simulated board is in the catalogue and has a module as large as wha
 
 describe.each(Object.entries(PLAIN))('%s', (id, { boot, led }) => {
   const circuit = buildCircuit(id, null)
+  // what the editor writes before every program for the board (the XIAO says which board it is)
+  const start = `from makerblocks import *\n${getBundledBoard(id).manifest.python.setup}`
 
   test('its firmware lights its LED and reads its BOOT button', async () => {
-    const program = `from makerblocks import *
+    const program = `${start}
 set_led(1)
 print(get_button(1, 'pressed'))
 while not get_button(1, 'pressed'):
@@ -55,7 +59,7 @@ raise SystemExit`
   })
 
   test('its LED can be switched off', async () => {
-    const { states } = await run(circuit, 'from makerblocks import *\nset_led(1)\nset_led(0)')
+    const { states } = await run(circuit, `${start}\nset_led(1)\nset_led(0)`)
     const { colours = [], brightness = 0 } = states['board/led']
     expect([colours.flat().some((n) => n > 0), brightness]).toEqual([false, 0])
   })
@@ -63,6 +67,23 @@ raise SystemExit`
   test('its BOOT button is on the right pin', () => {
     expect(insideOf(MODULES[id]).find(({ path }) => path === 'boot').connect).toEqual({ A: boot, B: 'gnd' })
   })
+})
+
+test('the board setting of the ESP32 DevKit says which of its LEDs lights', async () => {
+  const lit = async (settings) => {
+    const { end, states } = await run(
+      buildCircuit('esp32-wroom-32e', null, settings),
+      'import makerblocks as m\nm.set_led(1)',
+    )
+    expect(end.error).toBe(null)
+    return [
+      states['board/led']?.colours?.flat().some((n) => n > 0) ?? false,
+      (states['board/io2']?.brightness ?? 0) > 0,
+    ]
+  }
+  expect(await lit({})).toEqual([true, false])
+  expect(await lit({ 'led-pin': '2' })).toEqual([false, true])
+  expect(await lit({ 'led-pin': 'none' })).toEqual([false, false])
 })
 
 test('the 0.42" screen shows what is drawn, upright, and can be turned', async () => {

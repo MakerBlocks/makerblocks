@@ -1,0 +1,16 @@
+{
+    "deploy": [
+        "../deploy.md"
+    ],
+    "docs": "https://github.com/MakerBlocks/makerblocks.github.io/wiki",
+    "features": [
+        "BLE",
+        "WiFi"
+    ],
+    "images": [],
+    "mcu": "esp32",
+    "product": "Development boards with an ESP32-WROOM-32E module",
+    "thumbnail": "",
+    "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/index.html",
+    "vendor": "Espressif"
+}

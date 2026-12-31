@@ -194,6 +194,24 @@ describe('nativeTarget', () => {
             chip: 'esp32s3',
             backend: 'xtensa'
         }],
+        [{id: 'xiao-esp32s3'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'xiao-esp32s3',
+            arch: 'xtensawin',
+            chip: 'esp32s3',
+            backend: 'xtensa'
+        }],
+        [{id: 'esp32-wroom-32e'}, {abi: 1}, {
+            state: 'ready',
+            abi: 1,
+            kind: 'esp',
+            boardId: 'esp32-wroom-32e',
+            arch: 'xtensawin',
+            chip: 'esp32',
+            backend: 'xtensa'
+        }],
         [{id: 'yd-esp32-s3'}, {abi: 1}, {
             state: 'ready',
             abi: 1,
