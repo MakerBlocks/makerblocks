@@ -645,6 +645,13 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     line-height: 1.4;
 }
 
+.note p {
+    margin: 0 0 0.25rem;
+    font-size: inherit;
+    line-height: inherit;
+    overflow-wrap: anywhere;
+}
+
 .note ul,
 .problems ul {
     margin: 0.25rem 0 0;

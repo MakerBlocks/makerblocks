@@ -12,6 +12,7 @@ import {MODULES} from '@makerblocks/simulator';
 import BatterySlider from './battery-slider.jsx';
 import CameraCard from './camera-card.jsx';
 import CircuitNotes from './circuit-notes.jsx';
+import WebNotes from './web-notes.jsx';
 import ownDevices, {pinName} from './device-names';
 import {BluetoothCard, EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
 import MicrophoneCard from './microphone-card.jsx';
@@ -50,7 +51,7 @@ const messages = defineMessages({
     limits: {
         id: 'gui.simulation.limits',
         defaultMessage: 'The board\'s own Bluetooth does nothing here, there are no other boards, ' +
-            'and only some web addresses answer. A real board is slower and has less memory.',
+            'and only websites that allow it can be read. A real board is slower and has less memory.',
         description: 'Under the console of the Simulation tab: how the simulation differs from a board'
     },
     close: {
@@ -1016,6 +1017,7 @@ const SimulationTab = props => {
                     speed={speed}
                     view={view}
                 />
+                <WebNotes blocked={view.blocked} />
                 <Console
                     error={view.error}
                     text={view.text}
@@ -1072,6 +1074,8 @@ SimulationTab.propTypes = {
     /** The names of the boards that can be simulated */
     supported: PropTypes.arrayOf(PropTypes.string).isRequired,
     view: PropTypes.shape({
+        /** Web servers the program got nothing from */
+        blocked: WebNotes.propTypes.blocked,
         drawn: PropTypes.objectOf(PropTypes.array),
         error: PropTypes.string,
         floating: PropTypes.arrayOf(PropTypes.number),

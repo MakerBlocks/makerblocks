@@ -83,6 +83,9 @@ export function serveSimulator(port: Port): void {
         natives,
         settings: circuit.settings,
         onPrint,
+        onBlocked: (host, why) => {
+          port.postMessage({ is: 'blocked', t: mine.clock.now(), host, why })
+        },
       })
     } catch (error) {
       result = { error: String((error as Error).message || error), reset: false }

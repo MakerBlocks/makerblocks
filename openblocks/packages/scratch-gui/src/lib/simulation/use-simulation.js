@@ -13,7 +13,15 @@ const MOST_PRINTED = 32768;
 const MOST_DRAWN = 8000;
 
 const NOTHING_YET = {
-    status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], world: null, drawn: {}
+    status: 'stopped',
+    paused: false,
+    states: {},
+    text: '',
+    error: null,
+    floating: [],
+    blocked: [],
+    world: null,
+    drawn: {}
 };
 
 /**
@@ -35,6 +43,7 @@ const viewAfter = (view, messages) => {
             });
         }
         if (message.is === 'print') next.text = (next.text + message.text).slice(-MOST_PRINTED);
+        if (message.is === 'blocked') next.blocked = next.blocked.concat({host: message.host, why: message.why});
         if (message.is === 'floating') next.floating = next.floating.concat(message.gpio);
         if (message.is === 'ended') {
             next.status = message.reset ? 'reset' : 'ended';
@@ -51,8 +60,9 @@ const MOMENTARY = ['pressed', 'touch', 'keys', 'stick'];
  * @param {object} sound - a SimulationSound: gets the sound of the run, and is silent when the run is
  * @param {object} eyes - CameraEyes: takes the pictures that a camera of the run wants
  * @returns {object} `view` (`{status: 'stopped'|'starting'|'running'|'ended'|'reset', paused, states, text, error,
- * floating, world, drawn}`; `world` is where everything in the world got to, null while it is as it was built; `drawn`
- * has the lines of the pens), `speed`, `now()` the simulated time in milliseconds, and
+ * floating, blocked, world, drawn}`; `blocked` has the web servers the program got nothing from, each `{host, why}`;
+ * `world` is where everything in the world got to, null while it is as it was built; `drawn` has the lines of the
+ * pens), `speed`, `now()` the simulated time in milliseconds, and
  * `run({circuit, program, files, natives, world})`, `stop()`, `goBack()` stops and puts everything back where it was
  * built, `pause(paused)`, `setSpeed(speed)`, `set(device, change)`, and `feed(device, change)` for what lasts a moment:
  * it is neither shown nor there in the next run

@@ -116,7 +116,7 @@ export {
 export type { Turning } from './physics'
 export { SOUND_SOURCES } from './microphone'
 export { SOUND_RATE } from './sound'
-export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker } from './types'
+export type { Circuit, DeviceSpec, DeviceState, FromWorker, Reach, Setting, ToWorker, WebBlock } from './types'
 export {
   add,
   after,

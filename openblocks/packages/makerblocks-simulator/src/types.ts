@@ -66,6 +66,14 @@ export type ToWorker =
   | { do: 'speed'; speed: number }
   | { do: 'set'; device: string; change: DeviceState }
 
+/**
+ * Why a program gets nothing from a server, though a board might. `refused`: it answers, but does not let web pages read it
+ * (CORS). `insecure`: the page came by https and the server does not answer that way. `local`: it is in the person's own
+ * network. `offline`: the computer is. `missing`: nothing answers. `raw`: the connection is not for a web page. `sending`: the
+ * program does not get something, it sends.
+ */
+export type WebBlock = 'refused' | 'insecure' | 'local' | 'offline' | 'missing' | 'raw' | 'sending'
+
 /** From the worker to the page. `t` is the simulated time in milliseconds. */
 export type FromWorker =
   | { is: 'running' }
@@ -90,6 +98,8 @@ export type FromWorker =
   /** What was printed since the last one; may end in the middle of a line. */
   | { is: 'print'; t: number; text: string }
   | { is: 'floating'; t: number; gpio: number }
+  /** A server the program gets nothing from, once for each reason. */
+  | { is: 'blocked'; t: number; host: string; why: WebBlock }
   /** What a device sounds like, `SOUND_RATE` samples a second from -1 to 1, piece after piece; only up to speed 1. */
   | { is: 'sound'; t: number; device: string; samples: Float32Array<ArrayBuffer> }
   | { is: 'ended'; t: number; error: string | null; reset: boolean }

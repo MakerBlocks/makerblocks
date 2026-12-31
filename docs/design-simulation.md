@@ -655,8 +655,13 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   does not say of them that they cannot run.
 - **The web:** the board is in a Wi-Fi network from the start. `python/socket.py` takes the request a program writes to a web server and
   the browser fetches it (`src/web.ts`); `http` is tried as `https` when the page may not read `http`. No cookies and no referrer go
-  along. A server has to let web pages read it (CORS); where one does not, the console says so. The web blocks work by the same way
+  along. A server has to let web pages read it (CORS); where one does not, the tab says so and why. The web blocks work by the same way
   (`python/requests.py`). Nobody can visit the board, so a shared stream has no listeners.
+- **Why a site gives nothing** (2027-01-01): a browser does not tell a page. `src/web.ts` asks a second time without wanting to read
+  the answer (`no-cors`, `HEAD`): if that comes back, the site is there and refuses; else nothing answers, or not over https. Names and
+  addresses of a home network, a computer that is offline, connections that are not for web pages, and sending are known without asking.
+  The message `blocked` brings host and reason to the page (`web-notes.jsx`), once each. Not planned: a relay server, visitors of
+  the simulated board, messages between simulated boards; such programs are tried on a real board.
 - **The radio blocks** run again: the boards' own `espnow.py` had taken the place of the stand-in and stopped them with an error.
 - **Card modules:** `machine.SDCard` with pins finds the card module that is wired to these pins.
 - **Examples:** `listen-to-the-radio`, `music-lights` and `walkie-talkie` in `docs/examples/simulator`; the browser test runs them.
