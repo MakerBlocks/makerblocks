@@ -775,6 +775,11 @@ class Blocks extends React.Component {
                 colourTertiary: colourQuaternary,
                 colourQuaternary: colourQuaternary
             });
+        // OpenBlock / MakerBlocks: setTheme adds "<style>_selected" to every style, also to "<style>_selected". The
+        // palette is refreshed with every change of the wiring; without this they pile up and slow the editor down.
+        const {blockStyles} = this.ScratchBlocks.getMainWorkspace().getTheme();
+        Object.keys(blockStyles).filter(name => name.endsWith('_selected_selected'))
+            .forEach(name => delete blockStyles[name]);
         this.ScratchBlocks.getMainWorkspace().setTheme(
             this.ScratchBlocks.getMainWorkspace().getTheme()
         );
