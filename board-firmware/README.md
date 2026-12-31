@@ -697,7 +697,7 @@ blocks' logical ids as well; the generator emits the ids. Sound outputs share on
 interface: `tone(freq, ms)` and `set_volume(percent)`, optional `tone_start(freq)`/`tone_stop()`
 for held tones, and `start(rate, channels)` / `write(buf)` → bytes taken / `stop()` for sampled
 sound (not streamed by the firmware yet, TODO 63). The buzzer (`Buzzer`, PWM square wave at 50 %
-duty scaled by the volume) and the AMOLED codec (`_CodecOutput` in its `makerblocks.py`) are the
+duty scaled by the volume) and the codec of the boards with an ES8311 (`makerblocks_codec.CodecOutput`) are the
 built-in backends; a pack registers its own with `register_sound_output(kind, n, backend)`, which
 becomes the output when none was selected. The board module configures the module once at import
 (`makerblocks_engines.configure(pin_names, pin_map, hw, defaults, builtin_outputs, pwm_channels)`).
@@ -729,6 +729,18 @@ an output without one) and pumps: read one block, `makerblocks_adpcm.decode_bloc
 `sound_playing()` is false (file done and the ring drained). One voice (decision 14): a new sound,
 a note or a tone stops the playing sound (`makerblocks_engines._sampled_stop`) and a sound stops a
 tone; `sound_stop()` / `stop all sounds` tear the transmitter down so nothing tails.
+
+`modules-common/makerblocks_i2s.py` (`I2sOutput`) is the output for an I2S amplifier without settings of its own: the AI
+Dog's NS4168, the watches' MAX98357A, and any on header pins through the pack `drv-i2s-speaker`, which carries a copy of
+the file (a test of `makerblocks-boards` compares the two). `write()` takes what fits into `machine.I2S`'s buffers (a
+quarter of a second at 16 kHz) and never waits, so that "start sound" plays while the program goes on; how much fits and
+`queued()` are worked out from the time the samples take, as `machine.I2S` does not say. After it was off, the first sound
+comes a quarter of a second late, as the buffers start full of silence. The original ESP32 sends the samples of one channel
+in pairs the wrong way round; they are swapped before (`_SWAP`; not tried on such a board yet).
+
+`modules-common/makerblocks_codec.py` (`CodecOutput`) is the same output for the boards with an ES8311 (the LCD BOX, the AMOLED
+board, the ESP32-P4 board): with the master clock, the volume in the chip, and the I2S shared with the microphones. A block that
+listens waits until a sound that was started is over; a held tone ends. The PDM output frees the I2S controller of a silent speaker.
 `cmodules/makerblocks_adpcm`: `decode_block(src, dst, gain=100)`, `samples_per_block(block_align)`,
 `scale(buf, gain)`; `tests/fakes/makerblocks_adpcm.py` is the same decoder in Python plus the
 reference encoder (`encode_block`, `encode_wav`) the tests and the editor's golden fixtures use.
@@ -853,6 +865,9 @@ connect/mtu/write helpers), `esp32` (partition table), `vfs_fake` (injected via 
 | `s3_board` | the ESP32-S3 development boards (`# board: ESP32S3DEVKIT`): `info()` and features with and without PSRAM, the 29 pins with the analog and touch ones, the RGB LED's two pins, BOOT as button 1, the two hardware I2C, SPI and UART, MakeCode's buttons |
 | `s3r2_board` | the ESP32-S3 boards with an N8R2 module (`# board: ESP32S3DEVKITR2`): the board's name, the 32 pins with GPIO35 to 37 among them |
 | `s3_xiao` | the XIAO ESP32S3 on the ESP32-S3 boards' firmware: what `use_board()` changes (pins, names, LED, I2C pins, GPIO43 and 44 off the console), and the record that names the board: read at the start, written by a program when it is missing, not written while a serial chip holds GPIO44 |
+| `i2s_output` | the I2S loudspeaker driver (`makerblocks_i2s.py`) against an output that plays in real time: nothing waits, no gap, notes and held tones, volume, the original ESP32's order of samples |
+| `box_codec` | the same driver behind the ES8311 (`makerblocks_codec.py`): a sound in the background, the microphone waits for its end, a held tone, the volume in the chip, `play_wav`, `audio_off` |
+| `i2s_setup` | the setup block of the pack `drv-i2s-speaker`: its pins, its place as sound output, and that it and the PDM output refuse each other |
 | `wroom_board` | the boards with an ESP32-WROOM-32E module (`# board: ESP32WROOM32E`): `info()`, the 24 pins with the four that can only be read, ADC1, touch (this chip's readings fall), the LED by the board setting, BOOT as button 1, the engines |
 | `ws169_board` | the Waveshare ESP32-S3-Touch-LCD-1.69 (`# board: WAVESHARES3LCD169`): `info()`, the screen's wiring and its 20-row gap, the grid blocks on 240×280, the pins, the own I2C bus as I2C #1, the two buttons and the power button, the buzzer as the built-in sound output, the battery, the motion sensor's axes and states, the clock chip and the system clock |
 | `twatchs3_board` | the LilyGO T-Watch S3 (`# board: LILYGOTWATCHS3`): `info()`, what the power chip is told (supplies, 4.2 V charging, the crown), the screen's wiring and its 80-row gap, the touch panel and the gestures made from it, the speaker's tones, volume, WAV files and mute, the vibration motor, the battery, the crown's clicks, the motion sensor's axes, the clock chip, sleep and switching off |

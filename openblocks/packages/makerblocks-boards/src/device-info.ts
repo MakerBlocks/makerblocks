@@ -241,6 +241,8 @@ export function resolveMenuItems(manifest: BoardManifest, menu: BoardMenu): Boar
 export interface ExistingEngine {
   protocol: string
   n: number
+  /** Set for a sound output that a pack adds; a board's are in its manifest. */
+  sound?: object
 }
 
 /**
@@ -272,9 +274,10 @@ export function engineItems(
   engines: readonly ExistingEngine[],
   manifest?: BoardManifest,
 ): BoardMenuItem[] {
-  const isAudio = (p: string): boolean => (manifest ? manifest.engines?.[p]?.audio === true : true)
+  const isAudio = (e: ExistingEngine): boolean =>
+    !manifest || e.sound !== undefined || manifest.engines?.[e.protocol]?.audio === true
   const chosen = engines
-    .filter((e) => (protocol === 'audio' ? isAudio(e.protocol) : e.protocol === protocol))
+    .filter((e) => (protocol === 'audio' ? isAudio(e) : e.protocol === protocol))
     .sort((a, b) => (a.protocol === b.protocol ? a.n - b.n : a.protocol < b.protocol ? -1 : 1))
   const items: BoardMenuItem[] = chosen.map((e) =>
     protocol === 'audio'

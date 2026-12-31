@@ -314,6 +314,9 @@ class FakeBoard:
         if name == "sound_led.py":
             self.sound_led = args
             return 0, "RESULT led (True, '20 writes')\nRESULT led_with_uart (False, 'OSError(-261,)')\nDONE\n"
+        if name == "speaker.py":
+            self.speaker = args
+            return 0, "RESULT start_sound (True, 'back after 64 ms')\nRESULT notes (False, '4 notes took 1800 ms')\nDONE\n"
         if name == "sd_card.py":
             return 0, "RESULT card (None, 'no card in the slot')\nRESULT empty_slot (True, 'asked again: False, 28 ms')\nDONE\n"
         if name == "socket_events.py":
@@ -450,6 +453,23 @@ def test_sound_led_is_skipped_on_the_other_boards(capsys):
     session("c3", dev, no_reset=True).run(["sound_led"])
     assert "SKIP sound_led: not for the C3 MiniTV" in capsys.readouterr().out
     assert "sound_led.py" not in dev.calls
+
+
+@pytest.mark.parametrize("board, microphone", [("box", "shared"), ("aidog", "own"), ("twatchs3", None)])
+def test_speaker_knows_whose_i2s_the_microphone_has(board, microphone, capsys):
+    dev = FakeBoard(machine="%s (version c65a092c3f) with ESP32S3 (MakerBlocks ESP ABI 1)" % hwtest.BOARDS[board]["match"])
+    assert session(board, dev, no_reset=True).run(["speaker"]) == 1
+    out = capsys.readouterr().out
+    assert dev.speaker == {"microphone": microphone}
+    assert "PASS speaker.start_sound: back after 64 ms" in out
+    assert "FAIL speaker.notes: 4 notes took 1800 ms" in out
+
+
+def test_speaker_is_skipped_without_a_loudspeaker(capsys):
+    dev = FakeBoard()
+    session("c3", dev, no_reset=True).run(["speaker"])
+    assert "SKIP speaker: the C3 MiniTV has no loudspeaker of its own" in capsys.readouterr().out
+    assert "speaker.py" not in dev.calls
 
 
 def test_radio_skips_a_quiet_place_and_fails_a_silent_chip(capsys):

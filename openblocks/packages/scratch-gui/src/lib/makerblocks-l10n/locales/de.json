@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "SCK gehört an SCK, MOSI an MOSI und MISO an MISO – bei jedem SPI-Bauteil.",
         "Every SPI part needs a CS pin of its own.": "Jedes SPI-Bauteil braucht einen eigenen CS-Pin.",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "{a} hat beim Boardwechsel sein Kabel verloren: Es war an {was} des {board}. Schließe es neu an.",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "SCK, WS und SD eines I2S-Mikrofons gehen jeweils an einen eigenen Pin."
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "Takt, Wortauswahl und Daten eines I2S-Teils gehen jeweils an einen eigenen Pin."
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "Pin {value} gibt es auf diesem Board nicht: {choices}",
@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "spiele Melodie [MELODY]",
         "stop tone": "stoppe Ton",
         "set volume to [VOLUME] %": "setze Lautstärke auf [VOLUME] %",
+        "change volume by [DELTA]": "ändere Lautstärke um [DELTA]",
+        "volume": "Lautstärke",
         "birthday": "Geburtstag",
         "ode to joy": "Ode an die Freude",
         "nyan cat": "Nyan Cat",
@@ -2317,6 +2319,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "richte Abstandssensor [N] ein TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "Abstandssensor [N] Abstand (cm)",
         "distance sensor [N] sees something nearer than [CM] cm?": "Abstandssensor [N] sieht etwas näher als [CM] cm?",
+        "Speaker (I2S amplifier)": "Lautsprecher (I2S-Verstärker)",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "Ein kleiner Lautsprecher an einem digitalen Verstärker wie dem MAX98357A: Alle Klang-Blöcke spielen darauf, Noten und die Klänge des Projekts.",
+        "Speaker": "Lautsprecher",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "richte Lautsprecher #[N] ein DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "Farbsensor (TCS34725)",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "Ein Farbsensor TCS34725 an einem I2C-Bus des Boards: welche Farbe er sieht, wie viel Rot, Grün und Blau darin ist und wie hell es ist.",
         "Colour sensor": "Farbsensor",

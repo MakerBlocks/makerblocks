@@ -1,5 +1,5 @@
 const test = require('tap').test;
-const {getBundledBoard} = require('@makerblocks/boards');
+const {getBundledBoard, getBundledPack} = require('@makerblocks/boards');
 const Runtime = require('../../src/engine/runtime');
 const Sprite = require('../../src/sprites/sprite');
 const RenderedTarget = require('../../src/sprites/rendered-target');
@@ -85,5 +85,20 @@ test('a reporter feeding the number, or a block the plan does not know, adds not
     t.same(plan, [{id: 'u', type: op('enableUart'), fields: {N: null}}]);
     t.equal(argumentText(target.blocks, target.blocks.getBlock('u'), 'MISSING'), null);
     t.same(existingEngines(runtime, c3.manifest, c3.blocks, target), [{protocol: 'i2c', n: 1}]);
+    t.end();
+});
+
+test('the sound output of a pack is in the menu once its setup block is there', t => {
+    const xiao = getBundledBoard('xiao-esp32s3');
+    const pack = getBundledPack('drv-i2s-speaker');
+    const {runtime, target} = workspace([{
+        id: 's1',
+        opcode: `${xiao.manifest.deviceId}_speaker_setup`,
+        fields: Object.assign(field('N', '1'), field('DIN', '7'), field('BCLK', '8'), field('LRC', '9'))
+    }]);
+    const items = () => enabledEngineItems(runtime, xiao.manifest, xiao.blocks, 'audio', target);
+    t.same(items(), [{text: 'no sound output enabled', value: ''}]);
+    runtime.packs = {forBoard: () => [pack]};
+    t.same(items(), [{text: 'speaker #1', value: 'speaker:1'}]);
     t.end();
 });

@@ -1,0 +1,16 @@
+start sound: back after 0 ms | waited in write() 0 | amplifier 1
+the program went round 2256 times; all heard True
+again on the same output True back after 0 ms
+the microphone waited 1712 ms for the sound's end | all heard True | speaker off True | microphone on True | playing False timers 0
+then it listens at once True
+a held tone: microphone off True | heard after 128 ms
+  without a gap True | full size, the chip has the volume 30000
+  volume 40: the samples stay 30000 | the chip 40
+  the microphone ends it True timers 0
+4 tones of 250 ms: 1220 ms | without a gap True
+another rate 8000 2000 samples
+play_wav 64000 bytes, 2260 ms for 2000 True
+a sound at volume 40: samples up to 30000 | the chip 40
+a sound at volume 0: samples up to 0 | the chip 0
+a sound at volume 40, muted: samples up to 0 | the chip 0
+audio_off True playing False timers 0 amplifier 0

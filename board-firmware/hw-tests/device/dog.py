@@ -1,6 +1,6 @@
 # The AI Dog's own parts, run by hand (README.md): the screen, the lights, the speaker heard by the microphone, the
-# battery and the touch button, through the block functions a program uses. The legs only move with ARGS["legs"]. Prints RESULT <check> (ok, detail)
-# lines, ok None for what a person has to look at, then DONE. Its one file is its own and is removed.
+# battery and the touch button, through the block functions a program uses. The legs only move with
+# ARGS["legs"]. Prints RESULT <check> (ok, detail) lines, ok None for what a person has to look at, then DONE. Its one file is its own and is removed.
 # ARGS: {"sound": whether to play tones, "legs": whether the dog is held up and its legs may move}.
 import gc
 import machine
@@ -130,18 +130,12 @@ def speaker():
     mb.set_volume(10)  # louder is more than the microphone can take, so close to the speaker
     for freq in (500, 1000, 2000):
         before = tone_part(mic.read(2048, rate), freq, rate)
-        out = mb._i2s_out(rate, 1)
-        tone = mb.tone_samples(freq, rate, mb._tone_amplitude())
-        for _ in range(4):
-            out.write(tone)
+        mb.tone_start(freq)
+        time.sleep_ms(500)  # it starts a quarter of a second late
         mic.stop()  # drop what was recorded before the tone
-        out.write(tone)
         mic.start(rate)
-        for _ in range(4):
-            out.write(tone)
+        time.sleep_ms(100)
         during = mic.read(2048, rate)
-        for _ in range(2):
-            out.write(tone)
         s = tone_part(during, freq, rate)
         result("speaker_heard_%d" % freq, s > 0.5 and s > 3 * before,
                "%d Hz is %d %% of what the microphone hears, %d %% before, loudness %d"

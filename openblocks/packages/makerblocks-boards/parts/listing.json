@@ -20614,6 +20614,52 @@
       "routes": []
     },
     {
+      "id": "max98357a",
+      "name": "Speaker amplifier (MAX98357A, I2S)",
+      "title": "Speaker amplifier",
+      "description": "Plays sound that comes as numbers over three wires (I2S) on a small loudspeaker (4 or 8 Ω) at its screw terminal.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/max98357a/part.yaml"
+      },
+      "category": "sound",
+      "kind": "module",
+      "chips": [],
+      "bus": [
+        "i2s"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "speaker",
+        "sound"
+      ],
+      "status": "ready",
+      "part": "max98357a",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Its blocks are for the ESP32 boards only.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "max98357a",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/max98357a"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "mcp230xx",
       "name": "MCP230xx",
       "title": "GPIO expander",

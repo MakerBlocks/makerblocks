@@ -38,7 +38,7 @@ NOTES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#"
 _engines = {}  # (kind, n) -> object
 _claims = {}  # gpio -> (kind, n, role)
 _output = None  # (kind, n) of the current sound output
-_volume = 100
+_volume = 100  # the editor's blocks "volume" and "change volume by" read it
 _muted = False  # set_mute(): the output's volume is held at 0 while muted, the set volume is kept
 OWN_I2C = None  # (sda, scl, factory): the board's own I2C bus when its wires are on header pads too (a screen's)
 MUTE_HOOK = None  # board hook called with the mute state (the S3 boards switch their amplifier)
@@ -458,6 +458,9 @@ class PdmOutput:
             raise RuntimeError("the PDM output plays mono sound")
         rate = int(rate)
         if self.rate != rate or not self._pdm.active():
+            for other in _engines.values():
+                if hasattr(other, "release"):  # an I2S loudspeaker keeps the controller while it is silent
+                    other.release()
             self._pdm.stop()
             self._pdm.start(self.gpio, rate, clk=-1 if self.clk is None else self.clk)
             self._pdm.set_volume(self.volume)
@@ -514,6 +517,8 @@ def enable_pdm(n, pin, clk=None):
     if hw is None:
         count = len(HW.get("pdm", ()))
         raise RuntimeError("%s: this board has %s" % (_label("pdm", n), ("PDM output #1..#%d" % count) if count else "no PDM output"))
+    if any(kind == "speaker" for kind, _, _ in engines()):  # the pack drv-i2s-speaker
+        raise RuntimeError("%s: the I2S speaker has the sound hardware; use one of the two" % _label("pdm", n))
     gpio = pin_gpio(pin)
     clk = None if clk in (None, "", "none", "None") else pin_gpio(clk)
     pins = [(gpio, "DATA")]
@@ -620,7 +625,7 @@ def set_volume(percent):
 
 
 def volume():
-    """The volume in effect: the set volume, or 0 while muted (the sampled outputs use it as their gain)."""
+    """The volume in effect: the set volume, or 0 while muted (makerblocks_sound's gain, except for an output with own_volume)."""
     return 0 if _muted else _volume
 
 

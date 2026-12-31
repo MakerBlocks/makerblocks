@@ -83,13 +83,13 @@ describe('the AI Dog, a board that draws with LVGL', () => {
     const program = `${start}t = time.ticks_ms()\nplay_tone(440, 500)\nprint(time.ticks_ms() - t)`
     const { end, log, printed, sounds } = await run(dog(), program, { speed: 1 })
     expect(end.error).toBe(null)
-    // the last quarter of a second waits in the buffer
-    expect(Number(printed[0])).toBeGreaterThan(200)
-    expect(Number(printed[0])).toBeLessThan(400)
+    // the output starts with a quarter of a second of silence, and the last moment of the tone is not waited for
+    expect(Number(printed[0])).toBeGreaterThan(650)
+    expect(Number(printed[0])).toBeLessThan(850)
     const samples = sounds.flatMap((piece) => (piece.device === 'board/speaker' ? Array.from(piece.samples) : []))
-    expect(samples.length / SOUND_RATE).toBeGreaterThan(0.5)
-    expect(samples.length / SOUND_RATE).toBeLessThan(0.75)
-    const middle = samples.slice(0.1 * SOUND_RATE, 0.4 * SOUND_RATE)
+    expect(samples.length / SOUND_RATE).toBeGreaterThan(0.7)
+    expect(samples.length / SOUND_RATE).toBeLessThan(0.9)
+    const middle = samples.slice(0.35 * SOUND_RATE, 0.65 * SOUND_RATE)
     const rises = middle.filter((sample, i) => i > 0 && middle[i - 1] < 0 && sample >= 0).length
     expect(rises / 0.3).toBeGreaterThan(425)
     expect(rises / 0.3).toBeLessThan(455)

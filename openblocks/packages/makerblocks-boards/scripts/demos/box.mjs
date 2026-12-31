@@ -424,6 +424,8 @@ export const demos = {
           NOTE: { menu: op('sound', 'menu_notes'), field: 'notes', value: '392' },
           MS: 300,
         }),
+        block(op('sound', 'changeVolume'), { DELTA: 10 }),
+        print(join('volume ', reporter(op('sound', 'volume')))),
         block(op('sound', 'playTone'), { FREQ: 880, MS: 200 }),
         block(op('sound', 'playSoundUntilDone'), { NAME: sound('Meow') }),
         show('press the button', 40, 112, '#ffffff', '16'),

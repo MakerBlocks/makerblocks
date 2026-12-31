@@ -73,6 +73,7 @@ BOARDS = {
         "sound_led": [1, 3, 4],  # the UART (number, TX, RX) open while the LED is written
         "sd": True,
         "split": "box_split.py",
+        "speaker": "shared",  # it has a loudspeaker, whose I2S the microphone uses too ("own": one of its own; "none")
     },
     "aidog": {
         "name": "ESP32-S3 AI Dog",
@@ -84,6 +85,7 @@ BOARDS = {
         "pin": None,  # no pins to connect anything to
         "sen55_i2c": None,  # a default I2C, the screen's bus (IO41/IO42)
         "split": None,
+        "speaker": "own",
     },
     "amoled": {
         "name": "S3 AMOLED",
@@ -95,6 +97,7 @@ BOARDS = {
         "pin": None,  # no header pins (PIN_MAP is empty): the IR and ds18b20 probes are skipped
         "sen55_i2c": None,
         "split": None,
+        "speaker": "shared",
     },
     "dongle": {
         "name": "T-Dongle S3",
@@ -211,6 +214,7 @@ BOARDS = {
         "absent_pin": 1,
         "sen55_i2c": None,
         "split": None,
+        "speaker": "none",
     },
     "twatch2020": {
         "name": "LilyGO T-Watch 2020 V3",
@@ -223,6 +227,7 @@ BOARDS = {
         "absent_pin": 1,
         "sen55_i2c": None,
         "split": None,
+        "speaker": "none",
     },
     "earm": {
         "name": "siyeenove eArm",
@@ -255,6 +260,7 @@ BOARDS = {
         "sd": True,
         "radio": True,
         "media": True,
+        "speaker": "shared",
     },
     "microbit": {
         "name": "micro:bit V2",
@@ -263,7 +269,7 @@ BOARDS = {
     },
 }
 
-SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "sd", "radio", "media", "bench"), "microbit": ("info",)}
+SUITES = {"esp32": ("info", "abi", "natmod", "pixels", "sound_led", "speaker", "sd", "radio", "media", "bench"), "microbit": ("info",)}
 
 # Modules uploaded for each suite (natmods/<arch>/<name>).
 UPLOADS = {
@@ -892,6 +898,19 @@ class Session:
             ok, detail = value if isinstance(value, tuple) else (False, value)
             r.check("sound_led." + key, ok, detail)
         r.check("sound_led.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
+
+    def suite_speaker(self):
+        """A sound in the background, notes and the microphone beside them, all silent (device/speaker.py)."""
+        r = self.report
+        speaker = self.prof.get("speaker")
+        if not speaker:
+            r.line("SKIP", "speaker", "the %s has no loudspeaker of its own" % self.prof["name"])
+            return
+        rc, out = self.dev.run_script("speaker.py", {"microphone": None if speaker == "none" else speaker}, timeout=60)
+        for key, value in parse_results(out).items():
+            ok, detail = value if isinstance(value, tuple) else (False, value)
+            r.check("speaker." + key, ok, detail)
+        r.check("speaker.done", "DONE" in out, "" if "DONE" in out else out.strip()[-300:])
 
     def suite_sd(self):
         """Text files on the micro-SD card (device/sd_card.py)."""

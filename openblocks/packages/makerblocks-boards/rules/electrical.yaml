@@ -80,9 +80,12 @@ signals:
   analog.out: { shared: false, needs: adc }
   onewire.data: { needs: digital }
   pixel.din: { needs: digital }
-  i2s.sck: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
-  i2s.ws: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
-  i2s.sd: { needs: digital, hint: 'SCK, WS and SD of an I2S microphone each go to a pin of their own.' }
+  i2s.sck:
+    { needs: digital, hint: 'The clock, word select and data wires of an I2S part each go to a pin of their own.' }
+  i2s.ws:
+    { needs: digital, hint: 'The clock, word select and data wires of an I2S part each go to a pin of their own.' }
+  i2s.sd:
+    { needs: digital, hint: 'The clock, word select and data wires of an I2S part each go to a pin of their own.' }
   # The flat cables of a Raspberry Pi style display and camera: one wire stands for the whole cable.
   dsi.socket:
     {

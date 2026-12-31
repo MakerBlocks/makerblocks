@@ -372,6 +372,25 @@ describe('a part with a pin that chooses how it works: the I2S microphone', () =
         expect(blockChangesForDiagram(next, moved, on, [mic], [block]))
             .toEqual([{type: 'set', block: 'm1', values: {SD: '7'}}]);
     });
+
+    test("an I2S speaker's block places the amplifier, wired; a data wire moved by hand reaches the block", () => {
+        const xiao = getBundledBoard('xiao-esp32s3');
+        const pack = getBundledPack('drv-i2s-speaker');
+        const [speaker] = linksOf([{id: pack.id, blocks: pack.blocks}], xiao.manifest.deviceId);
+        const empty = {version: 1, parts: [{id: 'board', part: xiao.id, name: 'XIAO', x: 0, y: 0}], wires: []};
+        const on = {catalogue: bundledPartsFor(xiao.manifest), manifest: xiao.manifest, enabledI2c: {}, graveyard: new Map()};
+        const block = {id: 'a1', link: speaker, active: true, values: {N: '1', DIN: '9', BCLK: '7', LRC: '8'}};
+        const next = diagramForBlocks(empty, on, new Map(), [block]);
+        const {id, part} = next.parts.find(p => p.block === 'a1');
+        expect(part).toBe('max98357a');
+        expect(wiresOf(next, id)).toEqual([
+            `board:3V3 ${id}:VIN`, `board:D10 ${id}:DIN`, `board:D8 ${id}:BCLK`, `board:D9 ${id}:LRC`, `board:GND ${id}:GND`
+        ].sort());
+        const moved = Object.assign({}, next, {wires: next.wires.map(w => JSON.parse(
+            JSON.stringify(w).replace('board:D10', 'board:D3')))});
+        expect(blockChangesForDiagram(next, moved, on, [speaker], [block]))
+            .toEqual([{type: 'set', block: 'a1', values: {DIN: '4'}}]);
+    });
 });
 
 describe('the distance sensor and the colour sensor', () => {

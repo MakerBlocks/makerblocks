@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "每個 SPI 元件都是 SCK 接 SCK、MOSI 接 MOSI、MISO 接 MISO。",
         "Every SPI part needs a CS pin of its own.": "每個 SPI 元件都需要自己的 CS 腳位。",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "更換開發板時 {a} 的導線斷開了：它原本接在 {board} 的 {was}。請重新連接。",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "I2S 麥克風的 SCK、WS 和 SD 各接一個單獨的腳位。"
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "I2S 元件的時脈線、字選擇線和資料線各接一個單獨的腳位。"
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "這塊開發板上沒有腳位 {value}：{choices}",
@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "播放旋律 [MELODY]",
         "stop tone": "停止播放音調",
         "set volume to [VOLUME] %": "音量設為 [VOLUME] %",
+        "change volume by [DELTA]": "音量改變 [DELTA]",
+        "volume": "音量",
         "birthday": "生日快樂",
         "ode to joy": "歡樂頌",
         "nyan cat": "彩虹貓",
@@ -2317,6 +2319,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "設定距離感測器 [N] TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "距離感測器 [N] 的距離（公分）",
         "distance sensor [N] sees something nearer than [CM] cm?": "距離感測器 [N] 發現有東西比 [CM] 公分更近？",
+        "Speaker (I2S amplifier)": "喇叭（I2S 放大器）",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "接在 MAX98357A 等數位放大器上的小喇叭：所有聲音積木都用它播放，包括音符和專案裡的聲音。",
+        "Speaker": "喇叭",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "設定喇叭 #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "顏色感測器（TCS34725）",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "接在開發板 I2C 匯流排上的 TCS34725 顏色感測器：看到的是什麼顏色，紅、綠、藍各有多少，以及有多亮。",
         "Colour sensor": "顏色感測器",

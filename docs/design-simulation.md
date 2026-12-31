@@ -225,7 +225,7 @@ The INMP441, the usual I2S microphone board, is a part (`inmp441`) with blocks (
 - **L/R** must be at ground: the blocks listen to the left channel. A pack's link names such pins (`ground` in blocks.json).
 - **In the simulator** (`src/microphone.ts`) `machine.I2S` is a pretend one: an input gives samples as the simulated time makes
   them and drops the oldest when its buffer is full; an output takes its time, and is heard through an amplifier on its pins,
-  which only the AI Dog has; it has no `irq`.
+  the one of a board or the part MAX98357A; it begins with a quarter of a second of silence, as the real one does; it has no `irq`.
 - **What it hears** is chosen in the part's card: a test tone that swells and fades, quiet, a sound file (its first minute, again and
   again), or the computer's own microphone; and a button claps. The sound sensor (KY-037, KY-038) hears the same: A0 swings
   around half the supply, D0 is high while it is loud. Nobody has compared D0's direction with a real one, and a program that
@@ -555,6 +555,14 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
 - **Other than before:** the reed switch is the bare glass tube of the catalogue, no board; the button of `button-module` sits on a board of
   18.5 x 15 mm; the microphone of the INMP441 is underneath; the colour sensor is where Adafruit's board has it.
 - **Estimated:** the places of the small parts on the L298N, the VL53L0X and the TCRT5000 board.
+
+## Built: the I2S loudspeaker (2026-12-31)
+
+- **The part** `max98357a` is the amplifier's board with a small loudspeaker at its screw terminal; `packs/drv-i2s-speaker` has its
+  block. It plays what `machine.I2S` sends over BCLK, LRC and DIN, and is silent without power, while SD is low, or on other pins.
+- **Left out:** GAIN changes nothing, and a supply of 3.3 V is as loud as 5 V. It plays the middle of the two channels.
+- **Estimated:** the board's size (19.4 x 17.8 mm) and the places of its parts are after the common board, the loudspeaker is one of
+  28 mm.
 
 ## Built: the ESP32-P4 board and the camera (2026-12-29)
 

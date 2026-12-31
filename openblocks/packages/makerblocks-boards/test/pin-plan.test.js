@@ -3,7 +3,14 @@
  * workspace, the catalogue metadata and the board manifest.
  */
 import { describe, expect, test } from 'vitest'
-import { computePinPlan, getBundledBoard, planIssueText, planMeta } from '../src/index.ts'
+import {
+  computePinPlan,
+  engineItems,
+  getBundledBoard,
+  getBundledPack,
+  planIssueText,
+  planMeta,
+} from '../src/index.ts'
 
 const c3 = getBundledBoard('spotpear-c3-minitv-144')
 const DEVICE = c3.manifest.deviceId
@@ -129,6 +136,31 @@ describe('computePinPlan', () => {
     const plan = computePinPlan([s3tone, s3route], s3meta, s3.manifest)
     expect(plan.issues).toEqual({ t: [], r: [] })
     expect(plan.engines).toEqual([{ protocol: 'codec', n: 1, blockId: null, source: 'builtin' }])
+  })
+
+  test('a sound output of a pack counts as one, for tones and for project sounds', () => {
+    const { manifest, blocks } = getBundledBoard('xiao-esp32s3')
+    const pack = getBundledPack('drv-i2s-speaker')
+    const xiao = Object.assign(
+      planMeta(blocks, manifest.deviceId),
+      planMeta(pack.blocks, manifest.deviceId, pack.pack),
+    )
+    const sound = (id, name, fields) => block(id, `${manifest.deviceId}_sound_${name}`, fields)
+    const program = [
+      sound('t', 'playTone', { FREQ: '440', MS: '200' }),
+      sound('p', 'startSound', { NAME: 'Meow' }),
+      sound('r', 'soundOutput', { OUTPUT: 'speaker:1' }),
+    ]
+    expect(Object.values(computePinPlan(program, xiao, manifest).issues).every((list) => list.length === 1)).toBe(
+      true,
+    )
+    const setup = block('s', `${manifest.deviceId}_speaker_setup`, { N: '1', DIN: '7', BCLK: '8', LRC: '9' })
+    const plan = computePinPlan([...program, setup], xiao, manifest)
+    expect(plan.issues).toEqual({ t: [], p: [], r: [], s: [] })
+    expect(plan.engines.filter((e) => e.blockId)).toEqual([
+      { protocol: 'speaker', n: 1, blockId: 's', source: 'block', sound: { sampled: true } },
+    ])
+    expect(engineItems('audio', plan.engines, manifest)).toEqual([{ text: 'speaker #1', value: 'speaker:1' }])
   })
 
   test('project sounds need a sampled output: a PDM output block, whose CLK is claimed only when set', () => {

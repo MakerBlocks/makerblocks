@@ -1,5 +1,5 @@
 full scale True | mostly at the rails (square) True | ramped edges (softened) True
-tone_start: primed True | no I2S background mode True | a 20 ms feed timer True
-a tick writes about a tick's worth True | whole frames True
+tone_start: silence first 128 ms | no I2S background mode True | a 20 ms feed timer True
+a tick fills the free buffers True | and no more True
 tone_stop: feed stopped True | output released True
-play_tone 200 ms writes True frames or more
+play_tone 200 ms writes True samples

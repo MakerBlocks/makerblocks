@@ -135,13 +135,13 @@ print("indev", sp._display.indev.read())
 sp.set_volume(80)
 sp.play_tone(1000, 50)
 tx = machine.I2S.instances[-1]
-print("i2s tx", tx.id, tx.mode == machine.I2S.TX, tx.rate, tx.format == machine.I2S.STEREO, tx.sck.id, tx.ws.id, tx.sd.id, tx.mck.id)
-print("tone bytes >=", tx.bytes_written() >= 16000 * 4 * 50 // 1000, "codec LDO", machine.Pin.levels[18], "PA", machine.Pin.levels[46])
+print("i2s tx", tx.id, tx.mode == machine.I2S.TX, tx.rate, tx.format == machine.I2S.MONO, tx.sck.id, tx.ws.id, tx.sd.id, tx.mck.id)
+print("tone bytes >=", tx.bytes_written() >= 16000 * 2 * 50 // 1000, "codec LDO", machine.Pin.levels[18], "PA", machine.Pin.levels[46])
 w = i2c.writes(0x18)
 print("es8311 writes", len(w), "first", w[:3], "volume reg", [v for r, v in w if r == 0x32][-1])
 print("set_volume ->", sp.set_volume(100), [v for r, v in i2c.writes(0x18) if r == 0x32][-1])
 samples = sp.tone_samples(440, 16000)
-print("tone samples", len(samples) % (2 * (16000 // 440)) == 0, max(samples), min(samples))
+print("tone samples", len(samples) % (16000 // 440) == 0, max(samples), min(samples))
 
 # ---- WAV record / play ----------------------------------------------------------------------------
 machine.I2S.rx_pattern = bytes([0x00, 0x10, 0x00, 0xF0])  # L=+4096, R=-4096

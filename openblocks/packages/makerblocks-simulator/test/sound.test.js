@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { SOUND_RATE } from '../src/index'
 import { PdmPort } from '../src/pdm-port'
@@ -198,5 +199,74 @@ describe('the sampled output', () => {
     expect(port.valueAt(100 + 100 / 16) * 32768).toBeCloseTo(97)
     port.advance(1000)
     expect([port.queued, port.isPlaying, port.due()]).toEqual([0, false, Infinity])
+  })
+})
+
+describe('the I2S speaker of the pack drv-i2s-speaker', () => {
+  const driver = readFileSync(
+    new URL('../../makerblocks-boards/packs/drv-i2s-speaker/makerblocks_i2s.py', import.meta.url),
+    'utf8',
+  )
+  const files = { 'lib/makerblocks_i2s.py': driver }
+  const speaker = (pins = {}) => ({
+    id: 'a',
+    is: 'amplifier',
+    settings: {},
+    pins: { SCK: gpio(10), WS: gpio(11), SD: gpio(18), 'V+': volts(5), GND: volts(0), ...pins },
+  })
+  const START = 'import makerblocks as mb, makerblocks_i2s, time\nmakerblocks_i2s.setup(1, 18, 10, 11)\n'
+
+  test('plays tones of the Sound blocks at their pitch, and a held one while the program goes on', async () => {
+    const program = `${START}mb.play_tone(500, 400)
+start = time.ticks_ms()
+mb.tone_start(1000)
+print(time.ticks_diff(time.ticks_ms(), start) < 50, mb.sound_output_name())
+time.sleep_ms(900)
+mb.tone_stop()`
+    const { sounds, printed, end } = await run(circuitWith([speaker()]), program, { speed: 1, files })
+    expect(end.error).toBe(null)
+    expect(printed).toEqual(['True speaker #1'])
+    const sound = joined(sounds)
+    const strong = (from, frequency) => amplitudeAt(between(sound, from, from + 200), frequency)
+    // the output starts with a quarter of a second of silence
+    expect(peak(between(sound, 0, 200))).toBeLessThan(0.01)
+    expect(strong(400, 500)).toBeGreaterThan(0.4)
+    expect(strong(900, 1000)).toBeGreaterThan(0.4)
+    expect(strong(900, 500)).toBeLessThan(0.1)
+  })
+
+  test('a project sound plays in the background to its end; "until done" waits for it', async () => {
+    const program = `${START}import math, struct
+from array import array
+import makerblocks_sound
+pcm = bytes(array('h', [int(20000 * math.sin(2 * math.pi * 400 * i / 16000)) for i in range(16000)]))
+makerblocks_sound.SOUND_DIR = '.'
+with open('beep.wav', 'wb') as f:
+    f.write(b'RIFF' + struct.pack('<I', 36 + len(pcm)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, 16000, 32000, 2, 16) + b'data' + struct.pack('<I', len(pcm)) + pcm)
+start = time.ticks_ms()
+mb.sound_play('beep.wav')
+back = time.ticks_diff(time.ticks_ms(), start)
+rounds = 0
+while mb.sound_playing():
+    time.sleep_ms(10)
+    rounds += 1
+print(back < 200, rounds > 50, 950 < time.ticks_diff(time.ticks_ms(), start) < 1600)
+start = time.ticks_ms()
+mb.sound_play('beep.wav', True)
+print(950 < time.ticks_diff(time.ticks_ms(), start) < 1400)`
+    const { sounds, printed, end } = await run(circuitWith([speaker()]), program, { speed: 1, files })
+    expect(end.error).toBe(null)
+    expect(printed).toEqual(['True True True', 'True'])
+    // full volume, times the loudness the tab gives everything
+    expect(amplitudeAt(between(joined(sounds), 350, 1150), 400)).toBeCloseTo((20000 / 32768) * 0.6, 2)
+  })
+
+  test('is silent without power, while SD is low, and on other pins', async () => {
+    const program = `${START}mb.play_tone(500, 300)`
+    for (const pins of [{ 'V+': null }, { EN: volts(0) }, { SD: gpio(17) }]) {
+      const { sounds, end } = await run(circuitWith([speaker(pins)]), program, { speed: 1, files })
+      expect(end.error).toBe(null)
+      expect(sounds.every(({ samples }) => peak(samples) < 0.01)).toBe(true)
+    }
   })
 })

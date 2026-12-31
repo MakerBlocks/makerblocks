@@ -1291,7 +1291,7 @@
         "SCK goes to SCK, MOSI to MOSI and MISO to MISO on every SPI part.": "모든 SPI 부품에서 SCK는 SCK에, MOSI는 MOSI에, MISO는 MISO에 연결합니다.",
         "Every SPI part needs a CS pin of its own.": "SPI 부품마다 전용 CS 핀이 필요합니다.",
         "{a} lost its wire when the board was changed: it was on {was} of the {board}. Wire it again.": "보드를 바꿀 때 {a}의 전선이 끊어졌어요. {board}의 {was}에 연결되어 있었어요. 다시 연결하세요.",
-        "SCK, WS and SD of an I2S microphone each go to a pin of their own.": "I2S 마이크의 SCK, WS, SD는 각각 다른 핀에 연결하세요."
+        "The clock, word select and data wires of an I2S part each go to a pin of their own.": "I2S 부품의 클록, 워드 선택, 데이터 선은 각각 다른 핀에 연결하세요."
     },
     "sentences": {
         "pin {value} does not exist on this board: {choices}": "이 보드에는 {value} 핀이 없어요: {choices}",
@@ -1466,6 +1466,8 @@
         "play melody [MELODY]": "멜로디 [MELODY] 재생하기",
         "stop tone": "톤 멈추기",
         "set volume to [VOLUME] %": "음량을 [VOLUME] %로 정하기",
+        "change volume by [DELTA]": "음량을 [DELTA] 만큼 바꾸기",
+        "volume": "음량",
         "birthday": "생일",
         "ode to joy": "환희의 송가",
         "nyan cat": "냥캣",
@@ -2317,6 +2319,10 @@
         "set up distance sensor [N] TRIG [TRIG] ECHO [ECHO]": "거리 센서 [N] 준비하기 TRIG [TRIG] ECHO [ECHO]",
         "distance sensor [N] distance (cm)": "거리 센서 [N] 거리(cm)",
         "distance sensor [N] sees something nearer than [CM] cm?": "거리 센서 [N]에서 [CM] cm보다 가까이에 무언가 있나요?",
+        "Speaker (I2S amplifier)": "스피커(I2S 앰프)",
+        "A small loudspeaker on a digital amplifier such as the MAX98357A: all the Sound blocks play on it, notes and the project's sounds.": "MAX98357A 같은 디지털 앰프에 연결한 작은 스피커예요. 소리 블록이 모두 여기에서 나와요. 음표도, 프로젝트의 소리도 재생해요.",
+        "Speaker": "스피커",
+        "set up speaker #[N] DIN [DIN] BCLK [BCLK] LRC [LRC]": "스피커 #[N] 준비하기 DIN [DIN] BCLK [BCLK] LRC [LRC]",
         "Colour sensor (TCS34725)": "컬러 센서(TCS34725)",
         "A TCS34725 colour sensor on an I2C engine of the board: which colour it sees, how much red, green and blue there is, and how bright it is.": "보드의 I2C 버스에 연결하는 컬러 센서 TCS34725예요. 어떤 색이 보이는지, 빨간색, 초록색, 파란색이 얼마나 있는지, 얼마나 밝은지 알려 줘요.",
         "Colour sensor": "컬러 센서",

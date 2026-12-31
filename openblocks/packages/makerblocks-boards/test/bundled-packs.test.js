@@ -126,6 +126,21 @@ describe('loadBundledPacks', () => {
     for (const id of pack.boards) expect(getBundledBoard(id).manifest.mcu).toBe('ESP32-S3')
   })
 
+  test('the I2S speaker pack: the driver is the one the AI Dog and the watches have in their firmware', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-i2s-speaker')
+    const firmware = path.resolve(HERE, '../../../../board-firmware/modules-common/makerblocks_i2s.py')
+    expect(driver).toBe(fs.readFileSync(firmware, 'utf8'))
+    const [link] = blocks.parts
+    const [engine] = pack.provides.engines
+    expect(blocks.categories[0].blocks[0].engine).toEqual({ provides: engine.id, number: 'N' })
+    expect(engine.pins.map(({ role }) => role)).toEqual(Object.keys(link.pins))
+    for (const id of pack.boards) {
+      const { manifest } = getBundledBoard(id)
+      expect(manifest.features).toContain('i2s')
+      expect(bundledPartsFor(manifest)[link.part].pack).toBe(pack.id)
+    }
+  })
+
   test('the distance sensor and motor packs: a board they are for has every pin their blocks start with', () => {
     for (const [id, capability] of [
       ['drv-hcsr04', 'digital'],

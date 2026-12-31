@@ -104,6 +104,12 @@ const GOLDEN = {
   sound_toneStart: { code: 'tone_start(440)\n' },
   sound_toneStop: { code: 'tone_stop()\n' },
   sound_setVolume: { code: 'set_volume(60)\n' },
+  sound_changeVolume: {
+    code: 'set_volume(get_volume() + (-10))\n',
+    imports: ['import makerblocks_engines'],
+    definitions: ['get_volume'],
+  },
+  sound_volume: { code: 'get_volume()', imports: ['import makerblocks_engines'], definitions: ['get_volume'] },
   sound_speakerMute: { code: 'set_speaker_mute(1)\n' },
   sound_playSoundUntilDone: { code: "sound_play('Meow', True)\n" },
   sound_startSound: { code: "sound_play('Meow')\n" },
@@ -277,7 +283,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(120) // 78 + network, messages, JSON, QR codes and pictures (42)
+    expect(blocks).toHaveLength(122) // 80 + network, messages, JSON, QR codes and pictures (42)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {
@@ -597,6 +603,14 @@ describe('the common block set', () => {
       sound_toneStart: 'tone_start(440)\n',
       sound_toneStop: 'tone_stop()\n',
       sound_setVolume: 'set_volume(60)\n',
+      sound_changeVolume: {
+        definitions: 'def get_volume():\n  return makerblocks_engines._volume\n',
+        code: 'set_volume(get_volume() + (-10))\n',
+      },
+      sound_volume: {
+        definitions: 'def get_volume():\n  return makerblocks_engines._volume\n',
+        code: 'print(get_volume())\n',
+      },
       sound_speakerMute: 'set_speaker_mute(1)\n',
       sound_playSoundUntilDone: "sound_play('Meow', True)\n",
       sound_startSound: "sound_play('Meow')\n",

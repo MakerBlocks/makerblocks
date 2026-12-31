@@ -1956,6 +1956,38 @@
           }
         },
         {
+          "opcode": "changeVolume",
+          "blockType": "command",
+          "text": "change volume by [DELTA]",
+          "arguments": {
+            "DELTA": {
+              "type": "number",
+              "default": "-10"
+            }
+          },
+          "python": {
+            "code": "set_volume(get_volume() + ${DELTA=-10})\n",
+            "imports": ["import makerblocks_engines"],
+            "definitions": {
+              "get_volume": "def get_volume():\n  return makerblocks_engines._volume\n"
+            }
+          }
+        },
+        {
+          "opcode": "volume",
+          "blockType": "reporter",
+          "text": "volume",
+          "disableMonitor": true,
+          "python": {
+            "code": "get_volume()",
+            "order": "ATOMIC",
+            "imports": ["import makerblocks_engines"],
+            "definitions": {
+              "get_volume": "def get_volume():\n  return makerblocks_engines._volume\n"
+            }
+          }
+        },
+        {
           "opcode": "speakerMute",
           "blockType": "command",
           "text": "speaker mute [MUTE]",

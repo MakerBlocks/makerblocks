@@ -128,6 +128,12 @@ const GOLDEN = {
   sound_toneStart: { code: 'tone_start(440)\n' },
   sound_toneStop: { code: 'tone_stop()\n' },
   sound_setVolume: { code: 'set_volume(60)\n' },
+  sound_changeVolume: {
+    code: 'set_volume(get_volume() + (-10))\n',
+    imports: ['import makerblocks_engines'],
+    definitions: ['get_volume'],
+  },
+  sound_volume: { code: 'get_volume()', imports: ['import makerblocks_engines'], definitions: ['get_volume'] },
   sound_speakerMute: { code: 'set_speaker_mute(1)\n' },
   sound_playSoundUntilDone: { code: "sound_play('Meow', True)\n" },
   sound_startSound: { code: "sound_play('Meow')\n" },
@@ -297,7 +303,7 @@ describe('every AMOLED block with its palette defaults', () => {
 
   test('the golden table covers every block of the board and nothing else', () => {
     expect(blocks.map((b) => b.key).sort()).toEqual(Object.keys(GOLDEN).sort())
-    expect(blocks).toHaveLength(151) // the AMOLED's 120 + common:pin (6) + common:engines (18) + common:sdcard (7)
+    expect(blocks).toHaveLength(153) // the AMOLED's 122 + common:pin (6) + common:engines (18) + common:sdcard (7)
   })
 
   for (const { key, xml: blockXml, kind } of blocks) {
