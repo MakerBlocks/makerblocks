@@ -11,7 +11,9 @@ for n,loc in enumerate(('de','es','ja','ko','zh-cn','zh-tw')):
         keyed=[(i,re.match(r'\s*"(gui\.[^"]+)": ',l)) for i,l in enumerate(L)]
         keyed=[(i,m.group(1)) for i,m in keyed if m]
         pre='.'.join(k.split('.')[:2])+'.'
-        prev=max(i for i,x in keyed if x.startswith(pre) and x.lower()<k.lower())
+        own=[(i,x) for i,x in keyed if x.startswith(pre)]
+        # the first of its group goes before the others
+        prev=max((i for i,x in own if x.lower()<k.lower()),default=min(i for i,_ in own)-1)
         ind=re.match(r'\s*',L[prev]).group(0)
         last=not L[prev].rstrip().endswith(',')
         if last: L[prev]+=','

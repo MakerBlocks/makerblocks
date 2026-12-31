@@ -1,4 +1,4 @@
-import { LAMP_LIGHT, MAT_PICTURE, ROOM_LIGHT } from './assembly'
+import { LAMP_LIGHT, shownOn, ROOM_LIGHT } from './assembly'
 import { mix, type Light } from './light'
 import { innerDevice, insideOf, itemOf } from './modules'
 import type { Hit, Physics } from './physics'
@@ -113,9 +113,11 @@ export class Senses {
       })
     }
     // the last one lies on top
-    const mats = world.assembly.items.flatMap(({ use, place, picture = MAT_PICTURE, color }) => {
+    const mats = world.assembly.items.flatMap((item) => {
+      const { use, place, color } = item
       const shape = readShapeUse(use)
       if (shape?.kind !== 'mat' || 'to' in place) return []
+      const picture = shownOn(item)
       const [width, , depth] = shape.size
       const own = picture.startsWith('own.') ? world.pictures?.[picture.slice(4)] : drawPicture(picture, width, depth)
       return [{ seen: place, width, depth, picture: own, color }]

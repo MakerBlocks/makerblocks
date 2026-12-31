@@ -38,14 +38,19 @@ export interface AssemblyItem {
   color?: string
   /** What a world object is made of, one of `MATERIALS`; its kind says it when not given. */
   material?: string
-  /** Whether it is fixed to the table; its kind says it when not given. */
+  /** Whether it stays where it is, whatever pushes it; `isFixed` says it when not given. */
   fixed?: boolean
   /** How bright a lamp is, 0 to 100; `LAMP_LIGHT` when not given. */
   brightness?: number
-  /** What a mat shows: one of `PICTURES`, or `own.<key>` of the assembly's `pictures`; `MAT_PICTURE` when not given. */
+  /**
+   * What a mat or a picture shows: one of `PICTURES`, `own.<key>` of the assembly's `pictures`, or on a picture
+   * `video.<key>` of its `videos`; what `shownOn` says when not given.
+   */
   picture?: string
   /** It starts somewhere else at each run: up to so many millimetres to each side, turned to any side. */
   scatter?: number
+  /** It was lifted off what it stood on, and keeps that height when it is moved or turned. Only of what stands free. */
+  raised?: boolean
   place: Place
 }
 
@@ -55,15 +60,24 @@ export interface Assembly {
   items: AssemblyItem[]
   /** The light of the room, 0 (dark) to 100; `ROOM_LIGHT` when not given. */
   light?: number
-  /** The person's own pictures for mats: key -> a data URL. */
+  /** The person's own pictures for mats and pictures: key -> a data URL. */
   pictures?: Record<string, string>
+  /** The person's own videos for pictures: key -> a data URL. */
+  videos?: Record<string, string>
   /** The person's own 3D models, by the key their items name: `model-<key>.<size>`. */
   models?: Record<string, Model>
 }
 
 export const ROOM_LIGHT = 50
 export const LAMP_LIGHT = 60
-export const MAT_PICTURE = 'oval'
+/**
+ * What a mat or a picture shows.
+ * @param item - which one
+ * @returns as its `picture`
+ */
+export function shownOn(item: AssemblyItem): string {
+  return item.picture ?? (readShapeUse(item.use)?.kind === 'picture' ? 'landscape' : 'oval')
+}
 /** The farthest a random start may be from the place given. */
 export const MOST_SCATTER = 500
 
@@ -128,6 +142,18 @@ export function jointsOf(module: Module): Joint[] {
  */
 export const jointOf = (module: Module | undefined, name: string): Joint | undefined =>
   module && jointsOf(module).find((joint) => joint.name === name)
+
+/**
+ * Whether an item stays where it is, whatever pushes it: as chosen, or as its kind does. What was lifted would fall:
+ * only what lies loose in the world does.
+ * @param item - which one
+ * @param module - what it is
+ * @returns whether it does
+ */
+export function isFixed(item: AssemblyItem, module: Module | undefined): boolean {
+  if (item.fixed !== undefined) return item.fixed
+  return module?.isFixed === true || (item.raised === true && module?.isLoose !== true)
+}
 
 /**
  * Keep an angle in what a joint allows.
@@ -319,15 +345,16 @@ export function takenJoints(assembly: Assembly): Set<string> {
   )
 }
 
-// Pictures that no mat shows any more leave with the change, and models that are nowhere.
+// Pictures and videos that nothing shows any more leave with the change, and models that are nowhere.
 function withItems(assembly: Assembly, items: AssemblyItem[]): Assembly {
-  const { pictures, models, ...rest } = assembly
+  const { pictures, videos, models, ...rest } = assembly
   const shown = new Set(items.map(({ picture }) => picture))
   const used = new Set(items.map(({ use }) => readThingUse(use)?.model))
   return {
     ...rest,
     items,
     ...only('pictures', pictures, (key) => shown.has(`own.${key}`)),
+    ...only('videos', videos, (key) => shown.has(`video.${key}`)),
     ...only('models', models, (key) => used.has(key)),
   }
 }
@@ -355,12 +382,43 @@ export function moveItem(assembly: Assembly, id: string, place: Place): Assembly
   if ('to' in place && groupOf(assembly, id).includes(place.to)) return assembly
   return withItems(
     assembly,
-    assembly.items.map((item) => (item.id === id ? { ...item, place } : item)),
+    assembly.items.map((item) => {
+      if (item.id !== id) return item
+      const { raised, ...rest } = item
+      // what is joined is as high as the other one
+      return { ...rest, ...(raised && !('to' in place) ? { raised } : {}), place }
+    }),
   )
 }
 
 /**
- * Put what an item belongs to on the floor: up when a part of it is below, down when all of it is above.
+ * The room that an item takes together with everything that is joined to it.
+ * @param assembly - what is joined to what
+ * @param id - which one
+ * @param moduleOf - what each item is
+ * @returns the least and the most x, y and z; null when nothing of it has a module
+ */
+export function roomOfGroup(
+  assembly: Assembly,
+  id: string,
+  moduleOf: ModuleOf,
+): { least: Vector; most: Vector } | null {
+  const uses = new Map(assembly.items.map((item) => [item.id, item.use]))
+  const poses = posesOf(assembly, moduleOf)
+  const rooms = groupOf(assembly, id).flatMap((member) => {
+    const module = moduleOf(uses.get(member) ?? '')
+    const pose = poses.get(member)
+    return module && pose ? [roomOf(module, pose)] : []
+  })
+  if (rooms.length === 0) return null
+  const least = rooms[0].least.map((_, i) => Math.min(...rooms.map((room) => room.least[i]))) as Vector
+  const most = rooms[0].most.map((_, i) => Math.max(...rooms.map((room) => room.most[i]))) as Vector
+  return { least, most }
+}
+
+/**
+ * Put what an item belongs to on the floor: up when a part of it is below, down when all of it is above and nobody
+ * lifted it.
  * @param assembly - what is joined to what
  * @param id - which one
  * @param moduleOf - what each item is
@@ -371,16 +429,32 @@ export function standItem(assembly: Assembly, id: string, moduleOf: ModuleOf): A
   let root = items.get(id)
   while (root && 'to' in root.place && items.has(root.place.to)) root = items.get(root.place.to)
   if (!root || 'to' in root.place) return assembly
-  const poses = posesOf(assembly, moduleOf)
-  const lowest = groupOf(assembly, root.id).map((member) => {
-    const module = moduleOf(items.get(member)?.use ?? '')
-    const pose = poses.get(member)
-    return module && pose ? roomOf(module, pose).least[1] : Infinity
-  })
-  const above = Math.min(...lowest)
-  if (!Number.isFinite(above) || Math.abs(above) < 1e-6) return assembly
+  const above = roomOfGroup(assembly, root.id, moduleOf)?.least[1]
+  if (above === undefined || Math.abs(above) < 1e-6 || (root.raised && above > 0)) return assembly
   const { at, turn } = root.place
   return moveItem(assembly, root.id, { at: [at[0], at[1] - above, at[2]], turn })
+}
+
+/**
+ * Lift an item with everything that is joined to it, or put it down.
+ * @param assembly - what is joined to what
+ * @param id - an item that stands free
+ * @param height - of its lowest point above the table, in millimetres; 0 or less puts it on the floor
+ * @param moduleOf - what each item is
+ * @returns the new assembly; the same one when the item is joined to another
+ */
+export function raiseItem(assembly: Assembly, id: string, height: number, moduleOf: ModuleOf): Assembly {
+  const item = assembly.items.find((other) => other.id === id)
+  const room = item && roomOfGroup(assembly, id, moduleOf)
+  if (!item || !room || 'to' in item.place) return assembly
+  const { raised: _, ...rest } = item
+  const { at, turn } = item.place
+  const place: Pose = { at: [at[0], at[1] + Math.max(0, height) - room.least[1], at[2]], turn }
+  const next: AssemblyItem = { ...rest, ...(height > 0 ? { raised: true } : {}), place }
+  return withItems(
+    assembly,
+    assembly.items.map((other) => (other === item ? next : other)),
+  )
 }
 
 /**
@@ -417,17 +491,20 @@ export function addModel(assembly: Assembly, model: Model): { assembly: Assembly
 }
 
 /**
- * Show an own picture on a mat.
+ * Show an own picture on a mat or a picture, or an own video on a picture.
  * @param assembly - what is joined to what
- * @param id - the mat
- * @param picture - a data URL
+ * @param id - the item
+ * @param url - a data URL
  * @returns the new assembly
  */
-export function showPicture(assembly: Assembly, id: string, picture: string): Assembly {
-  const { pictures = {} } = assembly
-  let key = Object.keys(pictures).find((one) => pictures[one] === picture)
-  for (let n = 1; key === undefined; n++) if (!(`picture${n}` in pictures)) key = `picture${n}`
-  return changeItem({ ...assembly, pictures: { ...pictures, [key]: picture } }, id, { picture: `own.${key}` })
+export function showPicture(assembly: Assembly, id: string, url: string): Assembly {
+  const [list, name, prefix] = url.startsWith('data:video/')
+    ? (['videos', 'video', 'video'] as const)
+    : (['pictures', 'picture', 'own'] as const)
+  const files = assembly[list] ?? {}
+  let key = Object.keys(files).find((one) => files[one] === url)
+  for (let n = 1; key === undefined; n++) if (!(`${name}${n}` in files)) key = `${name}${n}`
+  return changeItem({ ...assembly, [list]: { ...files, [key]: url } }, id, { picture: `${prefix}.${key}` })
 }
 
 /**
@@ -577,6 +654,7 @@ const isName = (value: unknown): value is string => typeof value === 'string' &&
 /** The file of a model, as text: about 6 MB of it. */
 const MOST_FILE = 8.5e6
 const MOST_MODELS = 20
+const MOST_VIDEOS = 5
 const MOST_LUMPS = 64
 const MOST_CORNERS = 200
 const MOST_MOVERS = 32
@@ -637,12 +715,19 @@ function readModel(raw: unknown): Model | null {
  * @returns the assembly, or null when it is not one
  */
 export function readAssembly(raw: unknown): Assembly | null {
-  const { version, items: list, light, pictures: shown, models: brought } = (raw ?? {}) as Partial<Assembly>
+  const {
+    version,
+    items: list,
+    light,
+    pictures: shown,
+    videos: filmed,
+    models: brought,
+  } = (raw ?? {}) as Partial<Assembly>
   if (version !== 1 || !Array.isArray(list) || list.length > MOST_ITEMS) return null
   const items: AssemblyItem[] = []
   const hosts = new Map<string, string>()
   for (const item of list as (Partial<Record<keyof AssemblyItem, unknown>> | null)[]) {
-    const { id, use, color, material, fixed, brightness, picture, scatter } = item ?? {}
+    const { id, use, color, material, fixed, brightness, picture, scatter, raised } = item ?? {}
     const place = item?.place as Place | null | undefined
     if (!isName(id) || !isName(use) || hosts.has(id) || !place || typeof place !== 'object') return null
     const own = {
@@ -662,23 +747,23 @@ export function readAssembly(raw: unknown): Assembly | null {
       const { at, turn } = place
       if (!isNumbers(at, 3) || !isNumbers(turn, 4) || Math.abs(Math.hypot(...turn) - 1) > 0.01) return null
       hosts.set(id, '')
-      items.push({ id, use, ...own, place: { at, turn } })
+      items.push({ id, use, ...own, ...(raised === true ? { raised } : {}), place: { at, turn } })
     }
   }
   for (const id of hosts.keys()) {
     let steps = 0
     for (let at = hosts.get(id); at; at = hosts.get(at)) if (++steps > items.length) return null
   }
-  const isPicture = (entry: [string, unknown]): entry is [string, string] => {
-    const [key, url] = entry
-    return (
-      /^\w{1,30}$/.test(key) &&
-      typeof url === 'string' &&
-      url.length <= MOST_PICTURE &&
-      /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(url)
-    )
-  }
-  const pictures = Object.entries((shown ?? {}) as Record<string, unknown>).filter(isPicture)
+  const filesOf = (raw: unknown, most: number, kinds: RegExp) =>
+    Object.entries((raw ?? {}) as Record<string, unknown>).filter((entry): entry is [string, string] => {
+      const [key, url] = entry
+      return /^\w{1,30}$/.test(key) && typeof url === 'string' && url.length <= most && kinds.test(url)
+    })
+  const pictures = filesOf(shown, MOST_PICTURE, /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/)
+  const videos = filesOf(filmed, MOST_FILE, /^data:video\/(mp4|webm|ogg|quicktime);base64,[\w+/=]+$/).slice(
+    0,
+    MOST_VIDEOS,
+  )
   const models = Object.entries((brought ?? {}) as Record<string, unknown>)
     .slice(0, MOST_MODELS)
     .flatMap(([key, value]) => {
@@ -690,6 +775,7 @@ export function readAssembly(raw: unknown): Assembly | null {
     items,
     ...(isWithin(light, 100) ? { light } : {}),
     ...(pictures.length > 0 ? { pictures: Object.fromEntries(pictures) } : {}),
+    ...(videos.length > 0 ? { videos: Object.fromEntries(videos) } : {}),
     ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
   }
 }

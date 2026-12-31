@@ -1,10 +1,15 @@
 /**
- * OpenBlock / MakerBlocks: the person's own pictures on the mats of the simulated world (docs/design-simulation.md).
+ * OpenBlock / MakerBlocks: the person's own pictures and videos in the simulated world (docs/design-simulation.md).
  * They stay in the browser and in the project file.
  */
 
 /** Points of the longer side: on a mat of a metre, one for two millimetres. */
 const MOST_POINTS = 512;
+
+/** The largest video that goes into a project, in bytes. */
+const MOST_VIDEO = 6e6;
+/** How fast browsers play a video. */
+const [SLOWEST, FASTEST] = [0.0625, 16];
 
 /**
  * Draw a picture as large as it is, or smaller.
@@ -33,16 +38,62 @@ const load = url => new Promise((resolve, reject) => {
 });
 
 /**
+ * Open a video that is played again and again, without its sound.
+ * @param {string} url - where it is
+ * @returns {Promise<HTMLVideoElement>} once its first picture can be drawn
+ */
+const openVideo = url => new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    Object.assign(video, {loop: true, muted: true, playsInline: true, preload: 'auto'});
+    video.onloadeddata = () => (video.videoWidth ? resolve(video) : reject(new Error('It has no picture')));
+    video.onerror = () => reject(new Error('This video cannot be read'));
+    video.src = url;
+});
+
+/**
+ * Let a video go on with the program.
+ * @param {HTMLVideoElement} video - the video
+ * @param {number} rate - simulated seconds per real one, 0 while no program runs or it is paused
+ */
+const playVideo = (video, rate) => {
+    if (rate === 0) {
+        video.pause();
+        return;
+    }
+    video.playbackRate = Number.isFinite(rate) ? Math.min(FASTEST, Math.max(SLOWEST, rate)) : 1;
+    // a pause that follows at once ends the promise
+    Promise.resolve(video.play()).catch(() => {});
+};
+
+/**
+ * A video the person chose, for the project.
+ * @param {File} file - the video
+ * @returns {Promise<{url: string, width: number, height: number}>} it as a data URL, and its size in points
+ */
+const readVideo = async file => {
+    if (file.size > MOST_VIDEO) throw new Error('This video is too large');
+    const url = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+    if (!/^data:video\/(mp4|webm|ogg|quicktime);base64,/.test(url)) throw new Error('This is no video');
+    const {videoWidth: width, videoHeight: height} = await openVideo(url);
+    return {url, width, height};
+};
+
+/**
  * A picture the person chose, small enough for the project.
  * @param {File} file - the picture
- * @returns {Promise<string>} a data URL
+ * @returns {Promise<{url: string, width: number, height: number}>} it as a data URL, and its size in points
  */
 const readPicture = async file => {
     const url = URL.createObjectURL(file);
     try {
         const canvas = drawnOn(await load(url), MOST_POINTS);
         // a browser that cannot write WebP gives a PNG
-        return canvas.toDataURL('image/webp', 0.9);
+        return {url: canvas.toDataURL('image/webp', 0.9), width: canvas.width, height: canvas.height};
     } finally {
         URL.revokeObjectURL(url);
     }
@@ -67,4 +118,4 @@ const decodePictures = assembly => {
     })).then(found => Object.fromEntries(found.flat()));
 };
 
-export {decodePictures, readPicture};
+export {decodePictures, openVideo, playVideo, readPicture, readVideo};

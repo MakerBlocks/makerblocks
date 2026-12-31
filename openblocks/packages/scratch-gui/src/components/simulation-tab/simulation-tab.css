@@ -205,6 +205,95 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     cursor: pointer;
 }
 
+/* Over the canvas, which gets the pointer everywhere but on a handle. */
+.handles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.handle,
+.handle-held {
+    pointer-events: auto;
+    touch-action: none;
+    fill: $ui-white;
+    stroke: #46566e;
+    stroke-width: 1.5;
+    cursor: grab;
+}
+
+.handle:hover,
+.handle-held {
+    fill: #855cd6;
+    stroke: #855cd6;
+}
+
+.handle-held {
+    cursor: grabbing;
+}
+
+.handle .reach,
+.handle-held .reach {
+    fill: transparent;
+    stroke: none;
+}
+
+/* An arrow is a line with a light edge, so that it is seen on anything. */
+.handle .arrow-edge,
+.handle-held .arrow-edge {
+    fill: none;
+    stroke: $ui-white;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.handle .arrow,
+.handle-held .arrow {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ring,
+.ring-on {
+    fill: hsla(0, 0%, 100%, 0.25);
+    stroke: #46566e;
+    stroke-width: 1;
+}
+
+.ring-on {
+    stroke: #855cd6;
+    stroke-width: 3;
+}
+
+.sector {
+    fill: hsla(260, 60%, 60%, 0.35);
+    stroke: #855cd6;
+    stroke-width: 1;
+}
+
+.way {
+    fill: none;
+    stroke: #855cd6;
+    stroke-width: 2;
+    stroke-dasharray: 5 3;
+}
+
+.guide-text {
+    fill: #46566e;
+    stroke: $ui-white;
+    stroke-width: 4;
+    paint-order: stroke;
+    font-size: 0.95rem;
+    font-weight: bold;
+    text-anchor: middle;
+}
+
 .build-panel {
     position: absolute;
     top: 0.75rem;

@@ -1,13 +1,13 @@
 import React from 'react';
 import {fireEvent, waitFor} from '@testing-library/react';
-import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, NO_TURN, addPiece, modulesWith, raiseItem} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import BuildPanel from '../../../src/components/simulation-tab/build-panel.jsx';
-import {readPicture} from '../../../src/lib/simulation/pictures';
+import {readPicture, readVideo} from '../../../src/lib/simulation/pictures';
 
 // jsdom draws nothing on a canvas
-jest.mock('../../../src/lib/simulation/pictures', () => ({readPicture: jest.fn()}));
+jest.mock('../../../src/lib/simulation/pictures', () => ({readPicture: jest.fn(), readVideo: jest.fn()}));
 
 const moduleOf = modulesWith({});
 const FREE = {at: [0, 4, 0], turn: NO_TURN};
@@ -84,7 +84,7 @@ describe('the constructor’s panel', () => {
         expect(changed().use).toBe('block.30x60x30');
         fireEvent.change(getByTestId('simulation-material'), {target: {value: 'steel'}});
         expect(changed().material).toBe('steel');
-        fireEvent.click(getByRole('checkbox', {name: 'Fixed to the table'}));
+        fireEvent.click(getByRole('checkbox', {name: 'Stays where it is'}));
         expect(changed().fixed).toBe(true);
         fireEvent.click(getByTestId('simulation-objects'));
         fireEvent.click(getByRole('button', {name: 'Ramp'}));
@@ -113,7 +113,7 @@ describe('the constructor’s panel', () => {
     });
 
     test('a mat: one of the pictures, or the person’s own', async () => {
-        const {findByText, getByTestId, handlers, queryByText} = show(build(['mat.600x1x400', FREE]), 'mat+1');
+        const {findByText, getByTestId, handlers, queryByTestId, queryByText} = show(build(['mat.600x1x400', FREE]), 'mat+1');
         const picture = getByTestId('simulation-picture');
         expect(picture.value).toBe('oval');
         fireEvent.change(picture, {target: {value: 'grey'}});
@@ -125,12 +125,43 @@ describe('the constructor’s panel', () => {
         await findByText('This picture cannot be read.');
         expect(handlers.onEdit).not.toHaveBeenCalled();
         const url = 'data:image/png;base64,iVBORw0KGgo=';
-        readPicture.mockResolvedValueOnce(url);
+        readPicture.mockResolvedValueOnce({url, width: 300, height: 100});
         choose();
         await waitFor(() => expect(handlers.onEdit).toHaveBeenCalled());
         const [changed] = handlers.onEdit.mock.calls.pop();
         const [, key] = changed.items[0].picture.split('.');
         expect(changed.pictures).toEqual({[key]: url});
+        // a mat keeps its size, and shows no video
+        expect(changed.items[0].use).toBe('mat.600x1x400');
         expect(queryByText('This picture cannot be read.')).toBeNull();
+        expect(queryByTestId('simulation-video-file')).toBeNull();
+    });
+
+    test('a picture that stands: it takes the shape of an own picture or video', async () => {
+        const {findByText, getByTestId, handlers} = show(build(['picture.160x120x6', FREE]), 'picture+1');
+        expect(getByTestId('simulation-picture').value).toBe('landscape');
+        const choose = () => fireEvent.change(getByTestId('simulation-video-file'),
+            {target: {files: [new File(['?'], 'dog.webm', {type: 'video/webm'})]}});
+        readVideo.mockRejectedValueOnce(new Error('too large'));
+        choose();
+        await findByText('This video cannot be used. It can have up to 6 MB (MP4 or WebM).');
+        const url = 'data:video/webm;base64,AAAA';
+        readVideo.mockResolvedValueOnce({url, width: 640, height: 320});
+        choose();
+        await waitFor(() => expect(handlers.onEdit).toHaveBeenCalled());
+        const [changed] = handlers.onEdit.mock.calls.pop();
+        expect(changed.items[0]).toMatchObject({picture: 'video.video1', use: 'picture.160x80x6'});
+        expect(changed.videos).toEqual({video1: url});
+    });
+
+    test('what stands free has a height above the table; what was lifted can stay in the air', () => {
+        const lifted = raiseItem(build(['beam-5', FREE]), 'beam-5+1', 30, moduleOf);
+        const {getByLabelText, handlers} = show(lifted, 'beam-5+1');
+        const height = getByLabelText('Above the table (mm)');
+        expect(height.value).toBe('30');
+        fireEvent.change(height, {target: {value: '0'}});
+        expect(handlers.onEdit.mock.calls.pop()[0].items[0]).not.toHaveProperty('raised');
+        fireEvent.click(getByLabelText('Stays where it is'));
+        expect(handlers.onEdit.mock.calls.pop()[0].items[0].fixed).toBe(false);
     });
 });

@@ -3,15 +3,16 @@
  * building pieces, and what can be done with the selected thing.
  */
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {forwardRef, useCallback, useEffect, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {
-    LAMP_LIGHT, MATERIALS, MAT_PICTURE, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT,
-    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, jointsOf, measuresOf, moveItem, posesOf,
-    readShapeUse, readThingUse, removeItem, shapeUse, showPicture, takenJoints, thingModule, thingUse, weightOf
+    LAMP_LIGHT, MATERIALS, MODEL_FILES, MODULES, MOST_SCATTER, OBJECTS, PICTURES, PIECES, ROOM_LIGHT, shownOn,
+    SHAPES, THING_LIMITS, after, allowedRoll, around, changeItem, freePlace, isFixed, jointsOf, measuresOf, moveItem,
+    posesOf, raiseItem, readShapeUse, readThingUse, removeItem, roomOfGroup, shapeUse, showPicture, takenJoints,
+    thingModule, thingUse, weightOf
 } from '@makerblocks/simulator';
 
-import {readPicture} from '../../lib/simulation/pictures';
+import {readPicture, readVideo} from '../../lib/simulation/pictures';
 import ModuleView, {extentOf} from './module-view.jsx';
 import pieceName from './piece-names';
 import ThingIcon from './thing-icon.jsx';
@@ -56,17 +57,27 @@ const messages = defineMessages({
     picture: {
         id: 'gui.simulation.picture',
         defaultMessage: 'Picture',
-        description: 'Label of the menu for what is printed on a mat of the 3D world'
+        description: 'Label of the menu for what a mat or a picture of the 3D world shows'
     },
     ownPicture: {
         id: 'gui.simulation.ownPicture',
         defaultMessage: 'My own picture…',
-        description: 'Button that opens a picture from the computer and prints it on a mat of the 3D world'
+        description: 'Button that opens a picture from the computer and shows it on a mat or picture of the 3D world'
+    },
+    ownVideo: {
+        id: 'gui.simulation.ownVideo',
+        defaultMessage: 'My own video…',
+        description: 'Button that opens a video from the computer and shows it on a screen in the 3D world'
+    },
+    badVideo: {
+        id: 'gui.simulation.badVideo',
+        defaultMessage: 'This video cannot be used. It can have up to 6 MB (MP4 or WebM).',
+        description: 'Shown when the file chosen for a screen of the 3D world is too large or no video'
     },
     badPicture: {
         id: 'gui.simulation.badPicture',
         defaultMessage: 'This picture cannot be read.',
-        description: 'Shown when the file chosen for a mat of the 3D world is no picture'
+        description: 'Shown when the file chosen for a mat or picture of the 3D world is no picture'
     },
     ownModel: {
         id: 'gui.simulation.ownModel',
@@ -197,6 +208,16 @@ const pictures = defineMessages({
         defaultMessage: 'Squares of 5 cm',
         description: 'Picture on a mat of the 3D world: a grid to measure how far a robot drove'
     },
+    landscape: {
+        id: 'gui.simulation.picture.landscape',
+        defaultMessage: 'Landscape',
+        description: 'Picture in the 3D world: mountains, hills and the sun'
+    },
+    face: {
+        id: 'gui.simulation.picture.face',
+        defaultMessage: 'Smiling face',
+        description: 'Picture in the 3D world: a yellow round face that smiles'
+    },
     plain: {
         id: 'gui.simulation.picture.plain',
         defaultMessage: 'One color',
@@ -224,10 +245,18 @@ const measures = defineMessages({
         id: 'gui.simulation.longest',
         defaultMessage: 'Longest side (mm)',
         description: 'Label of the field for the size of an object of the 3D world: all of it grows with this side'
+    },
+    above: {
+        id: 'gui.simulation.above',
+        defaultMessage: 'Above the table (mm)',
+        description: 'Label of the field for how high the selected thing of the 3D world is above the table'
     }
 });
-const MEASURES = [measures.width, measures.height, measures.depth, measures.longest];
+const MEASURES = [measures.width, measures.height, measures.depth, measures.longest, measures.above];
 const LONGEST = 3;
+const ABOVE = 4;
+/** As high as a thing can be lifted by its number, in millimetres. */
+const HEIGHTS = [0, 2000];
 
 /** What a button shows of an object of the world: it from the front, in a drawing of 56 by 26. */
 const ICONS = {
@@ -243,7 +272,8 @@ const ICONS = {
     goal: 'M14 5h28v16H14zM17 8v10h22V8z',
     bulb: 'M28 2a8 8 0 0 0-4 15v3h8v-3a8 8 0 0 0-4-15zM24 21h8v3h-8z',
     spotlight: 'M16 3l14 6-4 8-12-7zM20 14h3v8h6v2H14v-2h6zM32 12l10 5-1 2-10-5zM30 16l8 7-2 1-7-6z',
-    mat: 'M6 4h44v18H6zM14 9v8h28V9zM17 11h22v4H17z'
+    mat: 'M6 4h44v18H6zM14 9v8h28V9zM17 11h22v4H17z',
+    picture: 'M12 2h32v22H12zM15 5v16l7-9 5 6 4-4 10 7V5z'
 };
 
 /** What only lies on the floor: made of nothing, and nothing pushes it. */
@@ -438,23 +468,67 @@ Slider.propTypes = {
     value: PropTypes.number.isRequired
 };
 
-/** What is printed on a mat. */
-const MatPicture = ({picture = MAT_PICTURE, onChangeItem, onPicture}) => {
-    const intl = useIntl();
+/** A button that opens a file from the computer. */
+const OwnFile = ({accept, label, testId, onFile}) => {
     const file = useRef(null);
-    const [isBad, setIsBad] = useState(false);
-    const isOwn = picture.startsWith('own.');
-    const handlePicture = useCallback(event => onChangeItem({picture: event.target.value}), [onChangeItem]);
     const handleOpen = useCallback(() => file.current.click(), []);
     const handleFile = useCallback(event => {
         const [chosen] = event.target.files;
         event.target.value = '';
-        if (!chosen) return;
-        readPicture(chosen).then(url => {
-            setIsBad(false);
-            onPicture(url);
-        }, () => setIsBad(true));
-    }, [onPicture]);
+        if (chosen) onFile(chosen);
+    }, [onFile]);
+    return (
+        <>
+            <button
+                className={styles.action}
+                type="button"
+                onClick={handleOpen}
+            >
+                {label}
+            </button>
+            <input
+                accept={accept}
+                data-testid={testId}
+                hidden
+                ref={file}
+                type="file"
+                onChange={handleFile}
+            />
+        </>
+    );
+};
+OwnFile.propTypes = {
+    accept: PropTypes.string.isRequired,
+    label: PropTypes.string.isRequired,
+    onFile: PropTypes.func.isRequired,
+    testId: PropTypes.string.isRequired
+};
+
+/** What a mat or a picture shows; only on what stands a video can play. */
+const Shown = ({canPlay, picture, onChangeItem, onPicture}) => {
+    const intl = useIntl();
+    const [problem, setProblem] = useState(null);
+    const own = {own: messages.ownPicture, video: messages.ownVideo}[picture.split('.')[0]];
+    const handlePicture = useCallback(event => onChangeItem({picture: event.target.value}), [onChangeItem]);
+    // a file that is read slowly goes where the world is by then
+    const latest = useRef(onPicture);
+    latest.current = onPicture;
+    const isGone = useRef(false);
+    useEffect(() => {
+        isGone.current = false;
+        return () => {
+            isGone.current = true;
+        };
+    }, []);
+    const take = useCallback((reading, reason) => reading.then(read => {
+        if (isGone.current) return;
+        setProblem(null);
+        latest.current(read);
+    }, () => {
+        if (!isGone.current) setProblem(reason);
+    }), []);
+    const handleFile = useCallback(file => take(readPicture(file), messages.badPicture), [take]);
+    const handleVideo = useCallback(file => take(readVideo(file), messages.badVideo), [take]);
     return (
         <>
             <label className={styles.selected}>
@@ -464,7 +538,7 @@ const MatPicture = ({picture = MAT_PICTURE, onChangeItem, onPicture}) => {
                     value={picture}
                     onChange={handlePicture}
                 >
-                    {isOwn ? <option value={picture}>{intl.formatMessage(messages.ownPicture)}</option> : null}
+                    {own ? <option value={picture}>{intl.formatMessage(own)}</option> : null}
                     {PICTURES.map(name => (
                         <option
                             key={name}
@@ -475,37 +549,73 @@ const MatPicture = ({picture = MAT_PICTURE, onChangeItem, onPicture}) => {
                     ))}
                 </select>
             </label>
-            <button
-                className={styles.action}
-                type="button"
-                onClick={handleOpen}
-            >
-                {intl.formatMessage(messages.ownPicture)}
-            </button>
-            <input
+            <OwnFile
                 accept="image/*"
-                data-testid="simulation-picture-file"
-                hidden
-                ref={file}
-                type="file"
-                onChange={handleFile}
+                label={intl.formatMessage(messages.ownPicture)}
+                testId="simulation-picture-file"
+                onFile={handleFile}
             />
-            {isBad ? <span className={styles.tooMuch}>{intl.formatMessage(messages.badPicture)}</span> : null}
+            {canPlay ? <OwnFile
+                accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                label={intl.formatMessage(messages.ownVideo)}
+                testId="simulation-video-file"
+                onFile={handleVideo}
+            /> : null}
+            {problem ? <span
+                className={styles.tooMuch}
+                role="alert"
+            >{intl.formatMessage(problem)}</span> : null}
         </>
     );
 };
-MatPicture.propTypes = {
+Shown.propTypes = {
+    canPlay: PropTypes.bool.isRequired,
     onChangeItem: PropTypes.func.isRequired,
+    /** Gets what `readPicture` or `readVideo` read */
     onPicture: PropTypes.func.isRequired,
-    picture: PropTypes.string
+    picture: PropTypes.string.isRequired
 };
 
-/** What an object of the world is made of, whether it stays where it is, and what it weighs. */
+const itemType = PropTypes.shape({
+    brightness: PropTypes.number,
+    fixed: PropTypes.bool,
+    id: PropTypes.string,
+    material: PropTypes.string,
+    picture: PropTypes.string,
+    raised: PropTypes.bool,
+    use: PropTypes.string
+});
+
+/** Whether a thing stays where it is, whatever pushes it, and does not fall. */
+const Stays = ({item, module, onChangeItem}) => {
+    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
+    return (
+        <label className={styles.fixed}>
+            <input
+                checked={isFixed(item, module)}
+                type="checkbox"
+                onChange={handleFixed}
+            />
+            <FormattedMessage
+                defaultMessage="Stays where it is"
+                description="Checkbox: a thing of the 3D world cannot be pushed away, and does not fall"
+                id="gui.simulation.stays"
+            />
+        </label>
+    );
+};
+
+Stays.propTypes = {
+    item: itemType.isRequired,
+    module: PropTypes.shape({isFixed: PropTypes.bool, isLoose: PropTypes.bool}).isRequired,
+    onChangeItem: PropTypes.func.isRequired
+};
+
+/** What an object of the world is made of, and what it weighs. */
 const Substance = ({item, module, onChangeItem}) => {
     const intl = useIntl();
     const {kind} = readShapeUse(item.use) || nothing;
     const handleMaterial = useCallback(event => onChangeItem({material: event.target.value}), [onChangeItem]);
-    const handleFixed = useCallback(event => onChangeItem({fixed: event.target.checked}), [onChangeItem]);
     return (
         <>
             {LAMPS.has(kind) ? null : <label className={styles.selected}>
@@ -529,18 +639,6 @@ const Substance = ({item, module, onChangeItem}) => {
                     ))}
                 </select>
             </label>}
-            {module.movers ? null : <label className={styles.fixed}>
-                <input
-                    checked={typeof item.fixed === 'boolean' ? item.fixed : module.isFixed}
-                    type="checkbox"
-                    onChange={handleFixed}
-                />
-                <FormattedMessage
-                    defaultMessage="Fixed to the table"
-                    description="Checkbox: an object of the 3D world cannot be pushed away"
-                    id="gui.simulation.fixed"
-                />
-            </label>}
             <span data-testid="simulation-weight">
                 <FormattedMessage
                     defaultMessage="Weighs {weight} g"
@@ -553,20 +651,9 @@ const Substance = ({item, module, onChangeItem}) => {
         </>
     );
 };
-const itemType = PropTypes.shape({
-    brightness: PropTypes.number,
-    fixed: PropTypes.bool,
-    material: PropTypes.string,
-    picture: PropTypes.string,
-    use: PropTypes.string
-});
 Substance.propTypes = {
     item: itemType.isRequired,
-    module: PropTypes.shape({
-        isFixed: PropTypes.bool,
-        material: PropTypes.string,
-        movers: PropTypes.arrayOf(PropTypes.object)
-    }).isRequired,
+    module: PropTypes.shape({material: PropTypes.string}).isRequired,
     onChangeItem: PropTypes.func.isRequired
 };
 
@@ -595,8 +682,10 @@ const ShapeSettings = ({item, module, onChangeItem, onPicture}) => {
                     />
                 ))}
             </div>
-            {kind === 'mat' ? <MatPicture
-                picture={item.picture}
+            {kind === 'mat' || kind === 'picture' ? <Shown
+                canPlay={kind === 'picture'}
+                key={item.id}
+                picture={shownOn(item)}
                 onChangeItem={onChangeItem}
                 onPicture={onPicture}
             /> : null}
@@ -683,9 +772,20 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
     const handleColor = useCallback(color => onChange(changeItem(assembly, id, {color})), [assembly, id, onChange]);
     const handleChangeItem = useCallback(change => onEdit(changeItem(assembly, id, change), id),
         [assembly, id, onEdit]);
-    const handlePicture = useCallback(url => onEdit(showPicture(assembly, id, url), id), [assembly, id, onEdit]);
+    const handlePicture = useCallback(({url, width, height}) => {
+        const {kind, size} = readShapeUse(use);
+        let next = showPicture(assembly, id, url);
+        if (kind === 'picture') {
+            // as large as it was, in the shape of what it shows
+            const by = Math.max(size[0], size[1]) / Math.max(width, height);
+            next = changeItem(next, id, {use: shapeUse(kind, [width * by, height * by, size[2]])});
+        }
+        onEdit(next, id);
+    }, [assembly, id, onEdit, use]);
     const handleScatter = useCallback(scatter => onChange(changeItem(assembly, id, {scatter})),
         [assembly, id, onChange]);
+    const handleHeight = useCallback((_, height) => onEdit(raiseItem(assembly, id, height, moduleOf), id),
+        [assembly, id, moduleOf, onEdit]);
     const {scatter = 0} = item;
     const shape = readShapeUse(use);
     const module = moduleOf(use);
@@ -778,6 +878,19 @@ const Selected = ({assembly, item, moduleOf, onChange, onEdit}) => {
                 module={module}
                 onChangeItem={handleChangeItem}
             /> : null}
+            {isJoined || module.isZone ? null : <div className={styles.measures}>
+                <Measure
+                    index={ABOVE}
+                    limits={HEIGHTS}
+                    value={Math.round(roomOfGroup(assembly, id, moduleOf).least[1])}
+                    onMeasure={handleHeight}
+                />
+            </div>}
+            {!module.movers && !module.isZone && (shape || readThingUse(use) || item.raised) ? <Stays
+                item={item}
+                module={module}
+                onChangeItem={handleChangeItem}
+            /> : null}
             {isJoined ? null : <Slider
                 label={intl.formatMessage(messages.scatter)}
                 max={MOST_SCATTER}
@@ -809,6 +922,7 @@ Selected.propTypes = {
         id: PropTypes.string,
         material: PropTypes.string,
         place: PropTypes.objectOf(PropTypes.any),
+        raised: PropTypes.bool,
         scatter: PropTypes.number,
         use: PropTypes.string
     }).isRequired,
@@ -883,7 +997,7 @@ const OwnModel = ({onModel}) => {
 };
 OwnModel.propTypes = {onModel: PropTypes.func.isRequired};
 
-const BuildPanel = props => {
+const BuildPanel = forwardRef((props, ref) => {
     const {assembly, canRedo, canUndo, items, moduleOf, onAdd, onChange, onDragPiece, onDropPiece, onEdit,
         onModel, onRedo, onSelect, onUndo, selected} = props;
     const intl = useIntl();
@@ -899,6 +1013,7 @@ const BuildPanel = props => {
         <div
             className={styles.buildPanel}
             data-testid="simulation-build"
+            ref={ref}
         >
             <div className={styles.actions}>
                 <button
@@ -954,7 +1069,8 @@ const BuildPanel = props => {
             ) : null}
             <p className={styles.buildHint}>
                 <FormattedMessage
-                    defaultMessage="Drag pieces and parts. They snap together where a green ring shows."
+                    defaultMessage={'Drag pieces and parts. They snap together where a green ring shows. ' +
+                        'With Shift they move in a straight line.'}
                     description="How to build in the 3D view of the Simulation tab"
                     id="gui.simulation.buildHint"
                 />
@@ -1005,8 +1121,9 @@ const BuildPanel = props => {
             {isWorld ? <OwnModel onModel={onModel} /> : null}
         </div>
     );
-};
+});
 
+BuildPanel.displayName = 'BuildPanel';
 BuildPanel.propTypes = {
     assembly: PropTypes.shape({
         items: PropTypes.arrayOf(PropTypes.object),

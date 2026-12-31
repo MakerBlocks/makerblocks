@@ -28,12 +28,12 @@ export const modulesWith =
 /**
  * An assembly without what only the page needs.
  * @param assembly - where everything sits
- * @returns it without the files of the own models and without the pictures
+ * @returns it without the files of the own models and without the pictures and videos
  */
 export function forRun(assembly: Assembly): Assembly {
-  const { pictures: _, models, ...rest } = assembly
+  const { pictures: _, videos: __, models, ...rest } = assembly
   if (!models) return rest
-  const light = Object.entries(models).map(([key, { file: __, ...model }]) => [key, model] as const)
+  const light = Object.entries(models).map(([key, { file: ___, ...model }]) => [key, model] as const)
   return { ...rest, models: Object.fromEntries(light) }
 }
 

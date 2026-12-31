@@ -36,6 +36,7 @@ describe('objects of the world', () => {
     expect(allowedSize('sphere', [40, 10, 10])).toEqual([40, 40, 40])
     expect(allowedSize('pole', [12.4, 9999, 3])).toEqual([12, 600, 12])
     expect(allowedSize('base', [100, 6, 70])).toEqual([104, 6, 72])
+    expect(allowedSize('picture', [90, 10, 90])).toEqual([90, 30, 6])
     expect(readShapeUse('block.0001x30x30').size).toEqual([5, 30, 30])
   })
 
@@ -43,6 +44,7 @@ describe('objects of the world', () => {
     const joints = (kind, size) => jointsOf(shapeModule(shapeUse(kind, size)))
     expect(joints('block')).toEqual([])
     expect(joints('wall')).toHaveLength(1)
+    expect(joints('picture')).toHaveLength(1)
     expect(joints('base', [16, 6, 24]).map(({ at }) => at)).toEqual([
       [-4, 6, -8],
       [4, 6, -8],

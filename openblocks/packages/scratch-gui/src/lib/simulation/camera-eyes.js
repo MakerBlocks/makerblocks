@@ -5,14 +5,13 @@
  */
 import {angleOfPart, middleOf, shortColours} from './camera-picture';
 import LiveCamera from './live-camera';
+import {openVideo, playVideo} from './pictures';
 import {eyeAt, posesAt, sceneItems} from './scene-items';
 
 /** Around a picture that has another shape than the camera's view. */
 const BESIDE = '#7f858f';
 /** How often the simulator is told that a picture still comes, in milliseconds. */
 const PATIENCE = 1000;
-/** How fast browsers play a video. */
-const [SLOWEST, FASTEST] = [0.0625, 16];
 
 const sizeOf = element => ({
     width: element.videoWidth || element.naturalWidth || 0,
@@ -25,18 +24,12 @@ const sizeOf = element => ({
  * @param {string} url - where it is
  * @returns {Promise<HTMLImageElement|HTMLVideoElement>} once it can be drawn
  */
-const openFile = (kind, url) => new Promise((resolve, reject) => {
-    const element = document.createElement(kind === 'video' ? 'video' : 'img');
-    const isUsable = () => (sizeOf(element).width ? resolve(element) : reject(new Error('It has no size')));
+const openFile = (kind, url) => (kind === 'video' ? openVideo(url) : new Promise((resolve, reject) => {
+    const element = document.createElement('img');
+    element.onload = () => (sizeOf(element).width ? resolve(element) : reject(new Error('It has no size')));
     element.onerror = () => reject(new Error('The browser cannot open it'));
-    if (kind === 'video') {
-        Object.assign(element, {loop: true, muted: true, playsInline: true, preload: 'auto'});
-        element.onloadeddata = isUsable;
-    } else {
-        element.onload = isUsable;
-    }
     element.src = url;
-});
+}));
 
 class CameraEyes {
     constructor () {
@@ -121,15 +114,9 @@ class CameraEyes {
     play (rate) {
         this.rate = rate;
         this.files.forEach(({element, kind}) => {
-            if (kind !== 'video') return;
-            if (rate === 0) {
-                element.pause();
-                return;
-            }
-            element.playbackRate = Number.isFinite(rate) ? Math.min(FASTEST, Math.max(SLOWEST, rate)) : 1;
-            // a pause that follows at once ends the promise
-            Promise.resolve(element.play()).catch(() => {});
+            if (kind === 'video') playVideo(element, rate);
         });
+        if (this.scene) this.scene.then(scene => scene && scene.play(this.rate));
     }
 
     /**
@@ -153,7 +140,11 @@ class CameraEyes {
     openScene () {
         if (!this.scene) {
             this.scene = import(/* webpackChunkName: "simulation-3d" */ './world-scene')
-                .then(({default: WorldScene}) => new WorldScene(document.createElement('canvas'), this.changed))
+                .then(({default: WorldScene}) => {
+                    const scene = new WorldScene(document.createElement('canvas'), this.changed);
+                    scene.play(this.rate);
+                    return scene;
+                })
                 .catch(() => null);
         }
         return this.scene;
