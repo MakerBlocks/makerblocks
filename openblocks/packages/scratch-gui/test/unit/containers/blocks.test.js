@@ -114,3 +114,41 @@ describe('Blocks container: the My Blocks category', () => {
             .toEqual([instance.props.onOpenAddMyBlocks, instance.props.onOpenExportMyBlocks]);
     });
 });
+
+describe('Blocks container defineCategoryBlocks', () => {
+    test('the styles of the blocks do not pile up when a category is defined again and again', () => {
+        const blockStyles = {motion: {colourPrimary: '#4c97ff'}};
+        const theme = {
+            blockStyles,
+            setBlockStyle: (name, style) => {
+                blockStyles[name] = style;
+            }
+        };
+        // as the ConstantProvider of scratch-blocks does it
+        const setTheme = jest.fn(({blockStyles: styles}) => Object.keys(styles)
+            .forEach(name => theme.setBlockStyle(`${name}_selected`, {})));
+        const instance = {
+            props: {colorMode: 'default', vm: {}},
+            ScratchBlocks: {Blocks: {}, getMainWorkspace: () => ({getTheme: () => theme, setTheme})}
+        };
+        const category = {
+            id: 'pins',
+            color1: '#111111',
+            color2: '#222222',
+            color3: '#333333',
+            customFieldTypes: {},
+            menus: [],
+            blocks: []
+        };
+        const define = () => {
+            Blocks.prototype.defineCategoryBlocks.call(instance, category);
+            return Object.keys(blockStyles).length;
+        };
+        define();
+        const count = define();
+        for (let i = 0; i < 5; i++) expect(define()).toBe(count);
+        expect(setTheme).toHaveBeenCalledTimes(7);
+        expect(blockStyles).toHaveProperty('motion_selected');
+        expect(blockStyles.pins.colourPrimary).toBe('#111111');
+    });
+});
