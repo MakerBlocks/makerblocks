@@ -198,3 +198,15 @@ jobs:
           esp_idf_version: v5.5.1
           target: esp32s3
           path: ble-bridge/firmware
+
+  # the firmware that turns an ESP32 board into a Bluetooth adapter: its sound path on the computer, then the build
+  bluetooth-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash bluetooth-adapter/test/run.sh
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.1.1
+          target: esp32
+          path: bluetooth-adapter

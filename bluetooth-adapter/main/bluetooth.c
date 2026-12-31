@@ -515,3 +515,7 @@ void bluetooth_state(void) {
     }
     xSemaphoreGiveRecursive(lock);
 }
+
+bool bluetooth_connected(void) { return state == CONNECTED || state == PLAYING; }
+
+bool bluetooth_busy(void) { return finding || state == CONNECTING; }

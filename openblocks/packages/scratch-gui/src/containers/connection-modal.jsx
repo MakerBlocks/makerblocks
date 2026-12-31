@@ -19,7 +19,9 @@ import {
 import {announceConnected, connectedToastDetail} from '../lib/makerblocks-toast';
 import {buildDeviceCatalogue} from '../lib/boards/catalogue';
 import {checkChosenFiles, imageName, releaseUrl, universalFile} from '../lib/firmware-fallback';
-import {alternativeDescriptor, makerblocksFirmwareOf} from '../lib/boards/alternative-firmware';
+import {
+    adapterDiffers, alternativeDescriptor, bluetoothAdapterOf, makerblocksFirmwareOf
+} from '../lib/boards/alternative-firmware';
 import {canReachBoards} from '../lib/makerblocks-browser';
 import {
     CONNECT_BY, bluetoothReach, lastWay, needsCable, rememberWay, transportFor, wayOf, waysToConnect
@@ -72,6 +74,7 @@ class ConnectionModal extends React.Component {
             'handleFlashStdout',
             'handleFlashSuccess',
             'handleOk',
+            'handleUpdateAdapter',
             'handleRetryAfterFlash',
             'handlePeripheralListUpdate',
             'handleScanTimeout',
@@ -264,7 +267,7 @@ class ConnectionModal extends React.Component {
         const kind = this.state.connectBy || CONNECT_BY.cable;
         // only a board on the cable can be given firmware it does not have
         const canReflash = kind === CONNECT_BY.cable &&
-            [CAUSES.silent, CAUSES.noFirmware, CAUSES.bootloader].includes(cause);
+            [CAUSES.silent, CAUSES.noFirmware, CAUSES.adapter, CAUSES.bootloader].includes(cause);
         this.toastPending = false;
         this.connecting = null;
         this.clearReidentifyTimer();
@@ -473,6 +476,14 @@ class ConnectionModal extends React.Component {
         this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
         this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, null,
             alternativeDescriptor(board, alternative));
+    }
+    /** The editor's version of the Bluetooth adapter's firmware, on an adapter: it says what it is afterwards. */
+    handleUpdateAdapter () {
+        const board = this.selectedBoard();
+        this.verdictSeen = false;
+        this.setState({phase: PHASES.flashing, flashLines: [], flashPercent: 0, flashStage: 0});
+        this.props.vm.uploadFirmwareToPeripheral(this.state.peripheralExtensionId, null,
+            alternativeDescriptor(board, bluetoothAdapterOf(board)));
     }
     /**
      * The flash fallback: check the firmware files the user chose (the file input's change) against the manifest.
@@ -797,6 +808,9 @@ class ConnectionModal extends React.Component {
                     onFlash={this.handleFlash}
                     makerblocksFirmware={makerblocksFirmwareOf(board)}
                     onFlashMakerBlocks={this.handleFlashMakerBlocks}
+                    adapterUpdate={adapterDiffers(bluetoothAdapterOf(board),
+                        compatibility && compatibility.bluetoothAdapter)}
+                    onUpdateAdapter={this.handleUpdateAdapter}
                     onOk={this.handleOk}
                     onSaveProject={downloadProject}
                     onSwitchBoard={this.handleSwitchBoard}

@@ -53,9 +53,19 @@ export const ALWAYS_AVAILABLE: readonly StrategyId[] = ['resync']
  *   `waiting for download` was seen): BOOT0 (GPIO0) was low when it was reset. One reset pulse restarts
  *   it, on the assumption that the key has been released; the same banner again means it is still held
  *   (decision 17).
+ * - `bluetooth-adapter`: the board runs the Bluetooth adapter's firmware (`bluetooth-adapter/`), which has no
+ *   MicroPython; it says so when it is asked for a prompt (Ctrl-C). Nothing to recover.
  */
 export type Diagnosis =
-  'unreadable-port' | 'port-gone' | 'silent' | 'desync' | 'busy' | 'board-error' | 'other' | 'rom-download'
+  | 'unreadable-port'
+  | 'port-gone'
+  | 'silent'
+  | 'desync'
+  | 'busy'
+  | 'board-error'
+  | 'other'
+  | 'rom-download'
+  | 'bluetooth-adapter'
 
 /** The ESP32 ROM's download-mode banner (`rst:… ,boot:0x2 (DOWNLOAD(USB/UART0))` then `waiting for download`). */
 const ROM_DOWNLOAD_BANNER = /boot:0x[0-9a-f]+\s*\(DOWNLOAD|waiting for download/i
@@ -67,6 +77,15 @@ const ROM_DOWNLOAD_BANNER = /boot:0x[0-9a-f]+\s*\(DOWNLOAD|waiting for download/
  */
 export function isRomDownloadBanner(text: string): boolean {
   return ROM_DOWNLOAD_BANNER.test(text)
+}
+
+/**
+ * The Bluetooth adapter's firmware, which says its name and version (`bluetooth-adapter 0.2`).
+ * @param text What the board sent.
+ * @returns Its version, or null when the text is not from an adapter.
+ */
+export function bluetoothAdapterVersion(text: string): string | null {
+  return /^bluetooth-adapter (\d[\w.]*)/m.exec(text)?.[1] ?? null
 }
 
 /** What the caller knows about the attempt that just failed. */
@@ -123,6 +142,7 @@ export function diagnose(error: unknown, evidence: Evidence): Diagnosis {
     return evidence.bytesSeen === 0 ? 'unreadable-port' : 'port-gone'
   }
   if (evidence.recent && isRomDownloadBanner(evidence.recent)) return 'rom-download'
+  if (evidence.recent && bluetoothAdapterVersion(evidence.recent)) return 'bluetooth-adapter'
   if (isDomError(error, 'ReplError')) return 'board-error'
   if (error instanceof TimeoutError || isDomError(error, 'TimeoutError')) {
     return evidence.bytesSeen === 0 ? 'silent' : 'desync'
@@ -134,7 +154,12 @@ export function diagnose(error: unknown, evidence: Evidence): Diagnosis {
 }
 
 /** Diagnoses no strategy on the ladder can change. */
-const TERMINAL: ReadonlySet<Diagnosis> = new Set<Diagnosis>(['unreadable-port', 'board-error', 'other'])
+const TERMINAL: ReadonlySet<Diagnosis> = new Set<Diagnosis>([
+  'unreadable-port',
+  'board-error',
+  'other',
+  'bluetooth-adapter',
+])
 
 /** Which strategies are worth trying for a diagnosis, best first. */
 const LADDER: Record<Diagnosis, readonly StrategyId[]> = {
@@ -150,6 +175,7 @@ const LADDER: Record<Diagnosis, readonly StrategyId[]> = {
   'unreadable-port': [],
   'board-error': [],
   other: [],
+  'bluetooth-adapter': [],
 }
 
 /**
@@ -353,6 +379,7 @@ const ADVICE: Partial<Record<Diagnosis, string>> = {
   'unreadable-port':
     'the port is in a state this browser cannot read: replug the board, or run board-firmware/tools/serial_ready.py',
   'port-gone': 'the board is no longer on USB: plug it back in and try again',
+  'bluetooth-adapter': 'the board is a Bluetooth adapter, without MicroPython',
 }
 
 const adviceFor = (diagnosis: Diagnosis): string =>

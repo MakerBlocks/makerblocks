@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  bluetoothAdapterVersion,
   Capabilities,
   diagnose,
   ReplError,
@@ -168,6 +169,19 @@ describe('withRecovery', () => {
     expect(kinds(events)).toEqual(['diagnosis:rom-download', 'strategy:reset-pulse', 'retry'])
     expect(rig.port.board.resets).toBe(1)
     expect(capabilities.get('reset-pulse')).toMatchObject({ verified: 'working' })
+  })
+
+  test('a Bluetooth adapter says what it is: no strategy runs, the board is not reset', async () => {
+    const rig = await createRig({ bluetoothAdapter: '0.2', timeoutMs: 2000 })
+    const { ctx, events, capabilities, run, onEvent } = contextFor(rig)
+    await capabilities.probe(rig.port)
+    const error = await withRecovery(ctx, run, { onEvent }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(UnrecoverableError)
+    expect((error as UnrecoverableError).diagnosis).toBe('bluetooth-adapter')
+    expect(kinds(events)).toEqual(['diagnosis:bluetooth-adapter'])
+    expect(rig.port.board.resets).toBe(0)
+    expect(bluetoothAdapterVersion(ctx.session().recentText())).toBe('0.2')
+    expect(bluetoothAdapterVersion('what bluetooth-adapter is')).toBe(null)
   })
 
   test('a board still in the ROM download mode after the pulse: the ladder stops, the diagnosis names it', async () => {

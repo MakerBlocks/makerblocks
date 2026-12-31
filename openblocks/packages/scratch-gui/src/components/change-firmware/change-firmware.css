@@ -57,6 +57,12 @@
     background: $ui-tertiary;
 }
 
+/* on a line of its own, under what it does */
+.adapter-button {
+    display: block;
+    margin-top: 0.6rem;
+}
+
 .warning {
     background: hsla(30, 100%, 90%, 1);
     color: hsla(30, 100%, 25%, 1);

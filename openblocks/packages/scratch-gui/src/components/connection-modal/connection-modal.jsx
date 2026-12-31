@@ -164,6 +164,7 @@ const ConnectionModalComponent = props => {
             )}
             {props.phase === PHASES.unknownSoftware && (
                 <UnknownSoftwareStep
+                    adapterUpdate={props.adapterUpdate}
                     canFlash={props.canFlash}
                     stock={props.stock}
                     compatibility={props.compatibility}
@@ -173,6 +174,7 @@ const ConnectionModalComponent = props => {
                     onCancel={props.onCancel}
                     onFlash={props.onFlash}
                     onFlashMakerBlocks={props.onFlashMakerBlocks}
+                    onUpdateAdapter={props.onUpdateAdapter}
                 />
             )}
             {props.phase === PHASES.inBootloader && (
@@ -346,6 +348,8 @@ ConnectionModalComponent.propTypes = {
     /** The MakerBlocks micro:bit firmware the manifest offers next to its own (`firmware.alternatives`), if any. */
     makerblocksFirmware: PropTypes.shape({name: PropTypes.string, version: PropTypes.string}),
     onFlashMakerBlocks: PropTypes.func,
+    adapterUpdate: PropTypes.bool,
+    onUpdateAdapter: PropTypes.func,
     onScanning: PropTypes.func,
     onOk: PropTypes.func,
     onSaveProject: PropTypes.func,

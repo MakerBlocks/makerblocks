@@ -205,7 +205,7 @@ def update_shared_manifest(path: str, main_manifest_path: str, main_manifest: di
     fw = json.loads(json.dumps(main_manifest["firmware"]))
     main_dir = os.path.dirname(os.path.abspath(main_manifest_path))
     here = os.path.dirname(os.path.abspath(path))
-    for image in fw.get("images", []):
+    for image in fw.get("images", []) + [image for alt in fw.get("alternatives", []) for image in alt["images"]]:
         image["url"] = os.path.relpath(os.path.join(main_dir, image["url"]), here).replace(os.sep, "/")
     manifest["firmware"] = fw
     with open(path, "w", encoding="utf-8") as f:

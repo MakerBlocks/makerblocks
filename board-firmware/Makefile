@@ -111,7 +111,7 @@ endef
 
 # Note: the build-%/deploy-%/stage-% pattern rules must NOT be listed in .PHONY (make skips the
 # implicit-rule search for phony targets); their targets never exist as files anyway.
-.PHONY: stage-microbit release-microbit help setup pin pin-micropython pxt-headers check-idf link-boards mpy-cross unix api check-api test test-board test-tools test-basics clean mrproper
+.PHONY: stage-microbit release-microbit build-bluetooth-adapter stage-bluetooth-adapter release-bluetooth-adapter help setup pin pin-micropython pxt-headers check-idf link-boards mpy-cross unix api check-api test test-board test-tools test-basics clean mrproper
 
 help:
 	@sed -n '1,20p' $(ROOT)/Makefile
@@ -378,6 +378,24 @@ stage-microbit:
 release-microbit:
 	@python3 $(ROOT)/tools/release.py --board-dir $(MICROBIT_DIR) --repo $(FIRMWARE_REPO) \
 	  --work-dir $(ROOT)/.staged/release-microbit $(if $(DRY_RUN),--dry-run)
+
+# ---- the Bluetooth adapter: another firmware for the boards with an ESP32 (bluetooth-adapter/README.md) ---
+# `make build-bluetooth-adapter` builds it, `make stage-bluetooth-adapter` puts it next to the boards' own firmware (the
+# `bluetooth-adapter` entry of firmware.alternatives), `make release-bluetooth-adapter` publishes it.
+ADAPTER_DIR    := $(REPO)/bluetooth-adapter
+ADAPTER_BUILD  ?= $(ADAPTER_DIR)/build
+ADAPTER_BOARDS := esp32-wroom-32e freenove-esp32-wroom
+build-bluetooth-adapter: check-idf
+	. $(IDF_PATH)/export.sh >/dev/null && idf.py -C $(ADAPTER_DIR) -B $(ADAPTER_BUILD) -DSDKCONFIG=$(ADAPTER_BUILD)/sdkconfig build
+
+stage-bluetooth-adapter:
+	@python3 $(ROOT)/tools/stage_adapter.py --build-dir $(ADAPTER_BUILD) --license ESP-IDF=$(IDF_PATH)/LICENSE \
+	  $(foreach b,$(ADAPTER_BOARDS),$(BOARDS_DIR)/$(b)/manifest.json)
+	@echo "staged: now run (cd $(REPO)/openblocks && npm --workspace @makerblocks/boards run build)"
+
+release-bluetooth-adapter:
+	@python3 $(ROOT)/tools/release.py --board-dir $(BOARDS_DIR)/$(firstword $(ADAPTER_BOARDS)) --repo $(FIRMWARE_REPO) \
+	  --alternative bluetooth-adapter --work-dir $(ROOT)/.staged/release-bluetooth-adapter $(if $(DRY_RUN),--dry-run)
 
 release-%: wip-check-%
 	@sub=$(STAGE_SUBDIR_$(call board_of,$*)); [ -n "$$sub" ] || { echo "no STAGE_SUBDIR for $*"; exit 1; }; \

@@ -443,6 +443,21 @@ test('connect policy: a port that answers nothing is discovered as "no firmware"
     t.end();
 });
 
+test('connect policy: a Bluetooth adapter is told from a silent board, at once', async t => {
+    WebSerialLinkSocket.setReplOptionsForTests({timeoutMs: 300, identifyTimeoutMs: 300});
+    try {
+        const {compatibility, discovered, port, socket} = await discover({bluetoothAdapter: '0.2'});
+        t.equal(discovered.params.name, 'Bluetooth adapter');
+        t.match(compatibility.params, {state: 'no-firmware', actionLabel: 'Reflash', bluetoothAdapter: '0.2'});
+        t.match(compatibility.params.reason, /is a Bluetooth adapter \(version 0\.2\)/);
+        t.equal(port.board.resets, 0, 'it is not reset');
+        socket.close();
+    } finally {
+        WebSerialLinkSocket.setReplOptionsForTests({});
+    }
+    t.end();
+});
+
 test('connect policy: a board that keeps printing but is not MicroPython is "no firmware" quickly', async t => {
     // A vendor firmware's log or a boot loop keeps bytes coming, so the silence watchdog never fires: only the
     // identification deadline (IDENTIFY_TIMEOUT_MS, 2.5 s on the real clock) ends each attempt, and the ladder

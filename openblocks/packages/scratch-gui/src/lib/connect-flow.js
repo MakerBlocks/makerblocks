@@ -100,6 +100,8 @@ const CAUSES = Object.freeze({
     silent: 'silent',
     /** something else than MakerBlocks firmware answered */
     noFirmware: 'noFirmware',
+    /** the board is a Bluetooth adapter for another board */
+    adapter: 'adapter',
     /** the chip waits in its ROM's download mode */
     bootloader: 'bootloader',
     /** the browser's or the flasher's own words */
@@ -131,6 +133,7 @@ const causeOfError = message => {
 const causeOfVerdict = (outcome, compatibility) => {
     if (outcome === OUTCOMES.error) return CAUSES.other;
     if (outcome === OUTCOMES.inBootloader) return CAUSES.bootloader;
+    if (compatibility.bluetoothAdapter) return CAUSES.adapter;
     return compatibility.state === 'no-firmware' ? CAUSES.silent : CAUSES.noFirmware;
 };
 

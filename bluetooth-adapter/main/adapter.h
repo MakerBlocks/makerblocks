@@ -17,6 +17,8 @@ void bluetooth_forget(const char *who); // as above, or "all"
 void bluetooth_known(void);
 void bluetooth_volume(int percent);
 void bluetooth_state(void);
+bool bluetooth_connected(void);
+bool bluetooth_busy(void); // searches or connects
 
 // sound.c: 44100 Hz, 16 bits, two channels
 void sound_fill(int16_t *out, size_t frames);

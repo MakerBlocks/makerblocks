@@ -2,7 +2,8 @@
  * OpenBlock / MakerBlocks: the Firmware window, opened from Settings > Board settings: the versions of the connected
  * board and of the editor, and the install that updates the board or writes the same firmware again. For a board with
  * more than one firmware type (lib/boards/firmware-types.js) it says what each can do and installs another one; for a
- * micro:bit V2 it offers the MakerBlocks firmware next to the official one.
+ * micro:bit V2 it offers the MakerBlocks firmware next to the official one, and a board with an ESP32 can become a
+ * Bluetooth adapter for another board.
  * Another type needs the USB cable: it divides the board's memory differently and may not fit over Wi-Fi or Bluetooth.
  * The same type goes over them too where the board can take it (`needsCable`). Without a board the type chosen is what
  * the editor checks the blocks against.
@@ -14,7 +15,9 @@ import {connect} from 'react-redux';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 
 import Modal from '../../containers/modal.jsx';
-import {makerblocksFirmwareOf, makerblocksFirmwareState} from '../../lib/boards/alternative-firmware';
+import {
+    bluetoothAdapterOf, makerblocksFirmwareOf, makerblocksFirmwareState
+} from '../../lib/boards/alternative-firmware';
 import {firmwareInstallOf, startFirmwareInstall} from '../../lib/boards/firmware-install';
 import {
     firmwareTypeInstall, firmwareTypesView, onOpenChangeFirmware, openChangeFirmware
@@ -206,6 +209,45 @@ MakerBlocksFirmware.propTypes = {
     state: PropTypes.string.isRequired
 };
 
+/**
+ * The board as a Bluetooth adapter: what that is, and the button that installs its firmware.
+ * @param {object} props - `cable`: the board is connected without its USB cable, which this needs; `onInstall`
+ * @returns {React.ReactElement} the section
+ */
+const BluetoothAdapter = ({cable, onInstall}) => (
+    <div
+        className={styles.note}
+        data-testid="bluetooth-adapter"
+    >
+        <div className={styles.name}>
+            <FormattedMessage
+                defaultMessage="Bluetooth adapter"
+                description="A board that plays another board's sound on Bluetooth speakers: heading in the Firmware window and in the table of its wires" // eslint-disable-line @stylistic/max-len
+                id="gui.changeFirmware.adapter.name"
+            />
+        </div>
+        <FormattedMessage
+            defaultMessage="This board can also be a Bluetooth adapter: it then plays the sound of another board on Bluetooth speakers and headphones, and runs no programs itself. The files on it stay, and you can turn it back at any time." // eslint-disable-line @stylistic/max-len
+            description="Firmware window: what the Bluetooth adapter's firmware does with the board"
+            id="gui.changeFirmware.adapter.why"
+        />
+        <button
+            className={classNames(styles.secondary, styles.adapterButton)}
+            data-testid="install-bluetooth-adapter"
+            disabled={cable}
+            type="button"
+            onClick={onInstall}
+        >
+            <FormattedMessage
+                defaultMessage="Make it a Bluetooth adapter"
+                description="Firmware window: button that installs the Bluetooth adapter's firmware on the connected board" // eslint-disable-line @stylistic/max-len
+                id="gui.changeFirmware.adapter.install"
+            />
+        </button>
+    </div>
+);
+BluetoothAdapter.propTypes = {cable: PropTypes.bool, onInstall: PropTypes.func.isRequired};
+
 /** The button of an install of the firmware the editor has for the board, by the verdict on the one it runs. */
 const REINSTALL = {
     update: (
@@ -332,13 +374,14 @@ const firmwareStatus = (board, compatibility) => {
 
 /**
  * The window's content.
- * @param {object} props - `alternative` and `alternativeState` (the MakerBlocks micro:bit firmware), `status`
- * (`firmwareStatus`), `view` (`firmwareTypesView`), `onChoose(id)`, `onClose`, `onInstall(id)`, `onInstallAlternative`,
- * `onReinstall`
+ * @param {object} props - `adapter` (the board can be a Bluetooth adapter), `alternative` and `alternativeState` (the
+ * MakerBlocks micro:bit firmware), `status` (`firmwareStatus`), `view` (`firmwareTypesView`), `onChoose(id)`,
+ * `onClose`, `onInstall(id)`, `onInstallAdapter`, `onInstallAlternative`, `onReinstall`
  * @returns {React.ReactElement} the body
  */
 const FirmwarePanel = ({
-    alternative, alternativeState, status, view, onChoose, onClose, onInstall, onInstallAlternative, onReinstall
+    adapter, alternative, alternativeState, status, view,
+    onChoose, onClose, onInstall, onInstallAdapter, onInstallAlternative, onReinstall
 }) => {
     const {locale} = useIntl();
     const {chosen, running, types, wireless} = view || {types: []};
@@ -466,15 +509,23 @@ const FirmwarePanel = ({
                     onInstall={onInstallAlternative}
                 />
             ) : null}
+            {adapter && status ? (
+                <BluetoothAdapter
+                    cable={status.cable}
+                    onInstall={onInstallAdapter}
+                />
+            ) : null}
         </div>
     );
 };
 FirmwarePanel.propTypes = {
+    adapter: PropTypes.bool,
     alternative: PropTypes.object, // eslint-disable-line react/forbid-prop-types
     alternativeState: PropTypes.string,
     onChoose: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
     onInstall: PropTypes.func.isRequired,
+    onInstallAdapter: PropTypes.func.isRequired,
     onInstallAlternative: PropTypes.func.isRequired,
     onReinstall: PropTypes.func.isRequired,
     status: STATUS_SHAPE,
@@ -534,6 +585,8 @@ const ChangeFirmwareBase = ({deviceId, peripheralName, vm, onOpenUploadProgress,
     const alternative = makerblocksFirmwareOf(board);
     const handleAlternative = useCallback(() => start(firmwareInstallOf(board, alternative)),
         [alternative, board, start]);
+    const adapter = bluetoothAdapterOf(board);
+    const handleAdapter = useCallback(() => start(firmwareInstallOf(board, adapter)), [adapter, board, start]);
     if (!open || !shows) return null;
     return (
         <Modal
@@ -543,6 +596,7 @@ const ChangeFirmwareBase = ({deviceId, peripheralName, vm, onOpenUploadProgress,
             onRequestClose={handleClose}
         >
             <FirmwarePanel
+                adapter={Boolean(adapter)}
                 alternative={alternative}
                 alternativeState={status ? makerblocksFirmwareState(alternative, compatibility.machine) : 'none'}
                 key={view ? view.running : null} // what is picked starts again when the board says its type
@@ -551,6 +605,7 @@ const ChangeFirmwareBase = ({deviceId, peripheralName, vm, onOpenUploadProgress,
                 onChoose={handleChoose}
                 onClose={handleClose}
                 onInstall={handleInstall}
+                onInstallAdapter={handleAdapter}
                 onInstallAlternative={handleAlternative}
                 onReinstall={handleReinstall}
             />
