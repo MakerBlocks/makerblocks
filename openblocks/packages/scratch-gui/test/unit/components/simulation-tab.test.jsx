@@ -26,7 +26,7 @@ const world = {
 const now = () => 1500;
 const view = {status: 'stopped', paused: false, states: {}, text: '', error: null, floating: [], drawn: {}};
 const show = props => {
-    const handlers = Object.fromEntries(['onAssembly', 'onBack', 'onChooseBoard', 'onFeed', 'onIn3d', 'onPause', 'onRedo',
+    const handlers = Object.fromEntries(['onAssembly', 'onBack', 'onChooseBoard', 'onFeed', 'onIn3d', 'onKeys', 'onPause', 'onRedo',
         'onRun', 'onSet', 'onSpeed', 'onStop', 'onUndo'].map(name => [name, jest.fn()]));
     return Object.assign(renderWithIntl(<SimulationTab
         boardName="DevKit"
@@ -35,6 +35,7 @@ const show = props => {
         doubts={[]}
         eyes={{hasFile: () => false, paint: () => Promise.resolve(false), watch: () => () => {}}}
         isIn3d={false}
+        keys={{}}
         microphone="off"
         missing={[]}
         now={now}
@@ -678,5 +679,90 @@ describe('the Simulation tab', () => {
         pixels[15] = 128;
         expect(litPath(pixels, 8, false)).toBe('M0 0.5h2M3 1.5h1M7 15.5h1');
         expect(litPath(new Uint8Array(8), 8, true)).toHaveLength(8 * 'M0 0.5h8'.length);
+    });
+
+    describe('the keys of the computer', () => {
+        const circuit = buildCircuit('spotpear-c3-minitv-144', null);
+        const running = Object.assign({}, view, {status: 'running'});
+        const down = (code, more) => fireEvent.keyDown(document.body,
+            Object.assign({code, key: code.slice(-1).toLowerCase()}, more));
+        const up = code => fireEvent.keyUp(document.body, {code});
+
+        test('hold the buttons, two at a time, while the program runs', () => {
+            const {handlers, unmount} = show({circuit, view: running});
+            down('Digit1');
+            down('Digit1', {repeat: true});
+            down('Digit2');
+            down('Digit3', {ctrlKey: true});
+            expect(handlers.onSet.mock.calls)
+                .toEqual([['board/k1', {pressed: true}], ['board/k2', {pressed: true}]]);
+            up('Digit1');
+            fireEvent.blur(window);
+            expect(handlers.onSet.mock.calls.slice(2))
+                .toEqual([['board/k1', {pressed: false}], ['board/k2', {pressed: false}]]);
+            unmount();
+            const stopped = show({circuit});
+            down('Digit1');
+            expect(stopped.handlers.onSet).not.toHaveBeenCalled();
+        });
+
+        test('press nothing while the person writes', () => {
+            const {getByTestId, handlers} = show({circuit, view: running});
+            fireEvent.keyDown(getByTestId('simulation-speed'), {code: 'Digit1', key: '1'});
+            expect(handlers.onSet).not.toHaveBeenCalled();
+        });
+
+        test('are chosen on the card; one that is taken is moved or shared only when asked to', () => {
+            const {container, getByRole, getByTestId, handlers, queryByRole} = show({circuit, view: running});
+            const field = getByTestId('simulation-key-board/k1');
+            expect(field.textContent).toBe('Key1');
+            const choose = (code, key) => fireEvent.keyDown(field, {code, key});
+            fireEvent.click(field);
+            expect(field.textContent).toBe('Press a key…');
+            choose('ArrowLeft', 'ArrowLeft');
+            expect(getByRole('alert').textContent).toContain('needs that key');
+            choose('KeyQ', 'q');
+            expect(handlers.onKeys).toHaveBeenLastCalledWith({'board/k1': 'KeyQ'});
+            // the program did not get it
+            expect(handlers.onSet).not.toHaveBeenCalled();
+            fireEvent.click(field);
+            choose('Digit2', '2');
+            expect(getByRole('alert').textContent).toContain('2 already presses K2.');
+            fireEvent.click(getByRole('button', {name: 'Move it here'}));
+            expect(handlers.onKeys).toHaveBeenLastCalledWith({'board/k1': 'Digit2', 'board/k2': null});
+            fireEvent.click(field);
+            choose('Digit2', '2');
+            fireEvent.click(getByRole('button', {name: 'Use it for both'}));
+            expect(handlers.onKeys).toHaveBeenLastCalledWith({'board/k1': 'Digit2', 'board/k2': 'Digit2'});
+            fireEvent.click(field);
+            fireEvent.click(getByRole('button', {name: 'No key'}));
+            expect(handlers.onKeys).toHaveBeenLastCalledWith({'board/k1': null});
+            fireEvent.click(field);
+            choose('Escape', 'Escape');
+            expect(handlers.onKeys).toHaveBeenCalledTimes(4);
+            expect(queryByRole('alert')).toBe(null);
+            expect(container.querySelector('[data-asking="true"]')).toBe(null);
+        });
+    });
+
+    test('a gesture from the menu of a touch screen', () => {
+        const circuit = buildCircuit('spotpear-s3-lcd-128-box', null);
+        const {getByTestId, handlers, unmount} = show({circuit});
+        expect(getByTestId('simulation-do-gesture').disabled).toBe(true);
+        unmount();
+        const board = show({
+            circuit,
+            keys: {'board/touch:double-tap': 'KeyD'},
+            view: Object.assign({}, view, {status: 'running'})
+        });
+        const menu = board.getByTestId('simulation-gesture');
+        expect(Array.from(menu.options, ({text}) => text)).toEqual(
+            ['swipe up', 'swipe down', 'swipe left', 'swipe right', 'tap', 'double tap', 'long press']);
+        fireEvent.change(menu, {target: {value: 'swipe-left'}});
+        fireEvent.click(board.getByTestId('simulation-do-gesture'));
+        fireEvent.keyDown(document.body, {code: 'KeyD', key: 'd'});
+        expect(board.handlers.onFeed.mock.calls).toEqual(
+            [['board/touch', {gesture: 'swipe-left'}], ['board/touch', {gesture: 'double-tap'}]]);
+        expect(handlers.onFeed).not.toHaveBeenCalled();
     });
 });

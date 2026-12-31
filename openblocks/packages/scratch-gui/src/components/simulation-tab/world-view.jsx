@@ -36,6 +36,8 @@ const SNAP = 28;
 const MARKED = 110;
 /** How long a click presses a stick, in milliseconds. */
 const PRESS = 150;
+/** How long the view takes to turn to a part, in milliseconds. */
+const TURN = 350;
 /** Pixels sideways that turn a knob from one end to the other. */
 const KNOB = 220;
 
@@ -66,15 +68,40 @@ const waysOf = (from, to) => {
         .map(([a, b, far]) => ({from: a, to: b, shown: Math.abs(far)}));
 };
 
-/** The hand leaves a button, a touch screen or a stick. */
-const letGo = ({kind, hit, isMoved}, states, onSet) => {
-    if (kind === 'button') onSet(hit.device, press(states[hit.device] || nothing, hit.place, false));
-    if (kind === 'touch') onSet(hit.device, {touch: null});
-    if (kind === 'stick' && isMoved) onSet(hit.device, UPRIGHT);
+/** A finger comes down on a part. */
+const takeHold = (finger, states, onSet) => {
+    const {hit, start, view} = finger;
+    const state = states[hit.device] || nothing;
+    if (hit.spot === 'button') onSet(hit.device, press(state, hit.place, true));
+    if (hit.spot === 'lever') onSet(hit.device, flip(state, hit.place));
+    if (hit.spot === 'touch') onSet(hit.device, {touch: view.touchOn(hit.target, start.x, start.y)});
+    if (hit.spot === 'knob') finger.state = state;
+    if (hit.spot === 'stick') finger.grip = view.touchOn(hit.target, start.x, start.y);
+};
+
+/** The finger on a part moves. */
+const moveOn = ({grip, hit, start, state, view}, point, onSet) => {
+    if (hit.spot === 'knob') onSet(hit.device, turnKnob(state, hit.place, (point.x - start.x) / KNOB));
+    if (hit.spot === 'touch') {
+        const touch = view.touchOn(hit.target, point.x, point.y);
+        if (touch) onSet(hit.device, {touch});
+    }
+    if (hit.spot === 'stick') {
+        const hand = view.touchOn(hit.target, point.x, point.y);
+        // a whole way of the hand is twice that from the middle to an end
+        if (hand && grip) onSet(hit.device, lean((hand[0] - grip[0]) * 2, (hand[1] - grip[1]) * 2));
+    }
+};
+
+/** The finger leaves a button, a touch screen or a stick. */
+const letGo = ({hit, isMoved}, states, onSet) => {
+    if (hit.spot === 'button') onSet(hit.device, press(states[hit.device] || nothing, hit.place, false));
+    if (hit.spot === 'touch') onSet(hit.device, {touch: null});
+    if (hit.spot === 'stick' && isMoved) onSet(hit.device, UPRIGHT);
 };
 
 const WorldView = props => {
-    const {assembly, canRedo, canUndo, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
+    const {assembly, canRedo, canUndo, facing, isBuilding, moduleOf, nameOf, now, onChange, onOpen, onRedo, onSet,
         onUnavailable, onUndo, rate, states, world, drawn} = props;
     const intl = useIntl();
     const box = useRef(null);
@@ -86,6 +113,8 @@ const WorldView = props => {
     /** What is being dragged, before it is let go: `{assembly, id, joined, marks, guide}`. */
     const [draft, setDraft] = useState(null);
     const drag = useRef(null);
+    /** The fingers on buttons, knobs and touch screens, by the id of their pointer. */
+    const fingers = useRef(new Map());
     /** Whether a tile takes its whole route along. */
     const [isRoute, setIsRoute] = useState(false);
     const shown = draft ? draft.assembly : assembly;
@@ -148,6 +177,25 @@ const WorldView = props => {
     const showAll = useCallback(() => {
         if (scene.current) lookAtAll(latest.current.assembly);
     }, [lookAtAll]);
+
+    // the card of something was opened: it is turned to the person
+    const turning = useRef(null);
+    useEffect(() => {
+        if (!isReady || !facing) return;
+        const way = scene.current.turnTo(facing.device);
+        if (!way) return;
+        const isStill = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const begun = performance.now();
+        let done = 0;
+        const step = () => {
+            const share = isStill ? 1 : Math.min(1, (performance.now() - begun) / TURN);
+            scene.current.orbit(way[0] * (share - done), way[1] * (share - done));
+            done = share;
+            turning.current = share < 1 ? requestAnimationFrame(step) : null;
+        };
+        step();
+        return () => cancelAnimationFrame(turning.current);
+    }, [facing, isReady]);
 
     useEffect(() => {
         let isGone = false;
@@ -322,7 +370,7 @@ const WorldView = props => {
     }, [assembly, isRoute]);
 
     const endDrag = useCallback(isKept => {
-        if (scene.current) scene.current.controls.enabled = true;
+        if (scene.current) scene.current.controls.enabled = fingers.current.size === 0;
         const {id} = drag.current || nothing;
         drag.current = null;
         if (isKept && draft && draft.id === id) {
@@ -353,27 +401,24 @@ const WorldView = props => {
             drag.current = {start, kind: 'view'};
             return;
         }
-        let kind = 'open';
-        if (isBuilding) kind = 'item';
-        else if (hit.spot) kind = hit.spot;
-        drag.current = {start, kind, hit};
-        if (kind === 'open') return;
+        if (!isBuilding && !hit.spot) {
+            drag.current = {start, kind: 'open', hit};
+            return;
+        }
         // the camera stays while something is held
         scene.current.controls.enabled = false;
         event.currentTarget.setPointerCapture(event.pointerId);
-        const state = states[hit.device] || nothing;
-        if (kind === 'button') onSet(hit.device, press(state, hit.place, true));
-        if (kind === 'lever') onSet(hit.device, flip(state, hit.place));
-        if (kind === 'touch') onSet(hit.device, {touch: scene.current.touchOn(hit.target, start.x, start.y)});
-        if (kind === 'knob') drag.current.state = state;
-        if (kind === 'stick') drag.current.grip = scene.current.touchOn(hit.target, start.x, start.y);
-        if (kind === 'item') {
+        if (isBuilding) {
             setSelected(hit.item);
             const pose = posesNow().get(hit.item);
-            Object.assign(drag.current,
-                {id: hit.item, base: assembly, from: pose.at, turn: pose.turn, grab: hit.at});
+            drag.current =
+                {start, kind: 'item', hit, id: hit.item, base: assembly, from: pose.at, turn: pose.turn, grab: hit.at};
+            return;
         }
-    }, [assembly, chosen, isBuilding, isReady, moduleOf, onSet, posesNow, settle, states]);
+        const finger = {hit, start, view: scene.current};
+        fingers.current.set(event.pointerId, finger);
+        takeHold(finger, latest.current.states, onSet);
+    }, [assembly, chosen, isBuilding, isReady, moduleOf, onSet, posesNow, settle]);
 
     /** What the pointer is over, as a hand and a name. */
     const hover = useRef(null);
@@ -381,7 +426,7 @@ const WorldView = props => {
         if (hover.current !== null) return;
         hover.current = requestAnimationFrame(() => {
             hover.current = null;
-            if (!scene.current || drag.current) return;
+            if (!scene.current || drag.current || fingers.current.size) return;
             const hit = scene.current.pick(point.x, point.y);
             canvas.current.style.cursor = hit ? 'pointer' : 'grab';
             canvas.current.title = hit ? nameOf(hit.item, hit.use) : '';
@@ -391,46 +436,55 @@ const WorldView = props => {
     useEffect(() => () => cancelAnimationFrame(hover.current), []);
 
     const handlePointerMove = useCallback(event => {
+        const finger = fingers.current.get(event.pointerId);
+        if (finger) {
+            const point = pointOf(event);
+            if (!finger.isMoved && Math.hypot(point.x - finger.start.x, point.y - finger.start.y) < CLICK) return;
+            finger.isMoved = true;
+            moveOn(finger, point, onSet);
+            return;
+        }
         if (!drag.current && isReady && event.target === canvas.current) pointAt(pointOf(event));
         // a piece from the panel is moved by its button (handleDragPiece)
         if (!drag.current || !drag.current.start) return;
-        const {kind, start, hit, state} = drag.current;
+        const {kind, start} = drag.current;
         const point = pointOf(event);
         if (!drag.current.isMoved && Math.hypot(point.x - start.x, point.y - start.y) < CLICK) return;
         drag.current.isMoved = true;
-        if (kind === 'knob') onSet(hit.device, turnKnob(state, hit.place, (point.x - start.x) / KNOB));
-        if (kind === 'touch') {
-            const touch = scene.current.touchOn(hit.target, point.x, point.y);
-            if (touch) onSet(hit.device, {touch});
-        }
-        if (kind === 'stick') {
-            const hand = scene.current.touchOn(hit.target, point.x, point.y);
-            const {grip} = drag.current;
-            // a whole way of the hand is twice that from the middle to an end
-            if (hand && grip) onSet(hit.device, lean((hand[0] - grip[0]) * 2, (hand[1] - grip[1]) * 2));
-        }
         if (kind === 'item') dragTo(point, event.shiftKey);
         if (kind === 'handle') pull(point, event.shiftKey);
     }, [dragTo, isReady, onSet, pointAt, pull]);
 
-    const handlePointerUp = useCallback(() => {
-        if (!drag.current) return;
-        const {kind, hit, isMoved} = drag.current;
-        letGo(drag.current, latest.current.states, onSet);
-        if (kind === 'open' && !isMoved) onOpen(hit.item);
-        if (kind === 'stick' && !isMoved) {
+    /** A finger leaves what it held; whether it held something. */
+    const lift = useCallback(id => {
+        const finger = fingers.current.get(id);
+        if (!finger) return null;
+        fingers.current.delete(id);
+        letGo(finger, latest.current.states, onSet);
+        if (!fingers.current.size && !drag.current && scene.current) scene.current.controls.enabled = true;
+        return finger;
+    }, [onSet]);
+
+    const handlePointerUp = useCallback(event => {
+        const finger = lift(event.pointerId);
+        if (finger) {
+            const {hit, isMoved} = finger;
+            if (hit.spot !== 'stick' || isMoved) return;
             onSet(hit.device, {pressed: true});
             setTimeout(() => onSet(hit.device, {pressed: false}), PRESS);
+            return;
         }
+        if (!drag.current) return;
+        const {kind, hit, isMoved} = drag.current;
+        if (kind === 'open' && !isMoved) onOpen(hit.item);
         if (kind === 'view' && !isMoved) setSelected(null);
         endDrag((kind === 'item' || kind === 'handle') && isMoved);
-    }, [endDrag, onOpen, onSet]);
+    }, [endDrag, lift, onOpen, onSet]);
 
-    const handlePointerCancel = useCallback(() => {
-        if (!drag.current) return;
-        letGo(drag.current, latest.current.states, onSet);
+    const handlePointerCancel = useCallback(event => {
+        if (lift(event.pointerId) || !drag.current) return;
         endDrag(false);
-    }, [endDrag, onSet]);
+    }, [endDrag, lift]);
 
     const handleKeyDown = useCallback(event => {
         if (!isReady) return;
@@ -577,6 +631,8 @@ WorldView.propTypes = {
     assembly: PropTypes.shape({items: PropTypes.arrayOf(PropTypes.object), version: PropTypes.number}).isRequired,
     canRedo: PropTypes.bool.isRequired,
     canUndo: PropTypes.bool.isRequired,
+    /** What the view turns to so that it is seen: a new object for each time */
+    facing: PropTypes.shape({device: PropTypes.string}),
     /** The lines of the pens: pen id -> points */
     drawn: PropTypes.objectOf(PropTypes.array).isRequired,
     isBuilding: PropTypes.bool.isRequired,

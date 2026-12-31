@@ -5,7 +5,7 @@
  */
 import classNames from 'classnames';
 import PropTypes from 'prop-types';
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
 import {MODULES} from '@makerblocks/simulator';
 
@@ -13,8 +13,10 @@ import BatterySlider from './battery-slider.jsx';
 import CameraCard from './camera-card.jsx';
 import CircuitNotes from './circuit-notes.jsx';
 import WebNotes from './web-notes.jsx';
-import ownDevices, {pinName} from './device-names';
+import ownDevices, {devicesInside, pinName} from './device-names';
+import GestureCard from './gesture-card.jsx';
 import {BluetoothCard, EncoderCard, RemoteCard, SerialCard} from './input-card.jsx';
+import KeyFields, {KEYS} from './key-field.jsx';
 import MicrophoneCard from './microphone-card.jsx';
 import ModuleView, {extentOf, useServoAngle} from './module-view.jsx';
 import PartReadout, {DOING, LevelSlider, QuantitySliders} from './part-card.jsx';
@@ -22,6 +24,8 @@ import SdCardSwitch from './sd-card-switch.jsx';
 import SensorCard, {MotorReadout, SENSING} from './sensor-card.jsx';
 import TiltCard from './tilt-card.jsx';
 import SoundReadout, {MuteButton, SOUND} from './sound-card.jsx';
+import {giveKey, keyName, keysOf, targetsOf} from '../../lib/simulation/keys';
+import useKeys from '../../lib/simulation/use-keys';
 import {HEARING} from '../../lib/simulation/use-microphone';
 import {SOUNDING} from '../../lib/simulation/use-sound';
 import WorldView from './world-view.jsx';
@@ -216,7 +220,7 @@ const nothing = {};
 const scaleOf = extent => Math.min(9, 210 / extent.width, 300 / extent.height);
 
 const DeviceCard = props => {
-    const {camera, device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet} = props;
+    const {board, camera, device, module, now, sound, states, turnings = nothing, onClose, onFeed, onSet} = props;
     const intl = useIntl();
     const handleClose = useCallback(() => onClose(device.id), [device.id, onClose]);
     const state = states[device.id] || nothing;
@@ -352,10 +356,22 @@ const DeviceCard = props => {
                     onSet={onSet}
                 /> : null}
             </div>
+            <GestureCard
+                board={board}
+                device={device.id}
+                isRunning={camera.isRunning}
+                onFeed={onFeed}
+            />
+            <KeyFields
+                board={board}
+                device={device.id}
+            />
         </section>
     );
 };
 DeviceCard.propTypes = {
+    /** The keys of the computer that press the parts */
+    board: KEYS.isRequired,
     /** For the card of a camera: the CameraEyes, whether the program goes on, and what the simulator shows now */
     camera: PropTypes.shape({eyes: PropTypes.object, isRunning: PropTypes.bool, seen: PropTypes.func}).isRequired,
     device: PropTypes.shape({
@@ -697,8 +713,11 @@ NoSimulation.propTypes = {
     supported: PropTypes.arrayOf(PropTypes.string).isRequired
 };
 
-const OpenCard = ({device, isOpen, onToggle}) => {
+const OpenCard = ({board, device, isOpen, onToggle}) => {
     const handleClick = useCallback(() => onToggle(device.id), [device.id, onToggle]);
+    // the key of its only button
+    const [only, ...others] = board.targets.filter(({card}) => card === device.id);
+    const code = only && !others.length ? board.keys[only.id] : null;
     return (
         <button
             aria-pressed={isOpen}
@@ -707,23 +726,26 @@ const OpenCard = ({device, isOpen, onToggle}) => {
             onClick={handleClick}
         >
             {device.name}
+            {code ? <kbd aria-hidden="true">{keyName(code)}</kbd> : null}
         </button>
     );
 };
 OpenCard.propTypes = {
+    board: KEYS.isRequired,
     device: PropTypes.shape({id: PropTypes.string, name: PropTypes.string}).isRequired,
     isOpen: PropTypes.bool.isRequired,
     onToggle: PropTypes.func.isRequired
 };
 
 const SimulationTab = props => {
-    const {boardName, camera, circuit, doubts, eyes, isIn3d, isOlderVersion, isRealtimeMode, microphone,
-        missing, now, outdated, onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onPause, onRedo, onRun,
-        onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view, world} = props;
+    const {boardName, camera, circuit, doubts, eyes, isIn3d, isOlderVersion, isRealtimeMode, keys: chosenKeys,
+        microphone, missing, now, outdated, onAssembly, onBack, onChooseBoard, onFeed, onIn3d, onKeys, onPause,
+        onRedo, onRun, onSet, onSpeed, onStop, onUndo, problems, sound, speed, supported, view, world} = props;
     const intl = useIntl();
     const [isBuilding, setIsBuilding] = useState(false);
     const [has3d, setHas3d] = useState(true);
     const [open, setOpen] = useState([]);
+    const [facing, setFacing] = useState(null);
     const handleIn3d = useCallback(() => onIn3d(!isIn3d), [isIn3d, onIn3d]);
     // what is built is the world at the start
     const handleBuild = useCallback(() => {
@@ -739,6 +761,10 @@ const SimulationTab = props => {
     const handleToggleCard = useCallback(id => {
         setOpen(before => (before.includes(id) ? before.filter(other => other !== id) : before.concat(id)));
     }, []);
+    const handleName = useCallback(id => {
+        handleToggleCard(id);
+        if (!open.includes(id)) setFacing({device: id});
+    }, [handleToggleCard, open]);
     const handleOpenCard = useCallback(id => {
         setOpen(before => (before.includes(id) ? before : before.concat(id)));
     }, []);
@@ -750,6 +776,28 @@ const SimulationTab = props => {
         const {drawn, states, world: moved} = latest.current;
         return {drawn, states, world: moved, now: now()};
     }, [now]);
+    const things = useMemo(() => {
+        if (!circuit) return [];
+        const host = {id: 'board', is: 'board', module: circuit.board, name: boardName};
+        const others = (circuit.hosts || []).map(other => Object.assign({is: 'host'}, other));
+        return [host, ...others].flatMap(one => [one, ...ownDevices(intl, circuit, one)])
+            .concat(circuit.devices.filter(({id}) => !id.includes('/')));
+    }, [boardName, circuit, intl]);
+    const devices = useMemo(() => devicesInside(intl, things), [intl, things]);
+    const targets = useMemo(() => targetsOf(devices), [devices]);
+    const keyboard = useMemo(() => {
+        const keys = keysOf(targets, chosenKeys);
+        return {
+            give: (id, code, isShared) => onKeys(giveKey(chosenKeys, keys, id, code, isShared)),
+            keys,
+            names: Object.fromEntries(devices.map(({id, name}) => [id, name])),
+            targets
+        };
+    }, [chosenKeys, devices, onKeys, targets]);
+    const isRunning = view.status === 'running' || view.status === 'starting';
+    useKeys({
+        isActive: isRunning && !isBuilding, keys: keyboard.keys, targets, states: view.states, onSet, onFeed
+    });
     if (!circuit) {
         return (<NoSimulation
             boardName={boardName}
@@ -757,12 +805,8 @@ const SimulationTab = props => {
             onChooseBoard={onChooseBoard}
         />);
     }
-    const isRunning = view.status === 'running' || view.status === 'starting';
     const cameras = {eyes, isRunning: isRunning && !view.paused, seen};
-    const board = {id: 'board', is: 'board', module: circuit.board, name: boardName};
     const parts = circuit.devices.filter(({id}) => !id.includes('/'));
-    const hosts = (circuit.hosts || []).map(host => Object.assign({is: 'host'}, host));
-    const things = [board, ...hosts].flatMap(host => [host, ...ownDevices(intl, circuit, host)]).concat(parts);
     const isShownIn3d = isIn3d && has3d;
     const moved = view.world;
     const goals = moved ? world.assembly.items.filter(({id}) => moved.goals[id]).map(({id, use}) => ({
@@ -918,6 +962,7 @@ const SimulationTab = props => {
                         canRedo={world.canRedo}
                         canUndo={world.canUndo}
                         drawn={view.drawn}
+                        facing={facing}
                         isBuilding={isBuilding}
                         moduleOf={world.moduleOf}
                         nameOf={world.nameOf}
@@ -942,6 +987,7 @@ const SimulationTab = props => {
                     <div className={styles.cards}>
                         {things.filter(({id}) => open.includes(id)).map(device => (
                             <DeviceCard
+                                board={keyboard}
                                 camera={cameras}
                                 device={device}
                                 key={device.id}
@@ -963,10 +1009,11 @@ const SimulationTab = props => {
                     >
                         {things.map(device => (
                             <OpenCard
+                                board={keyboard}
                                 device={device}
                                 isOpen={open.includes(device.id)}
                                 key={device.id}
-                                onToggle={handleToggleCard}
+                                onToggle={handleName}
                             />
                         ))}
                     </div>
@@ -975,6 +1022,7 @@ const SimulationTab = props => {
                 <div className={styles.devices}>
                     {things.map(device => (
                         <DeviceCard
+                            board={keyboard}
                             camera={cameras}
                             device={device}
                             key={device.id}
@@ -1046,6 +1094,8 @@ SimulationTab.propTypes = {
     isIn3d: PropTypes.bool.isRequired,
     isOlderVersion: PropTypes.bool,
     isRealtimeMode: PropTypes.bool,
+    /** The keys a person chose for parts: `chosen` in lib/simulation/keys.js */
+    keys: PropTypes.objectOf(PropTypes.string).isRequired,
     /** The computer's own microphone (`useMicrophone`) */
     microphone: PropTypes.string.isRequired,
     missing: PropTypes.arrayOf(PropTypes.string).isRequired,
@@ -1059,6 +1109,7 @@ SimulationTab.propTypes = {
     /** Gives a device something for a moment */
     onFeed: PropTypes.func.isRequired,
     onIn3d: PropTypes.func.isRequired,
+    onKeys: PropTypes.func.isRequired,
     onPause: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
     onRun: PropTypes.func.isRequired,
