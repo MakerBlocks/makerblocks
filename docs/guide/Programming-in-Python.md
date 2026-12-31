@@ -43,3 +43,15 @@ print(makerblocks_board.api())   # the board's API as JSON text
 ```
 
 and, in the editor's source, `openblocks/packages/makerblocks-boards/boards/<board>/api.json`.
+
+## Numbers, text and colours in the Python of your blocks
+
+What you type into a block stays as you typed it until your program calculates with it:
+
+- `007` stays `007`, so **length of** gives 3 and **join** shows all three characters. In a sum it counts as 7.
+- Comparing works with numbers if both sides are numbers. `007 = 7` is therefore true. If a code must have its zeros, compare the length, too.
+- You can keep a colour in a variable. Type it like `#ff0000` and use the variable in a drawing block.
+
+Where a program needs this, you see small functions such as `to_number` at its top.
+
+Blocks that only work on the stage, such as **when flag clicked**, are left out. The Python shows a line with ✗ in their place.

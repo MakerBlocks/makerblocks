@@ -32,7 +32,8 @@ decisions and links to it. When a decision changes, change it here in the same c
 16. [Block styles](#16-block-styles)
 17. [Releases](#17-releases)
 18. [Input in the simulation](#18-input-in-the-simulation)
-19. [Open points](#19-open-points)
+19. [Text, numbers and colours in a program](#19-text-numbers-and-colours-in-a-program)
+20. [Open points](#20-open-points)
 
 ## 1. Rules for every part
 
@@ -643,7 +644,7 @@ exactly the same files have just passed.
 
 ## 18. Input in the simulation
 
-**State:** decided and built 2027-01-01, not released. The guide's page is
+**State:** decided and built 2027-01-01. The guide's page is
 [docs/guide/Keys-and-gestures-in-the-simulation.md](docs/guide/Keys-and-gestures-in-the-simulation.md).
 
 ### Why
@@ -725,6 +726,12 @@ away from others that ask for it, so `K1 pressed? and K2 pressed?` is not a way 
 
 **Tried** in the simulation only, not on a real board yet.
 
+### A press while the program starts
+
+The simulator loads for a second or two before the program runs, and a press in that time was lost. It is now kept until the program first looks at that
+button or screen, and then given on at the pace it was made. After three seconds of the program nothing is kept back any more. A real board has no such
+wait.
+
 ### Turned down and put off
 
 | Idea | Decision |
@@ -735,12 +742,55 @@ away from others that ask for it, so `K1 pressed? and K2 pressed?` is not a way 
 | *When pinched* block for the P4 | Later |
 | A list of movements for the micro:bit, such as shake and tilt | Later. A shake button and sliders for tilting exist |
 
-## 19. Open points
+## 19. Text, numbers and colours in a program
+
+**State:** decided and built 2027-01-01. It changes only the Python made from the blocks, so it works with the firmware people have.
+
+### The rule
+
+What a person types **stays as they typed it until something calculates or compares with it**, as on the stage.
+
+| Typed into a variable | Kept as | joined to "Agent " | length | + 1 | = 7? |
+|---|---|---|---|---|---|
+| `007` | the text `007` | `Agent 007` | 3 | 8 | yes |
+| `1.50` | the text `1.50` | `Agent 1.50` | 4 | 2.5 | no |
+| `5` | the number 5 | `Agent 5` | 1 | 6 | no |
+
+Before, everything that looked like a number became one: `007` was 7, and *length of* or *letter … of* stopped the program with an error.
+
+### How the program is made
+
+- **A number that reads the same as text or as number** (`5`, `-0.5`, `11100111`) is a number from the start, because nothing gets lost. So most programs
+  look as before: `score = score + 1`.
+- **Other digits** (`007`, `1.50`, very long numbers) stay text.
+- **Reading a text as a number** is added only where a variable, list or argument may hold such a text and a block needs a number. A small helper
+  goes into the program for it: `to_number(code) + 1`.
+- **Comparing** follows the stage: as numbers if both are numbers, else as texts. A PIN joined out of single digits therefore equals the number `1234`, and
+  `007` equals 7. Whoever needs to tell these two apart compares the length as well.
+- **A word** counts as 0 in a sum, as on the stage.
+- **Lists** follow the same rule, and so does looking for something in them.
+
+### Colours
+
+- A colour typed into a variable (`#ff0000`) is read as a colour where something is drawn. Before, the program stopped with an error.
+- *r g b to hex* works with variables. Before, a part that was not typed counted as 0, without any message: red from a variable gave black.
+
+### Blocks of the stage in a board's program
+
+A project may have scripts for the stage and for the board. The board's program leaves out what only the stage has and says so in a comment in its place and in the
+block's tooltip, in the person's language. Before, one *when flag clicked* replaced the whole program by a line of English.
+
+A hat is left out with its script. A single block does nothing, and a value is 0 or *false*. The upload is not stopped: the rest of the program is
+fine.
+
+## 20. Open points
 
 - **Touch without a start block.** On the BOX, the AMOLED, the Waveshare 1.69 and the watches the touch chip starts with the screen. A program without *when
   board starts* or a drawing block never notices a touch. `touch_get()` should start the screen itself, as on the P4. This needs new firmware for five boards.
 - **How long a gesture is reported** was measured once, for one swipe on the BOX. Whether the chip forgets it with the first reading is not known.
 - A block that says whether a button **is held down**, beside the one that reports a press: an idea, not decided.
+- **Values that a board's blocks give** (from the radio, a serial line, a file) are not known to be text or number, so they are not read as a number by
+  themselves.
 - The AMOLED's firmware and the YD-ESP32-S3 were never tried on the real board, but carry no *Work in progress* mark. By the rule in
   [chapter 2](#boards-nobody-has-tested-decided-2026-12-30) they should.
 - The simulation was never compared with real boards. The AI Dog's steps and weight are the first thing to measure.

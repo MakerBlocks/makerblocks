@@ -28,6 +28,10 @@ view need them.
 Joysticks and keypads can have keys as well: open **Keys** on their card. They have none until you choose them. Your keys are saved with
 the project.
 
+## While the program starts
+
+The simulation needs a moment to start. You can press a button or touch the screen at once: the program gets it as soon as it looks.
+
 ## Gestures on a touch screen
 
 Below a touch screen is a list: swipe up, down, left and right, tap, double tap, long press. Choose one and click **Do it** while the program runs. A white dot
