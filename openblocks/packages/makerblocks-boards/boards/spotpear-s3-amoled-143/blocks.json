@@ -1060,7 +1060,7 @@
           ]
         }
       },
-      "notes": "Once per gesture (gesture_made): the touch chip keeps the last one until the next touch. CST820 gesture ids: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
+      "notes": "Once per gesture (gesture_made): the driver reports one for about 50 ms, many laps of a fast loop, and whichever hat reads it first keeps it for the hat it is meant for. CST820 gesture ids: 1 up, 2 down, 3 left, 4 right, 5 tap, 11 double tap, 12 long press.",
       "python": {
         "hat": {
           "kind": "poll",
@@ -1068,7 +1068,7 @@
           "condition": "gesture_made(${GESTURE_OPTION:field})"
         },
         "definitions": {
-          "gesture_made": "def gesture_made(which, seen={}):\n  is_there = touch_get()[3] == which\n  is_new = is_there and not seen.get(which)\n  seen[which] = is_there\n  return is_new\n"
+          "gesture_made": "def gesture_made(which, seen=[0, 0]):\n  now = touch_get()[3]\n  if now != seen[0]:\n    seen[0] = now\n    seen[1] = now or seen[1]\n  if seen[1] != which:\n    return False\n  seen[1] = 0\n  return True\n"
         }
       }
     }

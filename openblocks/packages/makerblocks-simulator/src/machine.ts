@@ -758,6 +758,13 @@ export class Machine {
       const bytes = i2c?.read(count)
       return bytes ? toHex(bytes) : null
     },
+    // in one go: a timer of the program that reads the same chip must not come in between, as it cannot on a board
+    i2c_read_mem: (scl: number, sda: number, address: number, register: string, count: number): string | null => {
+      const i2c = this.#onBus(scl, sda, address)
+      i2c?.write(fromHex(register))
+      const bytes = i2c?.read(count)
+      return bytes ? toHex(bytes) : null
+    },
     uart_open: (rx: number, baud: number) => {
       this.#received.set(rx, { baud, bytes: [] })
     },

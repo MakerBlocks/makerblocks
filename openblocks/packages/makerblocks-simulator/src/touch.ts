@@ -14,8 +14,11 @@ const RIGHT = 4
 const TAP = 5
 const DOUBLE = 0x0b
 const LONG = 0x0c
-/** How far a finger goes for a swipe, in pixels; the longest tap; from one to the next; a long press; in milliseconds. */
-const GESTURE = { swipe: 40, tap: 500, double: 350, long: 800 }
+/**
+ * How far a finger goes for a swipe, in pixels; the longest tap; from one to the next; a long press; and how long a
+ * gesture is told of (51 ms on a real one, docs/design-events.md), in milliseconds.
+ */
+const GESTURE = { swipe: 40, tap: 500, double: 350, long: 800, told: 50 }
 
 type Point = [number, number]
 
@@ -27,6 +30,7 @@ class Gestures {
   #start: { t: number; at: Point } | null = null
   #last: Point = [0, 0]
   #tapped = -Infinity
+  #left = -Infinity
   #made = 0
 
   /**
@@ -51,6 +55,7 @@ class Gestures {
       this.#tapped = isDouble ? -Infinity : now
     }
     this.#start = null
+    this.#left = now
   }
 
   #swipe(): number {
@@ -63,11 +68,11 @@ class Gestures {
 
   /**
    * @param now - the simulated time
-   * @returns the last gesture, or a long press that still goes on; 0 for none
+   * @returns the gesture that was just made, or a long press that still goes on; 0 for none
    */
   now(now: number): number {
     if (this.#start && now - this.#start.t >= GESTURE.long && this.#swipe() === 0) return LONG
-    return this.#made
+    return now - this.#left < GESTURE.told ? this.#made : 0
   }
 }
 

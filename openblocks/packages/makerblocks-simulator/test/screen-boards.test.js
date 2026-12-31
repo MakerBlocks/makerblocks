@@ -153,6 +153,43 @@ raise SystemExit`
       expect(printed).toEqual(['ready', '[2, 1]'])
     })
 
+    test.runIf(hasTouch)(
+      'a timer that reads the touch chip does not come between a register and its value',
+      async () => {
+        const program = `import makerblocks, machine, time
+makerblocks.init_display()
+touch = makerblocks._touch
+timer = machine.Timer(1, period=2, callback=lambda timer: touch.read())
+seen = set()
+begun = time.ticks_ms()
+while time.ticks_diff(time.ticks_ms(), begun) < 1500:
+  seen.add(touch.i2c.readfrom_mem(touch.addr, ${id.startsWith('lilygo') ? '0xA3' : '0xA7'}, 1)[0])
+timer.deinit()
+print(len(seen))
+raise SystemExit`
+        const { printed, end } = await run(circuit, program, { speed: 1 })
+        expect(end.error).toBe(null)
+        expect(printed).toEqual(['1'])
+      },
+    )
+
+    test.runIf(hasTouch)('a gesture that is told of once reaches its hat, whichever hat looks first', async () => {
+      const { hats } = getBundledBoard(id).blocks
+      const { gesture_made: helper } = hats.find(({ opcode }) => opcode.endsWith('gesture')).python.definitions
+      const program = `told = [0, 3, 0, 0, 0, 0, 1, 1, 1, 0, 3, 3, 0, 5, 0, 0]
+def touch_get():
+  return (False, 0, 0, told.pop(0) if told else 0)
+${helper}
+made = []
+for _ in range(12):
+  for which in (1, 3):
+    if gesture_made(which): made.append(which)
+print(made)`
+      const { printed, end } = await run(circuit, program)
+      expect(end.error).toBe(null)
+      expect(printed).toEqual(['[3, 1, 3]'])
+    })
+
     test.runIf(volts)('its battery', async () => {
       const [module, millivolts] = volts === 'crown' ? ['power', 'battery_mv'] : ['battery', 'voltage_mv']
       const percent = volts === 'crown' ? 'battery_percent' : 'percent'

@@ -3,11 +3,15 @@ from makerblocks import *
 
 on_timer_trigger_timer1 = None
 
-def gesture_made(which, seen={}):
-  is_there = touch_get()[3] == which
-  is_new = is_there and not seen.get(which)
-  seen[which] = is_there
-  return is_new
+def gesture_made(which, seen=[0, 0]):
+  now = touch_get()[3]
+  if now != seen[0]:
+    seen[0] = now
+    seen[1] = now or seen[1]
+  if seen[1] != which:
+    return False
+  seen[1] = 0
+  return True
 
 def on_button_1():
   print('button')
