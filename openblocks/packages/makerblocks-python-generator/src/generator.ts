@@ -729,8 +729,7 @@ function definePythonGeneratorClass(Blockly: BlocklyNamespace): PythonGeneratorC
      * @returns Python string.
      */
     quote_(string: string): string {
-      // Can't use goog.string.quote since % must also be escaped.
-      string = string.replace(/\\/g, '\\\\').replace(/\n/g, '\\\n').replace(/%/g, '\\%').replace(/'/g, "\\'")
+      string = string.replace(/\\/g, '\\\\').replace(/\n/g, '\\\n').replace(/'/g, "\\'")
       return `'${string}'`
     }
 

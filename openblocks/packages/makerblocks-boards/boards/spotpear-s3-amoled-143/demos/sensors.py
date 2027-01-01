@@ -29,7 +29,7 @@ set_screen_background_color(0x000000)
 while True:
   level = battery_percent()
   clear_screen()
-  display_text_at_position((str('battery ') + str(str(level) + str(' \%'))), 120, 190, 0x59c059, 24, 'Montserrat')
+  display_text_at_position((str('battery ') + str(str(level) + str(' %'))), 120, 190, 0x59c059, 24, 'Montserrat')
   if touch_get()[0]:
     display_text_at_position((str('touch ') + str(str(touch_get()[1]) + str(str(',') + str(touch_get()[2])))), 120, 240, 0x3ad1ff, 24, 'Montserrat')
   sleep(0.5 * 1000)
