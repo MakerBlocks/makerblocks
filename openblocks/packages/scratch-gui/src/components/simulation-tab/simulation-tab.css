@@ -861,6 +861,13 @@ $simulation-refuse: hsla(4, 71%, 50%, 1); /* #D93025 */
     gap: 0.25rem;
 }
 
+.distanceCells {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 0.25rem;
+    background: #10131a;
+}
+
 .seenColor {
     width: 2.5rem;
     height: 1.25rem;

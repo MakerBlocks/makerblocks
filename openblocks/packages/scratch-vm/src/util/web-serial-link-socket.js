@@ -1511,13 +1511,7 @@ class WebSerialLinkSocket {
             const path = onBoard(driver.path);
             if (driver.compileError) this._reportCompileError(path, driver.compileError);
             const wanted = driver.bytes ? Uint8Array.from(driver.bytes) : new TextEncoder().encode(driver.text);
-            let existing = null;
-            try {
-                existing = await files.read(path);
-            } catch (e) {
-                existing = null;
-            }
-            if (existing && existing.length === wanted.length && existing.every((b, i) => b === wanted[i])) {
+            if (await this._hasDriver(files, path, wanted, driver.isData)) {
                 this._uploadStdout(`Driver ${path} is up to date.\n`);
             } else {
                 if (driver.compiledFrom) {
@@ -1531,6 +1525,24 @@ class WebSerialLinkSocket {
                 await files.remove(stale);
                 this._uploadStdout(`Removed ${stale}, left over from an earlier upload.\n`);
             }
+        }
+    }
+
+    /**
+     * Whether the board has a driver already.
+     * @param {Files} files - device-link `Files` on the board.
+     * @param {string} path - where it is.
+     * @param {Uint8Array} bytes - what it should be.
+     * @param {boolean} [isData] - a pack's data file, which is large: the board makes a sum of it.
+     * @returns {Promise<boolean>} true when it does not have to be sent
+     */
+    async _hasDriver (files, path, bytes, isData) {
+        try {
+            if (isData) return await files.isSame(path, bytes);
+            const existing = await files.read(path);
+            return existing.length === bytes.length && existing.every((b, i) => b === bytes[i]);
+        } catch (e) {
+            return false;
         }
     }
 

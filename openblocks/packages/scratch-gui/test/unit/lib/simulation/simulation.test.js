@@ -17,6 +17,12 @@ describe('the simulator’s page side', () => {
         ], new Map())).toEqual({files: {'lib/servo.py': 'x = 1'}, natives: {}, missing: ['radio', 'late'], outdated: []});
     });
 
+    test('a data file goes along as bytes', () => {
+        const bytes = new Uint8Array([1, 2]);
+        expect(simulationFiles([{path: '/lib/chip.bin', module: 'chip.bin', bytes, isData: true}], new Map()))
+            .toEqual({files: {'lib/chip.bin': bytes}, natives: {}, missing: [], outdated: []});
+    });
+
     test('the machine code of the sound pack is part of the simulator', () => {
         expect(simulationFiles([
             {path: '/lib/streams.py', module: 'streams', text: 'x'},

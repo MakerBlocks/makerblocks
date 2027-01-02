@@ -440,6 +440,14 @@
     "st7789": {
       "title": "Small colour screen"
     },
+    "vl53l5cx": {
+      "chips": [
+        "VL53L5CX",
+        "VL53L7CX",
+        "VL53L8CX"
+      ],
+      "title": "Distance grid"
+    },
     "max9814": {
       "chips": [
         "MAX9814"

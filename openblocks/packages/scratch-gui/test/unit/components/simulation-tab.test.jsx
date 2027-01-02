@@ -295,6 +295,14 @@ describe('the Simulation tab', () => {
         };
         expect(said('sonar', 123)).toBe('12.3 cm');
         expect(said('laser', null)).toBe('Nothing in range');
+        const grid = part('distance-grid', Object.assign({}, world3d, {reading: 120, cells: [120, null, 4000, 300]}));
+        expect(grid.said()).toBe('12 cm');
+        const cells = Array.from(grid.getByTestId('simulation-distance-cells').querySelectorAll('rect'));
+        expect(cells.map(cell => [cell.getAttribute('x'), cell.getAttribute('y')])).toEqual(
+            [['0', '0'], ['1', '0'], ['0', '1'], ['1', '1']]);
+        expect(cells.map(cell => cell.getAttribute('fill'))).toEqual(
+            ['hsl(40, 80%, 55%)', '#20242e', 'hsl(230, 80%, 55%)', 'hsl(63, 80%, 55%)']);
+        grid.unmount();
         expect(said('line-sensor', 0.04)).toBe('4% of the light comes back');
         expect(said('light-sensor', 1200)).toBe('1,200 lx');
         expect(said('motion-sensor', true)).toBe('Something moves');

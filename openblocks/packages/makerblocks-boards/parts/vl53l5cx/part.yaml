@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A distance sensor that looks in 8x8 or 4x4 directions at once: ST's VL53L5CX, or a VL53L7CX or VL53L8CX on a like board. Sellers also call
+# the board with a VL53L5CX "VL53L5X V2"; ST has no chip of that name. Pin names as on those boards; supply, currents and the
+# pull-ups from Pololu's carrier 3417: VIN 3.2 to 5.5 V, 100 mA while it measures and 150 mA at most, LPn and INT pulled up. Some boards also have a
+# pin RST (I2C_RST), pulled down on the board: it stays free. Not tried on a real one yet.
+#
+# Address 0x29 after every start, like a VL53L0X and a TCS34725.
+part: 1
+id: vl53l5cx
+name: Distance grid VL53L5CX
+kind: module
+category: sensors
+description: 'Distance by laser (time of flight, ToF) in 8×8 or 4×4 directions at once, up to 4 m, over I2C: VL53L5CX (also sold as VL53L5X V2), VL53L7CX, VL53L8CX.'
+art: art.svg
+pack: drv-vl53l5cx
+onboard: [i2c-pullups, regulator, level-shifter]
+i2c:
+  addresses: [0x29]
+headers:
+  - { id: J1, side: left, pins: [VIN, GND, SCL, SDA, INT, LPn] }
+pins:
+  VIN: { type: power-in, needs: [3.0, 5.5], current: 150 }
+  GND: { type: ground }
+  SCL: { type: open-drain, role: i2c.scl, tolerates: 5.5 }
+  SDA: { type: open-drain, role: i2c.sda, tolerates: 5.5 }
+  INT: { type: open-drain, note: 'May stay free.' }
+  LPn: { type: in, tolerates: 5.5, note: 'May stay free. Low makes the chip deaf on I2C.' }
+params:
+  chip:
+    type: choice
+    label: Chip
+    default: VL53L5CX
+    options: [VL53L5CX, VL53L7CX, VL53L8CX]
+    optionNotes: { VL53L5CX: 45°×45°, VL53L7CX: 60°×60°, VL53L8CX: 45°×45° }
+cautions:
+  film:
+    text: 'Peel the thin protective film off the sensor first: with it the distances are wrong.'
+  start:
+    text: 'The setup block takes about 3 seconds: the chip gets its program from the board each time.'
+  turned:
+    text: 'Boards carry the chip turned in different ways. If left and right or top and bottom come out wrong, use the block "distance grid is turned clockwise by".'
+# The part in other languages. Machine-drafted on 2027-01-02 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Entfernungsraster VL53L5CX'
+    description: 'Entfernung per Laser (Lichtlaufzeit, ToF) in 8×8 oder 4×4 Richtungen zugleich, bis 4 m, über I2C: VL53L5CX (auch als VL53L5X V2 verkauft), VL53L7CX, VL53L8CX.'
+    params: { chip: Chip }
+    cautions:
+      film: 'Zieh zuerst die dünne Schutzfolie vom Sensor ab: Mit ihr stimmen die Entfernungen nicht.'
+      start: 'Der Einrichtungsblock braucht etwa 3 Sekunden: Der Chip bekommt sein Programm jedes Mal vom Board.'
+      turned: 'Auf manchen Modulen sitzt der Chip gedreht. Sind links und rechts oder oben und unten falsch, nimm den Block „Entfernungsraster ist im Uhrzeigersinn gedreht um“.'
+  es:
+    name: 'Cuadrícula de distancias VL53L5CX'
+    description: 'Distancia por láser (tiempo de vuelo, ToF) en 8×8 o 4×4 direcciones a la vez, hasta 4 m, por I2C: VL53L5CX (también vendido como VL53L5X V2), VL53L7CX, VL53L8CX.'
+    params: { chip: Chip }
+    cautions:
+      film: 'Quita primero la fina película protectora del sensor: con ella las distancias salen mal.'
+      start: 'El bloque de configuración tarda unos 3 segundos: el chip recibe su programa de la placa cada vez.'
+      turned: 'En algunas placas el chip está girado. Si izquierda y derecha o arriba y abajo salen mal, usa el bloque «la cuadrícula de distancias está girada a la derecha».'
+  ja:
+    name: '距離グリッド VL53L5CX'
+    description: 'レーザー（光の往復時間、ToF）で8×8または4×4の方向の距離を同時に、約4 mまでI2Cで測ります。VL53L5CX（「VL53L5X V2」としても販売）、VL53L7CX、VL53L8CX。'
+    params: { chip: チップ }
+    cautions:
+      film: 'はじめにセンサーの薄い保護フィルムをはがしてください。付いたままだと距離が正しく出ません。'
+      start: '準備のブロックには約3秒かかります。チップは毎回ボードからプログラムを受け取ります。'
+      turned: 'チップの向きは基板によって違います。左右や上下が合わないときは、「距離グリッドは時計回りに回っている」のブロックを使ってください。'
+  ko:
+    name: '거리 격자 VL53L5CX'
+    description: '레이저(빛의 비행 시간, ToF)로 8×8 또는 4×4 방향의 거리를 한 번에, 4 m까지 I2C로 측정해요. VL53L5CX(VL53L5X V2로도 판매), VL53L7CX, VL53L8CX.'
+    params: { chip: 칩 }
+    cautions:
+      film: '먼저 센서의 얇은 보호 필름을 떼어 내세요. 붙어 있으면 거리가 잘못 나와요.'
+      start: '설정 블록은 약 3초 걸려요. 칩이 매번 보드에서 프로그램을 받아요.'
+      turned: '보드마다 칩의 방향이 달라요. 왼쪽과 오른쪽 또는 위와 아래가 맞지 않으면 "거리 격자가 시계 방향으로 돌아가 있음" 블록을 쓰세요.'
+  zh-cn:
+    name: '距离网格 VL53L5CX'
+    description: '用激光（飞行时间，ToF）同时测量 8×8 或 4×4 个方向的距离，最远 4 米，通过 I2C：VL53L5CX（也以 VL53L5X V2 出售）、VL53L7CX、VL53L8CX。'
+    params: { chip: 芯片 }
+    cautions:
+      film: '请先撕掉传感器上的透明保护膜：贴着它时距离不准。'
+      start: '设置积木大约需要 3 秒：芯片每次都要从开发板接收程序。'
+      turned: '不同模块上芯片的朝向不同。如果左右或上下不对，请使用“距离网格顺时针转了”积木。'
+  zh-tw:
+    name: '距離網格 VL53L5CX'
+    description: '用雷射（飛行時間，ToF）同時測量 8×8 或 4×4 個方向的距離，最遠 4 公尺，透過 I2C：VL53L5CX（也以 VL53L5X V2 販售）、VL53L7CX、VL53L8CX。'
+    params: { chip: 晶片 }
+    cautions:
+      film: '請先撕掉感測器上的透明保護膜：貼著它時距離不準。'
+      start: '設定積木大約需要 3 秒：晶片每次都要從開發板接收程式。'
+      turned: '不同模組上晶片的方向不同。如果左右或上下不對，請使用「距離網格順時針轉了」積木。'

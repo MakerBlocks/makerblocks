@@ -121,6 +121,7 @@ const fetchPackFromUrl = packUrl => {
         if (!packResult.ok) throw new PackLoadError(validationMessage('pack file', packResult), packResult.errors);
         const pack = packResult.value;
         if (pack.modules) throw new PackLoadError('A pack from a URL cannot bring native modules (pack.modules).');
+        if (pack.data) throw new PackLoadError('A pack from a URL cannot bring data files (pack.data).');
         const blocksUrl = resolveUrl(pack.blocks, url);
         return Promise.all([
             fetchJson(blocksUrl, 'blocks file').then(blocksJson => {
@@ -199,6 +200,7 @@ const bundledPackRecord = id => {
         icon: bundled.icon ? svgDataUrl(bundled.icon) : null,
         driver: bundled.driver,
         modules: bundled.modules,
+        data: bundled.data,
         libraries,
         source: 'bundled'
     }));
@@ -221,6 +223,7 @@ const registerPackInVM = (vm, record) => {
         driver: record.driver,
         natives: record.natives || [],
         modules: record.modules || [],
+        data: record.data || [],
         nativeBlocks: record.nativeBlocks || [],
         unbuiltBlocks: record.unbuiltBlocks || [],
         simulated: record.simulated || null,

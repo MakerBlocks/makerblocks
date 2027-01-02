@@ -173,6 +173,27 @@
         }
       }
     },
+    "data": {
+      "type": "array",
+      "description": "files the driver reads, such as the program of a chip, uploaded to /lib/; the editor's own packs only",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "for"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+\\.bin$",
+            "description": "the file in the pack's folder"
+          },
+          "for": {
+            "type": "string",
+            "minLength": 1,
+            "description": "it goes along with a program in which this text stands in quotes: the chip chosen in the setup block"
+          }
+        }
+      }
+    },
     "blocks": {
       "type": "string",
       "description": "blocks.json location, relative to pack.json unless absolute"

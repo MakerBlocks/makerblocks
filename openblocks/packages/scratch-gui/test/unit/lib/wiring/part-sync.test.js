@@ -525,8 +525,9 @@ describe('the distance sensor and the colour sensor', () => {
         expect(next.wires.filter(w => `${w.from} ${w.to}`.includes('far:ECHO'))).toHaveLength(1);
     });
 
-    test('a colour sensor or VL53L0X block places its sensor on the board\'s I2C bus', () => {
-        for (const [pack, sensor] of [['drv-tcs34725', 'tcs34725'], ['drv-vl53l0x', 'vl53l0x']]) {
+    test('a colour sensor, VL53L0X or distance grid block places its sensor on the board\'s I2C bus', () => {
+        for (const [pack, sensor] of [['drv-tcs34725', 'tcs34725'], ['drv-vl53l0x', 'vl53l0x'],
+            ['drv-vl53l5cx', 'vl53l5cx']]) {
             const next = diagramForBlocks({version: 1, parts: [dev], wires: []}, on, new Map(),
                 [{id: 'c1', link: linkOf(pack), active: true, values: {ENGINE: '1'}}]);
             const {id, part} = next.parts.find(p => p.block === 'c1');

@@ -14,7 +14,7 @@ groups:
   - id: sensors
     name: Sensors
     description: Temperature, pressure, humidity, distance and colour.
-    parts: [bmp280-aht20, ds18b20, lm35-tmp36, bme280, sht3x, dht, vl53l0x, hc-sr04, hc-sr04-5v, tcs34725]
+    parts: [bmp280-aht20, ds18b20, lm35-tmp36, bme280, sht3x, dht, vl53l0x, vl53l5cx, hc-sr04, hc-sr04-5v, tcs34725]
   - id: modules
     name: Ready-made modules
     description: Parts with their resistors already on the board.

@@ -6,7 +6,20 @@ import type { Picture } from './pictures'
 import { printsOf } from './prints'
 import { readShapeUse } from './shapes'
 import type { Circuit, DeviceState } from './types'
-import { add, dot, facing, NO_TURN, scale, seenFrom, turned, unit, within, type Pose, type Vector } from './vectors'
+import {
+  add,
+  dot,
+  facing,
+  NO_TURN,
+  scale,
+  seenFrom,
+  turned,
+  unit,
+  within,
+  type Pose,
+  type Turn,
+  type Vector,
+} from './vectors'
 import { modulesWith, type World } from './world'
 
 /** The light of a room at full strength, in lux. */
@@ -28,6 +41,8 @@ export interface Eye {
   at: Vector
   /** The way it faces. */
   way: Vector
+  /** Its turn: z is the way it faces, y is up on it. */
+  turn: Turn
 }
 
 interface Lamp {
@@ -143,7 +158,7 @@ export class Senses {
     const pose = eye && this.#physics.poseOf(eye.item)
     if (!pose) return null
     const { at, turn } = within(pose, eye.pose)
-    return { item: eye.item, at, way: turned(turn, [0, 0, 1]) }
+    return { item: eye.item, at, way: turned(turn, [0, 0, 1]), turn }
   }
 
   /**

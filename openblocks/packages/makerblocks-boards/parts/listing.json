@@ -35269,18 +35269,20 @@
     },
     {
       "id": "vl53l5cx",
-      "name": "VL53L5CX",
-      "title": "Camera",
-      "description": "CircuitPython driver for the Adafruit VL53L5CX Time-of-Flight Distance 8x8 Pixel Camera - STEMMA QT / Qwiic",
+      "name": "Distance grid VL53L5CX",
+      "title": "Distance grid",
+      "description": "Distance by laser (time of flight, ToF) in 8×8 or 4×4 directions at once, up to 4 m, over I2C: VL53L5CX (also sold as VL53L5X V2), VL53L7CX, VL53L8CX.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_VL53L5CX/1.1.0/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/vl53l5cx/part.yaml"
       },
       "category": "sensors",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
-        "VL53L5CX"
+        "VL53L5CX",
+        "VL53L7CX",
+        "VL53L8CX"
       ],
       "bus": [
         "i2c"
@@ -35292,13 +35294,20 @@
         "camera",
         "distance"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "vl53l5cx",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_vl53l5cx uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "vl53l5cx",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/vl53l5cx"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_vl53l5cx",
@@ -35311,42 +35320,7 @@
           ],
           "lines": 761,
           "version": "1.1.0"
-        }
-      ],
-      "routes": []
-    },
-    {
-      "id": "vl53l7cx",
-      "name": "VL53L7CX",
-      "title": "Camera",
-      "description": "CircuitPython driver for the Adafruit VL53L7CX Time-of-Flight Distance 8x8 Pixel Camera - STEMMA QT / Qwiic",
-      "descriptionFrom": {
-        "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_VL53L7CX/1.0.0/pyproject.toml"
-      },
-      "category": "sensors",
-      "kind": "chip",
-      "chips": [
-        "VL53L7CX"
-      ],
-      "bus": [
-        "i2c"
-      ],
-      "i2cAddresses": [
-        "0x29"
-      ],
-      "keywords": [
-        "camera",
-        "distance"
-      ],
-      "status": "driver",
-      "boards": {
-        "bbc-microbit": "maybe",
-        "esp32": "maybe"
-      },
-      "reason": "The CircuitPython driver adafruit_vl53l7cx uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part.",
-      "sources": [
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_vl53l7cx",
@@ -35361,7 +35335,15 @@
           "version": "1.0.0"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "vl6180x",

@@ -34,6 +34,7 @@ export {
 export {
   base64ToBytes,
   bytesToBase64,
+  crc32,
   DL_FLAT_PREAMBLE,
   DL_PREAMBLE,
   type FileEntry,

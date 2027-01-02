@@ -38,11 +38,22 @@ export const DL_PREAMBLE = [
   '  if not b:break',
   '  print(binascii.b2a_base64(b).decode().rstrip())',
   ' f.close()',
+  'def _dl_crc(p):',
+  " f=open(p,'rb')",
+  ' c=0',
+  ' while 1:',
+  '  b=f.read(768)',
+  '  if not b:break',
+  '  c=binascii.crc32(b,c)',
+  ' f.close()',
+  ' print(c)',
   'def _dl_wo(p):',
   ' global _dl_f',
   " _dl_f=open(p,'wb')",
   'def _dl_w(b):',
   ' _dl_f.write(b)',
+  'def _dl_wb(b):',
+  ' _dl_f.write(binascii.a2b_base64(b))',
   'def _dl_wc():',
   ' _dl_f.close()',
   'def _dl_rm(p):',
@@ -186,6 +197,20 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return out
 }
 
+/**
+ * The CRC-32 of some bytes, as `binascii.crc32` of Python gives it.
+ * @param bytes Binary data.
+ * @returns The sum, 0 to 2^32 - 1.
+ */
+export function crc32(bytes: Uint8Array): number {
+  let sum = 0xffffffff
+  for (const byte of bytes) {
+    sum ^= byte
+    for (let bit = 0; bit < 8; bit++) sum = (sum >>> 1) ^ (sum & 1 ? 0xedb88320 : 0)
+  }
+  return (sum ^ 0xffffffff) >>> 0
+}
+
 export class Files {
   readonly repl: Repl
   readonly flat: boolean
@@ -261,6 +286,23 @@ export class Files {
   }
 
   /**
+   * Whether a file has the contents given, told by its size and a sum that the board makes: quick for a large file over Bluetooth.
+   * @param path File path.
+   * @param bytes The contents to compare with.
+   * @returns False when they differ or there is no such file.
+   */
+  async isSame(path: string, bytes: Uint8Array): Promise<boolean> {
+    if (this.flat) throw new FlatFilesystemError('This board makes no sums of its files')
+    try {
+      if ((await this.stat(path)).size !== bytes.length) return false
+      return Number(await this.call(`_dl_crc(${pyStr(path)})`)) === crc32(bytes)
+    } catch (error) {
+      if (String(error).includes('ENOENT')) return false
+      throw error
+    }
+  }
+
+  /**
    * Write a file in raw-paste chunks.
    * @param path File path.
    * @param data Contents (text is UTF-8 encoded).
@@ -279,7 +321,10 @@ export class Files {
       while (written < bytes.length) {
         if (options.abortSignal?.aborted) break
         const chunk = bytes.subarray(written, Math.min(written + chunkSize, bytes.length))
-        await this.repl.exec(`_dl_w(${pyBytes(chunk)})`, { timeoutMs })
+        // what is not text is two to three times as long as a literal
+        const literal = pyBytes(chunk)
+        const isLong = !this.flat && literal.length > chunk.length * 1.5
+        await this.repl.exec(isLong ? `_dl_wb('${bytesToBase64(chunk)}')` : `_dl_w(${literal})`, { timeoutMs })
         written += chunk.length
         options.onProgress?.(written, bytes.length)
       }

@@ -276,6 +276,32 @@ describe('loadBundledPacks', () => {
     }
   })
 
+  test('the distance grid pack: the part, the block, the driver and the files of the chips know the same chips', () => {
+    const { pack, blocks, driver, data } = getBundledPack('drv-vl53l5cx')
+    const [link] = blocks.parts
+    const chips = blocks.categories[0].menus.chips.items.map(({ value }) => value)
+    expect([...driver.matchAll(/^ {4}"(VL53L\dCX)": \(/gm)].map(([, chip]) => chip)).toEqual(chips)
+    expect(pack.data).toEqual(chips.map((chip) => ({ file: `${chip.toLowerCase()}.bin`, for: chip })))
+    expect(data.map(({ file }) => file)).toEqual(pack.data.map(({ file }) => file))
+    for (const { file, bytes: base64 } of data) {
+      const bytes = Buffer.from(base64, 'base64')
+      // the program, settings, crosstalk and a command, then the licence of its makers
+      expect(bytes.equals(fs.readFileSync(new URL(`../packs/drv-vl53l5cx/${file}`, import.meta.url))), file).toBe(
+        true,
+      )
+      expect(bytes.subarray(86016 + 972 + 776 + 40).toString(), file).toMatch(
+        /^\s*Firmware and settings of the VL53L\dCX\. Copyright \(c\) 2021 STMicroelectronics[^]*Redistributions in binary form/,
+      )
+    }
+    for (const id of pack.boards) {
+      const { manifest } = getBundledBoard(id)
+      const part = bundledPartsFor(manifest)[link.part]
+      expect(part.pack, id).toBe(pack.id)
+      expect(part.params.chip.options).toEqual(chips)
+      expect(manifest.features, id).toEqual(expect.arrayContaining(pack.requires.features))
+    }
+  })
+
   test('the colour sensor pack: the menu has every colour name of the driver and no other', () => {
     const { blocks, driver } = getBundledPack('drv-tcs34725')
     const { items } = blocks.categories[0].menus.colours

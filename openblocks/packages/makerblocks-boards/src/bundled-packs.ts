@@ -1,5 +1,6 @@
 import {
   packBlockFiles,
+  packDataFiles,
   packDriverFiles,
   packFiles,
   packFolders,
@@ -11,6 +12,8 @@ import {
 import { assertBlocks } from './resolve-blocks'
 import type { BundledPack } from './types'
 import { assertPack } from './validate-pack'
+
+const base64Of = (dataUrl: string): string => dataUrl.replace(/^data:[^,]*,/, '')
 
 // Every `packs/<id>/` folder with a pack.json is bundled at build time, the way boards are (bundled.ts).
 
@@ -43,13 +46,14 @@ export function loadBundledPacks(): BundledPack[] {
     const modules = (pack.modules ?? []).map(({ module, files }) => ({
       module,
       files: Object.fromEntries(
-        Object.entries(files).map(([mcu, file]) => [
-          mcu,
-          pickNamed(packModuleFiles, folder, file).replace(/^data:[^,]*,/, ''),
-        ]),
+        Object.entries(files).map(([mcu, file]) => [mcu, base64Of(pickNamed(packModuleFiles, folder, file))]),
       ),
     }))
-    packs.push({ id: pack.id, pack, blocks, icon, driver, modules })
+    const data = (pack.data ?? []).map((one) => ({
+      ...one,
+      bytes: base64Of(pickNamed(packDataFiles, folder, one.file)),
+    }))
+    packs.push({ id: pack.id, pack, blocks, icon, driver, modules, data })
   }
   cache = packs
   return packs

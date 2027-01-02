@@ -1,0 +1,27 @@
+# The board of a distance grid (VL53L5CX and its relatives), its pins at the lower edge: 25 x 13 mm; the places of its parts are estimated.
+look: 1
+parts:
+  - {
+      plate: [25, 1.6, 13],
+      at: [0, 0.8, 0],
+      corner: 0.8,
+      color: '#16233f',
+      finish: satin,
+      holes: [[-10.4, -3.6, 3], [10.4, -3.6, 3]],
+    }
+  - { box: [6.4, 1.5, 3], at: [0, 2.35, -1.7], round: 0.15, color: '#17181b', finish: gloss }
+  - { box: [1.5, 0.04, 1.5], at: [-2, 3.11, -1.7], color: '#4a4e58', finish: gloss }
+  - { box: [1.5, 0.04, 1.5], at: [2, 3.11, -1.7], color: '#4a4e58', finish: gloss }
+  - { use: sot23, at: [-5.9, 1.6, -2.4], yaw: 90 }
+  - { use: sot-23, at: [5.8, 1.6, -2.4], yaw: 90 }
+  - { use: capacitor-0603, at: [-4, 1.6, -5] }
+  - { use: capacitor-0603, at: [4, 1.6, -5] }
+  - { use: resistor-0603, at: [0, 1.6, -5] }
+  - { use: pin-soldered, at: [-6.35, 1.6, 5], count: 6, step: [2.54, 0, 0] }
+  - {
+      print: ['VIN', 'GND', 'SCL', 'SDA', 'INT', 'LPn'],
+      height: 0.62,
+      at: [-6.35, 1.62, 3.3],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }

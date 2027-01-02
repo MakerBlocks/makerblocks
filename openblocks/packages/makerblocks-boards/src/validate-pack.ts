@@ -21,6 +21,7 @@ const PACK_KEYS = [
   'peripherals',
   'driver',
   'modules',
+  'data',
   'blocks',
   'parts',
   'provides',
@@ -30,6 +31,7 @@ const PACK_KEYS = [
 ]
 const TARGET_KEYS = ['driver', 'unavailable', 'settings', 'api']
 const MODULE_KEYS = ['module', 'files']
+const DATA_KEYS = ['file', 'for']
 const REQUIRES_KEYS = ['api', 'features']
 const PROVIDES_KEYS = ['engines']
 const ENGINE_KEYS = ['protocol', 'id', 'name', 'pins', 'sampled', 'tones', 'rates']
@@ -48,6 +50,7 @@ export const LANGUAGE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/
 export const DRIVER_FILE = /(?:^|\/)[A-Za-z_][A-Za-z0-9_]*\.py$/
 /** A native module is a `.mpy` file in the pack's folder. */
 const MODULE_FILE = /^[a-z0-9_]+\.mpy$/
+const DATA_FILE = /^[a-z0-9_]+\.bin$/
 
 function checkAddress(c: Checker, path: string, value: unknown): void {
   if (typeof value === 'number') {
@@ -144,6 +147,15 @@ export function validatePack(input: unknown): ValidationResult<BlockPack> {
       c.string(`${path}.files.${mcu}`, file, true, MODULE_FILE, 'expected a "<name>.mpy" file name')
   })
   if (p.modules !== undefined && p.driver === undefined) c.fail('pack.modules', 'needs a driver, which imports them')
+  c.array('pack.data', p.data, false)?.forEach((one, i) => {
+    const path = `pack.data[${i}]`
+    const d = c.object(path, one)
+    if (!d) return
+    c.onlyKeys(path, d, DATA_KEYS)
+    c.string(`${path}.file`, d.file, true, DATA_FILE, 'expected a "<name>.bin" file name')
+    c.string(`${path}.for`, d.for, true)
+  })
+  if (p.data !== undefined && p.driver === undefined) c.fail('pack.data', 'needs a driver, which reads them')
   c.string('pack.blocks', p.blocks)
   c.array('pack.parts', p.parts, false)?.forEach((id, i) => {
     c.string(`pack.parts[${i}]`, id, true, KEBAB_ID, 'expected a part id (kebab-case)')

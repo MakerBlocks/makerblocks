@@ -49,6 +49,12 @@ export const packModuleFiles = import.meta.glob<string>('../packs/*/*.mpy', {
   query: '?inline',
   import: 'default',
 })
+/** `packs/<id>/*.bin` (data files of a driver) as a data URL, keyed by path. */
+export const packDataFiles = import.meta.glob<string>('../packs/*/*.bin', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+})
 /** `compat/*.py` text: the driver importer's compatibility layer (docs/design-driver-import.md), keyed by path. */
 export const compatFiles = import.meta.glob<string>('../compat/*.py', {
   eager: true,

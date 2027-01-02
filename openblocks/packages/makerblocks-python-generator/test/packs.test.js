@@ -105,6 +105,7 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
       'drv-st7789',
       'drv-tcs34725',
       'drv-vl53l0x',
+      'drv-vl53l5cx',
       'files',
       'pxt-pca8574-pcf8574',
     ])

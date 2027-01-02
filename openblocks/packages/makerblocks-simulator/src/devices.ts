@@ -20,6 +20,7 @@ import { makeClimate } from './climate'
 import { makeClockChip } from './clock-chip'
 import { makeColourScreen } from './colour-screen'
 import { makeDigits } from './digits'
+import { makeDistanceGrid } from './distance-grid'
 import { makeDsiScreen } from './dsi-screen'
 import type { Link, Phase, Pulse, VoltsAt } from './electric'
 import { makePaper } from './epaper'
@@ -522,6 +523,7 @@ export const BEHAVIOURS: Readonly<Record<string, (spec: DeviceSpec, wires: Wires
   microphone: (spec, wires) => wires.ears.microphone(spec, wires),
   sonar: (spec, wires) => makeSonar(spec, wires),
   laser: (spec, wires) => makeLaser(spec, wires),
+  'distance-grid': makeDistanceGrid,
   'line-sensor': (spec, wires) => makeLineSensor(spec, wires),
   'light-sensor': (spec, wires) => makeLightSensor(spec, wires),
   'colour-sensor': (spec, wires) => makeColourSensor(spec, wires),

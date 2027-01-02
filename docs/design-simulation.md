@@ -323,6 +323,7 @@ Run of a world with pieces or objects in it. `src/physics.ts` of the package des
   |---|---|---|
   | Ultrasound | HC-SR04 | 2 cm to 4 m, 15 degrees to each side; foam, and surfaces turned away by more than 40 degrees, give no echo |
   | Laser | VL53L0X | to 2 m on white and 0.5 m on black; looks through glass and ice |
+  | Distance grid | VL53L5CX, VL53L7CX, VL53L8CX | 8x8 or 4x4 directions over 45 degrees (60 for the VL53L7CX), to 4 m on white and 1 m on black; its card shows all of them as colours |
   | Line | TCRT5000 | the infrared light that comes back from under it; DO is high over a black line |
   | Light | photoresistor module | the room's light and every lamp that nothing hides, in lux; more light gives less voltage |
   | Colour | TCS34725 | the surface in front in the light of its own LED and the room's, as the raw counts its driver reads |
@@ -608,7 +609,7 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   rest, from the same shared looks. What only a board uses and nobody sees has none, and the AI Dog still has its simple shape.
 - **Other than before:** the reed switch is the bare glass tube of the catalogue, no board; the button of `button-module` sits on a board of
   18.5 x 15 mm; the microphone of the INMP441 is underneath; the colour sensor is where Adafruit's board has it.
-- **Estimated:** the places of the small parts on the L298N, the VL53L0X and the TCRT5000 board.
+- **Estimated:** the places of the small parts on the L298N, the VL53L0X and the TCRT5000 board, and the whole board of the VL53L5CX.
 
 ## Built: the I2S loudspeaker (2026-12-31)
 
