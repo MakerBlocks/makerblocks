@@ -7,6 +7,7 @@ import sys
 
 PACK = __file__.rsplit("/", 1)[0] + "/../../openblocks/packages/makerblocks-boards/packs/drv-epaper"
 sys.path.append(PACK)
+sys.path.append(PACK + "/../../shared")
 
 
 class Clock:

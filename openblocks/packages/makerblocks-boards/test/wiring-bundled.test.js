@@ -139,6 +139,7 @@ describe('bundled parts', () => {
       'spotpear-c3-minitv-144',
       'spotpear-s3-lcd-128-box',
       'ssd1306',
+      'st7789',
       'tb6612',
       'tca9548a',
       'tcrt5000',

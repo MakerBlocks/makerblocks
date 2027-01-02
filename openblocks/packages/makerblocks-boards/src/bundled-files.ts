@@ -37,6 +37,12 @@ export const packDriverFiles = import.meta.glob<string>('../packs/*/*.py', {
   query: '?raw',
   import: 'default',
 })
+/** `shared/*.py` text: what the drivers of several packs import, keyed by path. */
+export const sharedFiles = import.meta.glob<string>('../shared/*.py', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
 /** `packs/<id>/*.mpy` (native modules) as a data URL, keyed by path. */
 export const packModuleFiles = import.meta.glob<string>('../packs/*/*.mpy', {
   eager: true,

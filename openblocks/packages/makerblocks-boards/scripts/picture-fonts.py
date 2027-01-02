@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The letters of the e-paper driver (packs/drv-epaper/epaper.py): draws a TrueType font in one bit per pixel and writes
-it into the comment lines at the end of the driver, where the driver reads the letters it needs (its `_Font`).
+"""The letters of the screens that are parts (shared/makerblocks_picture.py): draws a TrueType font in one bit per pixel and
+writes it into the comment lines at the end of that module, where it reads the letters it needs (its `_Font`).
 
-Usage: epaper-fonts.py <Montserrat-Medium.ttf> [<epaper.py>]
+Usage: picture-fonts.py <Montserrat-Medium.ttf>
 The font is LVGL's (lvgl/scripts/built_in_font), under the SIL Open Font License. Needs Pillow.
 """
 
@@ -13,10 +13,10 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 SIZES = (16, 24)
-# The driver's _index() finds a letter's place in this order.
+# The module's _index() finds a letter's place in this order.
 LETTERS = [chr(c) for c in range(0x20, 0x7F)] + [chr(c) for c in range(0xA0, 0x100)] + list("€–—‘’“”„…")
 WIDTH = 100  # characters of data in a line
-START = "# ---- letters: written by scripts/epaper-fonts.py ----\n"
+START = "# ---- letters: written by scripts/picture-fonts.py ----\n"
 
 
 def glyph(font, letter):
@@ -51,11 +51,9 @@ def section(path, size):
 
 
 def main():
-    driver = pathlib.Path(
-        sys.argv[2] if len(sys.argv) > 2 else pathlib.Path(__file__).parent.parent / "packs/drv-epaper/epaper.py"
-    )
-    code = driver.read_text().split(START)[0]
-    driver.write_text(code + START + "".join(section(sys.argv[1], size) for size in SIZES))
+    module = pathlib.Path(__file__).parent.parent / "shared/makerblocks_picture.py"
+    code = module.read_text().split(START)[0]
+    module.write_text(code + START + "".join(section(sys.argv[1], size) for size in SIZES))
 
 
 if __name__ == "__main__":

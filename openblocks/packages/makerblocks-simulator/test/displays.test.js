@@ -1,8 +1,8 @@
 import fs from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { paperPanel } from '../src/epaper-panels'
-import { blankPaper } from '../src/index'
-import { catalogue, circuitOf, GND, io, run, V3, V5 } from './helpers'
+import { stateAtRest } from '../src/index'
+import { catalogue, circuitOf, GND, io, run, SHARED, V3, V5 } from './helpers'
 
 const start = 'import time\nfrom machine import Pin, I2C, SPI\nfrom makerblocks import *\n'
 const go = (parts, wires, program, options = {}) => run(circuitOf(parts, wires), start + program, options)
@@ -116,7 +116,7 @@ def show(mode="auto"):
     epd.show(mode)
     print(epd.last, round((time.ticks_ms() - at) / 1000))
 ${program}`,
-      { files: { 'epaper.py': driver } },
+      { files: { 'epaper.py': driver, ...SHARED } },
     )
 
   test('the panels are those of the driver', () => {
@@ -126,8 +126,8 @@ ${program}`,
       expect([name, paperPanel(name)]).toEqual([name, { chip, ...size, colours, isInverted: flags.includes('v') }])
     }
     for (const name of options.slice(1)) expect([name, paperPanel(name)?.chip]).not.toEqual([name, undefined])
-    expect(blankPaper({ panel: '–' })).toBe(null)
-    const blank = blankPaper({ panel: '2.9" V2' })
+    expect(stateAtRest({ is: 'paper', settings: { panel: '–' } })).toBe(null)
+    const blank = stateAtRest({ is: 'paper', settings: { panel: '2.9" V2' } })
     expect(blank).toMatchObject({ on: true, width: 296, height: 128 })
     expect(blank.millimetres.map(Math.round)).toEqual([68, 29])
   })

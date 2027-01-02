@@ -437,6 +437,9 @@
     "zener-diode": {
       "title": "Zener diode"
     },
+    "st7789": {
+      "title": "Small colour screen"
+    },
     "max9814": {
       "chips": [
         "MAX9814"

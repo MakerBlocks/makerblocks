@@ -88,6 +88,7 @@ groups:
     parts:
       [
         ssd1306,
+        st7789,
         seven-segment-digit,
         seven-segment-4digit,
         tm1637,

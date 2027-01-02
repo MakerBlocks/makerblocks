@@ -31463,16 +31463,16 @@
     },
     {
       "id": "st7789",
-      "name": "ST7789",
-      "title": "Colour TFT or OLED display controller",
-      "description": "CircuitPython library for RGB displays.",
+      "name": "Colour screen ST7789",
+      "title": "Small colour screen",
+      "description": "A small colour screen over SPI, 1.14\" to 2.8\", the long 2.25\" one too. SCL to SCK, SDA to MOSI; CS, DC, RST, BL to any pins. 3.3 V only.",
       "descriptionFrom": {
         "source": 0,
-        "field": "pyproject.description",
-        "url": "https://raw.githubusercontent.com/adafruit/Adafruit_CircuitPython_RGB_Display/3.14.6/pyproject.toml"
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/st7789/part.yaml"
       },
       "category": "displays",
-      "kind": "chip",
+      "kind": "module",
       "chips": [
         "ST7789"
       ],
@@ -31482,16 +31482,24 @@
       ],
       "i2cAddresses": [],
       "keywords": [
+        "colour",
         "display",
         "lcd"
       ],
-      "status": "driver",
+      "status": "ready",
+      "part": "st7789",
       "boards": {
         "bbc-microbit": "maybe",
-        "esp32": "maybe"
+        "esp32": "yes"
       },
-      "reason": "The CircuitPython driver adafruit_rgb_display uses only buses MicroPython has; it needs the driver importer (a busio/adafruit_bus_device layer) before it is a part. It is large for the micro:bit's memory.",
+      "reason": "Its blocks are for the ESP32 boards only.",
       "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "st7789",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/st7789"
+        },
         {
           "kind": "adafruit",
           "module": "adafruit_rgb_display",
@@ -31515,7 +31523,15 @@
           "version": "2.1.6"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
     },
     {
       "id": "stcc4",

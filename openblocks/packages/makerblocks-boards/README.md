@@ -597,6 +597,19 @@ KY-038 (part `sound-sensor`), with one setup block for both parts. Not tried on 
   than", takes 2 ms for each, and the last 25 to 50 ms count.
 - `sound-sensor` names no `pack`, so that a program which uses only its D0 with the pin blocks is not asked to add one.
 
+### The colour screen pack
+
+**`drv-st7789`** (`colour_screen.py`): colour screens 1 to 4 with an ST7789 on SPI (part `st7789`), in ten sizes. The driver ran on a real
+ESP32-S3; no real screen has been tried yet.
+
+- **Nothing has to be shown by a block:** what changed is sent 20 ms later, or with `show()`. This can happen in the middle of another block, so the
+  screen needs an SPI bus of its own.
+- **Memory:** one byte for each pixel and up to 256 colours at a time; 16 colours where there is no room for that.
+- **Colours and "lit when":** "–" is what is usual for the size. Makers differ: if the screen stays dark, take the other level; if red and blue
+  are exchanged or black is white, another order of colours.
+- **Another size** is a line in the driver's `PANELS`, in `src/tft-panels.ts` of the simulator, and in the menus of block and part; tests compare them.
+- What it draws comes from `shared/makerblocks_picture.py`, see below.
+
 ### The speaker pack
 
 **`drv-i2s-speaker`** (`makerblocks_i2s.py`): a loudspeaker on an I2S amplifier without settings of its own, such as the
@@ -669,6 +682,17 @@ the same bytes (one read per driver; no hash sidecar). A board without folders (
 `main.py` as `<module>.py`. Generated programs open with
 `require_api("<major.minor>")` of the manifest's `firmware.apiVersion` only when the board's `api.json` lists
 `require_api` in its main module (`requireApiVersion` in the generator); a board API without it gets no such line.
+
+**What several drivers share** is in `shared/`: a module there goes along with a driver that imports it (`sharedModules`). It has one
+so far, `makerblocks_picture`, for the screens that are wired to a board (`drv-epaper`, `drv-st7789`):
+
+- `Picture`: text, lines, rectangles, circles and the letters, on a frame buffer. The driver of a new screen adds its start, how it keeps
+  colours (`_inks`) and how the picture goes to the screen.
+- `LivePicture`: the same for a quick screen, which follows by itself: it gets what changed through the driver's `_put`.
+- `scripts/picture-fonts.py <font>` writes the letters into it.
+
+**A driver that reads its own file** (`__file__`) goes to the board as Python, not compiled, because a compiled module has no comments: the
+letters are in those of `makerblocks_picture`, the panels in those of `epaper.py`.
 
 ### Fetched drivers (`fetch`) and the compatibility layer
 

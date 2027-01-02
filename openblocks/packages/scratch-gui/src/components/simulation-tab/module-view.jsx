@@ -10,7 +10,7 @@ import {LIT, MODULES, innerDevice} from '@makerblocks/simulator';
 
 import {UPRIGHT, flip, isOn, isPressed, lean, press} from '../../lib/simulation/controls';
 import {angleOf, driveOf, ratioOf} from '../../lib/simulation/drives';
-import {SHEET, SHEET_EDGE, paintColours} from '../../lib/simulation/colour-screen';
+import {frameOf, paintColours} from '../../lib/simulation/colour-screen';
 import {drawingOf, faceOf, nearest, roomOf, seenFrom, sideOf, turnedModule} from '../../lib/simulation/sides';
 import ArmView from './arm-view.jsx';
 import {nameOf} from './device-names';
@@ -536,26 +536,26 @@ const sheetSize = (spot, [width, height]) => {
 
 const Screen = ({side, spot, state, width}) => {
     const [wide, high] = spot.size;
-    if (!state.on) return null;
+    const sheet = frameOf(spot);
+    if (!state.on && !(sheet && state.millimetres)) return null;
     const {transform} = faceOf(side, spot);
-    if (spot.isPaper) {
+    if (sheet) {
         const size = sheetSize(spot, state.millimetres);
-        const edge = SHEET_EDGE;
+        const middle = sheet.isBeside ? [size[0] / 2, 0] : [0, -size[1] / 2];
         return (
-            <g>
+            <g transform={`${transform} translate(${middle.join(' ')})`}>
                 <rect
-                    fill={SHEET}
-                    height={size[1] + (2 * edge)}
-                    transform={transform}
-                    width={size[0] + (2 * edge)}
-                    x={(-size[0] / 2) - edge}
-                    y={-size[1] - edge}
+                    fill={sheet.color}
+                    height={size[1] + (2 * sheet.edge)}
+                    width={size[0] + (2 * sheet.edge)}
+                    x={(-size[0] / 2) - sheet.edge}
+                    y={(-size[1] / 2) - sheet.edge}
                 />
-                <ColourScreen
+                {state.picture ? <ColourScreen
                     size={size}
                     state={state}
-                    transform={`${transform} translate(0 ${-size[1] / 2})`}
-                />
+                    transform=""
+                /> : null}
             </g>
         );
     }
@@ -764,7 +764,7 @@ const hasArm = ({modules, spots}) => Object.values(spots).some(({arm}) => arm) |
 /**
  * What of the plane a module's drawing takes: its size, and the way a servo's arm sweeps.
  * @param {object} module - a module of @makerblocks/simulator
- * @param {object} [state] - the state of its device: a sheet of e-paper has its size there
+ * @param {object} [state] - the state of its device: a sheet of e-paper and a glass have their size there
  * @returns {{x: number, y: number, width: number, height: number}} in millimetres
  */
 const extentOf = (module, {millimetres} = nothing) => {
@@ -779,13 +779,15 @@ const extentOf = (module, {millimetres} = nothing) => {
             box.right = Math.max(box.right, x + ARM + 2);
             box.top = Math.min(box.top, y - ARM - 2);
         });
-    Object.values(module.spots).filter(spot => spot.isPaper && millimetres)
+    Object.values(module.spots).filter(spot => frameOf(spot) && millimetres)
         .forEach(spot => {
-            const {at: [x, , y]} = spot;
+            const {edge, isBeside} = frameOf(spot);
             const [wide, high] = sheetSize(spot, millimetres);
-            box.left = Math.min(box.left, x - (wide / 2) - SHEET_EDGE);
-            box.right = Math.max(box.right, x + (wide / 2) + SHEET_EDGE);
-            box.top = Math.min(box.top, y - high - SHEET_EDGE);
+            const [x, y] = isBeside ? [spot.at[0] + (wide / 2), spot.at[2]] : [spot.at[0], spot.at[2] - (high / 2)];
+            box.left = Math.min(box.left, x - (wide / 2) - edge);
+            box.right = Math.max(box.right, x + (wide / 2) + edge);
+            box.top = Math.min(box.top, y - (high / 2) - edge);
+            box.bottom = Math.max(box.bottom, isBeside ? y + (high / 2) + edge : box.bottom);
         });
     const edge = 1.5;
     return {

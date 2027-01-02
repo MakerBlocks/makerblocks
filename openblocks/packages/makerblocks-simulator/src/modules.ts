@@ -74,6 +74,8 @@ export interface Spot {
   size?: [number, number]
   /** A surface with a size of its own, `millimetres` in the state of its device: `at` is the middle of its front edge. */
   isPaper?: boolean
+  /** The same for a screen whose glass is as large as the chosen one's: `at` is the middle of the left edge of its picture. */
+  isGlass?: boolean
   /** How round the corners of a surface are, in millimetres; half its width makes it a circle. */
   corner?: number
   /** What a light without colours of its own shines in; `LIT` when not given. */

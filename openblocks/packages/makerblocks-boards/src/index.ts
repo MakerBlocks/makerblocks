@@ -169,6 +169,8 @@ export {
   compatTarget,
   fetchedModuleNames,
 } from './pack-fetch'
+export { sharedModules } from './shared-modules'
+export type { SharedModule } from './shared-modules'
 export type { CompatTarget } from './pack-fetch'
 export {
   engineItems,

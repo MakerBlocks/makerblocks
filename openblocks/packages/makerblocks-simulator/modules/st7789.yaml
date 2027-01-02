@@ -1,0 +1,21 @@
+# A colour screen with an ST7789 on its board, its eight pins on the left: the long one of 2.25", whose board is 73.2 x 21.1 mm (from a
+# shop's photos of both sides). The glass is as large as the chosen one is, and hides all of the board but the strip with the pins.
+module: 1
+size: [68.4, 3.2, 21.1]
+shape:
+  - { box: [9, 1.6, 21.1], at: [-29.7, 0.8, 0], color: '#1f5fa8' }
+  - { box: [59.4, 3.1, 18.8], at: [4.5, 1.55, 0], color: '#0b0d14' }
+look:
+  - { plate: [9, 1.6, 21.1], at: [-29.7, 0.8, 0], corner: 0.4, color: '#1a559b', finish: satin }
+  - { use: pin-soldered, at: [-32.7, 1.6, -8.89], count: 8, step: [0, 0, 2.54] }
+  - {
+      print: ['GND', 'VCC', 'SCL', 'SDA', 'RST', 'DC', 'CS', 'BL'],
+      height: 1,
+      at: [-28.6, 1.62, -8.89],
+      color: '#e3e7ec',
+      step: [0, 0, 2.54],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+  screen: { kind: surface, at: [-23.2, 3.15, 0], size: [70, 60], isGlass: true }
+behaviour: { is: colour-screen, pins: { V+: VCC, GND: GND, SCK: SCL, MOSI: SDA, CS: CS, DC: DC, RST: RST, BL: BL } }

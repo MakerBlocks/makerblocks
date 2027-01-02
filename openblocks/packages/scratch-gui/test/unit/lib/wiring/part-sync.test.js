@@ -419,6 +419,45 @@ describe('one block for two parts: the microphones with an analog output', () =>
     });
 });
 
+describe('a colour screen: its settings are in the block and on the part', () => {
+    const s3 = getBundledBoard('esp32-s3-devkitc-1');
+    const pack = getBundledPack('drv-st7789');
+    const [screen] = linksOf([{id: pack.id, blocks: pack.blocks}], s3.manifest.deviceId);
+    const empty = {version: 1, parts: [{id: 'board', part: s3.id, name: 'S3', x: 0, y: 0}], wires: []};
+    const on = {
+        catalogue: bundledPartsFor(s3.manifest),
+        manifest: s3.manifest,
+        enabledI2c: {},
+        graveyard: new Map(),
+        enabledSpi: {1: {sck: '12', mosi: '11'}}
+    };
+    const VALUES = {
+        N: '1', PANEL: '2.25"', COLOURS: '–', SPI: '1', CS: '7', DC: '4', RST: '3', BL: '1', LIT: '–'
+    };
+    const block = values => ({id: 'b1', link: screen, active: true, values: Object.assign({}, VALUES, values)});
+
+    test('the setup block places it wired; without a pin RST goes to the supply', () => {
+        const next = diagramForBlocks(empty, on, new Map(), [block()]);
+        const placed = next.parts.find(p => p.block === 'b1');
+        expect(placed).toMatchObject({part: 'st7789', config: {number: 1, panel: '2.25"', colours: '–', lit: '–'}});
+        const ends = wiresOf(next, placed.id);
+        expect(ends).toEqual(['IO12 SCL', 'IO11 SDA', 'IO7 CS', 'IO4 DC', 'IO3 RST', 'IO1 BL', '3V3 VCC', 'GND GND']
+            .map(wire => wire.split(' ')).map(([pad, pin]) => `board:${pad} ${placed.id}:${pin}`)
+            .sort());
+        expect(valuesOfPart(next, on, placed, screen)).toEqual(VALUES);
+        const fixed = diagramForBlocks(next, on, new Map([['b1', VALUES]]), [block({RST: 'None'})]);
+        expect(wiresOf(fixed, placed.id)).toContain(`board:3V3 ${placed.id}:RST`);
+    });
+
+    test('the other level for the backlight, chosen on the part, goes to the block', () => {
+        const next = diagramForBlocks(empty, on, new Map(), [block()]);
+        const {id} = next.parts.find(p => p.block === 'b1');
+        const changed = configurePart(next, id, 'lit', 'HIGH');
+        expect(blockChangesForDiagram(next, changed, on, [screen], [block()]))
+            .toEqual([{type: 'set', block: 'b1', values: {LIT: 'HIGH'}}]);
+    });
+});
+
 describe('another board as a part: the Bluetooth adapter', () => {
     const devkit = getBundledBoard('esp32-s3-devkitc-1');
     const pack = getBundledPack('bluetooth-sound');

@@ -20,7 +20,7 @@ import {
 } from '@makerblocks/simulator';
 
 import {faceGeometry, geometryOf} from './body-geometry';
-import {SHEET, SHEET_EDGE, SHEET_THICK, paintColours} from './colour-screen';
+import {frameOf, paintColours} from './colour-screen';
 import {isOn, isPressed} from './controls';
 import {angleOf, driveOf} from './drives';
 import {lookOf} from './look-mesh';
@@ -322,25 +322,30 @@ const drawSpots = (module, group, draw, arms) => Object.values(module.spots).fla
         const place = spotGroup(spot);
         place.add(screen);
         group.add(place);
-        const sheet = spot.isPaper ? solid(new BoxGeometry(1, 1, SHEET_THICK), SHEET) : null;
+        const frame = frameOf(spot);
+        const sheet = frame ? solid(new BoxGeometry(1, 1, frame.thick), frame.color) : null;
         if (sheet) {
-            // `at` is the middle of the front edge of the picture, and the sheet lies under it
-            sheet.position.z = -(SHEET_THICK / 2) - 0.05;
+            // `at` is the middle of an edge of the picture, and the sheet lies under it
+            sheet.position.z = -(frame.thick / 2) - 0.05;
             place.add(sheet);
         }
         let shown = null;
         return [state => {
             screen.visible = Boolean(state.on && (state.pixels || state.picture));
-            if (sheet) sheet.visible = screen.visible;
-            if (!screen.visible || state === shown) return;
+            if (sheet) sheet.visible = Boolean(state.millimetres);
+            if (state === shown) return;
+            if (sheet && state.millimetres) {
+                const [wide, high] = state.millimetres;
+                screen.scale.set(wide / spot.size[0], high / spot.size[1], 1);
+                sheet.scale.set(wide + (2 * frame.edge), high + (2 * frame.edge), 1);
+                [screen, sheet].forEach(({position}) => {
+                    if (frame.isBeside) position.x = wide / 2;
+                    else position.y = high / 2;
+                });
+            }
+            if (!screen.visible) return;
             shown = state;
             if (state.picture) {
-                if (sheet) {
-                    const [wide, high] = state.millimetres;
-                    screen.scale.set(wide / spot.size[0], high / spot.size[1], 1);
-                    sheet.scale.set(wide + (2 * SHEET_EDGE), high + (2 * SHEET_EDGE), 1);
-                    screen.position.y = sheet.position.y = high / 2;
-                }
                 if (canvas.width !== state.width || canvas.height !== state.height) {
                     Object.assign(canvas, {width: state.width, height: state.height});
                     texture.dispose();

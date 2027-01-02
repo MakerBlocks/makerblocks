@@ -1,0 +1,130 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# A colour screen with an ST7789 on a small board with one row of eight pins. Modelled on the long 2.25" one (76x284, blue board,
+# 21.1 x 73.2 mm): pin names and order from photos of both sides in a shop (electronicwork.shop, 2027-01-02), 2.8 to 3.3 V from its
+# page, 80 mA and the size of the glass from BuyDisplay's ER-TFTM2.25-1. The other sizes have the same eight pins, often in another
+# order; some have no CS. Not tried on a real one yet.
+#
+# BL: BuyDisplay's data sheet lights it with a high level, several owners of the blue board with a low one.
+part: 1
+id: st7789
+name: Colour screen ST7789
+kind: module
+category: displays
+description: 'A small colour screen over SPI, 1.14" to 2.8", the long 2.25" one too. SCL to SCK, SDA to MOSI; CS, DC, RST, BL to any pins. 3.3 V only.'
+art: art.svg
+pack: drv-st7789
+onboard: [supply-level]
+outline: { shape: rect, width: 18, height: 10 }
+headers:
+  - { id: J1, side: bottom, offset: 5, pins: [GND, VCC, SCL, SDA, RST, DC, CS, BL] }
+pins:
+  GND: { type: ground }
+  VCC: { type: power-in, needs: [2.8, 3.6], current: 80 }
+  SCL: { type: in, role: spi.sck, note: 'The clock of SPI: to SCK.' }
+  SDA: { type: in, role: spi.mosi, note: 'The data of SPI: to MOSI.' }
+  RST: { type: in, role: digital.in, note: 'Low resets the screen. Without a pin for it: to 3.3 V.' }
+  DC: { type: in, role: digital.in, note: 'High for data, low for commands.' }
+  CS: { type: in, role: spi.cs }
+  BL: { type: in, role: digital.in, note: 'The backlight.' }
+params:
+  number: { type: number, label: Screen number in the blocks, default: 1, min: 1, max: 4 }
+  panel:
+    type: choice
+    label: Size
+    default: '2.25"'
+    options: ['1.14"', '1.3"', '1.47"', '1.54"', '1.69"', '1.9"', '2.0"', '2.25"', '2.4"', '2.8"']
+    optionNotes:
+      {
+        '1.14"': 135×240,
+        '1.3"': 240×240,
+        '1.47"': 172×320,
+        '1.54"': 240×240,
+        '1.69"': 240×280,
+        '1.9"': 170×320,
+        '2.0"': 240×320,
+        '2.25"': 76×284,
+        '2.4"': 240×320,
+        '2.8"': 240×320,
+      }
+  colours:
+    type: choice
+    label: Colours
+    default: '–'
+    options: ['–', RGB, BGR, RGB INV, BGR INV]
+  lit:
+    type: choice
+    label: Backlight on when BL is
+    default: '–'
+    options: ['–', HIGH, LOW]
+cautions:
+  pins:
+    text: 'The pins stand in another order on some boards, and some call them SCK, MOSI, RES or BLK: go by the names printed on yours.'
+  bus:
+    text: 'Give the screen an SPI bus of its own: another part on the same bus can be disturbed while the picture is sent.'
+  backlight:
+    text: 'If the screen stays dark, set "Backlight on when BL is" to the other level: makers build it both ways.'
+  colours:
+    text: 'If red and blue are exchanged, or black is white, try the other choices of "Colours".'
+# The part in other languages. Machine-drafted on 2027-01-02 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Farbbildschirm ST7789'
+    description: 'Ein kleiner Farbbildschirm über SPI, 1,14" bis 2,8", auch der lange mit 2,25". SCL an SCK, SDA an MOSI; CS, DC, RST, BL an beliebige Pins. Nur 3,3 V.'
+    params:
+      { number: 'Bildschirmnummer in den Blöcken', panel: 'Größe', colours: 'Farben', lit: 'Beleuchtung an, wenn BL' }
+    cautions:
+      pins: 'Auf manchen Modulen liegen die Pins anders, und manche nennen sie SCK, MOSI, RES oder BLK: Richte dich nach den Namen auf deinem.'
+      bus: 'Gib dem Bildschirm einen eigenen SPI-Bus: Ein anderes Teil am selben Bus kann gestört werden, während das Bild gesendet wird.'
+      backlight: 'Bleibt der Bildschirm dunkel, stelle „Beleuchtung an, wenn BL“ auf den anderen Pegel: Hersteller bauen beides.'
+      colours: 'Sind Rot und Blau vertauscht oder ist Schwarz weiß, probiere die anderen Werte bei „Farben“.'
+  es:
+    name: 'Pantalla en color ST7789'
+    description: 'Una pequeña pantalla en color por SPI, de 1,14" a 2,8", también la alargada de 2,25". SCL a SCK, SDA a MOSI; CS, DC, RST, BL a cualquier pin. Solo 3,3 V.'
+    params:
+      {
+        number: 'Número de la pantalla en los bloques',
+        panel: 'Tamaño',
+        colours: 'Colores',
+        lit: 'Luz encendida cuando BL está en',
+      }
+    cautions:
+      pins: 'En algunas placas los pines van en otro orden, y algunas los llaman SCK, MOSI, RES o BLK: guíate por los nombres impresos en la tuya.'
+      bus: 'Dale a la pantalla un bus SPI propio: otra pieza en el mismo bus puede sufrir interferencias mientras se envía la imagen.'
+      backlight: 'Si la pantalla sigue oscura, pon «Luz encendida cuando BL está en» en el otro nivel: los fabricantes la hacen de las dos formas.'
+      colours: 'Si el rojo y el azul están cambiados, o el negro sale blanco, prueba las otras opciones de «Colores».'
+  ja:
+    name: 'カラー画面 ST7789'
+    description: 'SPIでつなぐ小さなカラー画面です。1.14"から2.8"まで、細長い2.25"もあります。SCLはSCK、SDAはMOSIへ。CS、DC、RST、BLは好きなピンへ。3.3 V専用です。'
+    params: { number: 'ブロックでの画面の番号', panel: 'サイズ', colours: '色', lit: 'バックライトがつくBLのレベル' }
+    cautions:
+      pins: 'ピンの並びがちがうものや、SCK、MOSI、RES、BLKと書かれたものもあります。自分の基板に印刷された名前に合わせてください。'
+      bus: '画面には専用のSPIバスを使ってください。同じバスにほかの部品があると、画像を送っている間に通信が乱れることがあります。'
+      backlight: '画面が暗いままなら、「バックライトがつくBLのレベル」をもう一方にしてください。メーカーによってちがいます。'
+      colours: '赤と青が入れかわったり、黒が白くなったりするときは、「色」の別の値を試してください。'
+  ko:
+    name: '컬러 화면 ST7789'
+    description: 'SPI로 연결하는 작은 컬러 화면이에요. 1.14"부터 2.8"까지, 길쭉한 2.25"도 있어요. SCL은 SCK, SDA는 MOSI에, CS, DC, RST, BL은 아무 핀에나 연결하세요. 3.3 V 전용이에요.'
+    params: { number: '블록에서 쓰는 화면 번호', panel: '크기', colours: '색', lit: '백라이트가 켜지는 BL 값' }
+    cautions:
+      pins: '핀 순서가 다른 보드도 있고, SCK, MOSI, RES, BLK라고 적힌 보드도 있어요. 내 보드에 인쇄된 이름을 보고 연결하세요.'
+      bus: '화면에는 전용 SPI 버스를 쓰세요. 같은 버스에 다른 부품이 있으면 그림을 보내는 동안 방해를 받을 수 있어요.'
+      backlight: '화면이 계속 어두우면 "백라이트가 켜지는 BL 값"을 반대로 바꾸세요. 만드는 회사마다 달라요.'
+      colours: '빨강과 파랑이 바뀌거나 검정이 하얗게 보이면 "색"의 다른 값을 골라 보세요.'
+  zh-cn:
+    name: '彩色屏幕 ST7789'
+    description: '通过 SPI 连接的小彩色屏幕，1.14" 到 2.8"，也有细长的 2.25"。SCL 接 SCK，SDA 接 MOSI；CS、DC、RST、BL 接任意引脚。只能用 3.3 V。'
+    params: { number: '积木中的屏幕编号', panel: '尺寸', colours: '颜色', lit: '背光点亮时 BL 的电平' }
+    cautions:
+      pins: '有些模块的引脚顺序不同，有些写作 SCK、MOSI、RES 或 BLK：请以你的模块上印的名称为准。'
+      bus: '请给屏幕单独使用一条 SPI 总线：同一总线上的其他零件在发送画面时可能会受到干扰。'
+      backlight: '如果屏幕一直是黑的，请把“背光点亮时 BL 的电平”改成另一种：不同厂家的做法不同。'
+      colours: '如果红色和蓝色对调，或黑色变成白色，请试试“颜色”的其他选项。'
+  zh-tw:
+    name: '彩色螢幕 ST7789'
+    description: '透過 SPI 連接的小彩色螢幕，1.14" 到 2.8"，也有細長的 2.25"。SCL 接 SCK，SDA 接 MOSI；CS、DC、RST、BL 接任意腳位。只能用 3.3 V。'
+    params: { number: '積木中的螢幕編號', panel: '尺寸', colours: '顏色', lit: '背光點亮時 BL 的電位' }
+    cautions:
+      pins: '有些模組的腳位順序不同，有些寫作 SCK、MOSI、RES 或 BLK：請以你的模組上印的名稱為準。'
+      bus: '請給螢幕單獨使用一條 SPI 匯流排：同一匯流排上的其他零件在傳送畫面時可能會受到干擾。'
+      backlight: '如果螢幕一直是黑的，請把「背光點亮時 BL 的電位」改成另一種：不同廠商的做法不同。'
+      colours: '如果紅色和藍色對調，或黑色變成白色，請試試「顏色」的其他選項。'

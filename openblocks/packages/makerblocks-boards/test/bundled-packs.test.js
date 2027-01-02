@@ -12,6 +12,7 @@ import {
   getBundledPack,
   loadBundledPacks,
   resolveMenuItems,
+  sharedModules,
   toDeviceInfo,
   validateBlocks,
   wiringMenuDefault,
@@ -196,6 +197,40 @@ describe('loadBundledPacks', () => {
       expect(parts[id].pack).toBe(pack.id)
       for (const pin of Object.values(link.pins)) expect(Object.keys(parts[id].pins)).toContain(pin)
       expect(Object.keys(parts[id].params)).toEqual(Object.values(link.params))
+    }
+  })
+
+  test('the colour screen pack: the block, the part and the driver know the same sizes and choices', () => {
+    const { pack, blocks, driver } = getBundledPack('drv-st7789')
+    const [{ menus, blocks: all }] = blocks.categories
+    const [link] = blocks.parts
+    const values = (menu) => menus[menu].items.map(({ value }) => value)
+    const sizes = [...driver.matchAll(/^ {4}"([0-9.]+)": \((\d+), (\d+), /gm)].map(([, ...size]) => size)
+    expect(menus.panels.items.map(({ text }) => text)).toEqual(sizes.map(([name, w, h]) => `${name}" ${w}×${h}`))
+    for (const id of pack.boards) {
+      const { manifest } = getBundledBoard(id)
+      const part = bundledPartsFor(manifest)[link.part]
+      expect(part.pack).toBe(pack.id)
+      expect(part.params.panel.options).toEqual(values('panels'))
+      expect(part.params.panel.options.map((size) => `${size} ${part.params.panel.optionNotes[size]}`)).toEqual(
+        menus.panels.items.map(({ text }) => text),
+      )
+      expect(part.params.colours.options).toEqual(values('colours'))
+      expect(part.params.lit.options).toEqual(values('levels'))
+      expect(part.params.panel.default).toBe(all[0].arguments.PANEL.default)
+      // two pins of the bus and four more
+      expect(manifest.pins.filter((pin) => pin.capabilities.includes('digital')).length, id).toBeGreaterThanOrEqual(6)
+    }
+  })
+
+  test('the screens that are parts draw with the same module, which alone has the letters', () => {
+    const [{ module, text }] = sharedModules()
+    expect(module).toBe('makerblocks_picture')
+    expect(text.match(/^#font \d+ \d+$/gm)).toEqual(['#font 16 21', '#font 24 31'])
+    for (const id of ['drv-epaper', 'drv-st7789']) {
+      const { driver } = getBundledPack(id)
+      expect(driver).toMatch(/^from makerblocks_picture import /m)
+      expect(driver).not.toMatch(/#font|def (line|rect|circle|text)\b/)
     }
   })
 

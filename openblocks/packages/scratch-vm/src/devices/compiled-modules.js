@@ -13,6 +13,9 @@
  * board's native architecture goes with every compile: it only matters for functions marked `@micropython.native` /
  * `@micropython.viper`, and a module without them comes out the same.
  *
+ * A driver that reads its own file (`__file__`: the letters and the panels of the screens are in its comments) goes as
+ * Python: a compiled module has no comments.
+ *
  * MicroPython imports `x.py` before `x.mpy` from the same folder, so writing one removes the other.
  */
 
@@ -74,6 +77,13 @@ const boardLoads = (mpy, format) => {
 const counterpartPath = path => (/\.mpy$/.test(path) ? path.replace(/\.mpy$/, '.py') : path.replace(/\.py$/, '.mpy'));
 
 /**
+ * Whether a driver reads data from its own file, which is not in a compiled module.
+ * @param {object} driver - devices/drivers.js entry
+ * @returns {boolean} true when it has to go as it is
+ */
+const readsItself = driver => !driver.mustCompile && /\b__file__\b/.test(driver.text);
+
+/**
  * Turn the Python drivers of an upload into compiled modules where the board loads them.
  * @param {Array.<object>} drivers - devices/drivers.js entries (`{path, text}` for Python, `{path, bytes}` binary)
  * @param {?object} format - device-link `MpyFormat` of the board
@@ -95,7 +105,7 @@ const compileDrivers = async (drivers, format, compileModule) => {
         const file = driver.path.slice(driver.path.lastIndexOf('/') + 1);
         let compiled = null;
         let compileError = null;
-        if (target) {
+        if (target && !readsItself(driver)) {
             try {
                 compiled = await compileModule(driver.text, Object.assign({file}, target));
             } catch (error) {

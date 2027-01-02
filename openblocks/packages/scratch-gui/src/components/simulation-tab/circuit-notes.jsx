@@ -248,6 +248,12 @@ const deviceMessages = defineMessages({
         defaultMessage: '{name} is switched off: connect PWR to 3V3, or to a pin that the program sets high.',
         description: 'Note on the Simulation tab about an e-paper driver board; PWR and 3V3 are pin names'
     },
+    screenLight: {
+        id: 'gui.simulation.screenLight',
+        defaultMessage: '{name} shows a picture, but its backlight is off: connect BL as the setup block says, and ' +
+            'set the level that lights it.',
+        description: 'Note on the Simulation tab about a colour screen that stays dark; BL is a pin name'
+    },
     plainBlock: {
         id: 'gui.simulation.plainBlock',
         defaultMessage: '{name} is only a block here: all its readings are 0.',
@@ -277,8 +283,9 @@ const deviceMessages = defineMessages({
 
 /** The behaviours of chips that only need a supply to work. */
 const CHIPS = [
-    'backpack', 'bus-switch', 'clock-chip', 'clock-display', 'clocked', 'comparator', 'expander', 'infrared-receiver',
-    'logic', 'matrix', 'mux', 'paper', 'plain-block', 'sd-card', 'serial-radio', 'stepper', 'timer', 'touch-pad'
+    'backpack', 'bus-switch', 'clock-chip', 'clock-display', 'clocked', 'colour-screen', 'comparator', 'expander',
+    'infrared-receiver', 'logic', 'matrix', 'mux', 'paper', 'plain-block', 'sd-card', 'serial-radio', 'stepper',
+    'timer', 'touch-pad'
 ];
 /** The sensors that measure what the person sets. */
 const MEASURING = ['climate', 'current-sensor', 'dht', 'gauge', 'thermometer'];
@@ -289,6 +296,7 @@ const deviceReason = (is, why) => {
     if (why === 'baud') return deviceMessages.baud;
     if (why === 'panel') return deviceMessages.paperPanel;
     if (why === 'pwr') return deviceMessages.paperOff;
+    if (why === 'light') return deviceMessages.screenLight;
     if (why === 'plain') return deviceMessages.plainBlock;
     if (why === 'fast') return deviceMessages.stepperFast;
     if (is === 'level-shifter') return deviceMessages.shifterPower;

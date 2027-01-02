@@ -541,6 +541,9 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   it is. The simulator has the two families of controllers, with full, quick and partial refreshes, deep sleep and BUSY. The panel
   has its true size in 3D, its long side across; how a real one lies to its cable differs. The picture comes at the end of the
   refresh, without the flicker, and the times are typical ones. Each run starts with a white sheet.
+- **A colour screen as a part** (`st7789`, 2027-01-02) is the boards' own `colour-screen` with the size, colours and backlight of the part's settings
+  (`src/tft-panels.ts`, the same table as in the blocks' driver). Its glass has its true size beside the strip with its pins, its long side across. Which way up a
+  real one shows its picture is not known. A screen that gets a picture while its backlight is off says so.
 - **Open-drain pins** only pull down: without a pull resistor a high level is a floating pin.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
 - **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.
