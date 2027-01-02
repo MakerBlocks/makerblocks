@@ -346,6 +346,17 @@ test('driversForProgram: a driver brings the drivers it imports', async t => {
     t.end();
 });
 
+test('driversForProgram: what the drivers of several packs share goes along once, before them', async t => {
+    const vm = await loadC3();
+    ['drv-epaper', 'drv-st7789'].map(getBundledPack).forEach(({pack, blocks, driver}) =>
+        vm.addBlockPack(pack, blocks, {source: 'bundled', driver}));
+    const drivers = driversForProgram(vm.runtime, 'esp32-s3-devkitc-1', 'import epaper\nimport colour_screen\n');
+    t.same(drivers.map(d => d.path),
+        ['/lib/makerblocks_picture.py', '/lib/epaper.py', '/lib/colour_screen.py']);
+    t.match(drivers[0].text, /^class Picture:/m);
+    t.end();
+});
+
 test('driversForProgram: a driver brings the driver of a bundled pack the project does not have', async t => {
     const vm = await loadC3();
     const sensors = sensorPack();

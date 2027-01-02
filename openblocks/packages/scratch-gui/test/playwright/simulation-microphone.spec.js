@@ -99,6 +99,57 @@ test('its setup block places it wired; the test tone, quiet and a clap', async (
     expect(errors).toEqual([]);
 });
 
+test('a microphone with an analog output: "when it gets loud" starts a script, for a MAX9814 and for a sound sensor', async ({page}) => {
+    const errors = await openEditor(page, server);
+    await chooseBoard(page);
+    // a sound sensor that is there already gets the setup block with its number; the other block brings a MAX9814, wired
+    await page.getByTitle('Add Extension').click();
+    await page.locator('button[data-pack-id="drv-analog-mic"]').click();
+    await blocksOf(page, `${D}_soundLevel_setup`);
+    await wire(page, ['sound-sensor'], {
+        'sound-sensor-1:VCC': '3V3',
+        'sound-sensor-1:GND': 'GND',
+        'sound-sensor-1:AO': 'IO2'
+    });
+    const say = text => `<block type="${D}_console_consolePrint"><value name="TEXT">` +
+        `<shadow type="text"><field name="TEXT">${text}</field></shadow></value></block>`;
+    const setup = (n, pin, next = '') => `<block type="${D}_soundLevel_setup"><field name="N">${n}</field>` +
+        `<field name="PIN">${pin}</field>${next}</block>`;
+    await addBlocks(page, `<block type="${BEGIN}" x="40" y="40"><next>${
+        setup(1, 2, `<next>${setup(2, 1, `<next>${say('ready')}</next>`)}</next>`)}</next></block>`);
+    const parts = () => page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts.map(({part}) => part));
+    await expect.poll(parts).toEqual(['esp32-s3-devkitc-1', 'sound-sensor', 'max9814']);
+    const hat = (n, y) => `<block type="event_analogMic_loud" x="400" y="${y}"><field name="N">${n}</field>` +
+        `<field name="LEVEL">80</field><next>${say(`heard ${n}`)}</next></block>`;
+    await addBlocks(page, hat(1, 40) + hat(2, 200));
+    const code = page.locator('.cm-content').first();
+    for (const line of ['analog_mic.setup(1, 2)', 'analog_mic.setup(2, 1)', "analog_mic.is_louder(1, '80')",
+        "analog_mic.is_louder(2, '80')"]) {
+        await expect(code).toContainText(line);
+    }
+    await openTab(page, 'simulation');
+    const amplifier = await page.evaluate(() => window.__makerblocksTestHooks.vm.runtime.wiring.parts
+        .find(({part}) => part === 'max9814').id);
+    for (const id of [amplifier, 'sound-sensor-1']) {
+        await card(page, id).getByTestId('simulation-hears')
+            .selectOption('quiet');
+    }
+    await page.getByTestId('simulation-run').click();
+    const console = page.getByTestId('simulation-console');
+    await expect(console).toContainText('ready', {timeout: 20000});
+    await page.waitForTimeout(500);
+    await expect(console).not.toContainText('heard');
+    await card(page, 'sound-sensor-1').getByTestId('simulation-clap')
+        .click();
+    await expect(console).toContainText('heard 1');
+    await expect(console).not.toContainText('heard 2');
+    await card(page, amplifier).getByTestId('simulation-clap')
+        .click();
+    await expect(console).toContainText('heard 2');
+    await expect(page.getByTestId('simulation-circuit-note')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('a sound file is heard; a recording of it is played', async ({page}) => {
     await recordSound(page);
     const errors = await openEditor(page, server);

@@ -1,6 +1,6 @@
 import React from 'react';
 import {fireEvent} from '@testing-library/react';
-import {EMPTY_ASSEMBLY, MODULES, blankPaper, buildCircuit} from '@makerblocks/simulator';
+import {EMPTY_ASSEMBLY, MODULES, buildCircuit, stateAtRest} from '@makerblocks/simulator';
 
 import {renderWithIntl} from '../../helpers/intl-helpers.jsx';
 import {litPath} from '../../../src/components/simulation-tab/module-view.jsx';
@@ -477,7 +477,7 @@ describe('the Simulation tab', () => {
                 }]
             }),
             view: Object.assign({}, view, {
-                status: 'running', states: {'it-1': Object.assign({}, blankPaper({panel}), more)}
+                status: 'running', states: {'it-1': Object.assign({}, stateAtRest({is: 'paper', settings: {panel}}), more)}
             })
         });
         // the picture of a small panel has its true size; there is room for one of 98 mm
@@ -496,6 +496,46 @@ describe('the Simulation tab', () => {
         expect(without.container.textContent).toContain('It 1 has no panel: choose yours');
         without.unmount();
         expect(paper('2.9" V2', {why: 'pwr'}).container.textContent).toContain('It 1 is switched off: connect PWR');
+        canvas.mockRestore();
+    });
+
+    test('a colour screen: a dark glass as large as it is, its picture, and why there is none', () => {
+        // jsdom draws nothing
+        const canvas = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+            createImageData: (width, height) => ({data: new Uint8ClampedArray(width * height * 4)}),
+            putImageData: jest.fn()
+        });
+        const screen = (panel, more) => {
+            const device = {
+                id: 'it-1', module: 'st7789', name: 'It 1', is: 'colour-screen', settings: {panel}, pins: {}
+            };
+            const shown = show({
+                circuit: Object.assign(buildCircuit('esp32-s3-devkitc-1', null), {devices: [device]}),
+                view: Object.assign({}, view, {
+                    status: 'running', states: {'it-1': Object.assign({}, stateAtRest(device), more)}
+                })
+            });
+            const [, , width, height] = shown.container.querySelector('[data-device="it-1"] svg')
+                .getAttribute('viewBox')
+                .split(' ')
+                .map(Number);
+            const found = {
+                size: [width, height].map(Math.round),
+                said: shown.container.textContent,
+                hasPicture: Boolean(shown.queryByTestId('simulated-screen'))
+            };
+            shown.unmount();
+            return found;
+        };
+        const long = screen('2.25"');
+        expect(long.hasPicture).toBe(false);
+        // the small one is as its module, a larger one needs more room
+        expect(long.size).toEqual([71, 24]);
+        expect(screen('2.8"').size).toEqual([73, 50]);
+        const picture = new Uint16Array(284 * 76);
+        expect(screen('2.25"', {on: true, light: 1, picture}).hasPicture).toBe(true);
+        expect(screen('2.25"', {why: 'light'}).said).toContain('It 1 shows a picture, but its backlight is off');
+        expect(screen('2.25"', {why: 'power'}).said).toContain('It 1 does nothing: it has no power');
         canvas.mockRestore();
     });
 

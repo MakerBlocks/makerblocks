@@ -1,4 +1,5 @@
 const test = require('tap').test;
+const {loadBundledPacks, sharedModules} = require('@makerblocks/boards');
 const {boardLoads, compileDrivers, compileTarget, counterpartPath} = require('../../src/devices/compiled-modules');
 
 // device-link `readMpyFormat` of the boards as measured (2026-12-17): `.mpy` format and MicroPython version.
@@ -66,5 +67,24 @@ test('compileDrivers leaves binary modules alone and compiles Python ones', asyn
     const [plain] = await compileDrivers([python], MICROBIT, null);
     t.equal(plain.path, '/lib/pybit.py', 'no compiler: Python, nothing to clean up');
     t.equal(plain.stale, null);
+    t.end();
+});
+
+test('compileDrivers sends a driver that reads its own file as Python: a compiled one has no comments', async t => {
+    const compile = () => Promise.resolve({mpy: new Uint8Array([77, 6, 0, 31, 0])});
+    const text = 'def letters():\n    return open(__file__)\n#font 16\n';
+    const [screen] = await compileDrivers([{path: '/lib/screen.py', module: 'screen', pack: 's', text}], S3, compile);
+    t.equal(screen.path, '/lib/screen.py');
+    t.equal(screen.text, text);
+    t.equal(screen.stale, '/lib/screen.mpy', 'a compiled one from before goes');
+    t.notOk(screen.compileError, 'and nobody is told of an error');
+    const own = loadBundledPacks().filter(({driver}) => driver)
+        .map(({pack, driver}) => ({path: `/lib/${pack.driver}`, module: pack.id, pack: pack.id, text: driver}))
+        .concat(sharedModules().map(({module, text: source}) => ({path: `/lib/${module}.py`, module, text: source})));
+    const asPython = (await compileDrivers(own, S3, compile)).filter(one => one.text);
+    t.same(asPython.map(({path}) => path), ['/lib/epaper.py', '/lib/makerblocks_picture.py']);
+    own.forEach(({path, text: source}) => {
+        t.equal(/^#(font|panel) /m.test(source), asPython.some(one => one.path === path), `${path}: data in comments`);
+    });
     t.end();
 });

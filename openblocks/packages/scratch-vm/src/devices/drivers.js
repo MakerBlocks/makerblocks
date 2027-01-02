@@ -11,7 +11,9 @@
  * the board's (`manifest.mcu`) goes with the driver; they need nothing of the firmware but MicroPython's own loader.
  * A driver may import the driver of another of the editor's own packs, which goes with it even when the project does
  * not have that pack (the Bluetooth sound pack plays through the driver of the Speaker pack). An import inside one of
- * its functions does not count: the sound streams have those for parts a project may or may not have.
+ * its functions does not count: the sound streams have those for parts a project may or may not have. What the
+ * drivers of several packs have in common (`sharedModules` of `@makerblocks/boards`) goes along with those that
+ * import it.
  *
  * A pack may instead fetch its driver from the driver's own repository (`pack.fetch`, docs/design-driver-import.md):
  * a program that imports one of its modules gets every fetched file at `/lib/<as>` (folders included), preceded by
@@ -22,7 +24,9 @@
  * `mustCompile`: it only fits the board compiled. A pack that cannot go there is an entry with `error`, which stops
  * the upload with the reason.
  */
-const {compatModules, compatTarget, driverModuleName, loadBundledPacks} = require('@makerblocks/boards');
+const {
+    compatModules, compatTarget, driverModuleName, loadBundledPacks, sharedModules
+} = require('@makerblocks/boards');
 
 /**
  * Whether a program imports a module (`import m`, `import m as x`, `from m import ...`, `import a, m`).
@@ -180,6 +184,9 @@ const driversForProgram = (runtime, boardId, code) => {
             const fetched = entry.pack.fetch ? (entry.pack.fetch.compat || [])
                 .map(module => ({path: `/lib/${module}.py`, module, pack: entry.id, text: compat[module]}))
                 .concat(fetchedFiles(runtime, entry, flat)) : [];
+            const shared = driver ? sharedModules()
+                .filter(({module}) => programImports(driver, module))
+                .map(({module, text}) => ({path: `/lib/${module}.py`, module, pack: entry.id, text})) : [];
             const own = driver && entry.driverModule ? [{
                 path: `/lib/${entry.driverModule}.py`,
                 module: entry.driverModule,
@@ -196,7 +203,7 @@ const driversForProgram = (runtime, boardId, code) => {
                     ...(native.board ? {esp: true} : {}),
                     ...(native.entries ? {entries: native.entries} : {})
                 }))).concat(ownModules(entry, manifest)) : [];
-            return fetched.concat(own).flatMap(once);
+            return fetched.concat(shared, own).flatMap(once);
         });
 };
 

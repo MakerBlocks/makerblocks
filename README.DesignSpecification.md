@@ -33,7 +33,8 @@ decisions and links to it. When a decision changes, change it here in the same c
 17. [Releases](#17-releases)
 18. [Input in the simulation](#18-input-in-the-simulation)
 19. [Text, numbers and colours in a program](#19-text-numbers-and-colours-in-a-program)
-20. [Open points](#20-open-points)
+20. [Colour screens as parts](#20-colour-screens-as-parts)
+21. [Open points](#21-open-points)
 
 ## 1. Rules for every part
 
@@ -783,7 +784,43 @@ block's tooltip, in the person's language. Before, one *when flag clicked* repla
 A hat is left out with its script. A single block does nothing, and a value is 0 or *false*. The upload is not stopped: the rest of the program is
 fine.
 
-## 20. Open points
+
+## 20. Colour screens as parts
+
+**Specification (2027-01-02).** A screen with an ST7789 wired to a development board: text, lines and shapes in any colour. Made for the long 2.25" one
+(76×284), and for the usual sizes from 1.14" to 2.8".
+
+- **No new firmware.** The driver is a file that goes along with the program. Most of these boards have no LVGL.
+- **Drawing changes a picture in memory; what changed is sent 20 ms later.** *Why:* clearing and writing again does not flicker, and no block is
+  needed to show the picture. It can happen in the middle of another block, so the screen needs an SPI bus of its own; the part says so.
+- **One byte for each pixel, which chooses one of 256 colours.** A new colour takes the next free place. Where memory is short, 16 colours with half the memory.
+  *Why:* two bytes for each pixel, as the screen wants them, are 150 KB for 240×320, which no board without extra memory has in one piece.
+- **The colours and the level that lights the screen are settings** of the setup block and of the part. *Why:* the 2.25" glass is sold on several boards. The data
+  sheet of one says that a high BL lights it, and owners of another found that a low one does. The same goes for red and blue.
+- **The speed of the SPI bus** is raised to 40 MHz while the screen is sent and put back after it.
+
+**Limits.** No pictures and no sprites on such a screen. Large letters are enlarged ones, as on [e-paper](#11-e-paper).
+
+| On an ESP32-S3, measured | 76×284 | 240×320 |
+|---|---|---|
+| The whole picture | 22 ms | 73 ms |
+| A square of 20×20 pixels | 5 ms | 5 ms |
+| Clear, write nine letters, send | 39 ms | 89 ms |
+
+**One drawing module for the screens that are parts** (`shared/makerblocks_picture.py`, 2027-01-02). It has the letters, lines and shapes, and
+for quick screens the record of what changed. E-paper and the ST7789 are built on it. A new screen needs only its commands and its colour format.
+
+- **What stays apart:** *show* on e-paper, where the program decides when to wait for the slow refresh, and the screens built into boards,
+  which draw with LVGL.
+- **Not on it yet:** the SSD1306 OLED, whose blocks have a drawing layer of their own (`makerblocks_screens`), which also serves drivers that are
+  imported from elsewhere. So it still has no circle, no letter sizes and no *turn*.
+- **Drivers with data in their comments go to the board as Python.** *Why:* compiled ones lose it. Up to v1.5.4 this made every upload of the
+  e-paper blocks fail on a real board with "no e-paper panel".
+
+**State:** released in v1.6.0. The driver ran on a real ESP32-S3, but nobody has tried a real screen yet: how the 2.25" one lies in its controller's memory, its
+colours and its backlight are from what owners report.
+
+## 21. Open points
 
 - **Touch without a start block.** On the BOX, the AMOLED, the Waveshare 1.69 and the watches the touch chip starts with the screen. A program without *when
   board starts* or a drawing block never notices a touch. `touch_get()` should start the screen itself, as on the P4. This needs new firmware for five boards.

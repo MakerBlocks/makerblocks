@@ -230,6 +230,9 @@ The INMP441, the usual I2S microphone board, is a part (`inmp441`) with blocks (
   again), or the computer's own microphone; and a button claps. The sound sensor (KY-037, KY-038) hears the same: A0 swings
   around half the supply, D0 is high while it is loud. Nobody has compared D0's direction with a real one, and a program that
   waits for D0 with an interrupt gets none.
+- **The MAX9814** (`max9814`, 2027-01-02) is the sound sensor's model with `chip: max9814`: its output rests at 1.23 V, and the chip turns
+  itself down above 2 V of swing by up to 20 dB and up again in 4 s; GAIN and A/R do what the data sheet says. Its blocks
+  (`packs/drv-analog-mic`) also work the sound sensor's A0. The simulated A0 is stronger than most real ones.
 - **The computer's microphone** is on only while a program runs whose microphone is set to it, with a note that says so; Stop
   or leaving the tab lets it go. It needs https or localhost and the speed 1x. Its sound goes to the simulator's worker and
   nowhere else, and nothing of it, nor of a sound file, is in the project.
@@ -538,6 +541,9 @@ the firmware's files, unchanged, and what they send over I2C is the picture.
   it is. The simulator has the two families of controllers, with full, quick and partial refreshes, deep sleep and BUSY. The panel
   has its true size in 3D, its long side across; how a real one lies to its cable differs. The picture comes at the end of the
   refresh, without the flicker, and the times are typical ones. Each run starts with a white sheet.
+- **A colour screen as a part** (`st7789`, 2027-01-02) is the boards' own `colour-screen` with the size, colours and backlight of the part's settings
+  (`src/tft-panels.ts`, the same table as in the blocks' driver). Its glass has its true size beside the strip with its pins, its long side across. Which way up a
+  real one shows its picture is not known. A screen that gets a picture while its backlight is off says so.
 - **Open-drain pins** only pull down: without a pull resistor a high level is a floating pin.
 - **Consequence:** an LED without a resistor pulls down the voltage of its pin, and other parts on that pin get less, as in life.
 - **Models** are drawn from data sheets, and from sizes read off photos where there is no data sheet; each file says which.

@@ -315,7 +315,8 @@ features of its own (`requires: ["lvgl"]` in `blocks.json`), and on a board with
 on the C3 with files only (no flashing) and no OLED attached: against a fake OLED the generated program draws (214
 lit pixels, the rectangle, both ends of the line, an empty corner, a stable frame sha256), switches the drawing
 blocks to the OLED and back; on the real bus it stops with "no OLED at 0x3c or 0x3d on this I2C bus (found:
-nothing)". 128x32 panels, SH1106 and colour TFTs are next.
+nothing)". 128x32 panels and SH1106 are next. A colour screen with an
+ST7789 has its own pack and driver since 2027-01-02 (`drv-st7789`), without LVGL.
 
 The primary-display setting was checked on the C3 the same way, with the program in the generated order (the OLED's
 line before `init_display()`), run from RAM after a hard reset while the board's `main.py` was set aside (restored

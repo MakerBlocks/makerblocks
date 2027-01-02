@@ -72,7 +72,7 @@ groups:
   - id: lights-and-sound
     name: Lights and sound
     description: Colour light, a loudspeaker and a microphone.
-    parts: [rgbled, speaker, max98357a, bluetooth-adapter, inmp441]
+    parts: [rgbled, speaker, max98357a, bluetooth-adapter, inmp441, max9814]
   - id: power
     name: Batteries and regulators
     description: Power for a circuit away from USB, and steady voltages from it.
@@ -88,6 +88,7 @@ groups:
     parts:
       [
         ssd1306,
+        st7789,
         seven-segment-digit,
         seven-segment-4digit,
         tm1637,

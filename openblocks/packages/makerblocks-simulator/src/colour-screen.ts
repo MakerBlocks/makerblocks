@@ -1,4 +1,5 @@
 import type { Device, Wires } from './devices'
+import { panelSettings } from './tft-panels'
 import type { DeviceSpec, DeviceState } from './types'
 
 /** The commands of MIPI's display command set that a driver needs to show something. */
@@ -31,17 +32,19 @@ const pairOf = (value: unknown, otherwise: [number, number]): [number, number] =
  * first.
  *
  * Its state has `on`, `width`, `height`, `light` (0 to 1: how bright its backlight is) and `picture`, the RGB565 colours as a person
- * sees them, from the top left, row by row.
+ * sees them, from the top left, row by row. That of a screen with a `panel` also has `millimetres`, the size of its picture, and
+ * `why` it is dark: `power`, or `light` for a backlight that is off.
  * @param spec - its settings and connections (SCK, MOSI, CS, DC, RST, and BL for a backlight that the board switches). The glass
  * shows a part of the controller's `memory` (its columns and rows). `upright` is the order (MADCTL) in which that part, counted from
  * column and row `first`, is the picture a person sees; `bgr`: its colours lie blue, green, red; `inverted`: it needs the command for
  * inverted colours to show the right ones; `litBy`: `low` when its backlight is on while BL is low, `command` when it has none and is
- * told how bright to be. Without a pin DC the first four bytes of a message say what it is, as on the four data wires of a CO5300
+ * told how bright to be. Or a `panel` that says all this (`panelSettings`). Without a pin DC the first four bytes of a message say what it is, as on the four data wires of a CO5300
  * @param wires - the pins
  * @returns the device
  */
 export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
-  const { settings, pins } = spec
+  const { pins } = spec
+  const settings = panelSettings(spec.settings)
   const [width, height] = [Number(settings.width), Number(settings.height)]
   const [columns, rows] = pairOf(settings.memory, [width, height])
   const first = pairOf(settings.first, [0, 0])
@@ -57,6 +60,8 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
   let brightness = settings.litBy === 'command' ? 0 : 1
   /** What came of the four bytes that begin a message. */
   let head: number[] = []
+  /** Whether something was drawn while it was lit: if it is dark later, that is what the program wants. */
+  let wasLit = false
   let state: DeviceState | null = null
 
   // where in the memory a column and a row are in an order, or -1
@@ -125,14 +130,25 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
     else window = { ...window, top: from, bottom: to }
   }
 
+  const lightNow = (): number => {
+    if (!('BL' in pins)) return brightness
+    const volts = backlight === null ? wires.volts(pins.BL) : backlight * 3.3
+    // a pin for the backlight that is wired to nothing leaves it dark
+    if (volts === null) return 0
+    return settings.litBy === 'low' ? 1 - volts / 3.3 : volts / 3.3
+  }
   const isHigh = (pin: string): boolean => (wires.volts(pins[pin] ?? null) ?? 0) > 1.65
   const device: Device = {
     get state() {
       if (state) return state
-      const share = pins.BL ? (backlight ?? (wires.volts(pins.BL) ?? 0) / 3.3) : brightness
-      const light = pins.BL && settings.litBy === 'low' ? 1 - share : share
+      const isPowered = wires.isPowered()
+      const light = isPowered ? lightNow() : 0
       const on = isAwake && isShown && light > 0
       state = { on, width, height, light, picture: on ? picture() : null }
+      if (settings.millimetres) {
+        const dark = isAwake && isShown && !wasLit ? 'light' : null
+        Object.assign(state, { millimetres: settings.millimetres, why: isPowered ? dark : 'power' })
+      }
       return state
     },
     driven: (gpio, drive) => {
@@ -155,7 +171,7 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
       mosi: mosi.gpio,
       write: (bytes) => {
         // selected while it is low; one that is wired to nothing is not
-        if ((wires.volts(pins.CS ?? null) ?? 3.3) > 1.65) return
+        if ((wires.volts(pins.CS ?? null) ?? 3.3) > 1.65 || !wires.isPowered()) return
         let rest = bytes
         if (!('DC' in pins)) {
           const missing = 4 - head.length
@@ -171,6 +187,7 @@ export function makeColourScreen(spec: DeviceSpec, wires: Wires): Device {
         }
         if (command === WRITE || command === WRITE_ON) {
           rest.forEach(fill)
+          if (isShown && lightNow() > 0) wasLit = true
           state = null
         } else rest.forEach(take)
       },

@@ -3,9 +3,16 @@
  */
 
 /** An e-paper panel around its picture: its colour, the width of its edge and its thickness in millimetres. */
-const SHEET = '#c9cac6';
-const SHEET_EDGE = 5;
-const SHEET_THICK = 0.9;
+const PAPER = {color: '#c9cac6', edge: 5, thick: 0.9};
+/** The same of a colour screen, and that it is right of its pins, where the paper is behind its board. */
+const GLASS = {color: '#0b0d14', edge: 2, thick: 3.1, isBeside: true};
+
+/**
+ * What is around the picture of a screen that has a size of its own.
+ * @param {object} spot - a surface of a module
+ * @returns {?{color: string, edge: number, thick: number, isBeside: ?boolean}} null for a screen that its module shows
+ */
+const frameOf = ({isPaper, isGlass}) => (isPaper && PAPER) || (isGlass && GLASS) || null;
 
 /**
  * Colours of 5, 6 and 5 bits as those of a canvas.
@@ -28,4 +35,4 @@ const paintColours = (data, {clear, light, picture}) => {
     }
 };
 
-export {SHEET, SHEET_EDGE, SHEET_THICK, paintColours};
+export {frameOf, paintColours};

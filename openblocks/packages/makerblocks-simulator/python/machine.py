@@ -331,7 +331,7 @@ class SPI:
         pass
 
     def write(self, buf):
-        if isinstance(buf, (bytes, bytearray)):
+        if isinstance(buf, (bytes, bytearray, memoryview)):
             _sim.spi_send(*self._pins, uctypes.addressof(buf), len(buf), False)
         else:
             _sim.spi_write(*self._pins, hexlify(buf).decode())

@@ -1,6 +1,9 @@
-import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress } from '@makerblocks/boards'
+import { buildNets, bundledPartsFor, getBundledBoard, i2cAddress, sharedModules } from '@makerblocks/boards'
 import { buildCircuit } from '../src/index'
 import { serveSimulator } from '../src/worker'
+
+/** What the drivers of several packs import, as files for a program. */
+export const SHARED = Object.fromEntries(sharedModules().map(({ module, text }) => [`${module}.py`, text]))
 
 export const gpio = (n, ohms = 0) => ({ gpio: n, ohms })
 export const volts = (n, ohms = 0) => ({ volts: n, ohms })

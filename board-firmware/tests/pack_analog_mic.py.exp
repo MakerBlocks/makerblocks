@@ -1,0 +1,14 @@
+0 V: 0
+0.02 V: 0
+0.063 V: 25
+0.2 V: 50
+0.632 V: 75
+2 V: 100
+another resting level: 50
+ms of the first question, and of the next: 25 1 1
+quiet: 0 False
+a clap: True True
+over after 49 ms
+the other one: 50 50
+not set up yet: False
+no microphone 3: use its setup block first

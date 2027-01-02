@@ -196,3 +196,78 @@ print(abs(sum(v) / 200 - 1.65) < 0.03, round(max(v) - min(v), 1), d.value())`
     expect(quiet.states.m.source).toBe('quiet')
   })
 })
+
+describe('a microphone with an analog output and its blocks', async () => {
+  const analog = {
+    'lib/analog_mic.py': await readFile(
+      new URL('../../makerblocks-boards/packs/drv-analog-mic/analog_mic.py', import.meta.url),
+      'utf8',
+    ),
+  }
+  const amplifier = (pins = {}) => ({
+    id: 'm',
+    is: 'sound-sensor',
+    settings: { chip: 'max9814' },
+    pins: { 'V+': volts(3.3), GND: volts(0), AO: gpio(1), ...pins },
+  })
+  const ky = { id: 'm', is: 'sound-sensor', pins: { 'V+': volts(3.3), GND: volts(0), AO: gpio(1) } }
+  const LEVELS = `import analog_mic, time
+analog_mic.setup(1, 1)
+time.sleep_ms(100)
+print(max(analog_mic.level(1) for i in range(20)))`
+  const levelOf = async (device, sound) => {
+    const { printed, end } = await run(circuitWith([device]), LEVELS, { files: analog, act: set(sound) })
+    expect(end.error).toBe(null)
+    return Number(printed[0])
+  }
+  const voice = (strength) => ({ source: 'file', ...pitch(8000, 1, strength) })
+
+  test('the MAX9814: quiet is near 0, a soft sound is heard, a loud one fills the range and no more', async () => {
+    expect(await levelOf(amplifier(), { source: 'quiet' })).toBeLessThan(5)
+    const soft = await levelOf(amplifier(), voice(0.02))
+    expect(soft).toBeGreaterThan(55)
+    expect(soft).toBeLessThan(75)
+    const loud = await levelOf(amplifier(), voice(0.5))
+    expect(loud).toBeGreaterThan(95)
+  })
+
+  test('its GAIN pin: open hears most, ground less, the supply least', async () => {
+    const levels = []
+    for (const pins of [{}, { GAIN: volts(0) }, { GAIN: volts(3.3) }])
+      levels.push(await levelOf(amplifier(pins), voice(0.02)))
+    expect(levels[0] - levels[1]).toBeGreaterThan(15)
+    expect(levels[1] - levels[2]).toBeGreaterThan(15)
+  })
+
+  test('after a loud sound it hears soft ones less for a while', async () => {
+    const program = `import analog_mic, time
+analog_mic.setup(1, 1)
+def most(): return max(analog_mic.level(1) for i in range(20))
+time.sleep_ms(50)
+before = most()
+print('now')
+time.sleep_ms(300)
+after = most()
+time.sleep_ms(5000)
+print(before - after > 10, abs(before - most()) < 4)`
+    const { printed } = await run(circuitWith([amplifier()]), program, {
+      files: analog,
+      speed: 1,
+      act: (send, { is, text }) => {
+        if (is === 'running') send({ do: 'set', device: 'm', change: voice(0.02) })
+        if (is === 'print' && text.includes('now')) send({ do: 'set', device: 'm', change: { clap: true } })
+      },
+    })
+    expect(printed.at(-1)).toBe('True True')
+  })
+
+  test('the sound sensor has the same blocks', async () => {
+    expect(await levelOf(ky, { source: 'quiet' })).toBeLessThan(5)
+    expect(await levelOf(ky, voice(0.5))).toBeGreaterThan(90)
+  })
+
+  test('without power its card says why it hears nothing', async () => {
+    const { states } = await run(circuitWith([amplifier({ 'V+': null })]), LEVELS, { files: analog })
+    expect(states.m.why).toBe('power')
+  })
+})

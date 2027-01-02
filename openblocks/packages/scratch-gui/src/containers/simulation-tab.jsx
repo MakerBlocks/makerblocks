@@ -18,7 +18,8 @@ import {
     loadBundledIndex
 } from '@makerblocks/boards';
 import {
-    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, blankPaper, buildCircuit, fitAssembly, forRun, modulesWith, scattered
+    MODULES, SIMULATED_BOARDS, UNSEEN_PARTS, buildCircuit, fitAssembly, forRun, modulesWith, scattered,
+    stateAtRest
 } from '@makerblocks/simulator';
 
 import pieceName from '../components/simulation-tab/piece-names';
@@ -134,11 +135,11 @@ const SimulationTab = props => {
     const [eyes] = useState(() => new CameraEyes());
     const simulation = useSimulation(sound.player, eyes);
     const {view, speed, now, run, stop, goBack, pause, setSpeed, set, feed} = simulation;
-    // the sheet of an e-paper board is there before anything is on it
-    const papers = useMemo(() => Object.fromEntries((circuit ? circuit.devices : [])
-        .filter(({is}) => is === 'paper').map(({id, settings}) => [id, blankPaper(settings) || {}])), [circuit]);
-    const shown = useMemo(() => Object.assign({}, view, {states: Object.assign({}, papers, view.states)}),
-        [papers, view]);
+    // the sheet of an e-paper board and the glass of a screen are there before anything is on them
+    const resting = useMemo(() => Object.fromEntries((circuit ? circuit.devices : [])
+        .map(device => [device.id, stateAtRest(device)]).filter(([, state]) => state)), [circuit]);
+    const shown = useMemo(() => Object.assign({}, view, {states: Object.assign({}, resting, view.states)}),
+        [resting, view]);
     const microphone = useMicrophone(circuit, simulation);
     const camera = useCamera(eyes, circuit, world, simulation);
     const runAsked = useRef(0);
