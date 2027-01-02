@@ -1,0 +1,35 @@
+{
+  "packVersion": 2,
+  "id": "drv-analog-mic",
+  "name": "Microphone level (MAX9814, KY-037, KY-038)",
+  "description": "Microphones with an analog output on one analog pin: the sound level from 0 to 100, and a script that starts when it gets loud.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "xiao-esp32s3",
+    "esp32-wroom-32e",
+    "freenove-esp32-wroom"
+  ],
+  "parts": ["max9814", "sound-sensor"],
+  "requires": {
+    "features": ["gpio", "adc"]
+  },
+  "peripherals": [
+    {
+      "id": "analog-microphone",
+      "name": "Microphone with an analog output",
+      "bus": "gpio"
+    }
+  ],
+  "driver": "analog_mic.py",
+  "blocks": "blocks.json"
+}

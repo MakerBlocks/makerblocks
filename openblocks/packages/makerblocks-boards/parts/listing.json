@@ -3899,6 +3899,52 @@
       "routes": []
     },
     {
+      "id": "bluetooth-adapter",
+      "name": "Bluetooth adapter",
+      "title": "Bluetooth sound adapter",
+      "description": "A second ESP32 board with the adapter firmware: it plays this board's sound on a Bluetooth speaker or headset. It needs a USB cable of its own.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/bluetooth-adapter/part.yaml"
+      },
+      "category": "sound",
+      "kind": "module",
+      "chips": [],
+      "bus": [],
+      "i2cAddresses": [],
+      "keywords": [
+        "bluetooth",
+        "music",
+        "sound",
+        "wifi"
+      ],
+      "status": "ready",
+      "part": "bluetooth-adapter",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Its blocks are for the ESP32 boards only.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "bluetooth-adapter",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/bluetooth-adapter"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "bme280",
       "name": "BME280",
       "title": "Temperature, humidity and air pressure sensor",
@@ -20614,6 +20660,56 @@
       "routes": []
     },
     {
+      "id": "max9814",
+      "name": "Microphone with amplifier (MAX9814)",
+      "title": "Microphone",
+      "description": "A microphone that turns quiet sounds up and loud ones down by itself. OUT to an analog pin. It notices that it gets loud, but it is no noise meter.",
+      "descriptionFrom": {
+        "source": 0,
+        "field": "part.yaml",
+        "url": "https://raw.githubusercontent.com/MakerBlocks/makerblocks/main/openblocks/packages/makerblocks-boards/parts/max9814/part.yaml"
+      },
+      "category": "sound",
+      "kind": "module",
+      "chips": [
+        "MAX9814"
+      ],
+      "bus": [
+        "gpio"
+      ],
+      "i2cAddresses": [],
+      "keywords": [
+        "amplifier",
+        "microphone",
+        "music",
+        "sound"
+      ],
+      "status": "ready",
+      "part": "max9814",
+      "boards": {
+        "bbc-microbit": "no",
+        "esp32": "yes"
+      },
+      "reason": "Its blocks are for the ESP32 boards only.",
+      "sources": [
+        {
+          "kind": "makerblocks",
+          "part": "max9814",
+          "licence": "Apache-2.0",
+          "url": "https://github.com/MakerBlocks/makerblocks/tree/main/openblocks/packages/makerblocks-boards/parts/max9814"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "part",
+          "source": 0,
+          "targets": [
+            "esp32"
+          ]
+        }
+      ]
+    },
+    {
       "id": "max98357a",
       "name": "Speaker amplifier (MAX98357A, I2S)",
       "title": "Speaker amplifier",
@@ -20631,7 +20727,8 @@
       ],
       "i2cAddresses": [],
       "keywords": [
-        "speaker",
+        "amplifier",
+        "music",
         "sound"
       ],
       "status": "ready",
@@ -29327,7 +29424,7 @@
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: measuring loudness needs a program that reads it quickly.",
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: on an ESP32 board the block pack \"Microphone level\" makes a level of it.",
       "sources": [
         {
           "kind": "makerblocks",

@@ -92,6 +92,7 @@ describe('bundled packs on the C3, or on the S3 DevKitC where they need more pin
       'c3-header-gpio',
       'c3-header-neopixel',
       'c3-header-servo',
+      'drv-analog-mic',
       'drv-bme280',
       'drv-dc-motor',
       'drv-dht',

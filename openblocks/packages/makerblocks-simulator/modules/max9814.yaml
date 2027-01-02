@@ -1,0 +1,28 @@
+# Adafruit's microphone amplifier with the MAX9814 (product 1713), 26 x 14 mm: the microphone at one end, five pins at the other, the chip
+# between them. Drawn after a look at the product page; the places of the small parts are about right.
+module: 1
+size: [14, 10, 26]
+shape:
+  - { box: [14, 1.6, 26], at: [0, 0.8, 0], color: '#1b3f77' }
+  - { cylinder: [9.7, 7], at: [0, 5.1, -7.4], color: '#c1ccda' }
+  - { cylinder: [7.6, 0.2], at: [0, 8.7, -7.4], color: '#1c1d21' }
+  - { box: [3, 0.8, 3], at: [0, 2, 3.2], color: '#20242c' }
+look:
+  - { box: [14, 1.6, 26], at: [0, 0.8, 0], round: 0.6, color: '#173768', finish: satin }
+  - { use: electret-9.7, at: [0, 1.6, -7.4] }
+  - { use: qfn-3x3, at: [0, 1.6, 3.2] }
+  - { use: capacitor-0805, at: [-4.4, 1.6, 2], yaw: 90 }
+  - { use: capacitor-0805, at: [4.4, 1.6, 2], yaw: 90 }
+  - { use: capacitor-0805, at: [-4.4, 1.6, 5.2], yaw: 90 }
+  - { use: resistor-0805, at: [4.4, 1.6, 5.2], yaw: 90 }
+  - { use: pin-hole, at: [-5.08, 1.6, 11.2], count: 5, step: [2.54, 0, 0] }
+  - {
+      print: ['AR', 'OUT', 'GAIN', 'VDD', 'GND'],
+      height: 0.8,
+      at: [-5.08, 1.62, 9.3],
+      color: '#e3e7ec',
+      step: [2.54, 0, 0],
+    }
+spots:
+  bottom: { kind: anchor, at: [0, 0, 0], axis: [0, -1, 0] }
+behaviour: { is: sound-sensor, chip: max9814, pins: { V+: VDD, GND: GND, AO: AO, GAIN: GAIN, AR: AR } }

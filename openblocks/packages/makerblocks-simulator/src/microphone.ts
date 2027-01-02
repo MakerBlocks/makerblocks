@@ -261,15 +261,60 @@ const THRESHOLD = 0.01
 /** How long D0 stays switched after a loud moment, in milliseconds. */
 const HELD = 10
 
+/** The MAX9814, from its data sheet: volts; gains in dB by what its GAIN pin is at, the release by its A/R pin. */
+const LEVELLED = { rest: 1.23, top: 2.45, most: 1, range: 20, hold: 30, attack: 1.1 }
+/** What an electret microphone gives for a sound of 1 (20 pascals), in volts. */
+const ELECTRET = 0.126
+/** How far back the chip's own control is worked out when nobody has read it for a while, in milliseconds. */
+const CAUGHT_UP = 2000
+
 /**
- * A KY-037 or KY-038 sound sensor: the microphone's signal around half the supply on AO, and DO, which is low until a
- * sound is louder than the screw's level.
- * @param _spec - its settings and connections
+ * The output of a MAX9814 amplifier: a sound that would swing it by more than 2 volts turns it down at once, and it slowly turns up again.
+ * @param around - what there is to hear
+ * @param wires - its pins
+ * @returns the voltage at a simulated time, which only goes on
+ */
+function levelled(around: Surroundings, wires: Wires): (now: number) => number {
+  let less = 0 // dB it has turned itself down by
+  let at: number | null = null
+  let held = 0
+  // a pin with three states: open, at ground or at the supply
+  const choice = (pin: string, open: number, low: number, high: number): number => {
+    const volts = wires.at(pin)
+    return volts === null ? open : volts > (wires.at('V+') ?? 0) / 2 ? high : low
+  }
+  return (now) => {
+    const gain = ELECTRET * 10 ** (choice('GAIN', 60, 50, 40) / 20)
+    const release = LEVELLED.attack * choice('AR', 4000, 500, 2000)
+    const from = now - CAUGHT_UP
+    if (at === null || at < from) {
+      if (at !== null) less = Math.max(0, less - ((from - at) * LEVELLED.range) / release)
+      at = from
+    }
+    for (; at + 1 <= now; at++) {
+      let peak = 0
+      for (let i = 0; i < 4; i++) peak = Math.max(peak, Math.abs(around.at(at + i / 4)))
+      const wanted = Math.min(LEVELLED.range, 20 * Math.log10((peak * gain) / LEVELLED.most))
+      if (wanted >= less) {
+        less = Math.max(0, wanted)
+        held = at + LEVELLED.hold
+      } else if (at > held) less = Math.max(0, less - LEVELLED.range / release)
+    }
+    const swing = around.at(now) * gain * 10 ** (-less / 20)
+    return Math.min(LEVELLED.top, Math.max(0, LEVELLED.rest + swing))
+  }
+}
+
+/**
+ * A microphone with an analog output AO. A KY-037 or KY-038 sound sensor gives the microphone's signal around half the supply, and has
+ * DO, which is low until a sound is louder than the screw's level. With `chip: max9814` it is that amplifier, which levels the sound.
+ * @param spec - its settings and connections
  * @param wires - the pins
  * @returns the device; its state has `source`, `file` and `level` as an I2S microphone's
  */
-export function makeSoundSensor(_spec: DeviceSpec, wires: Wires): Device {
+export function makeSoundSensor(spec: DeviceSpec, wires: Wires): Device {
   const hearing = new Hearing(wires, { why: null })
+  const amplifier = spec.settings.chip === 'max9814' ? levelled(hearing.around, wires) : null
   return {
     get state() {
       const why = wires.isPowered() ? null : 'power'
@@ -283,7 +328,9 @@ export function makeSoundSensor(_spec: DeviceSpec, wires: Wires): Device {
       const supply = wires.isPowered() ? wires.at('V+') : null
       if (supply === null) return null
       const now = wires.now()
-      if (pin === 'AO') return Math.min(supply, Math.max(0, supply / 2 + hearing.around.at(now) * GAIN))
+      if (pin === 'AO') {
+        return amplifier?.(now) ?? Math.min(supply, Math.max(0, supply / 2 + hearing.around.at(now) * GAIN))
+      }
       if (pin !== 'DO') return null
       for (let t = now; t > now - HELD; t -= 0.25) if (Math.abs(hearing.around.at(t)) > THRESHOLD) return supply
       return 0

@@ -1,0 +1,155 @@
+{
+  "categories": [
+    {
+      "id": "soundLevel",
+      "name": "Sound level",
+      "color1": "#5CB1D6",
+      "color2": "#2E8EB8",
+      "color3": "#2E8EB8",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up microphone [N] on analog pin [PIN]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "PIN": {
+              "type": "string",
+              "menu": "pins",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "analog_mic.setup(${N:field}, ${PIN:field})\n",
+            "imports": ["import analog_mic"]
+          }
+        },
+        "---",
+        {
+          "opcode": "level",
+          "blockType": "reporter",
+          "text": "sound level of microphone [N]",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            }
+          },
+          "python": {
+            "code": "analog_mic.level(${N:field})",
+            "order": "ATOMIC",
+            "imports": ["import analog_mic"]
+          }
+        },
+        {
+          "opcode": "isLouder",
+          "blockType": "boolean",
+          "text": "microphone [N] louder than [LEVEL]?",
+          "arguments": {
+            "N": {
+              "type": "string",
+              "menu": "units",
+              "default": "1"
+            },
+            "LEVEL": {
+              "type": "number",
+              "default": "70"
+            }
+          },
+          "python": {
+            "code": "analog_mic.is_louder(${N:field}, ${LEVEL=70})",
+            "order": "ATOMIC",
+            "imports": ["import analog_mic"]
+          }
+        }
+      ],
+      "menus": {
+        "units": {
+          "items": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "pins": {
+          "source": "pins:adc"
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_analogMic_loud",
+      "blockType": "hat",
+      "text": "when microphone [N] hears louder than [LEVEL]",
+      "arguments": {
+        "N": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            },
+            {
+              "text": "3",
+              "value": "3"
+            },
+            {
+              "text": "4",
+              "value": "4"
+            }
+          ]
+        },
+        "LEVEL": {
+          "type": "string",
+          "default": "70"
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_loud_microphone_${N:field}",
+          "condition": "analog_mic.is_louder(${N:field}, ${LEVEL:field|quote})"
+        },
+        "imports": ["import analog_mic"]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "soundLevel",
+      "setup": "setup",
+      "part": "max9814",
+      "alternatives": ["sound-sensor"],
+      "key": "N",
+      "params": {
+        "N": "microphone"
+      },
+      "pins": {
+        "PIN": "AO"
+      }
+    }
+  ]
+}

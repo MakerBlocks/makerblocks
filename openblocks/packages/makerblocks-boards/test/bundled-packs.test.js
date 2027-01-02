@@ -199,6 +199,25 @@ describe('loadBundledPacks', () => {
     }
   })
 
+  test('the microphone level pack: one setup block for the MAX9814 and the sound sensor, which needs no pack for its D0', () => {
+    const { pack, blocks } = getBundledPack('drv-analog-mic')
+    const [link] = blocks.parts
+    const [setup] = blocks.categories[0].blocks
+    for (const id of pack.boards) {
+      const { manifest } = getBundledBoard(id)
+      const parts = bundledPartsFor(manifest)
+      expect(parts.max9814.pack).toBe(pack.id)
+      expect(parts['sound-sensor'].pack).toBeUndefined()
+      for (const part of [link.part, ...link.alternatives]) {
+        expect(parts[part].pins[link.pins.PIN].role).toBe('analog.out')
+        expect(Object.keys(parts[part].params)).toEqual([link.params.N])
+      }
+      const items = resolveMenuItems(manifest, blocks.categories[0].menus.pins)
+      const start = wiringMenuDefault(items, setup.arguments.PIN.default, manifest.pins)
+      expect(manifest.pins.find((p) => String(p.id) === start)?.capabilities, id).toContain('adc')
+    }
+  })
+
   test('the VL53L0X pack: the development boards have what its fetched driver needs', () => {
     const { pack } = getBundledPack('drv-vl53l0x')
     for (const id of [

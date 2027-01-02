@@ -436,6 +436,18 @@
     },
     "zener-diode": {
       "title": "Zener diode"
+    },
+    "max9814": {
+      "chips": [
+        "MAX9814"
+      ],
+      "title": "Microphone"
+    },
+    "max98357a": {
+      "title": "Speaker amplifier"
+    },
+    "bluetooth-adapter": {
+      "title": "Bluetooth sound adapter"
     }
   },
   "micropython-lib": {
@@ -2322,7 +2334,7 @@
         "bbc-microbit": "yes",
         "esp32": "yes"
       },
-      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: measuring loudness needs a program that reads it quickly.",
+      "reason": "Uses the pin blocks: D0 on a digital pin, or A0 on an analog one; feed it 3.3 V, as both outputs rise to its supply. A0 is the raw microphone signal, not a sound level: on an ESP32 board the block pack \"Microphone level\" makes a level of it.",
       "pinLevel": true
     },
     "photoresistor": {

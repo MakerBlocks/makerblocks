@@ -4,7 +4,7 @@ import {
     addressOf, addressText, applyValues, blockChangesForDiagram, busOfPins, busPins, diagramForBlocks, greyedBlocks,
     greyedNote, greyReasons, linkToParts, linksOf, unusedParts, valuesOfPart, revisionChanges
 } from '../../../../src/lib/wiring/part-sync';
-import {configurePart, removePart} from '../../../../src/lib/wiring/diagram';
+import {addPart, addWire, configurePart, removePart} from '../../../../src/lib/wiring/diagram';
 
 const c3 = getBundledBoard('spotpear-c3-minitv-144');
 const DEVICE = c3.manifest.deviceId;
@@ -390,6 +390,32 @@ describe('a part with a pin that chooses how it works: the I2S microphone', () =
             JSON.stringify(w).replace('board:D10', 'board:D3')))});
         expect(blockChangesForDiagram(next, moved, on, [speaker], [block]))
             .toEqual([{type: 'set', block: 'a1', values: {DIN: '4'}}]);
+    });
+});
+
+describe('one block for two parts: the microphones with an analog output', () => {
+    const s3 = getBundledBoard('esp32-s3-devkitc-1');
+    const pack = getBundledPack('drv-analog-mic');
+    const [mic] = linksOf([{id: pack.id, blocks: pack.blocks}], s3.manifest.deviceId);
+    const empty = {version: 1, parts: [{id: 'board', part: s3.id, name: 'S3', x: 0, y: 0}], wires: []};
+    const on = {catalogue: bundledPartsFor(s3.manifest), manifest: s3.manifest, enabledI2c: {}, graveyard: new Map()};
+
+    test('the setup block places the MAX9814, wired; its GAIN and AR pins stay open', () => {
+        const block = {id: 'm1', link: mic, active: true, values: {N: '1', PIN: '4'}};
+        const next = diagramForBlocks(empty, on, new Map(), [block]);
+        const {id, part} = next.parts.find(p => p.block === 'm1');
+        expect(part).toBe('max9814');
+        expect(wiresOf(next, id)).toEqual([`board:3V3 ${id}:VDD`, `board:GND ${id}:GND`, `board:IO4 ${id}:AO`].sort());
+    });
+
+    test('a sound sensor already on the diagram is taken instead of a new part', () => {
+        const {diagram, id} = addPart(empty, on.catalogue, 'sound-sensor');
+        const wired = addWire(diagram, 'board:IO2', `${id}:AO`, '#fff').diagram;
+        const block = {id: 'm1', link: mic, active: true, values: {N: '1', PIN: '2'}};
+        const next = diagramForBlocks(wired, on, new Map(), [block]);
+        expect(next.parts).toHaveLength(2);
+        expect(next.parts.find(p => p.id === id)).toMatchObject({part: 'sound-sensor', block: 'm1'});
+        expect(wiresOf(next, id)).toContain(`board:IO2 ${id}:AO`);
     });
 });
 

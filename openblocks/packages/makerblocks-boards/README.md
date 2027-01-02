@@ -586,6 +586,17 @@ them has been tried on real hardware yet.
   TB6612 whose enable pins are high. Motor 1 is a robot's left wheel and motor 2 its right one; "turns the other way round"
   is for the motor that is mounted mirrored. It is for boards whose every header pin has PWM.
 
+### The microphone level pack
+
+**`drv-analog-mic`** (`analog_mic.py`): microphones 1 to 4 with an analog output: the MAX9814 (part `max9814`) and the A0 of a KY-037 or
+KY-038 (part `sound-sensor`), with one setup block for both parts. Not tried on real hardware yet.
+
+- **The level** is 0 to 100 by how far the output swings, whatever level it rests at: 20 mV are 0, 0.2 V are 50, 2 V are 100. It is no
+  measure of decibels; the MAX9814 turns itself up and down, and a real KY-037's A0 swings little.
+- **One question** takes 25 ms, a full swing of the lowest sounds. A program that asks again and again, or "when microphone hears louder
+  than", takes 2 ms for each, and the last 25 to 50 ms count.
+- `sound-sensor` names no `pack`, so that a program which uses only its D0 with the pin blocks is not asked to add one.
+
 ### The speaker pack
 
 **`drv-i2s-speaker`** (`makerblocks_i2s.py`): a loudspeaker on an I2S amplifier without settings of its own, such as the

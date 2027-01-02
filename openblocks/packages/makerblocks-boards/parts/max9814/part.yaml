@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=../../schema/part.schema.json
+# Adafruit's electret microphone amplifier with the MAX9814 (product 1713, 26 x 14 mm) and the boards made like it. From
+# Maxim's data sheet: 2.7 to 5.5 V, 3.1 mA, at most 6; the output rests at 1.23 V and stays below 2.45 V whatever the supply
+# is, so it suits a 3.3 V pin from 5 V too. The chip turns itself down above about 2 V of swing, by up to 20 dB, within 1 ms,
+# and up again in 4 s. GAIN open 60 dB, to ground 50, to the supply 40; A/R open 1:4000, to the supply 1:2000, to ground 1:500.
+# The output's pin is AO here as on the sound-sensor, so that one setup block (pack drv-analog-mic) serves both.
+part: 1
+id: max9814
+name: Microphone with amplifier (MAX9814)
+kind: module
+category: sound
+description: 'A microphone that turns quiet sounds up and loud ones down by itself. OUT to an analog pin. It notices that it gets loud, but it is no noise meter.'
+art: art.svg
+pack: drv-analog-mic
+params:
+  microphone: { type: number, label: Microphone number in the blocks, default: 1, min: 1, max: 4 }
+headers:
+  - { id: J1, side: left, pins: [AR, AO, GAIN, VDD, GND] }
+pins:
+  AR: { type: in, label: AR, mustConnect: false, note: 'How slowly it gets louder again. Leave it open.' }
+  AO: { type: out, role: analog.out, label: OUT }
+  GAIN:
+    {
+      type: in,
+      mustConnect: false,
+      note: 'Open: most sensitive (60 dB). Ground: 50 dB. 3.3 V: least sensitive (40 dB).',
+    }
+  VDD: { type: power-in, needs: [2.7, 5.5], current: 6 }
+  GND: { type: ground }
+cautions:
+  loud:
+    text: 'Is it always loud? Connect GAIN to 3.3 V: the microphone is less sensitive then.'
+# The part in other languages. Machine-drafted on 2027-01-02 and not yet read by a native speaker.
+i18n:
+  de:
+    name: 'Mikrofon mit Verstärker (MAX9814)'
+    description: 'Ein Mikrofon, das leise Geräusche von selbst lauter macht und laute leiser. OUT an einen analogen Pin. Zeigt, ob es laut wird, aber misst keinen Lärm.'
+    params:
+      microphone: 'Nummer des Mikrofons in den Blöcken'
+    cautions:
+      loud: 'Ist es dauernd laut? Verbinde GAIN mit 3,3 V: dann hört das Mikrofon weniger empfindlich.'
+  es:
+    name: 'Micrófono con amplificador (MAX9814)'
+    description: 'Un micrófono que sube solo los sonidos débiles y baja los fuertes. OUT a un pin analógico. Sirve para notar que hay ruido, no para medirlo.'
+    params:
+      microphone: 'Número del micrófono en los bloques'
+    cautions:
+      loud: '¿Siempre hay ruido? Conecta GAIN a 3.3 V: así el micrófono es menos sensible.'
+  ja:
+    name: 'アンプ付きマイク（MAX9814）'
+    description: '小さい音を自動で大きくし、大きい音を小さくするマイクです。OUTをアナログピンにつなぎます。音に気づくためのもので、騒音の測定には向きません。'
+    params:
+      microphone: 'ブロックでのマイクの番号'
+    cautions:
+      loud: 'いつもうるさいと出ますか？ GAINを3.3 Vにつなぐと、マイクの感度が下がります。'
+  ko:
+    name: '앰프가 있는 마이크(MAX9814)'
+    description: '작은 소리는 스스로 키우고 큰 소리는 줄이는 마이크예요. OUT을 아날로그 핀에 연결하세요. 소리가 나는지 알아채는 데 좋고, 소음을 재는 데는 맞지 않아요.'
+    params:
+      microphone: '블록에서 쓰는 마이크 번호'
+    cautions:
+      loud: '항상 시끄럽다고 나오나요? GAIN을 3.3 V에 연결하면 마이크가 덜 민감해져요.'
+  zh-cn:
+    name: '带放大器的麦克风（MAX9814）'
+    description: '会自动把小声放大、把大声减小的麦克风。OUT 接模拟引脚。适合发现声音，不适合测量噪声大小。'
+    params:
+      microphone: '积木中的麦克风编号'
+    cautions:
+      loud: '总是显示很响吗？把 GAIN 接到 3.3 V，麦克风就没那么灵敏。'
+  zh-tw:
+    name: '帶放大器的麥克風（MAX9814）'
+    description: '會自動把小聲放大、把大聲減小的麥克風。OUT 接類比腳位。適合發現聲音，不適合測量噪音大小。'
+    params:
+      microphone: '積木中的麥克風編號'
+    cautions:
+      loud: '總是顯示很響嗎？把 GAIN 接到 3.3 V，麥克風就沒那麼靈敏。'

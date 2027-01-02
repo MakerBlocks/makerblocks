@@ -94,6 +94,7 @@ describe('bundled parts', () => {
       'makergo-esp32c3-supermini',
       'matrix-keypad',
       'max7219',
+      'max9814',
       'max98357a',
       'mq-gas-sensor',
       'n-mosfet',
