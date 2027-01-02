@@ -379,7 +379,7 @@ describe('makerblocks', () => {
         `<block type="makerblocks_console_consolePrint"><value name="TEXT"><shadow type="text"><field name="TEXT">a\\b 100% it's</field></shadow></value></block>`,
       ),
     )
-    expect(generate(createPythonGenerator(), program)).toBe(`${HEADER}${BEGIN}print('a\\\\b 100\\% it\\'s')\n`)
+    expect(generate(createPythonGenerator(), program)).toBe(`${HEADER}${BEGIN}print('a\\\\b 100% it\\'s')\n`)
   })
 
   test('pin touched reporter, running time and set timer default', () => {
