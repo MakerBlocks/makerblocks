@@ -857,6 +857,8 @@ export interface BlockPack {
    * The editor's own packs only.
    */
   modules?: PackModule[]
+  /** Files the driver reads, such as the program of a chip: uploaded to `/lib/`. The editor's own packs only. */
+  data?: PackData[]
   /** `blocks.json` location, relative to `pack.json` unless absolute. */
   blocks: string
   /**
@@ -889,6 +891,14 @@ export interface PackModule {
   module: string
   /** The processor, as a board's `mcu` names it (`ESP32-S3`) -> its `.mpy` file, in the pack's folder. */
   files: Record<string, string>
+}
+
+/** A data file of `pack.data`. */
+export interface PackData {
+  /** The file, in the pack's folder. */
+  file: string
+  /** It goes along with a program in which this text stands in quotes: the chip that was chosen in the setup block. */
+  for: string
 }
 
 /** `pack.fetch`: the files of a driver that lives in another repository. */
@@ -961,6 +971,8 @@ export interface BundledPack {
   driver: string | null
   /** The files of `pack.modules`: the module's name, and for each processor its bytes in base64. */
   modules: BundledModule[]
+  /** The files of `pack.data`, their bytes in base64. */
+  data: (PackData & { bytes: string })[]
 }
 
 /** A validation problem with the JSON path of the offending value. */

@@ -357,6 +357,21 @@ test('driversForProgram: what the drivers of several packs share goes along once
     t.end();
 });
 
+test('driversForProgram: a data file goes along with a program that names what it is for', async t => {
+    const vm = await loadC3();
+    const {pack, blocks, driver, data} = getBundledPack('drv-vl53l5cx');
+    vm.addBlockPack(pack, blocks, {source: 'bundled', driver, data});
+    const pathsFor = code => driversForProgram(vm.runtime, C3, `import distance_grid\n${code}`).map(d => d.path);
+    const code7 = 'import distance_grid\ndistance_grid.setup(1, "VL53L7CX", 8)\n';
+    const [, program] = driversForProgram(vm.runtime, C3, code7);
+    t.same([program.path, program.pack, program.isData], ['/lib/vl53l7cx.bin', 'drv-vl53l5cx', true]);
+    t.equal(program.bytes.length, 89331);
+    t.same(pathsFor(`distance_grid.setup(1, 'VL53L5CX')`), ['/lib/distance_grid.py', '/lib/vl53l5cx.bin']);
+    t.same(pathsFor('x = "VL53L5CX, VL53L8CX"'), ['/lib/distance_grid.py'], 'only as a text of its own');
+    t.same(driversForProgram(vm.runtime, C3, 'x = "VL53L5CX"\n'), [], 'not without the driver');
+    t.end();
+});
+
 test('driversForProgram: a driver brings the driver of a bundled pack the project does not have', async t => {
     const vm = await loadC3();
     const sensors = sensorPack();

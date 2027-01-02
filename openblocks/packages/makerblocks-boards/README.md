@@ -610,6 +610,18 @@ ESP32-S3; no real screen has been tried yet.
 - **Another size** is a line in the driver's `PANELS`, in `src/tft-panels.ts` of the simulator, and in the menus of block and part; tests compare them.
 - What it draws comes from `shared/makerblocks_picture.py`, see below.
 
+### The distance grid pack
+
+**`drv-vl53l5cx`** (`distance_grid.py`): ST's VL53L5CX (also sold as "VL53L5X V2"), VL53L7CX and VL53L8CX on I2C (part `vl53l5cx`), which
+measure in 8x8 or 4x4 directions at once. Written after ST's driver; not tried on a real sensor yet.
+
+- **The chip has no program of its own.** The setup block sends it one of 86 KB, which takes about 3 seconds. It comes from
+  `vl53l5cx.bin`, `vl53l7cx.bin` or `vl53l8cx.bin`, the pack's `data` files. `scripts/vl53-firmware.py` makes them from ST's sources (named there).
+- **The bus** runs at 400 kHz while that goes on and at its own speed afterwards; where the fast one fails, all of it goes at the bus's own.
+- **The chip has to be named:** a VL53L5CX and a VL53L7CX say the same of themselves. A VL53L8CX is told apart.
+- **Column 1 is at the left and row 1 at the top as the sensor sees it**, when the chip lies as in ST's drawings. Boards differ: `turn`.
+- **Address 0x29**, as the VL53L0X and the TCS34725 have: only one of them on a bus.
+
 ### The speaker pack
 
 **`drv-i2s-speaker`** (`makerblocks_i2s.py`): a loudspeaker on an I2S amplifier without settings of its own, such as the
@@ -690,6 +702,10 @@ so far, `makerblocks_picture`, for the screens that are wired to a board (`drv-e
   colours (`_inks`) and how the picture goes to the screen.
 - `LivePicture`: the same for a quick screen, which follows by itself: it gets what changed through the driver's `_put`.
 - `scripts/picture-fonts.py <font>` writes the letters into it.
+
+**Files that a driver reads** (`data` in `pack.json`, for the editor's own packs): `{ "file": "vl53l5cx.bin", "for": "VL53L5CX" }` goes to
+`/lib/vl53l5cx.bin` with every program that imports the driver and has the text `for` in quotes, here from the menu of the setup block. The
+upload leaves it out when size and CRC-32 on the board are the same.
 
 **A driver that reads its own file** (`__file__`) goes to the board as Python, not compiled, because a compiled module has no comments: the
 letters are in those of `makerblocks_picture`, the panels in those of `epaper.py`.

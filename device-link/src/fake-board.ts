@@ -4,7 +4,7 @@
  * in-memory filesystem driven by the `_dl_*` helper names of `files.ts`. It runs no Python; statements are
  * matched by pattern, unknown ones raise `NameError` like a board would.
  */
-import { bytesToBase64 } from './files'
+import { base64ToBytes, bytesToBase64, crc32 } from './files'
 import { parsePyArgs } from './py'
 
 export type FakeBoardMode = 'friendly' | 'raw' | 'rawpaste' | 'bootloader'
@@ -109,7 +109,7 @@ const KNOWN_MODULES = new Set(['os', 'sys', 'json', 'binascii', 'machine', 'time
 /** What a micro:bit's MicroPython does not have, of the modules above. */
 const FLAT_MISSING_MODULES = new Set(['json', 'binascii'])
 /** The `_dl_*` helpers a board without folders, `os.rename` and `os.statvfs` cannot define. */
-const FLAT_MISSING_HELPERS = new Set(['mkdir', 'mv', 'df'])
+const FLAT_MISSING_HELPERS = new Set(['mkdir', 'mv', 'df', 'crc', 'wb'])
 const MODE_FILE = 0x8000
 const MODE_DIR = 0x4000
 
@@ -742,6 +742,12 @@ export class FakeBoard {
         }
         return
       }
+      case 'crc': {
+        const file = this.files.get(normalizePath(str(0)))
+        if (!file) throw enoent()
+        this.send(`${crc32(file)}\r\n`)
+        return
+      }
       case 'wo': {
         const p = normalizePath(str(0))
         if (!this.dirs.has(parentOf(p))) throw enoent()
@@ -749,10 +755,12 @@ export class FakeBoard {
         this.openWrite = { path: p, chunks: [] }
         return
       }
+      case 'wb':
       case 'w': {
         if (!this.openWrite) throw new PyError('NameError', "name '_dl_f' isn't defined")
         const chunk = args[0]
-        const bytes = chunk instanceof Uint8Array ? chunk : encoder.encode(String(chunk))
+        const bytes =
+          chunk instanceof Uint8Array ? chunk : name === 'wb' ? base64ToBytes(str(0)) : encoder.encode(String(chunk))
         const pending = this.openWrite.chunks.reduce((n, c) => n + c.length, 0) + bytes.length
         if (this.usedBytes() + Math.ceil(pending / this.fsBlockSize) * this.fsBlockSize > this.fsTotal) {
           throw new PyError('OSError', '[Errno 28] ENOSPC')

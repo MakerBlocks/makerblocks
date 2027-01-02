@@ -70,6 +70,12 @@ test('compileDrivers leaves binary modules alone and compiles Python ones', asyn
     t.end();
 });
 
+test('compileDrivers leaves a data file as it is, with nothing to clean up', async t => {
+    const file = {path: '/lib/chip.bin', module: 'chip.bin', pack: 'x', bytes: new Uint8Array([1, 2]), isData: true};
+    t.same(await compileDrivers([file], S3, null), [Object.assign({stale: null}, file)]);
+    t.end();
+});
+
 test('compileDrivers sends a driver that reads its own file as Python: a compiled one has no comments', async t => {
     const compile = () => Promise.resolve({mpy: new Uint8Array([77, 6, 0, 31, 0])});
     const text = 'def letters():\n    return open(__file__)\n#font 16\n';

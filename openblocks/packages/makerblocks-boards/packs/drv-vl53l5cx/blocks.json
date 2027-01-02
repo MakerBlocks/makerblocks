@@ -1,0 +1,324 @@
+{
+  "categories": [
+    {
+      "id": "distanceGrid",
+      "name": "Distance grid",
+      "color1": "#0FBD8C",
+      "color2": "#0DA57A",
+      "color3": "#0B8E69",
+      "blocks": [
+        {
+          "opcode": "setup",
+          "blockType": "command",
+          "text": "set up distance grid on I2C [ENGINE] chip [CHIP] with [SIDE] directions",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "CHIP": {
+              "type": "string",
+              "menu": "chips",
+              "default": "VL53L5CX"
+            },
+            "SIDE": {
+              "type": "string",
+              "menu": "sides",
+              "default": "8"
+            }
+          },
+          "python": {
+            "code": "distance_grid.setup(${ENGINE:field}, ${CHIP:field|quote}, ${SIDE:field})\n",
+            "imports": ["import distance_grid"]
+          }
+        },
+        {
+          "opcode": "turn",
+          "blockType": "command",
+          "text": "distance grid on I2C [ENGINE] is turned clockwise by [DEGREES]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "DEGREES": {
+              "type": "string",
+              "menu": "turns",
+              "default": "90"
+            }
+          },
+          "python": {
+            "code": "distance_grid.turn(${ENGINE:field}, ${DEGREES:field})\n",
+            "imports": ["import distance_grid"]
+          }
+        },
+        "---",
+        {
+          "opcode": "distance",
+          "blockType": "reporter",
+          "text": "distance grid on I2C [ENGINE] distance (cm) in column [COLUMN] row [ROW]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "COLUMN": {
+              "type": "number",
+              "default": "4"
+            },
+            "ROW": {
+              "type": "number",
+              "default": "4"
+            }
+          },
+          "python": {
+            "code": "distance_grid.distance(${ENGINE:field}, ${COLUMN=1}, ${ROW=1})",
+            "order": "ATOMIC",
+            "imports": ["import distance_grid"]
+          }
+        },
+        {
+          "opcode": "nearest",
+          "blockType": "reporter",
+          "text": "distance grid on I2C [ENGINE] nearest distance (cm) [AREA]",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "AREA": {
+              "type": "string",
+              "menu": "areas",
+              "default": "all"
+            }
+          },
+          "python": {
+            "code": "distance_grid.nearest(${ENGINE:field}, ${AREA:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import distance_grid"]
+          }
+        },
+        {
+          "opcode": "where",
+          "blockType": "reporter",
+          "text": "distance grid on I2C [ENGINE] [WHAT] of the nearest thing",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "WHAT": {
+              "type": "string",
+              "menu": "places",
+              "default": "column"
+            }
+          },
+          "python": {
+            "code": "distance_grid.where(${ENGINE:field}, ${WHAT:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import distance_grid"]
+          }
+        },
+        {
+          "opcode": "isNearer",
+          "blockType": "boolean",
+          "text": "distance grid on I2C [ENGINE] sees something nearer than [CM] cm [AREA]?",
+          "arguments": {
+            "ENGINE": {
+              "type": "string",
+              "menu": "i2c",
+              "default": "1"
+            },
+            "CM": {
+              "type": "number",
+              "default": "20"
+            },
+            "AREA": {
+              "type": "string",
+              "menu": "areas",
+              "default": "all"
+            }
+          },
+          "python": {
+            "code": "distance_grid.is_nearer(${ENGINE:field}, ${CM=20}, ${AREA:field|quote})",
+            "order": "ATOMIC",
+            "imports": ["import distance_grid"]
+          }
+        }
+      ],
+      "menus": {
+        "i2c": {
+          "source": "engines:i2c:enabled"
+        },
+        "chips": {
+          "items": [
+            {
+              "text": "VL53L5CX",
+              "value": "VL53L5CX"
+            },
+            {
+              "text": "VL53L7CX",
+              "value": "VL53L7CX"
+            },
+            {
+              "text": "VL53L8CX",
+              "value": "VL53L8CX"
+            }
+          ]
+        },
+        "sides": {
+          "items": [
+            {
+              "text": "8 × 8",
+              "value": "8"
+            },
+            {
+              "text": "4 × 4",
+              "value": "4"
+            }
+          ]
+        },
+        "turns": {
+          "items": [
+            {
+              "text": "0°",
+              "value": "0"
+            },
+            {
+              "text": "90°",
+              "value": "90"
+            },
+            {
+              "text": "180°",
+              "value": "180"
+            },
+            {
+              "text": "270°",
+              "value": "270"
+            }
+          ]
+        },
+        "areas": {
+          "items": [
+            {
+              "text": "everywhere",
+              "value": "all"
+            },
+            {
+              "text": "on the left",
+              "value": "left"
+            },
+            {
+              "text": "on the right",
+              "value": "right"
+            },
+            {
+              "text": "at the top",
+              "value": "top"
+            },
+            {
+              "text": "at the bottom",
+              "value": "bottom"
+            },
+            {
+              "text": "in the middle",
+              "value": "middle"
+            }
+          ]
+        },
+        "places": {
+          "items": [
+            {
+              "text": "column",
+              "value": "column"
+            },
+            {
+              "text": "row",
+              "value": "row"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "hats": [
+    {
+      "opcode": "event_distanceGrid_near",
+      "blockType": "hat",
+      "text": "when distance grid on I2C [ENGINE] sees something nearer than [CM] cm [AREA]",
+      "arguments": {
+        "ENGINE": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "1",
+              "value": "1"
+            },
+            {
+              "text": "2",
+              "value": "2"
+            }
+          ]
+        },
+        "CM": {
+          "type": "string",
+          "default": "20"
+        },
+        "AREA": {
+          "type": "menu",
+          "options": [
+            {
+              "text": "everywhere",
+              "value": "all"
+            },
+            {
+              "text": "on the left",
+              "value": "left"
+            },
+            {
+              "text": "on the right",
+              "value": "right"
+            },
+            {
+              "text": "at the top",
+              "value": "top"
+            },
+            {
+              "text": "at the bottom",
+              "value": "bottom"
+            },
+            {
+              "text": "in the middle",
+              "value": "middle"
+            }
+          ]
+        }
+      },
+      "python": {
+        "hat": {
+          "kind": "poll",
+          "name": "on_distance_grid_${ENGINE:field}_${AREA:field}",
+          "condition": "distance_grid.is_nearer(${ENGINE:field}, ${CM:field|quote}, ${AREA:field|quote})"
+        },
+        "imports": ["import distance_grid"]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "category": "distanceGrid",
+      "setup": "setup",
+      "part": "vl53l5cx",
+      "key": "ENGINE",
+      "bus": "ENGINE",
+      "params": {
+        "CHIP": "chip"
+      }
+    }
+  ]
+}

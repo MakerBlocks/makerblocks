@@ -151,6 +151,7 @@ describe('bundled parts', () => {
       'ttp223-touch',
       'vibration-motor',
       'vl53l0x',
+      'vl53l5cx',
       'water-level-sensor',
       'waveshare-10-1-dsi-touch-a',
       'waveshare-7-dsi-touch-a',
@@ -439,7 +440,7 @@ describe('parts the pin blocks drive', () => {
     expect(found(onBoard('hc-sr04-5v', '3V3', [trig], S3))).toContain('UNDER-VOLTAGE')
   })
 
-  test('the colour sensor works with I2C and power alone, and clashes with a VL53L0X on the same bus', () => {
+  test('the colour sensor works with I2C and power alone, and clashes with a VL53L0X or a distance grid on the same bus', () => {
     const S3 = 'esp32-s3-devkitc-1'
     const wires = [
       ['p:SDA', 'board:IO8'],
@@ -447,9 +448,9 @@ describe('parts the pin blocks drive', () => {
     ]
     const alone = onBoard('tcs34725', '3V3', wires, S3, ['VIN', 'GND'])
     expect(found(alone)).toEqual([])
-    const both = {
+    const both = (laser) => ({
       ...alone,
-      parts: [...alone.parts, { id: 'laser', part: 'vl53l0x', name: 'Laser', x: 60, y: 0 }],
+      parts: [...alone.parts, { id: 'laser', part: laser, name: 'Laser', x: 60, y: 0 }],
       wires: [
         ...alone.wires,
         ...[
@@ -459,8 +460,8 @@ describe('parts the pin blocks drive', () => {
           ['board:IO9', 'laser:SCL'],
         ].map(([from, to], i) => ({ id: `x${i}`, from, to })),
       ],
-    }
-    expect(found(both)).toEqual(['I2C-ADDRESS-CLASH'])
+    })
+    for (const laser of ['vl53l0x', 'vl53l5cx']) expect(found(both(laser)), laser).toContain('I2C-ADDRESS-CLASH')
   })
 
   test('a module with two outputs works with either one wired; the relay works with its contacts open', () => {

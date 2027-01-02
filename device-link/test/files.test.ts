@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { Files, FlatFilesystemError, hexToBytes, ReplError, uniqueEntries } from '../src/index'
+import { crc32, Files, FlatFilesystemError, hexToBytes, ReplError, uniqueEntries } from '../src/index'
 import { createRig, randomBytes } from './helpers'
 
 const count = (haystack: string, needle: string): number => haystack.split(needle).length - 1
@@ -52,6 +52,38 @@ describe('Files', () => {
     expect(port.board.readFile('/data.bin')).toEqual(data)
     expect(progress).toEqual([4096, 8192, 12288, 16384, 20480])
     expect(await files.read('/data.bin')).toEqual(data)
+  })
+
+  test('bytes that are no text go as base64, half as long as a literal', async () => {
+    const { repl } = await createRig()
+    const sent: string[] = []
+    const exec = repl.exec.bind(repl)
+    repl.exec = (code, options) => {
+      sent.push(code)
+      return exec(code, options)
+    }
+    const files = new Files(repl)
+    const data = randomBytes(3000)
+    await files.write('/data.bin', data)
+    await files.write('/main.py', 'print(1)\n')
+    expect(sent.find((code) => code.startsWith('_dl_wb('))).toHaveLength("_dl_wb('')".length + 4000)
+    expect(sent).toContain(String.raw`_dl_w(b'print(1)\n')`)
+    expect(await files.read('/data.bin')).toEqual(data)
+  })
+
+  test('a file is compared by its size and a sum the board makes', async () => {
+    const { repl } = await createRig()
+    const files = new Files(repl)
+    const data = randomBytes(5000)
+    await files.write('/data.bin', data)
+    expect(await files.isSame('/data.bin', data)).toBe(true)
+    const other = data.slice()
+    other[4999] ^= 1
+    expect(await files.isSame('/data.bin', other)).toBe(false)
+    expect(await files.isSame('/data.bin', data.subarray(1))).toBe(false)
+    expect(await files.isSame('/nothing.bin', data)).toBe(false)
+    // as `binascii.crc32` gives it
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926)
   })
 
   test('write of text encodes UTF-8', async () => {
@@ -146,6 +178,7 @@ describe('Files on a flat filesystem (the micro:bit)', () => {
     await expect(files.mkdir('/lib')).rejects.toBeInstanceOf(FlatFilesystemError)
     await expect(files.rename('main.py', 'old.py')).rejects.toThrow('This board cannot rename a file')
     await expect(files.statvfs()).rejects.toBeInstanceOf(FlatFilesystemError)
+    await expect(files.isSame('/data.bin', new Uint8Array(1))).rejects.toBeInstanceOf(FlatFilesystemError)
     expect(port.board.stats.execs).toBe(execs)
   })
 

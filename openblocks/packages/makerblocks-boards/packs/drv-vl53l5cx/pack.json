@@ -1,0 +1,52 @@
+{
+  "packVersion": 2,
+  "id": "drv-vl53l5cx",
+  "name": "Distance grid (VL53L5CX, VL53L7CX, VL53L8CX)",
+  "description": "Laser distance sensors that look in 8 × 8 or 4 × 4 directions at once, also sold as VL53L5X V2: the distance in each direction, the nearest thing and where it is, and a script that starts when something comes near.",
+  "version": "1.0.0",
+  "icon": "icon.svg",
+  "boards": [
+    "spotpear-c3-minitv-144",
+    "makergo-esp32c3-supermini",
+    "esp32-c3-oled-042",
+    "esp32-c6-devkitc-1",
+    "nanoesp32-c6",
+    "esp32-s3-devkitc-1",
+    "esp32-s3-n8r2",
+    "freenove-esp32-s3-wroom-lite",
+    "yd-esp32-s3",
+    "xiao-esp32s3",
+    "esp32-wroom-32e",
+    "freenove-esp32-wroom",
+    "waveshare-s3-touch-lcd-169",
+    "waveshare-esp32-p4-wifi6-dev-kit"
+  ],
+  "requires": {
+    "api": ">=1.5",
+    "features": ["i2c"]
+  },
+  "peripherals": [
+    {
+      "id": "vl53l5cx",
+      "name": "VL53L5CX, VL53L7CX or VL53L8CX",
+      "bus": "i2c",
+      "addresses": ["0x29"]
+    }
+  ],
+  "driver": "distance_grid.py",
+  "data": [
+    {
+      "file": "vl53l5cx.bin",
+      "for": "VL53L5CX"
+    },
+    {
+      "file": "vl53l7cx.bin",
+      "for": "VL53L7CX"
+    },
+    {
+      "file": "vl53l8cx.bin",
+      "for": "VL53L8CX"
+    }
+  ],
+  "blocks": "blocks.json"
+}

@@ -30,6 +30,11 @@ const messages = defineMessages({
         defaultMessage: 'Reading of {name}',
         description: 'Accessibility label of the control that sets what a simulated sensor measures'
     },
+    cells: {
+        id: 'gui.simulation.sensor.cells',
+        defaultMessage: 'Distances as the sensor sees them: the redder, the nearer',
+        description: 'What the small picture of a simulated sensor shows that measures distances in 8 x 8 directions'
+    },
     nothing: {
         id: 'gui.simulation.sensor.nothing',
         defaultMessage: 'Nothing in range',
@@ -96,6 +101,7 @@ const distance = most => ({
 const KINDS = {
     'sonar': distance(4000),
     'laser': distance(2000),
+    'distance-grid': distance(4000),
     'line-sensor': {
         first: 0.8,
         most: 1,
@@ -217,9 +223,44 @@ SourceMenu.propTypes = {
     source: PropTypes.string.isRequired
 };
 
+/** Red for near, blue for far, dark for nothing; near things differ more than far ones. */
+const colorOfDistance = mm => (mm === null ? '#20242e' :
+    `hsl(${Math.round(230 * Math.sqrt(Math.min(1, mm / 4000)))}, 80%, 55%)`);
+
+/** The distances in every direction of a distance grid, from the top left as the sensor sees them. */
+const DistanceCells = ({cells}) => {
+    const title = useIntl().formatMessage(messages.cells);
+    const side = Math.sqrt(cells.length);
+    return (
+        <svg
+            aria-label={title}
+            className={styles.distanceCells}
+            data-testid="simulation-distance-cells"
+            role="img"
+            viewBox={`0 0 ${side} ${side}`}
+        >
+            <title>{title}</title>
+            {cells.map((mm, i) => (
+                <rect
+                    fill={colorOfDistance(mm)}
+                    height="0.94"
+                    key={i}
+                    width="0.94"
+                    x={i % side}
+                    y={Math.floor(i / side)}
+                />
+            ))}
+        </svg>
+    );
+};
+DistanceCells.propTypes = {
+    /** Millimetres, null for nothing in reach */
+    cells: PropTypes.arrayOf(PropTypes.number).isRequired
+};
+
 const SensorCard = ({device, state, onSet}) => {
     const intl = useIntl();
-    const {source = 'world', reading} = state;
+    const {source = 'world', reading, cells} = state;
     const {first, most, text} = KINDS[device.is];
     const isByHand = source === 'hand';
     const known = reading === null || typeof reading === 'undefined' ? first : reading;
@@ -242,6 +283,7 @@ const SensorCard = ({device, state, onSet}) => {
                     onReading={handleReading}
                 />
             ) : null}
+            {cells ? <DistanceCells cells={cells} /> : null}
             {isSaid && reading === null ? <span>{intl.formatMessage(messages.nothing)}</span> : null}
             {isSaid && reading !== null && text ? <span>{text(intl, reading)}</span> : null}
             {isSaid && reading !== null && !text ? (

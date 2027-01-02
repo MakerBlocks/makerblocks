@@ -1318,6 +1318,24 @@ test('a micro:bit on the MakerBlocks firmware gets a pack driver compiled, and l
     t.end();
 });
 
+test('a data file is sent once: the board makes a sum of it after that, and a changed one is sent again', async t => {
+    const rig = await discover({boardInfo: INFO, boardApi: API('1.2.0')});
+    const chip = last => [{
+        path: '/lib/chip.bin',
+        module: 'chip.bin',
+        pack: 'x',
+        isData: true,
+        bytes: Uint8Array.from({length: 9000}, (_, i) => (i === 8999 ? last : i % 251))
+    }];
+    const sent = async drivers => (await uploadTo(rig, 'x = 1\n', {drivers})).stdout;
+    t.match(await sent(chip(1)), /Uploading driver \/lib\/chip\.bin \(9000 bytes\)/);
+    t.match(await sent(chip(1)), /Driver \/lib\/chip\.bin is up to date/);
+    t.match(await sent(chip(2)), /Uploading driver \/lib\/chip\.bin/);
+    t.equal(rig.port.board.readFile('/lib/chip.bin')[8999], 2);
+    rig.socket.close();
+    t.end();
+});
+
 test('a driver that does not compile goes as Python, and the upload says so with the line', async t => {
     const rig = await discoverMicrobit({
         machine: 'micro:bit with nRF52833 (MakerBlocks ABI 1)',

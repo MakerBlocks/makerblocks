@@ -34,7 +34,8 @@ decisions and links to it. When a decision changes, change it here in the same c
 18. [Input in the simulation](#18-input-in-the-simulation)
 19. [Text, numbers and colours in a program](#19-text-numbers-and-colours-in-a-program)
 20. [Colour screens as parts](#20-colour-screens-as-parts)
-21. [Open points](#21-open-points)
+21. [Distance grids](#21-distance-grids)
+22. [Open points](#22-open-points)
 
 ## 1. Rules for every part
 
@@ -820,7 +821,24 @@ for quick screens the record of what changed. E-paper and the ST7789 are built o
 **State:** released in v1.6.0. The driver ran on a real ESP32-S3, but nobody has tried a real screen yet: how the 2.25" one lies in its controller's memory, its
 colours and its backlight are from what owners report.
 
-## 21. Open points
+## 21. Distance grids
+
+**Specification (2027-01-02).** Sensors that measure the distance in 8×8 or 4×4 directions at once: ST's VL53L5CX, VL53L7CX and VL53L8CX. What shops call
+"VL53L5X V2" is a board with a VL53L5CX; ST has no chip of that name.
+
+- **Blocks for questions, not for 64 numbers:** the nearest distance in a part of the picture, in which column and row it is, whether something is nearer
+  than so many centimetres, and a *when* block for it. The distance in one direction is there too.
+  *Why:* a robot wants to know "something on the left?", and a loop over 64 values is slow and hard to read.
+- **400 cm means nothing there**, as with the ultrasonic sensor, so "nearer than" works in every case.
+- **The chip is chosen in the setup block.** *Why:* a VL53L5CX and a VL53L7CX give the same answer when asked what they are, but need different programs.
+- **The chip's program goes to the board as a file of its own** (86 KB), only with programs that use that chip. The board passes it on at each start, which
+  takes about 3 seconds. The chip forgets it without power.
+- **A block for a board that is turned.** *Why:* makers solder the chip in different directions, and nothing on the bus tells which.
+
+**State:** the chip gets ST's own program, byte for byte, and the start writes the same values to the same places as ST's driver does. The blocks' driver
+ran on a real ESP32-S3 against a pretend chip. Nobody has tried a real sensor yet.
+
+## 22. Open points
 
 - **Touch without a start block.** On the BOX, the AMOLED, the Waveshare 1.69 and the watches the touch chip starts with the screen. A program without *when
   board starts* or a drawing block never notices a touch. `touch_get()` should start the screen itself, as on the P4. This needs new firmware for five boards.

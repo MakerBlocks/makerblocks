@@ -39,7 +39,7 @@ export function forRun(assembly: Assembly): Assembly {
 
 /** Behaviours that look at the world, or push it. */
 const WORLDLY = new Set([
-  'sonar', 'laser', 'line-sensor', 'light-sensor', 'colour-sensor', 'motion-sensor', 'magnet-switch', 'motor',
+  'sonar', 'laser', 'distance-grid', 'line-sensor', 'light-sensor', 'colour-sensor', 'motion-sensor', 'magnet-switch', 'motor',
 ]) // prettier-ignore
 
 /**

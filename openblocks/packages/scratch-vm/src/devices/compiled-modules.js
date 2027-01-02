@@ -99,7 +99,8 @@ const compileDrivers = async (drivers, format, compileModule) => {
     const out = [];
     for (const driver of drivers) {
         if (typeof driver.text !== 'string' || !/\.py$/.test(driver.path)) {
-            out.push(Object.assign({}, driver, {stale: driver.bytes ? counterpartPath(driver.path) : null}));
+            const isModule = driver.bytes && !driver.isData;
+            out.push(Object.assign({}, driver, {stale: isModule ? counterpartPath(driver.path) : null}));
             continue;
         }
         const file = driver.path.slice(driver.path.lastIndexOf('/') + 1);

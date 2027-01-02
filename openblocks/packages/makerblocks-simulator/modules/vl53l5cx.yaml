@@ -1,0 +1,16 @@
+# A distance grid (VL53L5CX, VL53L7CX or VL53L8CX) on its board, upright: it looks to the front. 25 x 13 mm.
+module: 1
+size: [25, 13, 4]
+shape:
+  - { box: [25, 13, 1.6], at: [0, 6.5, -1.2], color: '#16233f' }
+  - { box: [6.4, 3, 1.5], at: [0, 8.2, 0.35], color: '#16181d' }
+look:
+  - { use: vl53l5cx-board, at: [0, 6.5, -2], axis: [0, 0, 1] }
+  - { box: [15.3, 2.5, 2.5], at: [0, 1.5, -3.25], color: '#1c1d21', finish: satin }
+  - { box: [0.64, 0.64, 6], at: [-6.35, 1.5, -7.5], color: '#b0b3b7', finish: metal, count: 6, step: [2.54, 0, 0] }
+spots:
+  bottom: { kind: anchor, at: [0, 0, -1.2], axis: [0, -1, 0] }
+  back: { kind: anchor, at: [0, 6.5, -2], axis: [0, 0, -1] }
+  eye: { kind: eye, at: [0, 8.2, 1.1], axis: [0, 0, 1] }
+seen: front
+behaviour: { is: distance-grid, pins: { V+: VIN, GND: GND, SCL: SCL, SDA: SDA } }

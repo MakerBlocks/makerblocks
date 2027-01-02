@@ -9,6 +9,8 @@
  * micro:bit go with the pack's own driver, those built for an ESP32 board (`board`) with that board's driver.
  * One of the editor's own packs may bring native modules too (`pack.modules`), a file for each processor: the one for
  * the board's (`manifest.mcu`) goes with the driver; they need nothing of the firmware but MicroPython's own loader.
+ * It may also bring files that its driver reads (`pack.data`: the program of a chip), which go along as they are, each
+ * with a program that names what it is for.
  * A driver may import the driver of another of the editor's own packs, which goes with it even when the project does
  * not have that pack (the Bluetooth sound pack plays through the driver of the Speaker pack). An import inside one of
  * its functions does not count: the sound streams have those for parts a project may or may not have. What the
@@ -66,6 +68,22 @@ const ownModules = (entry, manifest) => (entry.modules || [])
         module,
         pack: entry.id,
         bytes: Uint8Array.from(atob(files[manifest.mcu]), char => char.charCodeAt(0))
+    }));
+
+/**
+ * The data files of one of the editor's own packs that a program needs.
+ * @param {object} entry - the pack's registry entry
+ * @param {string} code - the program
+ * @returns {Array.<{path: string, module: string, pack: string, bytes: Uint8Array, isData: boolean}>} the files
+ */
+const dataFiles = (entry, code) => (entry.data || [])
+    .filter(one => code.includes(JSON.stringify(one.for)) || code.includes(`'${one.for}'`))
+    .map(({file, bytes}) => ({
+        path: `/lib/${file}`,
+        module: file,
+        pack: entry.id,
+        bytes: Uint8Array.from(atob(bytes), char => char.charCodeAt(0)),
+        isData: true
     }));
 
 /**
@@ -202,7 +220,7 @@ const driversForProgram = (runtime, boardId, code) => {
                     abi: native.abi,
                     ...(native.board ? {esp: true} : {}),
                     ...(native.entries ? {entries: native.entries} : {})
-                }))).concat(ownModules(entry, manifest)) : [];
+                }))).concat(ownModules(entry, manifest), dataFiles(entry, String(code))) : [];
             return fetched.concat(shared, own).flatMap(once);
         });
 };
