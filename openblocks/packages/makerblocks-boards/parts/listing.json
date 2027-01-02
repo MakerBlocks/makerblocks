@@ -35271,7 +35271,7 @@
       "id": "vl53l5cx",
       "name": "Distance grid VL53L5CX",
       "title": "Distance grid",
-      "description": "Distance by laser in 8×8 or 4×4 directions at once, up to 4 m, over I2C: VL53L5CX (also sold as VL53L5X V2), VL53L7CX, VL53L8CX.",
+      "description": "Distance by laser (time of flight, ToF) in 8×8 or 4×4 directions at once, up to 4 m, over I2C: VL53L5CX (also sold as VL53L5X V2), VL53L7CX, VL53L8CX.",
       "descriptionFrom": {
         "source": 0,
         "field": "part.yaml",
